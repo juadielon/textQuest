@@ -41,8 +41,8 @@
   `Refs: #<issue>` in the body for issue-linked work. Use `Closes #<issue>`
   only when the commit or pull request fully completes the issue.
 - Write commit bodies as real paragraphs, not escaped newline text or `n`
-  markers. Before committing, inspect `git log -1 --format="%s%n%n%b"` and
-  confirm the title, body and issue reference.
+  markers. After committing, inspect `git log -1 --format="%s%n%n%b"` and
+  confirm the title, body and issue reference before pushing.
 - Do not amend or rewrite commits that have already been shared. Add a follow-up
   commit instead.
 - Push and open a separate pull request after each completed logical step
