@@ -63,6 +63,12 @@ Use `Closes #12` only when the pull request fully completes that issue. Mark a
 breaking change with `!` after the type or scope, or describe it in a
 `BREAKING CHANGE:` footer.
 
+Every commit must use a readable body with real paragraphs. Do not use `n`,
+backslash-newline text or other escaped newline markers in a commit body.
+Before committing, inspect `git log -1 --format="%s%n%n%b"` and confirm the
+title, body and issue reference are readable. Add a follow-up commit instead
+of amending a commit that has already been shared.
+
 Commit each coherent step after its relevant checks. Review what is staged
 before committing. Do not amend or rewrite commits that have already been
 shared.

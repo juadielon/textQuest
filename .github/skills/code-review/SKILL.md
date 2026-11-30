@@ -77,6 +77,9 @@ changed part so you can judge whether the change actually works.
   limit. Point out unrelated changes or parts that should be a separate pull
   request.
 - Commits should follow Conventional Commits with clear descriptions.
+- Commit bodies should use real paragraphs and include `Refs: #<issue>` for
+  issue-linked work. `Closes #<issue>` is reserved for work that fully
+  completes the issue. Flag escaped newline text or `n` markers in commit bodies.
 
 **Docker-only tooling**
 

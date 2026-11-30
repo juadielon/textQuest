@@ -37,6 +37,14 @@
   related issue when the work has one. For a genuine documentation-only
   follow-up with no tracking issue, state `Documentation-only follow-up`
   explicitly in the PR.
+- Every commit needs a Conventional Commit title and a readable body. Put
+  `Refs: #<issue>` in the body for issue-linked work. Use `Closes #<issue>`
+  only when the commit or pull request fully completes the issue.
+- Write commit bodies as real paragraphs, not escaped newline text or `n`
+  markers. Before committing, inspect `git log -1 --format="%s%n%n%b"` and
+  confirm the title, body and issue reference.
+- Do not amend or rewrite commits that have already been shared. Add a follow-up
+  commit instead.
 - Push and open a separate pull request after each completed logical step
   passes its checks. Do not accumulate later features into an existing pull
   request or merge without approval. Make dependencies clear and keep dependent
