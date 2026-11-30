@@ -55,6 +55,15 @@ changed part so you can judge whether the change actually works.
 - Are edge cases handled, such as empty input, unknown commands, the first
   and last location, and loading an old or damaged save?
 - Could a player get stuck with no way to finish, undo or recover?
+- Opening text and objectives must match the generated adventure's authored
+  plot and remain accurate after spoiler-safe name hiding.
+- Unknown commands and unknown conversation topics must assert the exact clear
+  response shown to the player, not only unchanged state or a missing error.
+- Typed character conversation aliases must assert the successful dialogue
+  response, never a weak absence-of-error assertion.
+- Hint-stage tests must assert stage-specific text and confirm hidden names,
+  puzzle solutions and optional spoiler-sensitive details stay out of the
+  responses.
 
 **Unit tests**
 
