@@ -134,69 +134,39 @@ describe('fixed Adventures', () => {
     expect(() => validateFixedAdventure(selected)).not.toThrow();
   });
 
-  it('selects and plays the hidden-motive short Adventure', () => {
-    const settings = parseShareWord('Bramble Bell Short');
-    const selected = selectFixedAdventure(settings);
-    const target = document.createElement('main');
-
-    expect(selected.id).toBe('bramble-bell-short');
-    expect(selected.world.places).toHaveLength(8);
-    expect(selected.world.solution.steps).toHaveLength(4);
-    expect(renderPlayScreen(target, settings, {
-      commands: brambleBellShortCommands,
-      commandModes: brambleBellShortCommands.map(() => 'content'),
-    })).toBe(true);
-    expect(target.textContent).toContain(
-      'Objective: Test the loud motives, trace the missing handbell, prove why Kit moved it and ring it at the tea.',
-    );
-    expect(target.textContent).toContain(
-      'Ada needed the bell on time, Oswin could not sell it, and Lottie had already corrected the programmes.',
-    );
-    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
-  }, 20_000);
-
-  it('converges the parallel hidden-motive threads in the medium Adventure', () => {
-    const settings = parseShareWord('Bramble Bell Medium');
-    const selected = selectFixedAdventure(settings);
-    const target = document.createElement('main');
-
-    expect(selected.id).toBe('bramble-bell-medium');
-    expect(selected.world.places).toHaveLength(16);
-    expect(selected.world.solution.steps).toHaveLength(8);
-    expect(renderPlayScreen(target, settings, {
-      commands: brambleBellMediumCommands,
-      commandModes: brambleBellMediumCommands.map(() => 'content'),
-    })).toBe(true);
-    expect(target.textContent).toContain(
-      'The three loud motives fail on separate evidence, then the repair trail, witness and splinter converge on Kit.',
-    );
-    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
-  }, 20_000);
-
-  it('completes the converging hidden-motive proof in the long Adventure', () => {
-    const settings = parseShareWord('Bramble Bell Long');
-    const selected = selectFixedAdventure(settings);
-    const target = document.createElement('main');
-
-    expect(selected.id).toBe('bramble-bell-long');
-    expect(selected.world.places).toHaveLength(24);
-    expect(selected.world.solution.steps).toHaveLength(12);
-    expect(renderPlayScreen(target, settings, {
-      commands: brambleBellLongCommands,
-      commandModes: brambleBellLongCommands.map(() => 'content'),
-    })).toBe(true);
-    expect(target.textContent).toContain(
-      'Ada’s timing, Oswin’s accounts and Lottie’s printing each survive the first suspicion and then clear it.',
-    );
-    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
-  }, 20_000);
-
   it.each([
-    ['Bramble Bell Short', brambleBellShortCommands],
-    ['Bramble Bell Medium', brambleBellMediumCommands],
-    ['Bramble Bell Long', brambleBellLongCommands],
-  ])('round-trips the %s identity and Ending through sharing and saving', (input, commands) => {
+    {
+      input: 'Bramble Bell Short',
+      id: 'bramble-bell-short',
+      places: 8,
+      steps: 4,
+      commands: brambleBellShortCommands,
+      objective: 'Test the loud motives, trace the missing handbell, prove why Kit moved it and ring it at the tea.',
+      ending: 'Ada needed the bell on time, Oswin could not sell it, and Lottie had already corrected the programmes.',
+    },
+    {
+      input: 'Bramble Bell Medium',
+      id: 'bramble-bell-medium',
+      places: 16,
+      steps: 8,
+      commands: brambleBellMediumCommands,
+      objective: 'Test each motive, follow the bell to Kit’s repair, recover it and explain the proof at the tea.',
+      ending: 'The three loud motives fail on separate evidence, then the repair trail, witness and splinter converge on Kit.',
+    },
+    {
+      input: 'Bramble Bell Long',
+      id: 'bramble-bell-long',
+      places: 24,
+      steps: 12,
+      commands: brambleBellLongCommands,
+      objective: 'Test all three motives, converge the repair evidence on Kit, recover the bell and present the safe ending at tea.',
+      ending: 'Ada’s timing, Oswin’s accounts and Lottie’s printing each survive the first suspicion and then clear it.',
+    },
+  ])('round-trips the $input identity, proof and Ending', ({
+    input, id, places, steps, commands, objective, ending,
+  }) => {
     const settings = parseShareWord(input);
+    const selected = selectFixedAdventure(settings);
     const word = encodeShareWord(settings);
     const link = createAdventureLink(settings, 'https://example.com/game/');
     const shared = parseShareWord(
@@ -215,12 +185,17 @@ describe('fixed Adventures', () => {
     expect(parseShareWord(word)).toEqual(settings);
     expect(shared).toEqual(settings);
     expect(resumed.settings).toEqual(settings);
+    expect(selected.id).toBe(id);
+    expect(selected.world.places).toHaveLength(places);
+    expect(selected.world.solution.steps).toHaveLength(steps);
     expect(renderPlayScreen(target, resumed.settings, {
       commands: resumed.commands,
       commandModes: resumed.commandModes,
     })).toBe(true);
+    expect(target.textContent).toContain(`Objective: ${objective}`);
+    expect(target.textContent).toContain(ending);
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
-  }, 20_000);
+  }, 30_000);
 
   it('rejects a winnable route that does not prove every Story claim', () => {
     const selected = selectFixedAdventure(createNewAdventureSettings(
