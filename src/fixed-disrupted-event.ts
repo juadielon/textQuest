@@ -49,8 +49,28 @@ const shortRun: RunSpec = {
   endingProof: 'Pip used the brass crank to rescue a cake trolley after its caster snapped. You proved the reason for the delay, recovered the crank and fitted it back into the bandstand. The band starts to play, the cakes are safe and the festival can begin.',
   places: [
     { id: 'fete-gate', name: 'Festival gate', description: ['Etta Mallow waits beside the closed program board, watching the silent Bandstand.'] },
-    { id: 'bandstand', name: 'Bandstand', description: ['The canopy is closed above an empty brass-crank socket. A Jammy repair note has been left below it.'] },
-    { id: 'bakehouse', name: 'Bakehouse', description: ['Pip Alder is icing buns. His flour print matches the mark on the note you found.'] },
+    {
+      id: 'bandstand',
+      name: 'Bandstand',
+      description: ['The canopy is closed above an empty brass-crank socket. A Jammy repair note has been left below it.'],
+      details: [{
+        id: 'bandstand-canopy',
+        name: 'Closed bandstand canopy',
+        aliases: ['canopy', 'bandstand canopy'],
+        description: 'The canopy is closed above an empty brass-crank socket, with a jam-marked note below it.',
+      }],
+    },
+    {
+      id: 'bakehouse',
+      name: 'Bakehouse',
+      description: ['Pip Alder is icing buns. His flour print matches the mark on the note you found.'],
+      details: [{
+        id: 'cake-tray',
+        name: 'Tray of apricot buns',
+        aliases: ['cake tray', 'tray', 'apricot buns'],
+        description: 'Pip keeps arranging and rearranging a tray of apricot buns while he ices the batch.',
+      }],
+    },
     { id: 'orchard-lane', name: 'Orchard lane', description: ['Jam-marked wheel tracks curve towards the community garden.'] },
     { id: 'repair-bench', name: 'Repair bench', description: ['A snapped caster and a small pile of washers sit on the same tea towel.'] },
     { id: 'prop-shed', name: 'Festival equipment shed', description: ['Painted flags are labelled in order, except for one box marked CRISIS.'] },
@@ -61,6 +81,7 @@ const shortRun: RunSpec = {
     {
       id: 'etta',
       name: 'Etta Mallow',
+      aliases: ['organiser'],
       placeId: 'fete-gate',
       description: ['Etta organises the festival with a whistle, three pencils and no patience for confusion.'],
       motive: ['She wants the event to start without blaming the wrong helper.'],
@@ -71,6 +92,7 @@ const shortRun: RunSpec = {
     {
       id: 'pip',
       name: 'Pip Alder',
+      aliases: ['baker'],
       placeId: 'bakehouse',
       description: ['Pip keeps arranging and rearranging a tray of apricot buns.'],
       motive: ['He took the crank in a hurry to rescue the prize cakes and wants a chance to explain.'],

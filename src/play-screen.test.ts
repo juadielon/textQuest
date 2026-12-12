@@ -408,6 +408,56 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('');
   });
 
+  it.each([
+    {
+      shareWord: 'silverteapot-short',
+      commands: ['look at the prize stand', 'go Primrose tea room', 'talk to Mabel'],
+      expectedResponses: {
+        'look at the prize stand': 'The stand is empty',
+        'talk to Mabel': 'Mabel greets you',
+      },
+    },
+    {
+      shareWord: 'bramblebell-short',
+      commands: [
+        'look at the handbell stand', 'go Baker kitchen',
+        'talk to Ada', 'inspect the bun tray',
+      ],
+      expectedResponses: {
+        'look at the handbell stand': 'The handbell is missing from its stand',
+        'talk to Ada': 'Ada Purl greets you',
+        'inspect the bun tray': 'tray of buns',
+      },
+    },
+    {
+      shareWord: 'disruptedevent-short',
+      commands: [
+        'talk to etta', 'talk to organiser', 'go Bandstand', 'look at canopy',
+        'go Bakehouse', 'talk to pip', 'talk to baker', 'look at the cake tray',
+      ],
+      expectedResponses: {
+        'talk to etta': 'Etta Mallow greets you',
+        'talk to organiser': 'Etta Mallow greets you',
+        'look at canopy': 'The canopy is closed',
+        'talk to pip': 'Pip Alder greets you',
+        'talk to baker': 'Pip Alder greets you',
+        'look at the cake tray': 'tray of apricot buns',
+      },
+    },
+  ])('accepts natural names and room details in $shareWord', ({
+    shareWord, commands, expectedResponses,
+  }) => {
+    const target = document.createElement('main');
+    renderPlayScreen(target, parseShareWord(shareWord));
+    for (const command of commands) {
+      type(target, command);
+      const response = text(target, '.play-entry p:not(.play-typed)').at(-1) ?? '';
+      const expected = expectedResponses[command as keyof typeof expectedResponses];
+      if (expected) expect(response).toContain(expected);
+      expect(response).not.toContain('not one you have discovered');
+    }
+  });
+
   it('supports help, hint and undo, and ignores blank input', () => {
     const target = renderTiny();
 
@@ -434,7 +484,7 @@ describe('renderPlayScreen', () => {
 
     const responses = text(target, '.play-entry p:not(.play-typed)');
     expect(responses.at(-3)).toContain('Case progress: 0 of 4 facts proved.');
-    expect(responses.at(-2)).toContain('Look for useful evidence or a carried item');
+    expect(responses.at(-2)).toContain('The brass key is nearby');
     expect(responses.at(-1)).toBe('Try taking the brass key.');
     expect(responses.join(' ')).not.toContain('hidden gem');
   });
@@ -453,7 +503,7 @@ describe('renderPlayScreen', () => {
     expect(announcer.children).toHaveLength(1);
     expect(announcer.firstChild).not.toBe(first);
     expect(announcer.textContent)
-      .toContain('Look for useful evidence or a carried item');
+      .toContain('The brass key is nearby');
   });
 
   it('shows the ending when the goal is reached and hides it again after undo', () => {

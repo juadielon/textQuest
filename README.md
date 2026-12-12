@@ -25,8 +25,10 @@ inside a selected run.
    where you are, `go` followed by a place's name to move, or `pick up` (or
    `take`) followed by an item's name. Natural forms such as `look at`,
    `ask Mabel about the teapot`, `compare X with Y`, `return X to a stand`,
-   `ring X`, and `use X with Y` use the same deterministic game rules. Use the
-   names shown in the game.
+   `ring X`, and `use X with Y` use the same deterministic game rules. Discovered
+   Characters accept a unique first name, their full name or an authored alias.
+   Visible room details described by the Adventure can be examined by `look at`,
+   `examine` or `inspect`. Use the names shown in the game.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
    `inventory` to see what you are carrying, or `undo` to go back a turn.
 
@@ -35,9 +37,11 @@ A short adventure has 8 places and 4 required puzzle steps. A medium one has
 optional discoveries. The screen shows your inventory, found clues and turn
 count. A newly found Clue is announced in the same response and is recorded in
 **Clues found**. Repeated visits do not announce it as new. **Case progress**
-shows each Story fact after it is proved and keeps pending claims hidden. Hints
-describe that case state before suggesting an action. Clues are recorded
-evidence, not takeable room objects.
+shows each Story fact after it is proved and keeps pending claims hidden. Each
+Hint stage adds detail: first the missing case requirements, then a useful
+discovered item, Clue, Character or Place, and finally one valid action.
+Repeated Hints cycle through those stages without changing progress. Clues are
+recorded evidence, not takeable room objects.
 
 The screens have keyboard controls and announce new responses to screen
 readers. They have not yet been checked with a real screen reader.

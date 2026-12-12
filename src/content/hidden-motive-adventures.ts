@@ -8,8 +8,28 @@ const brambleBellShortPack = {
   genre: 'cosy-mystery',
   startPlaceId: 'village-hall',
   places: [
-    { id: 'village-hall', name: 'Village hall', description: ['The empty handbell stand waits beside the tea schedule. Afternoon tea cannot start without the Bramble Hall handbell.'] },
-    { id: 'baker-kitchen', name: 'Baker kitchen', description: ['Ada checks a tray of buns. One is darker than the rest, but the others are ready to serve.'] },
+    {
+      id: 'village-hall',
+      name: 'Village hall',
+      description: ['The empty handbell stand waits beside the tea schedule. Afternoon tea cannot start without the Bramble Hall handbell.'],
+      details: [{
+        id: 'handbell-stand',
+        name: 'Empty handbell stand',
+        aliases: ['handbell stand', 'stand'],
+        description: 'The handbell is missing from its stand. Afternoon tea cannot start without it.',
+      }],
+    },
+    {
+      id: 'baker-kitchen',
+      name: 'Baker kitchen',
+      description: ['Ada checks a tray of buns. One is darker than the rest, but the others are ready to serve.'],
+      details: [{
+        id: 'bun-tray',
+        name: 'Tray of buns',
+        aliases: ['bun tray', 'tray', 'cake tray'],
+        description: 'Ada checks a tray of buns. One is darker than the rest, but the others are ready to serve.',
+      }],
+    },
     { id: 'treasurer-office', name: 'Treasurer office', description: ['Oswin keeps the accounts beside a stack of roof repair estimates.'] },
     { id: 'print-room', name: 'Print room', description: ['Freshly corrected programmes lie beside Lottie’s printing desk.'] },
     { id: 'committee-room', name: 'Committee room', description: ['The Motive notes and three supporting records sit under a paperweight shaped like a sleeping duck.'] },

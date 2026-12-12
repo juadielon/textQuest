@@ -47,7 +47,7 @@ export type CommandResult =
 
 /** Help for the supported grammar, without world details or puzzle advice. */
 export const commandHelp =
-  'Try north (n), go <place or exit>, look (l), examine <name> (x), inventory (i), '
+  'Try north (n), go <place or exit>, look (l), examine or inspect <name> (x), inventory (i), '
   + 'take or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
   + 'return/place/put <item> [to or on <name>], ring <item>, '
   + 'ask or talk [to] <person> [about <topic>], choose <option>, '
@@ -131,7 +131,11 @@ function nearbyNames(input: string, targets: readonly CommandTarget[]): string[]
   const name = normaliseName(input);
   const ranked = targets.map((target) => ({
     label: target.name,
-    distance: Math.min(...[target.name, ...target.aliases ?? []]
+    distance: Math.min(...[
+      target.name,
+      ...target.aliases ?? [],
+      ...(target.kind === 'person' ? [normaliseName(target.name).split(' ')[0]] : []),
+    ]
       .map((label) => editDistance(name, normaliseName(label)))),
   }));
   return ranked
@@ -180,7 +184,8 @@ function findTarget(
   }
   const matches = matchingTargets(input, targets);
   if (!matches.length) {
-    return { found: false, error: error('unknown-target', unknownTargetMessage(input, targets)) };
+    const available = kinds ? targets.filter(({ kind }) => kinds.includes(kind)) : targets;
+    return { found: false, error: error('unknown-target', unknownTargetMessage(input, available)) };
   }
   const options = kinds ? matches.filter((target) => kinds.includes(target.kind)) : matches;
   if (!options.length) {
@@ -247,7 +252,7 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
       name = rest.replace(/^at(?: |$)/, '');
       kind = 'examine';
       break;
-    case 'examine': case 'x':
+    case 'examine': case 'inspect': case 'x':
       kind = 'examine';
       break;
     case 'go': case 'move': case 'walk': {
