@@ -137,11 +137,17 @@ describe('false-accusation Adventures', () => {
       commandModes: resumed.commandModes,
     })).toBe(true);
     expect(target.textContent).toContain(
-      'Objective: Clear Ada Quill of the missing-spoon accusation and prove how the spoon ended up beneath the table.',
+      'Mr Bramble has accused Ada Quill of stealing the preserve fair’s silver judging spoon.',
+    );
+    expect(target.textContent).toContain(
+      'Objective: Test Mr Bramble’s claim: establish whether Ada could have taken the spoon, find where it went and give the judges enough proof to rule fairly.',
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
     expect(target.textContent).toContain(
-      'Ada left before the spoon was last counted, the jam trail led under the loose table, and the spoon was still in the cake tent.',
+      'The judges compare the spoon with the signed count and clear Ada.',
+    );
+    expect(target.textContent).toContain(
+      'The signed count shows the spoon was still at the cake tent after Ada left.',
     );
   });
 
@@ -166,11 +172,17 @@ describe('false-accusation Adventures', () => {
       commandModes: resumed.commandModes,
     })).toBe(true);
     expect(target.textContent).toContain(
-      'Objective: Clear Ada Quill by joining the timing evidence and the table-movement trail, then prove the explanation.',
+      'Mr Bramble has accused Ada Quill of taking the judging spoon from the cake tent.',
+    );
+    expect(target.textContent).toContain(
+      'Objective: Test the accusation by checking Ada’s route and how the spoon could have left the display, then recover it and present a fair conclusion.',
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
     expect(target.textContent).toContain(
-      'Ada’s signed route and the later spoon count break the timing claim, while the cloth, rail marks and empty pantry point to the loose table.',
+      'You return the spoon and set out the evidence. The judges clear Ada because the timing and table records do not support Mr Bramble’s claim.',
+    );
+    expect(target.textContent).toContain(
+      'The signed route and later count show Ada had left before the spoon went missing.',
     );
   }, 20_000);
 
@@ -195,11 +207,17 @@ describe('false-accusation Adventures', () => {
       commandModes: resumed.commandModes,
     })).toBe(true);
     expect(target.textContent).toContain(
-      'Objective: Test Mr Bramble’s accusation across the timing, access and table-movement evidence, recover the spoon and clear Ada Quill.',
+      'Mr Bramble has accused Ada Quill of taking the preserve fair’s silver judging spoon.',
+    );
+    expect(target.textContent).toContain(
+      'Objective: Test Mr Bramble’s claim by checking Ada’s movements, the available storage routes and the table marks, then recover the spoon and give the judges a sound basis for their ruling.',
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
     expect(target.textContent).toContain(
-      'The timing thread places Ada away, the access records rule out a carried spoon, and the jam marks with the tested rail recover the spoon from under the table.',
+      'You return the spoon and ask for a ruling. The judges clear Ada because all three lines of evidence contradict Mr Bramble’s accusation.',
+    );
+    expect(target.textContent).toContain(
+      'Ada’s signed route puts her away before the last count.',
     );
   }, 20_000);
 
@@ -211,9 +229,9 @@ describe('false-accusation Adventures', () => {
     ].map((word) => selectFixedAdventure(parseShareWord(word)));
 
     expect(adventures.map(({ proof }) => proof.storyPurpose.text)).toEqual([
-      'Clear Ada Quill of a false accusation and prove how the missing spoon ended up.',
-      'Clear Ada Quill of a false accusation and prove how the missing spoon ended up.',
-      'Clear Ada Quill of a false accusation and prove how the missing spoon ended up.',
+      'Test the accusation against Ada, establish what happened to the spoon and give the judges enough evidence to rule fairly.',
+      'Test the accusation against Ada, establish what happened to the spoon and give the judges enough evidence to rule fairly.',
+      'Test the accusation against Ada, establish what happened to the spoon and give the judges enough evidence to rule fairly.',
     ]);
     for (const { proof } of adventures) {
       const factIds = proof.facts.map(({ id }) => id);
@@ -222,4 +240,23 @@ describe('false-accusation Adventures', () => {
       )).toBe(true);
     }
   }, 20_000);
+
+  it('gives one supported action for evidence checks and final rulings', () => {
+    const adventures = [
+      'falseaccusationshort',
+      'falseaccusationmedium',
+      'falseaccusationlong',
+    ].map((word) => selectFixedAdventure(parseShareWord(word)));
+
+    for (const adventure of adventures) {
+      const prompts = adventure.pack.puzzles.map(({ prompt }) => prompt.join(' '));
+      expect(prompts.some((prompt) =>
+        /^(Compare|Check .+ against|Put .+ together)/.test(prompt)
+      )).toBe(false);
+      expect(prompts.at(-1)).toContain('use Silver spoon');
+    }
+
+    const allProse = JSON.stringify(adventures.map(({ pack }) => pack));
+    expect(allProse).not.toMatch(/\bsomething silver\b/i);
+  });
 });
