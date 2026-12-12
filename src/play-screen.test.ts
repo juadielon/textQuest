@@ -511,7 +511,6 @@ describe('renderPlayScreen', () => {
   });
 
   it('keeps public Story-purpose names while hiding undiscovered entities', () => {
-    const selected = selectFixedAdventure(settingsFor());
     mockFixedAdventure(tinyWorld, {
       ...tinyPack,
       plots: [{
