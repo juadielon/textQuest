@@ -146,6 +146,12 @@ from [issue #125](https://github.com/juadielon/textQuest/issues/125). Its
 catalogue entry owns the complete world and story, a causal Adventure proof,
 and a direct share identity. Selection validates that every winning route
 establishes the Story facts claimed by its Objective and Ending.
+The Borrowed Honey Ledger altered-record Scenario bundle from
+[issue #129](https://github.com/juadielon/textQuest/issues/129) adds complete
+short, medium and long cosy mysteries. Longer runs converge independent
+delivery, recipient, route and print records before the player files the
+correction. Proof validation also keeps every named Ending entity reachable
+and attached to an established Story fact.
 
 ### 5. Commands and recovery
 

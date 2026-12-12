@@ -181,8 +181,9 @@ export function createNewAdventureSettings(
     if (!matchingSeeds.length) {
       throw new RangeError('Choose a supported adventure genre.');
     }
-    const selectedSeed = matchingSeeds[randomIndex(matchingSeeds.length, source)];
-    const fixed = fixedSettingsFor(genre, length);
+    const selectedIndex = randomIndex(matchingSeeds.length, source);
+    const selectedSeed = matchingSeeds[selectedIndex];
+    const fixed = fixedSettingsFor(genre, length, selectedIndex);
     if (fixed) return fixed;
     return createAdventureSettings(selectedSeed, length);
   }

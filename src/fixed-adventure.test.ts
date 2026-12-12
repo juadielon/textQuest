@@ -21,6 +21,90 @@ const fixedSource: RandomValueSource = {
   },
 };
 
+const alteredShortCommands = [
+  'go Pantry office',
+  'take Official pantry tally',
+  'use Official pantry tally',
+  'go Bee yard',
+  'take Dispatch note',
+  'use Dispatch note',
+  'go School kitchen',
+  'take Transfer slip',
+  'use Transfer slip',
+  'go Print shop',
+  'take Carbon correction copy',
+  'go Orchard path',
+  'go Honey store',
+  'go Record desk',
+  'use Carbon correction copy',
+] as const;
+
+const alteredMediumCommands = [
+  'take Evidence folio',
+  'go Pantry office',
+  'use Evidence folio',
+  'go Bee yard',
+  'use Evidence folio',
+  'go Weighing room',
+  'use Evidence folio',
+  'go School gate',
+  'go School kitchen',
+  'use Evidence folio',
+  'go School pantry',
+  'use Evidence folio',
+  'go Cart shed',
+  'use Evidence folio',
+  'go Market lane',
+  'go Print shop',
+  'use Evidence folio',
+  'go Cobb study',
+  'go Bridge path',
+  'go Honey store',
+  'go Council room',
+  'go Ledger cabinet',
+  'go Record desk',
+  'use Evidence folio',
+] as const;
+
+const alteredLongCommands = [
+  'take Evidence folio',
+  'go Pantry office',
+  'use Evidence folio',
+  'go Bee yard',
+  'use Evidence folio',
+  'go Weighing room',
+  'use Evidence folio',
+  'go Seal station',
+  'use Evidence folio',
+  'go School gate',
+  'go School kitchen',
+  'use Evidence folio',
+  'go School pantry',
+  'use Evidence folio',
+  'go Cooking classroom',
+  'use Evidence folio',
+  'go Cart shed',
+  'use Evidence folio',
+  'go Wheel track',
+  'use Evidence folio',
+  'go Market lane',
+  'go Honey stall',
+  'use Evidence folio',
+  'go Print shop',
+  'use Evidence folio',
+  'go Press room',
+  'go Clerk passage',
+  'go Cobb study',
+  'go Bridge path',
+  'go Honey store',
+  'go Rose garden',
+  'go Council room',
+  'go Archive room',
+  'go Ledger cabinet',
+  'go Record desk',
+  'use Evidence folio',
+] as const;
+
 describe('fixed Adventures', () => {
   it('selects the complete Silver Teapot short Adventure', () => {
     const settings = createNewAdventureSettings(
@@ -36,6 +120,26 @@ describe('fixed Adventures', () => {
     expect(selected.world.places).toHaveLength(8);
     expect(selected.world.solution.steps).toHaveLength(4);
     expect(() => validateFixedAdventure(selected)).not.toThrow();
+  });
+
+  it('selects a fixed short run from the available catalogue', () => {
+    const secondSource: RandomValueSource = {
+      getRandomValues(array) {
+        array[0] = 1;
+        return array;
+      },
+    };
+
+    expect(createNewAdventureSettings(
+      'short',
+      fixedSource,
+      'cosy-mystery',
+    ).catalogueId).toBe('silver-teapot-short');
+    expect(createNewAdventureSettings(
+      'short',
+      secondSource,
+      'cosy-mystery',
+    ).catalogueId).toBe('altered-ledger-short');
   });
 
   it('rejects a winnable route that does not prove every Story claim', () => {
@@ -110,6 +214,32 @@ describe('fixed Adventures', () => {
 
     expect(() => validateFixedAdventure(broken)).toThrow(
       'A Story claim refers to the unknown fact "polished-by-starlight".',
+    );
+  });
+
+  it('rejects an Ending that names an entity outside its Story proof', () => {
+    const selected = selectFixedAdventure(parseShareWord('Altered Ledger Long'));
+    const endingIndex = selected.pack.endings.findIndex(({ id }) =>
+      id === 'ledger-set-right-long');
+    const endings = [...selected.pack.endings];
+    endings[endingIndex] = {
+      ...endings[endingIndex],
+      text: [
+        ...endings[endingIndex].text,
+        ' ',
+        { kind: 'character', id: 'mina' },
+      ],
+    };
+    const broken: typeof selected = {
+      ...selected,
+      pack: {
+        ...selected.pack,
+        endings,
+      },
+    };
+
+    expect(() => validateFixedAdventure(broken)).toThrow(
+      'The Ending names the character "mina" without a supporting Story fact.',
     );
   });
 
@@ -234,4 +364,92 @@ describe('fixed Adventures', () => {
     })).toBe(true);
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   });
+
+  it('plays the short altered-record route to a proved correction', () => {
+    const settings = parseShareWord('Altered Ledger Short');
+    const selected = selectFixedAdventure(settings);
+    const commands = [...alteredShortCommands];
+    const target = document.createElement('main');
+
+    expect(selected.id).toBe('altered-ledger-short');
+    expect(selected.world.places).toHaveLength(8);
+    expect(selected.world.solution.steps).toHaveLength(4);
+    expect(renderPlayScreen(target, settings, {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    })).toBe(true);
+    expect(target.textContent).toContain(
+      'You file the corrected entry: eighteen jars arrived, and four went to the School kitchen.',
+    );
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+  });
+
+  it('plays the medium altered-record routes to one converged correction', () => {
+    const settings = parseShareWord('Altered Ledger Medium');
+    const selected = selectFixedAdventure(settings);
+    const commands = [...alteredMediumCommands];
+    const target = document.createElement('main');
+
+    expect(selected.id).toBe('altered-ledger-medium');
+    expect(selected.world.places).toHaveLength(16);
+    expect(selected.world.solution.steps).toHaveLength(8);
+    expect(renderPlayScreen(target, settings, {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    })).toBe(true);
+    expect(target.textContent).toContain(
+      'The independent records converge on the same explanation.',
+    );
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+  }, 15_000);
+
+  it('plays the long altered-record evidence threads to a complete correction', () => {
+    const settings = parseShareWord('Altered Ledger Long');
+    const selected = selectFixedAdventure(settings);
+    const commands = [...alteredLongCommands];
+    const target = document.createElement('main');
+
+    expect(selected.id).toBe('altered-ledger-long');
+    expect(selected.world.places).toHaveLength(24);
+    expect(selected.world.solution.steps).toHaveLength(12);
+    expect(renderPlayScreen(target, settings, {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    })).toBe(true);
+    expect(target.textContent).toContain(
+      'No jars went missing; the records named different stages of one route.',
+    );
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+  }, 15_000);
+
+  it.each([
+    ['Altered Ledger Short', alteredShortCommands],
+    ['Altered Ledger Medium', alteredMediumCommands],
+    ['Altered Ledger Long', alteredLongCommands],
+  ] as const)('round-trips %s through share, link and save resume', (
+    shareWord,
+    commands,
+  ) => {
+    const settings = parseShareWord(shareWord);
+    const encoded = encodeShareWord(settings);
+    const link = createAdventureLink(settings, 'https://example.com/game/?ignored=true');
+    const save = createSave(
+      `${shareWord} solved`,
+      settings,
+      [...commands],
+      new Date('2026-12-12T00:00:00.000Z'),
+      commands.map(() => 'content'),
+    );
+    const resumed = importSaveFile(exportSaveFile(save));
+    const target = document.createElement('main');
+
+    expect(parseShareWord(encoded)).toEqual(settings);
+    expect(new URL(link).searchParams.get('adventure')).toBe(encoded);
+    expect(resumed.settings).toEqual(settings);
+    expect(renderPlayScreen(target, resumed.settings, {
+      commands: resumed.commands,
+      commandModes: resumed.commandModes,
+    })).toBe(true);
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+  }, 15_000);
 });
