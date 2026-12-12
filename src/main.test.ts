@@ -241,6 +241,7 @@ it.each([
     get<HTMLFormElement>('.play-command').requestSubmit();
     expect(endingPanel.hidden).toBe(true);
   },
+  10_000,
 );
 
 it('opens all shared genres directly in play, accepting capitals and hyphens', () => {

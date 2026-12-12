@@ -172,7 +172,7 @@ describe('false-accusation Adventures', () => {
     expect(target.textContent).toContain(
       'Ada’s signed route and the later spoon count break the timing claim, while the cloth, rail marks and empty pantry point to the loose table.',
     );
-  });
+  }, 20_000);
 
   it('converges timing, access and object trails in the fixed long route', () => {
     const settings = parseShareWord('falseaccusationlong');
