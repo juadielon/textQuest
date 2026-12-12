@@ -169,11 +169,12 @@ it('proves the complete fixed browser story loop', () => {
     openAdventure(adventureSettings.encodeShareWord(shared));
 
     expect(get('.play-introduction').textContent).toBe(
-      'The Silver Teapot has vanished before the village fete. Mrs Finch asks you to prove who borrowed it, find why, recover it and return it before the judging begins.',
+      'The Silver Teapot is missing just before the village fete. Mrs Finch asks you to find who borrowed it, prove why, inspect where it is stored, and return it before judging.',
     );
     expect(get('.play-objective').textContent).toBe(
-      'Objective: Prove who borrowed the Silver Teapot and why, find it and return it.',
+      'Objective: Find who borrowed the Silver Teapot, prove why they took it, inspect where it is now, and return it before judging.',
     );
+    expect(get('.play-description').textContent).not.toMatch(/\b(?:an|the) item\b/i);
 
     const selected = selectFixedAdventure(shared);
     const { pack, world } = selected;
@@ -244,7 +245,7 @@ it('proves the complete fixed browser story loop', () => {
     const endingPanel = get<HTMLElement>('.play-ending');
     expect(endingPanel.hidden).toBe(false);
     expect(get('.play-authored-ending').textContent).toBe(
-      'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the fete stand. Mrs Finch opens the judging, while Mabel earns a scone for being honest.',
+      'You proved Mabel borrowed the Silver Teapot to repair its loose spout. You found the repaired teapot in the clean cupboard and returned it to the fete stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
     );
 
     get<HTMLInputElement>('#play-command').value = 'undo';
@@ -446,7 +447,7 @@ it('keeps failed ID-name character talk separate from content-name talk in saves
   )!;
   const talk = `talk to ${person.name}`;
   const motive = person.motive.map((part) => typeof part === 'string' ? part : '').join('');
-  const visibleMotive = motive.replace('the teapot', 'the item');
+  const visibleMotive = motive.replace('the Silver Teapot', 'the item');
   const store = createSaveStore(localStorage);
   const oldSave = createSave(
     'Mixed trip', mixedSettings, [talk], new Date('2026-10-01T09:00:00.000Z'), ['id'],
