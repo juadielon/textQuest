@@ -412,7 +412,10 @@ describe('renderPlayScreen', () => {
     {
       shareWord: 'silverteapot-short',
       commands: ['look at the prize stand', 'go Primrose tea room', 'talk to Mabel'],
-      expected: ['The stand is empty', 'Mabel greets you'],
+      expectedResponses: {
+        'look at the prize stand': 'The stand is empty',
+        'talk to Mabel': 'Mabel greets you',
+      },
     },
     {
       shareWord: 'bramblebell-short',
@@ -420,31 +423,39 @@ describe('renderPlayScreen', () => {
         'look at the handbell stand', 'go Baker kitchen',
         'talk to Ada', 'inspect the bun tray',
       ],
-      expected: ['The handbell is missing from its stand', 'Ada Purl greets you', 'tray of buns'],
+      expectedResponses: {
+        'look at the handbell stand': 'The handbell is missing from its stand',
+        'talk to Ada': 'Ada Purl greets you',
+        'inspect the bun tray': 'tray of buns',
+      },
     },
     {
       shareWord: 'disruptedevent-short',
       commands: [
         'talk to etta', 'talk to organiser', 'go Bandstand', 'look at canopy',
-        'go Bakehouse', 'talk to pip', 'look at the cake tray',
+        'go Bakehouse', 'talk to pip', 'talk to baker', 'look at the cake tray',
       ],
-      expected: [
-        'Etta Mallow greets you',
-        'The canopy is closed',
-        'Pip Alder greets you',
-        'tray of apricot buns',
-      ],
+      expectedResponses: {
+        'talk to etta': 'Etta Mallow greets you',
+        'talk to organiser': 'Etta Mallow greets you',
+        'look at canopy': 'The canopy is closed',
+        'talk to pip': 'Pip Alder greets you',
+        'talk to baker': 'Pip Alder greets you',
+        'look at the cake tray': 'tray of apricot buns',
+      },
     },
   ])('accepts natural names and room details in $shareWord', ({
-    shareWord, commands, expected,
+    shareWord, commands, expectedResponses,
   }) => {
     const target = document.createElement('main');
     renderPlayScreen(target, parseShareWord(shareWord));
-    commands.forEach((command) => type(target, command));
-    const responses = text(target, '.play-entry p:not(.play-typed)').join(' ');
-
-    for (const phrase of expected) expect(responses).toContain(phrase);
-    expect(responses).not.toContain('not one you have discovered');
+    for (const command of commands) {
+      type(target, command);
+      const response = text(target, '.play-entry p:not(.play-typed)').at(-1) ?? '';
+      const expected = expectedResponses[command as keyof typeof expectedResponses];
+      if (expected) expect(response).toContain(expected);
+      expect(response).not.toContain('not one you have discovered');
+    }
   });
 
   it('supports help, hint and undo, and ignores blank input', () => {
