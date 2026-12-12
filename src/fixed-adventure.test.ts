@@ -443,12 +443,68 @@ describe('fixed Adventures', () => {
       expect(visibleText).not.toMatch(/\b(?:an?|the) item\b/i);
       expect(visibleText).not.toMatch(/\b(?:culprit|sabotage|conspiracy|explicitly)\b/i);
       expect(visibleText).not.toMatch(/\b(?:fete|village|allotment|programme|curb)\b/i);
+      expect(selected.pack.puzzles.every(({ prompt }) =>
+        /^Use /.test(resolveProse(selected.pack, prompt)))).toBe(true);
+      expect(selected.pack.puzzles.filter(({ family }) =>
+        family === 'compare-clues').every(({ prompt }) =>
+        !/compare|match|check/i.test(resolveProse(selected.pack, prompt)))).toBe(true);
 
       selected.pack.puzzles.forEach((_, index) => {
         const after = { ...before, stepsDone: [selected.pack.puzzles[index].id] };
         expect(puzzleCompletions(selected.pack, before, after)).toEqual([completions[index]]);
       });
     },
+  );
+
+  it.each([
+    ['disruptedevent-short', 11],
+    ['disruptedevent-medium', 23],
+    ['disruptedevent-long', 37],
+  ] as const)(
+    'never masks the public disrupted-event problem as something or an item in %s',
+    (shareWord, commandCount) => {
+      const settings = parseShareWord(shareWord);
+      const selected = selectFixedAdventure(settings);
+      const commands = {
+        'disruptedevent-short': [
+          'go bandstand', 'take jammy note', 'go bakehouse', 'use jammy note',
+          'go orchard lane', 'go repair bench', 'use broken caster', 'go prop shed',
+          'use prop chit', 'go tea tent', 'go fete field', 'use brass crank',
+        ],
+        'disruptedevent-medium': [
+          'go bandstand', 'take flour token', 'go bakehouse', 'use flour token',
+          'go flour store', 'go orchard lane', 'go repair bench', 'use caster pin',
+          'go printery', 'use delivery slip', 'go clock kiosk', 'go committee hut',
+          'use lock register', 'go bicycle shed', 'use spare axle', 'go tea tent',
+          'go prop shed', 'use prop chit', 'go field kitchen', 'use brass crank',
+          'go music room', 'go allotment', 'go fete field', 'use start bell',
+        ],
+        'disruptedevent-long': [
+          'take flour token', 'go bakehouse', 'use flour token', 'go orchard lane',
+          'go repair bench', 'use caster pin', 'go flour store', 'go allotment',
+          'use delivery slip', 'go committee hut', 'go clock kiosk', 'use clock tag',
+          'go tea tent', 'use witness card', 'go bicycle shed', 'use spare axle',
+          'go field kitchen', 'go tool store', 'go prop shed', 'use prop chit',
+          'go village library', 'go bandstand', 'use brass crank', 'go flower tent',
+          'go printery', 'go score table', 'use corrected labels', 'go duck pond',
+          'go marquee', 'use programme bundle', 'go parcel office', 'go bell gallery',
+          'use bell clapper', 'go music room', 'go fete field', 'use start bell',
+        ],
+      }[shareWord];
+
+      for (let index = 0; index <= commandCount; index += 1) {
+        const target = document.createElement('main');
+        expect(renderPlayScreen(target, settings, {
+          commands: commands.slice(0, index),
+          commandModes: commands.slice(0, index).map(() => 'id'),
+        })).toBe(true);
+        expect(target.querySelector('.play-place')?.textContent).not.toMatch(
+          /\bsomething\b|\b(?:an?|the) item\b/i,
+        );
+      }
+      expect(selected.id).toBe(settings.catalogueId);
+    },
+    30_000,
   );
 
   it.each([
