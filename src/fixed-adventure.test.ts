@@ -9,6 +9,9 @@ import {
 import { createAdventureLink } from './share-links';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
+import { replayCommands } from './engine/play';
+import { storyView } from './content/story';
+import { worldNamesFrom } from './content/world-names';
 import {
   selectFixedAdventure,
   validateFixedAdventure,
@@ -180,7 +183,12 @@ describe('fixed Adventures', () => {
       commands.map(() => 'content'),
     );
     const resumed = importSaveFile(exportSaveFile(save));
-    const target = document.createElement('main');
+    const world = {
+      ...selected.world,
+      names: worldNamesFrom(selected.pack, selected.world),
+    };
+    const state = replayCommands(world, resumed.commands, resumed.commandModes);
+    const story = storyView(selected.pack, resumed.settings, state);
 
     expect(parseShareWord(word)).toEqual(settings);
     expect(shared).toEqual(settings);
@@ -188,13 +196,9 @@ describe('fixed Adventures', () => {
     expect(selected.id).toBe(id);
     expect(selected.world.places).toHaveLength(places);
     expect(selected.world.solution.steps).toHaveLength(steps);
-    expect(renderPlayScreen(target, resumed.settings, {
-      commands: resumed.commands,
-      commandModes: resumed.commandModes,
-    })).toBe(true);
-    expect(target.textContent).toContain(`Objective: ${objective}`);
-    expect(target.textContent).toContain(ending);
-    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+    expect(state.goalReached).toBe(true);
+    expect(story.objective).toBe(objective);
+    expect(story.ending).toContain(ending);
   }, 30_000);
 
   it('rejects a winnable route that does not prove every Story claim', () => {
