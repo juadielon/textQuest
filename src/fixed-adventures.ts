@@ -3,6 +3,7 @@ import type { AdventureWorld } from './adventure-world';
 import type { ContentPack, PlotStructure } from './content/format';
 import { createDisruptedEventAdventures } from './fixed-disrupted-event';
 import { falseAccusationAdventures } from './content/false-accusation';
+import { hiddenMotiveAdventures } from './content/hidden-motive-adventures';
 import { checkWinnability, validateWorld } from './winnability';
 
 /** A stable machine ID for one complete fixed Adventure. */
@@ -15,7 +16,10 @@ export type FixedAdventureId =
   | 'disrupted-event-long'
   | 'false-accusation-short'
   | 'false-accusation-medium'
-  | 'false-accusation-long';
+  | 'false-accusation-long'
+  | 'bramble-bell-short'
+  | 'bramble-bell-medium'
+  | 'bramble-bell-long';
 
 /** A Story fact supported by one explicit player-completed step. */
 export interface AdventureStoryFact {
@@ -861,6 +865,7 @@ const catalogue: readonly FixedAdventure[] = [
   silverTeapotLong,
   ...createDisruptedEventAdventures(),
   ...falseAccusationAdventures,
+  ...hiddenMotiveAdventures,
 ];
 
 const validatedCatalogueEntries = new WeakSet<FixedAdventure>();

@@ -9,12 +9,12 @@ to generate the story while you play.
 
 Choosing a cosy mystery starts a complete fixed Adventure. The short pool
 contains **The Silver Teapot Mystery**, **The Jam-and-Jingles Fete** and
-**The Marmalade Spoon Mix-Up**. Medium and long runs deepen the
-disrupted-event and false-accusation mysteries with more evidence and
-converging proof. Each Silver Teapot length is also a separate fixed run,
-from a compact mystery to medium and long investigations of a sale rumour.
-Their Places, Clues, Characters, tasks and Endings do not move or change
-inside a selected run. Other genre combinations continue to use the existing
+**The Marmalade Spoon Mix-Up** alongside the **Bramble Bell** hidden-motive
+story. Medium and long runs deepen the same fixed mysteries with more
+evidence and converging proof. Each Silver Teapot length is also a separate
+fixed run, from a compact mystery to investigations of a sale rumour. Their
+Places, Clues, Characters, tasks and Endings do not move or change inside a
+selected run. Other genre combinations continue to use the existing
 deterministic generator.
 
 ## Playing
@@ -143,8 +143,9 @@ share words are `silverteapotshort`, `silverteapotmedium` and
 `silverteapotlong`. The disrupted-event words are `disruptedeventshort`,
 `disruptedeventmedium` and `disruptedeventlong`. The false-accusation share
 words are `falseaccusationshort`, `falseaccusationmedium` and
-`falseaccusationlong`. Each word always opens that exact authored run. This
-new fixed format is not a prototype seed word.
+`falseaccusationlong`. The hidden-motive share words are `bramblebellshort`,
+`bramblebellmedium` and `bramblebelllong`. Each word always opens that exact
+authored run. This new fixed format is not a prototype seed word.
 
 The game tracks your commands, location and discoveries. A save holds the
 starting details and the commands you entered. When you resume, the game
@@ -166,9 +167,10 @@ fixed identity.
 
 Fixed saves retain the catalogue ID alongside the selected genre and length.
 Existing generated saves remain readable, while new fixed saves replay the
-same pinned catalogue entry and command history. Fixed content is selected as
-one complete unit from `src/fixed-adventures.ts`; proof validation rejects a
-winning route that does not establish its Objective and Ending claims.
+same pinned catalogue entry and command history. Fixed content is collected
+by `src/fixed-adventures.ts`, with the hidden-motive family authored in
+`src/content/hidden-motive-adventures.ts`. Proof validation rejects a winning
+route that does not establish its Objective and Ending claims.
 
 The project is written in TypeScript. Vite turns it into the HTML, CSS and
 JavaScript files used by the browser. The written content is in

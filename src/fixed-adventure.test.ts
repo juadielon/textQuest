@@ -128,6 +128,102 @@ const routes = {
   ],
 } as const;
 
+const brambleBellShortCommands = [
+  'go Committee room',
+  'take Motive notes',
+  'use Motive notes',
+  'go Village hall',
+  'go Loading yard',
+  'take Parcel card',
+  'use Parcel card',
+  'go Clock shop',
+  'take Work ticket',
+  'use Work ticket',
+  'go Loading yard',
+  'go Village hall',
+  'go Tea platform',
+  'use Repaired handbell',
+] as const;
+
+const brambleBellMediumCommands = [
+  'take Motive notes',
+  'go Baker kitchen',
+  'go Pantry landing',
+  'go Treasurer office',
+  'go Roof ledger room',
+  'go Print room',
+  'go Delivery desk',
+  'use Motive notes',
+  'go Print room',
+  'go Roof ledger room',
+  'use Motive notes',
+  'go Treasurer office',
+  'go Pantry landing',
+  'use Motive notes',
+  'go Treasurer office',
+  'go Roof ledger room',
+  'go Print room',
+  'go Delivery desk',
+  'go Committee room',
+  'go Loading yard',
+  'take Repair file',
+  'use Repair file',
+  'go Parcel store',
+  'go Witness court',
+  'use Repair file',
+  'go Clock shop',
+  'go Tool bench',
+  'use Repair file',
+  'go Caretaker cupboard',
+  'use Repair file',
+  'go Garden path',
+  'go Tea platform',
+  'use Repaired handbell',
+] as const;
+
+const brambleBellLongCommands = [
+  'take Motive dossier',
+  'go Baker kitchen',
+  'go Cooling room',
+  'use Motive dossier',
+  'go Pantry landing',
+  'use Motive dossier',
+  'go Village hall',
+  'go Treasurer office',
+  'go Roof ledger room',
+  'use Motive dossier',
+  'go Accounts desk',
+  'use Motive dossier',
+  'go Village hall',
+  'go Print room',
+  'go Proof bench',
+  'use Motive dossier',
+  'go Delivery desk',
+  'use Motive dossier',
+  'go Village hall',
+  'go Committee room',
+  'go Loading yard',
+  'take Repair dossier',
+  'use Repair dossier',
+  'go Parcel store',
+  'go Repair desk',
+  'use Repair dossier',
+  'go Witness court',
+  'use Repair dossier',
+  'go Clock shop',
+  'go Inspection alcove',
+  'use Repair dossier',
+  'go Tool bench',
+  'go Caretaker cupboard',
+  'use Repair dossier',
+  'go Music corner',
+  'go Kitchen passage',
+  'go Garden path',
+  'go Judges table',
+  'go Tea platform',
+  'use Repaired handbell',
+] as const;
+
 describe('fixed Adventures', () => {
   it('chooses the disrupted-event short Adventure from the fixed pool', () => {
     expect(fixedSettingsMatching('cosy-mystery', 'short')[1]).toMatchObject({
@@ -182,6 +278,70 @@ describe('fixed Adventures', () => {
     expect(selected.world.solution.steps).toHaveLength(stepCount);
     expect(() => validateFixedAdventure(selected)).not.toThrow();
   });
+
+  it.each([
+    {
+      input: 'Bramble Bell Short',
+      id: 'bramble-bell-short',
+      places: 8,
+      steps: 4,
+      commands: brambleBellShortCommands,
+      objective: 'Test the loud motives, trace the missing handbell, prove why Kit moved it and ring it at the tea.',
+      ending: 'Ada needed the bell on time, Oswin could not sell it, and Lottie had already corrected the programmes.',
+    },
+    {
+      input: 'Bramble Bell Medium',
+      id: 'bramble-bell-medium',
+      places: 16,
+      steps: 8,
+      commands: brambleBellMediumCommands,
+      objective: 'Test each motive, follow the bell to Kit’s repair, recover it and explain the proof at the tea.',
+      ending: 'The three loud motives fail on separate evidence, then the repair trail, witness and splinter converge on Kit.',
+    },
+    {
+      input: 'Bramble Bell Long',
+      id: 'bramble-bell-long',
+      places: 24,
+      steps: 12,
+      commands: brambleBellLongCommands,
+      objective: 'Test all three motives, converge the repair evidence on Kit, recover the bell and present the safe ending at tea.',
+      ending: 'Ada’s timing, Oswin’s accounts and Lottie’s printing each survive the first suspicion and then clear it.',
+    },
+  ])('round-trips the $input identity, proof and Ending', ({
+    input, id, places, steps, commands, objective, ending,
+  }) => {
+    const settings = parseShareWord(input);
+    const selected = selectFixedAdventure(settings);
+    const word = encodeShareWord(settings);
+    const link = createAdventureLink(settings, 'https://example.com/game/');
+    const shared = parseShareWord(
+      new URL(link).searchParams.get('adventure')!,
+    );
+    const save = createSave(
+      `Solved ${input}`,
+      settings,
+      commands,
+      new Date('2026-12-12T00:00:00.000Z'),
+      commands.map(() => 'content'),
+    );
+    const resumed = importSaveFile(exportSaveFile(save));
+    const world = {
+      ...selected.world,
+      names: worldNamesFrom(selected.pack, selected.world),
+    };
+    const state = replayCommands(world, resumed.commands, resumed.commandModes);
+    const story = storyView(selected.pack, resumed.settings, state);
+
+    expect(parseShareWord(word)).toEqual(settings);
+    expect(shared).toEqual(settings);
+    expect(resumed.settings).toEqual(settings);
+    expect(selected.id).toBe(id);
+    expect(selected.world.places).toHaveLength(places);
+    expect(selected.world.solution.steps).toHaveLength(steps);
+    expect(state.goalReached).toBe(true);
+    expect(story.objective).toBe(objective);
+    expect(story.ending).toContain(ending);
+  }, 30_000);
 
   it('rejects a winnable route that does not prove every Story claim', () => {
     const selected = selectFixedAdventure(createNewAdventureSettings(

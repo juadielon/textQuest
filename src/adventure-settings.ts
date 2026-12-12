@@ -213,7 +213,12 @@ export function createNewAdventureSettings(
   previousCatalogueId?: string,
 ): AdventureSettings {
   if (genre) {
-    return createNewAdventureSettingsForGenre(length, source, genre);
+    return createNewAdventureSettingsForGenre(
+      length,
+      source,
+      genre,
+      previousCatalogueId,
+    );
   }
 
   const genresWithOtherRuns = previousCatalogueId === undefined

@@ -163,6 +163,12 @@ evidence threads, and three converging threads. All clear Ada only after the
 player explicitly tests Mr Bramble's accusation, recovers the spoon and makes
 the fair ruling.
 
+The hidden-motive Bramble Bell Scenario bundle is implemented for
+[issue #130](https://github.com/juadielon/textQuest/issues/130). It adds
+complete short, medium and long runs. The medium and long plans test separate
+motive threads before the evidence converges on the responsible Character,
+the reason for the action and an explicit final player action.
+
 ### 5. Commands and recovery
 
 **Status:** In progress — pure typed command parser

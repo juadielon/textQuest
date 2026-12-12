@@ -22,10 +22,11 @@ catalogue. The catalogue entry owns its settings, world, prose, plot, proof and
 share identity. A selected entry is not changed by a seed, placed items or
 runtime substitution.
 
-The Silver Teapot short run is the first entry. Choosing a short cosy mystery
-selects `silver-teapot-short` and its canonical share word is
-`silverteapotshort`. The word directly identifies that catalogue entry; it is
-not interpreted as a seed and length pair.
+The Silver Teapot short run was the first entry. The catalogue now also
+contains the Bramble Bell hidden-motive family as
+`bramble-bell-short`, `bramble-bell-medium` and `bramble-bell-long`. Canonical
+words such as `bramblebelllong` directly identify their catalogue entry; they
+are not interpreted as a seed and length pair.
 
 An Adventure proof names the required Story facts and the explicit step that
 establishes each one. Every Story fact must be required by every winning route.
