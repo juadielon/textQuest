@@ -146,7 +146,7 @@ it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'sci
 );
 
 it('avoids the previous fixed Adventure for random starts but not shares', () => {
-  const values = [1, 0, 1, 0];
+  const values = [1, 0, 1];
   vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((array) => {
     if (!(array instanceof Uint32Array)) throw new Error('Expected a seed buffer');
     array[0] = values.shift() ?? 0;

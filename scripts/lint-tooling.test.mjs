@@ -113,5 +113,5 @@ for (const [file, patterns, expected] of [
     } else {
       assert.throws(parse, expected);
     }
-  }, 10_000);
+  });
 }

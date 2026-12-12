@@ -87,6 +87,10 @@ describe('adventure settings', () => {
     );
 
     expect(next.catalogueId).not.toBe(previous.catalogueId);
+    expect(next).toMatchObject({
+      genre: 'cosy-mystery',
+      catalogueId: 'disrupted-event-short',
+    });
   });
 
   it('can select the hidden-motive bundle as a new fixed cosy mystery', () => {

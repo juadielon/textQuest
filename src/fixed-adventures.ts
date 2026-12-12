@@ -892,21 +892,31 @@ export function fixedSettingsMatching(
 }
 
 /**
- * Selects the first fixed Adventure for a genre and length, if one is released.
+ * Selects a fixed Adventure for a genre and length, if one is released.
  *
  * @param genre - The player-selected genre.
  * @param length - The player-selected length.
- * @param excludedCatalogueId - A catalogue entry to leave out when another is available.
+ * @param choiceOrExcluded - A pool index or catalogue ID to leave out.
  * @returns Settings for the matching catalogue entry, or undefined.
+ * @throws RangeError if the numeric choice is not a non-negative whole number.
  */
 export function fixedSettingsFor(
   genre: AdventureGenre,
   length: AdventureLength,
-  excludedCatalogueId?: string,
+  choiceOrExcluded: number | string = 0,
 ): AdventureSettings | undefined {
-  const [entry] = fixedSettingsMatching(genre, length, excludedCatalogueId);
-  if (!entry) return undefined;
-  return { ...entry };
+  if (typeof choiceOrExcluded === 'string') {
+    const [entry] = fixedSettingsMatching(genre, length, choiceOrExcluded);
+    return entry ? { ...entry } : undefined;
+  }
+  if (!Number.isInteger(choiceOrExcluded) || choiceOrExcluded < 0) {
+    throw new RangeError(
+      'Choose a non-negative whole number for a fixed Adventure.',
+    );
+  }
+  const entries = fixedSettingsMatching(genre, length);
+  const entry = entries[choiceOrExcluded % entries.length];
+  return entry ? { ...entry } : undefined;
 }
 
 /**

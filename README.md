@@ -7,15 +7,15 @@ solve puzzles. The game is still in development.
 Adventures are built from written content and game rules. They do not use AI
 to generate the story while you play.
 
-Choosing a cosy mystery starts a complete fixed Adventure. The short pool
-contains **The Silver Teapot Mystery**, **The Jam-and-Jingles Fete** and
-**The Marmalade Spoon Mix-Up** alongside the **Bramble Bell** hidden-motive
-story. Medium and long runs deepen the same fixed mysteries with more
-evidence and converging proof. Each Silver Teapot length is also a separate
-fixed run, from a compact mystery to investigations of a sale rumour. Their
-Places, Clues, Characters, tasks and Endings do not move or change inside a
-selected run. Other genre combinations continue to use the existing
-deterministic generator.
+Choosing a cosy mystery starts a complete fixed Adventure from one of four
+scenario bundles. The **Silver Teapot** bundle has separate short, medium and
+long mysteries. The disrupted-event bundle starts with **The Jam-and-Jingles
+Fete**, then deepens into **Vanishing Crank** and **Brass Crank Conspiracy**.
+The false-accusation bundle starts **The Marmalade Spoon Mix-Up** stories at
+every length. The hidden-motive bundle follows the **Bramble Bell** mystery at
+every length. Each run has authored Places, Clues, Characters, tasks and an
+Ending. Nothing moves or changes inside a selected run. Other genre
+combinations continue to use the existing deterministic generator.
 
 ## Playing
 
