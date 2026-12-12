@@ -8,12 +8,12 @@ Adventures are built from written content and game rules. They do not use AI
 to generate the story while you play.
 
 Choosing a cosy mystery starts a complete fixed Adventure. The short pool
-contains **The Silver Teapot Mystery** and **The Jam-and-Jingles Fete**.
-The medium **Vanishing Crank** and long **Brass Crank Conspiracy** Adventures
-deepen the disrupted-event mystery with more evidence and restoration work.
-Their Places, Clues, Characters, tasks and Endings do not move or change
-inside a selected run. Other genre combinations continue to use the existing
-deterministic generator.
+contains **The Silver Teapot Mystery**, **The Jam-and-Jingles Fete** and
+**The Marmalade Spoon Mix-Up**. Medium and long runs deepen the
+disrupted-event and false-accusation mysteries with more evidence and
+converging proof. Their Places, Clues, Characters, tasks and Endings do not
+move or change inside a selected run. Other genre combinations continue to
+use the existing deterministic generator.
 
 ## Playing
 
@@ -136,11 +136,12 @@ adventures: item and clue locations vary, but stories and layouts can still
 repeat. A share word records the seed and length so it can recreate the same
 starting adventure.
 
-Fixed Adventures use a separate, direct catalogue identity. For example, the
-Silver Teapot short share word is `silverteapotshort`, while the
-disrupted-event words are `disruptedeventshort`, `disruptedeventmedium` and
-`disruptedeventlong`. Each word always opens that exact authored run. This new
-fixed format is not a prototype seed word.
+Fixed Adventures use a separate, direct catalogue identity. The Silver
+Teapot short share word is `silverteapotshort`. The disrupted-event words are
+`disruptedeventshort`, `disruptedeventmedium` and `disruptedeventlong`. The
+false-accusation share words are `falseaccusationshort`,
+`falseaccusationmedium` and `falseaccusationlong`. Each word always opens
+that exact authored run. This new fixed format is not a prototype seed word.
 
 The game tracks your commands, location and discoveries. A save holds the
 starting details and the commands you entered. When you resume, the game
