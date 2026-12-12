@@ -33,11 +33,14 @@ inside a selected run.
 A short adventure has 8 places and 4 required puzzle steps. A medium one has
 16 places and 8 steps; a long one has 24 places and 12 steps. There are also
 optional discoveries. The screen shows your inventory, found clues and turn
+<<<<<<< HEAD
 count. A newly found Clue is announced in the same response and is recorded in
 **Clues found**. Repeated visits do not announce it as new. **Case progress**
-shows each Story fact after it is proved and keeps pending claims hidden. Hints
-describe that case state before suggesting an action. Clues are recorded
-evidence, not takeable room objects.
+shows each Story fact after it is proved and keeps pending claims hidden. Each
+Hint stage adds detail: first the missing case requirements, then a useful
+discovered item, Clue, Character or Place, and finally one valid action.
+Repeated Hints cycle through those stages without changing progress. Clues are
+recorded evidence, not takeable room objects.
 
 The screens have keyboard controls and announce new responses to screen
 readers. They have not yet been checked with a real screen reader.

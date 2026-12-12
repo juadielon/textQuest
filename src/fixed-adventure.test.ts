@@ -508,6 +508,103 @@ describe('fixed Adventures', () => {
   );
 
   it.each([
+    {
+      shareWord: 'disruptedevent-short',
+      prefix: ['go Bandstand'],
+      item: 'Jammy repair note',
+      finalHint: 'Try taking the jammy repair note.',
+      hidden: /Pip|broken caster|brass (?:crank|turning handle)|prop shed|repair bench/i,
+      remaining: [
+        'take Jammy repair note',
+        'go Bakehouse',
+        'use Jammy repair note',
+        'go Orchard lane',
+        'go Repair bench',
+        'use Broken caster',
+        'go Festival equipment shed',
+        'use Equipment-shed chit',
+        'go Tea tent',
+        'go Festival field',
+        'use Brass turning handle',
+      ],
+    },
+    {
+      shareWord: 'silverteapot-short',
+      prefix: ['go Lending library'],
+      item: 'Signed borrowing card',
+      finalHint: 'Try taking the signed borrowing card.',
+      hidden: /Mabel borrowed|repair ticket|polish sample|potting-shed|cupboard note/i,
+      remaining: [
+        'take Signed borrowing card',
+        'go Village green',
+        'go Primrose tea room',
+        'use Signed borrowing card',
+        'go Village green',
+        'go Lending library',
+        'go Post office',
+        'take Repair ticket',
+        'go Bramble antique shop',
+        'use Repair ticket',
+        'take Potting-shed key',
+        'go Allotment potting shed',
+        'use Potting-shed key',
+        'go Garden path',
+        'go Fete tent',
+        'use Silver Teapot',
+      ],
+    },
+    {
+      shareWord: 'bramblebell-short',
+      prefix: ['go Committee room'],
+      item: 'Motive notes',
+      finalHint: 'Try taking the motive notes.',
+      hidden: /Kit moved|parcel card|wheel tracks|clock shop|splitting grip/i,
+      remaining: [
+        'take Motive notes',
+        'use Motive notes',
+        'go Village hall',
+        'go Loading yard',
+        'take Parcel card',
+        'use Parcel card',
+        'go Clock shop',
+        'take Work ticket',
+        'use Work ticket',
+        'go Loading yard',
+        'go Village hall',
+        'go Tea platform',
+        'use Repaired handbell',
+      ],
+    },
+  ] as const)(
+    'gives every state-aware hint stage during $shareWord and still completes the run',
+    ({ shareWord, prefix, item, finalHint, hidden, remaining }) => {
+      const target = document.createElement('main');
+      const settings = parseShareWord(shareWord);
+      expect(renderPlayScreen(target, settings, {
+        commands: prefix,
+        commandModes: prefix.map(() => 'content'),
+      })).toBe(true);
+      const enter = (command: string) => {
+        target.querySelector<HTMLInputElement>('#play-command')!.value = command;
+        target.querySelector<HTMLFormElement>('.play-command')!.requestSubmit();
+        return target.querySelector('.play-log')?.lastElementChild?.lastElementChild?.textContent ?? '';
+      };
+
+      const hints = [enter('hint'), enter('hint'), enter('hint')];
+      expect(hints[0]).toMatch(/Case progress: .*next case fact.*useful item to carry/i);
+      expect(hints[1]).toMatch(new RegExp(`${item}.*nearby`, 'i'));
+      expect(hints[2]).toBe(finalHint);
+      expect(hints.join(' ')).not.toMatch(hidden);
+      expect(enter('hint')).not.toBe(hints[2]);
+
+      remaining.forEach(enter);
+      expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+      expect(target.querySelector('.play-case-progress')?.textContent).toContain('4 of 4 facts proved');
+    },
+    30_000,
+  );
+
+  it.each([
     ['short', 'silver-teapot-short', 8, 4],
     ['medium', 'silver-teapot-medium', 16, 8],
     ['long', 'silver-teapot-long', 24, 12],

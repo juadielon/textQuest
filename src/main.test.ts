@@ -217,10 +217,11 @@ it('proves the complete fixed browser story loop', () => {
       get<HTMLFormElement>('.play-command').requestSubmit();
       hintResponses.push(get('.play-log').lastElementChild?.lastElementChild?.textContent ?? '');
     }
-    expect(hintResponses[0])
-      .toBe('Case progress: 0 of 4 facts proved. 4 facts remain to establish.');
-    expect(hintResponses[1]).toBe(
-      'Case progress: 0 of 4 facts proved. Look for useful evidence or a carried item that can establish the next fact.',
+    expect(hintResponses[0]).toContain(
+      'Case progress: 0 of 4 facts proved. The next case fact still needs a useful item to carry',
+    );
+    expect(hintResponses[1]).toContain(
+      'The lending library is a useful Place to check for the next case fact',
     );
     expect(hintResponses[2]).not.toBe('');
     expect(hintResponses.join(' ')).not.toMatch(/river guest|silver teapot|supply ship|hidden|secret/i);
