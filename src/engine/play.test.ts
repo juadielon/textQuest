@@ -287,7 +287,7 @@ describe('playing choices', () => {
     expect(arrived.message).toContain(`choice ${size}.`);
     for (let index = 0; index < size; index++) {
       expect(arrived.message).toContain(
-        `Something changes here. Evidence added to Clues found: the clue ${index}. You now have the gift ${index}.`,
+        `Something changes here. New Clue recorded in Clues found: the clue ${index}. You now have the gift ${index}.`,
       );
     }
     expect(choiceReads).toBeLessThan(25 * size);
@@ -332,7 +332,7 @@ describe('playing choices', () => {
       expect(exit.name).not.toBe('way to the garden');
       expect(arrived.message).toContain(`The ${exit.name} is now open. A way is now open.`);
       expect(arrived.message).toContain(
-        'Something changes here. Evidence added to Clues found: the way to the garden.',
+        'Something changes here. New Clue recorded in Clues found: way to the garden.',
       );
   });
 
@@ -977,9 +977,8 @@ describe('playing with typed commands', () => {
     expect(state.stepsDone).toEqual(['open-door', 'find-key', 'read-note']);
     expect(state.unlockedExits).toEqual(['door']);
     expect(messages[0]).toBe('You are at the study. You can see the token. '
-      + 'Evidence recorded: the note. Check Clues found. Ways out: the exit 5 to the entry. '
-      + 'Evidence added to Clues found: the note. '
-      + 'Something changes here. Evidence added to Clues found: the answer.');
+      + 'New Clue recorded in Clues found: the note. Ways out: the exit 5 to the entry. '
+      + 'Something changes here. New Clue recorded in Clues found: the answer.');
     expect(messages[2]).toBe('You use the token. You now have the key.');
     expect(messages[4]).toBe('You use the key on the door. The door is now open.');
     expect(messages[5]).toMatch(/You have reached your goal\. Well done!$/);
@@ -1543,9 +1542,8 @@ describe('play with content-pack names', () => {
     ]);
     expect(state.goalReached).toBe(true);
     expect(messages[0]).toBe('You are at the quiet study. You can see the silver token. '
-      + 'Evidence recorded: the torn note. Check Clues found. Ways out: the way to the front hall. '
-      + 'Evidence added to Clues found: the torn note. '
-      + 'Something changes here. Evidence added to Clues found: the hidden answer.');
+      + 'New Clue recorded in Clues found: Torn note. Ways out: the way to the front hall. '
+      + 'Something changes here. New Clue recorded in Clues found: Hidden answer.');
     expect(messages[2]).toBe('You use the silver token. You now have the brass key.');
     expect(messages[4]).toBe('You use the brass key on the locked way. The way to the garden is now open.');
   });
@@ -1740,7 +1738,7 @@ describe('play with content-pack names', () => {
     const world = sampleWorld();
     const atStudy = playCommand(world, startPlay(world), 'go study');
 
-    expect(atStudy.message).toContain('Evidence recorded: the note. Check Clues found.');
+    expect(atStudy.message).toContain('New Clue recorded in Clues found: the note.');
     expect(atStudy.message).not.toContain('Clues here:');
     expect(playCommand(world, atStudy.state, 'take note')).toMatchObject({
       state: atStudy.state,
@@ -1748,6 +1746,67 @@ describe('play with content-pack names', () => {
     });
     expect(playCommand(world, atStudy.state, 'examine note').message)
       .toBe('The note is already recorded in Clues found.');
+  });
+
+  it('announces a newly found Clue once with its discovered content name', () => {
+    const selected = selectFixedAdventure(parseShareWord('disruptedevent-short'));
+    const world: PlayWorld = {
+      ...selected.world,
+      names: worldNamesFrom(selected.pack, selected.world),
+    };
+    let state = startPlay(world);
+    state = playCommand(world, state, 'go bandstand').state;
+    state = playCommand(world, state, 'take jammy repair note').state;
+
+    const arrival = playCommand(world, state, 'go bakehouse');
+    expect(arrival.message).toContain(
+      'New Clue recorded in Clues found: Flour print match.',
+    );
+    expect(arrival.message).not.toContain('some evidence');
+
+    const revisit = playCommand(
+      world,
+      playCommand(world, arrival.state, 'go bandstand').state,
+      'go bakehouse',
+    );
+    expect(revisit.message).toContain(
+      'Flour print match is already recorded in Clues found.',
+    );
+    expect(revisit.message).not.toContain('New Clue recorded in Clues found');
+  });
+
+  it('does not announce a clue effect as new when arrival already found it', () => {
+    const base = sampleWorld();
+    const world: AdventureWorld = {
+      ...base,
+      clues: base.clues.map((clue) =>
+        clue.id === 'answer' ? { ...clue, placeId: 'study' } : clue),
+    };
+
+    const arrival = playCommand(world, startPlay(world), 'go study');
+    expect(arrival.message.match(/the answer/g)).toHaveLength(1);
+    expect(arrival.message).toContain(
+      'New Clues recorded in Clues found: the note and the answer.',
+    );
+  });
+
+  it('announces a repeated automatic clue effect only once', () => {
+    const base = sampleWorld();
+    const world: AdventureWorld = {
+      ...base,
+      solution: {
+        ...base.solution,
+        steps: base.solution.steps.map((step) =>
+          step.id === 'read-note'
+            ? { ...step, effects: [...step.effects, ...step.effects] }
+            : step),
+      },
+    };
+
+    const arrival = playCommand(world, startPlay(world), 'go study');
+    expect(arrival.message.match(
+      /New Clue recorded in Clues found: the answer\./g,
+    )).toHaveLength(1);
   });
 
   it('keeps the same state as ID names for the same moves', () => {

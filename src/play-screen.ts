@@ -319,7 +319,7 @@ export function renderPlayScreen(
     const commandWorld = mode === 'id' ? idWorld : world;
     const parsed = parseCommand(command, discoveredTargets(commandWorld, state));
     const previousState = state;
-    const turn = playCommand(commandWorld, state, command);
+    const turn = playCommand(commandWorld, state, command, world);
     state = turn.state;
     const knownPlaces = new Set(
       knownPlacesByState.get(state) ?? knownPlacesByState.get(previousState) ?? [],
