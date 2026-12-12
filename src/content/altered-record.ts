@@ -7,11 +7,11 @@ const alteredLedgerShortPack = {
   genre: 'cosy-mystery',
   startPlaceId: 'village-hall',
   places: [
-    { id: 'village-hall', name: 'Village hall', description: ['A honey-cake display sits under a notice asking everyone to wait for the pantry count to be checked.'] },
-    { id: 'pantry-office', name: 'Pantry office', description: ['Fourteen jars remain in the pantry beside a tally that says fourteen arrived.'] },
-    { id: 'bee-yard', name: 'Bee yard', description: ['Idris Bloom keeps his delivery notes under a smooth stone beside the hives.'] },
-    { id: 'school-kitchen', name: 'School kitchen', description: ['A signed school form sits beside four clean honey jars and an unfinished sponge cake.'] },
-    { id: 'print-shop', name: 'Print shop', description: ['A copy of the original tally waits beside the press, ready to be compared with the pantry page.'] },
+    { id: 'village-hall', name: 'Village hall', description: ['Mina Wren waits beside the honey-cake display while the pantry count is checked.'] },
+    { id: 'pantry-office', name: 'Pantry office', description: ['Clara Cobb checks the Official pantry tally while fourteen jars remain on the shelf.'] },
+    { id: 'bee-yard', name: 'Bee yard', description: ['Idris Bloom keeps the Dispatch note under a smooth stone beside the hives.'] },
+    { id: 'school-kitchen', name: 'School kitchen', description: ['Nell Mallow has the signed Transfer slip beside four clean honey jars and an unfinished sponge cake.'] },
+    { id: 'print-shop', name: 'Print shop', description: ['The Carbon correction copy shows the original tally beneath the changed pantry page.'] },
     { id: 'orchard-path', name: 'Orchard path', description: ['Handcart tracks lead from the bee yard towards the village pantry.'] },
     { id: 'honey-store', name: 'Honey store', description: ['Empty crates show that the delivery was split before the final pantry count.'] },
     { id: 'record-desk', name: 'Record desk', description: ['The correction book is open beside a filing note from Clara Cobb.'] },
@@ -38,7 +38,7 @@ const alteredLedgerShortPack = {
       description: ['Mina looks after the village pantry and wants a clear answer before anyone makes a fuss.'],
       motive: ['She needs the two totals explained before the honey-cake class starts.'],
       conversations: [
-        { id: 'count', label: 'The pantry count', aliases: ['ledger', 'jars'], response: ['Fourteen stayed on the shelf. Compare that with the delivery note and the school form instead of treating every page as the same count.'] },
+        { id: 'count', label: 'The pantry count', aliases: ['ledger', 'jars'], response: ['Start at the Pantry office. The shelf count covers only the jars still there, so compare it with the delivery and school records before changing the total.'] },
       ],
     },
     {
@@ -96,7 +96,7 @@ const alteredLedgerShortPack = {
     },
     {
       id: 'file-correction', placeId: 'record-desk', family: 'compare-clues',
-      prompt: ['Compare the Carbon correction copy with Clara’s filing memo, or use the Carbon correction copy to file the correction.'],
+      prompt: ['Use the Carbon correction copy with Clara’s filing memo to file the correction.'],
       completion: ['The original total was eighteen. Clara changed it to fourteen before adding the school transfer, so the final record needs both counts. You file the correction.'],
     },
   ],
@@ -181,7 +181,7 @@ const alteredLedgerShort: FixedAdventure = {
       { id: 'shelf-total-fourteen', claim: 'The official pantry tally was changed to fourteen to match the jars left on the shelf.', sourceStepId: 'compare-tally', entityRefs: [{ kind: 'place', id: 'pantry-office' }, { kind: 'item', id: 'official-tally' }, { kind: 'clue', id: 'shelf-count' }] },
       { id: 'delivery-eighteen', claim: 'Idris Bloom sent eighteen jars from the bee yard.', sourceStepId: 'confirm-delivery', entityRefs: [{ kind: 'place', id: 'bee-yard' }, { kind: 'character', id: 'idris' }, { kind: 'item', id: 'dispatch-note' }] },
       { id: 'school-transfer-four', claim: 'Nell Mallow received four jars at the school kitchen.', sourceStepId: 'prove-transfer', entityRefs: [{ kind: 'place', id: 'school-kitchen' }, { kind: 'character', id: 'nell' }, { kind: 'item', id: 'transfer-slip' }] },
-      { id: 'clara-corrected', claim: 'Clara Cobb changed the delivery count from eighteen to fourteen before she added the school transfer, and the player filed the correction.', sourceStepId: 'file-correction', entityRefs: [{ kind: 'place', id: 'record-desk' }, { kind: 'character', id: 'clara' }, { kind: 'item', id: 'correction-copy' }, { kind: 'clue', id: 'clara-memo' }] },
+      { id: 'clara-corrected', claim: 'Clara Cobb changed the delivery count from eighteen to fourteen before she added the school transfer, and you filed the correction.', sourceStepId: 'file-correction', entityRefs: [{ kind: 'place', id: 'record-desk' }, { kind: 'character', id: 'clara' }, { kind: 'item', id: 'correction-copy' }, { kind: 'clue', id: 'clara-memo' }] },
     ],
     storyPurpose: {
       text: 'Explain why the pantry count and the delivery count disagree.',
@@ -345,42 +345,42 @@ const alteredLedgerMediumPack = {
   puzzles: [
     {
       id: 'compare-tally', placeId: 'pantry-office', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Official pantry tally. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Official pantry tally to check what the pantry counted.'],
       completion: ['The fourteen-jar entry counts only the jars left at the pantry after the cart continued.'],
     },
     {
       id: 'confirm-dispatch', placeId: 'bee-yard', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Dispatch sheet. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Dispatch sheet to confirm the starting load.'],
       completion: ['Two separate bee-yard records say eighteen jars left for the village.'],
     },
     {
       id: 'confirm-weight', placeId: 'weighing-room', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Weight docket. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Weight docket to check the full load.'],
       completion: ['The load weighed as eighteen full jars before the cart made its first stop.'],
     },
     {
       id: 'trace-school', placeId: 'school-kitchen', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Transfer slip. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Transfer slip to check the school delivery.'],
       completion: ['Both school records say four jars were received there.'],
     },
     {
       id: 'account-school-use', placeId: 'school-pantry', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Meal ticket. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Meal ticket to account for the school jars.'],
       completion: ['The school records account for all four jars in the cooking class.'],
     },
     {
       id: 'trace-cart', placeId: 'cart-shed', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Cart manifest. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Cart manifest to trace the delivery route.'],
       completion: ['The cart left four jars at the school and then took fourteen to the pantry.'],
     },
     {
       id: 'recover-original', placeId: 'print-shop', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Original press copy. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Original press copy to recover the first total.'],
       completion: ['The original total was eighteen. The darker fourteen was added later by hand.'],
     },
     {
       id: 'file-correction', placeId: 'record-desk', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Correction counterfoil, or use the Evidence folio to file the correction.'],
+      prompt: ['Use the Evidence folio with the Correction counterfoil to file the correction.'],
       completion: ['Together, the records show eighteen jars arrived, four went to the school, and fourteen stayed at the pantry. You file one clear correction with the missing transfer included.'],
     },
   ],
@@ -415,7 +415,7 @@ const alteredLedgerMediumPack = {
       id: 'ledger-set-right-medium',
       conditions: {},
       text: [
-        'The records now agree. ',
+        'The separate records fit one delivery. ',
         { kind: 'character', id: 'idris' },
         ' sent eighteen honey jars, and ',
         { kind: 'character', id: 'orla' },
@@ -429,7 +429,7 @@ const alteredLedgerMediumPack = {
         { kind: 'clue', id: 'press-copy' },
         ' proves the original eighteen, while ',
         { kind: 'character', id: 'clara' },
-        ' changed the tally to fourteen so it matched the shelf before she added the school transfer. The records now agree: eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry. You file the correction, and the honey-cake class starts on time.',
+        ' changed the tally to fourteen so it matched the shelf before she added the school transfer. Eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry. You file the correction, and the honey-cake class starts on time.',
       ],
     },
   ],
@@ -471,7 +471,7 @@ const alteredLedgerMedium: FixedAdventure = {
       { id: 'school-used-four', claim: 'The school cooking class used all four transferred jars.', sourceStepId: 'account-school-use', entityRefs: [{ kind: 'place', id: 'school-pantry' }, { kind: 'clue', id: 'meal-ticket' }, { kind: 'clue', id: 'meal-batch' }] },
       { id: 'cart-divided-load', claim: 'Pip Rook delivered four jars to the school and fourteen to the pantry.', sourceStepId: 'trace-cart', entityRefs: [{ kind: 'place', id: 'cart-shed' }, { kind: 'character', id: 'pip' }, { kind: 'clue', id: 'cart-manifest' }] },
       { id: 'original-eighteen', claim: 'Bram Quill’s original press copy shows eighteen before Clara changed the total.', sourceStepId: 'recover-original', entityRefs: [{ kind: 'place', id: 'print-shop' }, { kind: 'character', id: 'bram' }, { kind: 'clue', id: 'press-copy' }] },
-      { id: 'clara-explained-correction', claim: 'Clara changed the total from eighteen to fourteen before adding the school transfer, and the player filed the complete correction.', sourceStepId: 'file-correction', entityRefs: [{ kind: 'place', id: 'record-desk' }, { kind: 'character', id: 'clara' }, { kind: 'clue', id: 'correction-counterfoil' }, { kind: 'clue', id: 'clara-memo' }] },
+      { id: 'clara-explained-correction', claim: 'Clara changed the total from eighteen to fourteen before adding the school transfer, and you filed the complete correction.', sourceStepId: 'file-correction', entityRefs: [{ kind: 'place', id: 'record-desk' }, { kind: 'character', id: 'clara' }, { kind: 'clue', id: 'correction-counterfoil' }, { kind: 'clue', id: 'clara-memo' }] },
     ],
     storyPurpose: {
       text: 'Explain why the pantry tally does not match the delivery records.',
@@ -483,7 +483,7 @@ const alteredLedgerMedium: FixedAdventure = {
     },
     ending: linkEndingProof('ledger-set-right-medium', [
       {
-        prose: 'The records now agree. ',
+        prose: 'The separate records fit one delivery. ',
         factIds: [
           'pantry-total-fourteen', 'dispatch-eighteen', 'weight-eighteen',
           'school-received-four', 'school-used-four', 'cart-divided-load',
@@ -504,7 +504,7 @@ const alteredLedgerMedium: FixedAdventure = {
       { prose: ' proves the original eighteen, while ', factIds: ['original-eighteen'] },
       { prose: { kind: 'character', id: 'clara' }, factIds: ['clara-explained-correction'] },
       {
-        prose: ' changed the tally to fourteen so it matched the shelf before she added the school transfer. The records now agree: eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry. You file the correction, and the honey-cake class starts on time.',
+        prose: ' changed the tally to fourteen so it matched the shelf before she added the school transfer. Eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry. You file the correction, and the honey-cake class starts on time.',
         factIds: [
           'pantry-total-fourteen', 'school-received-four', 'school-used-four',
           'clara-explained-correction',
@@ -605,7 +605,7 @@ const alteredLedgerLongPack = {
       description: ['Idris checks delivery numbers twice and labels every hive.'],
       motive: ['He wants the full count that left his yard confirmed by separate records.'],
       conversations: [
-        { id: 'dispatch', label: 'The eighteen jars', aliases: ['honey', 'count'], response: ['Eighteen sealed jars left here. My delivery sheet, Orla’s weight record and Kit’s seal list were each written separately.'] },
+        { id: 'dispatch', label: 'The eighteen jars', aliases: ['honey', 'count'], response: ['Eighteen sealed jars left here. The delivery, weight and seal records were written separately, so compare all three before changing the total.'] },
       ],
     },
     {
@@ -705,62 +705,62 @@ const alteredLedgerLongPack = {
   puzzles: [
     {
       id: 'compare-tally', placeId: 'pantry-office', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Official pantry tally. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Official pantry tally to check what the pantry counted.'],
       completion: ['Fourteen is the number left at the pantry after the cart’s last stop, not the number delivered.'],
     },
     {
       id: 'confirm-dispatch', placeId: 'bee-yard', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Dispatch sheet. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Dispatch sheet to confirm the starting load.'],
       completion: ['Two separate bee-yard records say eighteen jars left for delivery.'],
     },
     {
       id: 'confirm-weight', placeId: 'weighing-room', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Weight docket. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Weight docket to check the full load.'],
       completion: ['Both weight records say eighteen full jars were ready before the cart moved.'],
     },
     {
       id: 'confirm-seals', placeId: 'seal-station', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Seal roll. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Seal roll to check the sealed jar count.'],
       completion: ['Eighteen numbered seals account for every jar in the full delivery load.'],
     },
     {
       id: 'trace-school', placeId: 'school-kitchen', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Transfer slip. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Transfer slip to check the school delivery.'],
       completion: ['Two school records say four jars arrived at the cooking class.'],
     },
     {
       id: 'account-school-use', placeId: 'school-pantry', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Meal ticket. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Meal ticket to account for the school jars.'],
       completion: ['The school records show all four transferred jars were opened for the class.'],
     },
     {
       id: 'confirm-batches', placeId: 'cooking-classroom', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Batch plan. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Batch plan to check how the school used the jars.'],
       completion: ['Four class groups account for one honey jar each.'],
     },
     {
       id: 'trace-cart', placeId: 'cart-shed', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Cart manifest. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Cart manifest to trace the full route.'],
       completion: ['The route explains eighteen jars as four delivered to the school and fourteen taken to the pantry.'],
     },
     {
       id: 'confirm-track', placeId: 'wheel-track', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Wheel ruts. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Wheel ruts to check when the cart unloaded.'],
       completion: ['The cart stopped at the school and left with a lighter load before the pantry count.'],
     },
     {
       id: 'rule-out-sale', placeId: 'honey-stall', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Honey stall book. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Honey stall book to rule out a market stop.'],
       completion: ['No jar was sold or left at the market, so the market does not explain the four-jar difference.'],
     },
     {
       id: 'recover-original', placeId: 'print-shop', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Original press copy. You can also use the Evidence folio.'],
+      prompt: ['Use the Evidence folio with the Original press copy to recover the first total.'],
       completion: ['The original total was eighteen. Fourteen was written over it later by hand.'],
     },
     {
       id: 'file-correction', placeId: 'record-desk', family: 'compare-clues',
-      prompt: ['Compare the Evidence folio with the Delayed transfer copy, or use the Evidence folio to file the correction.'],
+      prompt: ['Use the Evidence folio with the Delayed transfer copy to file the correction.'],
       completion: ['The evidence now explains the whole delivery: eighteen jars left the bee yard, four went to the school and fourteen stayed at the pantry. You file the complete correction.'],
     },
   ],
@@ -870,7 +870,7 @@ const alteredLedgerLong: FixedAdventure = {
       { id: 'track-confirmed-route', claim: 'The dated wheel track confirms the school stop before the pantry count.', sourceStepId: 'confirm-track', entityRefs: [{ kind: 'place', id: 'wheel-track' }, { kind: 'clue', id: 'wheel-ruts' }, { kind: 'clue', id: 'mud-sample' }] },
       { id: 'market-no-sale', claim: 'Ada Purl’s independent market records show no honey sale.', sourceStepId: 'rule-out-sale', entityRefs: [{ kind: 'place', id: 'honey-stall' }, { kind: 'character', id: 'ada' }, { kind: 'clue', id: 'stall-book' }] },
       { id: 'original-total-eighteen', claim: 'Bram Quill preserved an original total of eighteen before Clara wrote fourteen over it.', sourceStepId: 'recover-original', entityRefs: [{ kind: 'place', id: 'print-shop' }, { kind: 'character', id: 'bram' }, { kind: 'clue', id: 'press-copy' }] },
-      { id: 'clara-corrected-record', claim: 'Clara changed the total to fourteen to match the pantry shelf because the school transfer form reached her late, and the player filed the full correction.', sourceStepId: 'file-correction', entityRefs: [{ kind: 'place', id: 'record-desk' }, { kind: 'character', id: 'clara' }, { kind: 'clue', id: 'delayed-transfer' }, { kind: 'clue', id: 'clara-memo' }] },
+      { id: 'clara-corrected-record', claim: 'Clara changed the total to fourteen to match the pantry shelf because the school transfer form reached her late, and you filed the full correction.', sourceStepId: 'file-correction', entityRefs: [{ kind: 'place', id: 'record-desk' }, { kind: 'character', id: 'clara' }, { kind: 'clue', id: 'delayed-transfer' }, { kind: 'clue', id: 'clara-memo' }] },
     ],
     storyPurpose: {
       text: 'Explain why the records give different counts for one honey delivery.',

@@ -727,6 +727,31 @@ describe('renderPlayScreen', () => {
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   });
+
+  it('keeps a command verb when it is also a hidden Clue alias', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      clues: tinyPack.clues.map((clue) =>
+        clue.id === 'hidden-note' ? { ...clue, name: 'Key use' } : clue),
+    };
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+    const commands = ['take brass key', 'use brass key'] as const;
+
+    renderPlayScreen(target, settingsFor(), {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+
+    expect(text(target, '.play-typed')).toEqual([
+      '> take brass key',
+      '> use brass key',
+    ]);
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /\bYou some evidence\b|>\s+some evidence brass key/i,
+    );
+  });
+
   it('starts with one focusable h1 above h2 section headings', () => {
     const target = renderTiny();
 
@@ -846,6 +871,29 @@ describe('renderPlayScreen', () => {
       .toBe('The empty stand makes everyone whisper.');
     expect(target.querySelector('.play-description')?.textContent)
       .not.toMatch(/an item|the item|something stand/i);
+  });
+
+  it('does not hide a word shared by a discovered item and a hidden Place', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      places: tinyPack.places.map((place) =>
+        place.id === 'old-tower'
+          ? { ...place, name: 'Judging table', description: [] }
+          : place),
+      items: tinyPack.items.map((item) =>
+        item.id === 'brass-key'
+          ? { ...item, name: 'Table hook', description: ['The padded Table hook is ready to use.'] }
+          : item),
+    };
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+
+    renderPlayScreen(target, settingsFor());
+
+    expect(target.querySelector('.play-items-here')?.textContent).toContain('Table hook');
+    expect(target.querySelector('.play-items-here')?.textContent).not.toMatch(
+      /somewhere hook|somewhere bay/i,
+    );
   });
 
   it('keeps an exposed place name in prose after leaving, replaying and undoing', () => {

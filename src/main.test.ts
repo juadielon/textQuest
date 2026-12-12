@@ -169,10 +169,10 @@ it('proves the complete fixed browser story loop', () => {
     openAdventure(adventureSettings.encodeShareWord(shared));
 
     expect(get('.play-introduction').textContent).toBe(
-      'The Silver Teapot is missing just before the village fete. Mrs Finch asks you to find who borrowed it, prove why, inspect where it is stored, and return it before judging.',
+      'The Silver Teapot is missing just before the village festival. Find out who borrowed it, why it was taken, where it is now, and return it before judging.',
     );
     expect(get('.play-objective').textContent).toBe(
-      'Objective: Find who borrowed the Silver Teapot, prove why they took it, inspect where it is now, and return it before judging.',
+      'Objective: Find out who borrowed the Silver Teapot, prove why it was taken, find where it is, and return it before judging.',
     );
     expect(get('.play-description').textContent).not.toMatch(/\b(?:an|the) item\b/i);
 
@@ -246,7 +246,7 @@ it('proves the complete fixed browser story loop', () => {
     const endingPanel = get<HTMLElement>('.play-ending');
     expect(endingPanel.hidden).toBe(false);
     expect(get('.play-authored-ending').textContent).toBe(
-      'You proved Mabel borrowed the Silver Teapot to repair its loose spout. You found the repaired teapot in the clean cupboard and returned it to the fete stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
+      'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
     );
 
     get<HTMLInputElement>('#play-command').value = 'undo';

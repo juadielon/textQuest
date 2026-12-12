@@ -115,6 +115,12 @@ function roundTripSave(settings: AdventureSettings, commands: readonly string[])
   return importSaveFile(exportSaveFile(save));
 }
 
+function expectReadableRenderedCopy(target: HTMLElement): void {
+  expect(target.textContent).not.toMatch(
+    /\b(?:an?|the) item\b|\bits an item\b|\b(?:an?|the) something\b|\bits something\b|\bsome evidence\b|\bsomewhere (?:hook|bay|stand)\b/i,
+  );
+}
+
 describe('false-accusation Adventures', () => {
   it('plays the fixed short route to a proved and fair reveal', () => {
     const settings = parseShareWord('falseaccusationshort');
@@ -140,7 +146,7 @@ describe('false-accusation Adventures', () => {
       'Mr Bramble has accused Ada Quill of stealing the preserve fair’s silver judging spoon.',
     );
     expect(target.textContent).toContain(
-      'Objective: Test Mr Bramble’s claim: establish whether Ada could have taken the spoon, find where it went and give the judges enough proof to rule fairly.',
+      'Objective: Check Mr Bramble’s claim, find out what happened to the spoon and give the judges enough proof to rule fairly.',
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
     expect(target.textContent).toContain(
@@ -148,6 +154,30 @@ describe('false-accusation Adventures', () => {
     );
     expect(target.textContent).toContain(
       'The signed count shows the spoon was still at the cake tent after Ada left.',
+    );
+    expectReadableRenderedCopy(target);
+  });
+
+  it('renders a clear Marmalade Spoon Character lead', () => {
+    const settings = parseShareWord('falseaccusationshort');
+    const target = document.createElement('main');
+    const commands = [
+      'take Accusation card',
+      'go Cake tent',
+      'talk to Mr Bramble about his claim',
+      ...shortCommands.slice(2),
+    ] as const;
+
+    renderPlayScreen(target, settings, {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+
+    expect(target.querySelector('.play-log')?.textContent).toContain(
+      'Take the Accusation card to the Records desk. The written times there will show whether my claim makes sense.',
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /\b(?:an?|the) item\b|\bsomething\b|\bsomewhere\b|\bsome evidence\b/i,
     );
   });
 
@@ -175,15 +205,16 @@ describe('false-accusation Adventures', () => {
       'Mr Bramble has accused Ada Quill of taking the judging spoon from the cake tent.',
     );
     expect(target.textContent).toContain(
-      'Objective: Test the accusation by checking Ada’s route and how the spoon could have left the display, then recover it and present a fair conclusion.',
+      'Objective: Check Ada’s route and how the spoon left the display, recover it, and give the judges enough evidence for a fair ruling.',
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
     expect(target.textContent).toContain(
-      'You return the spoon and set out the evidence. The judges clear Ada because the timing and table records do not support Mr Bramble’s claim.',
+      'You return the spoon and explain the evidence. The judges clear Ada because the timing and table records do not support Mr Bramble’s claim.',
     );
     expect(target.textContent).toContain(
       'The signed route and later count show Ada had left before the spoon went missing.',
     );
+    expectReadableRenderedCopy(target);
   }, 20_000);
 
   it('converges timing, access and object trails in the fixed long route', () => {
@@ -210,7 +241,7 @@ describe('false-accusation Adventures', () => {
       'Mr Bramble has accused Ada Quill of taking the preserve fair’s silver judging spoon.',
     );
     expect(target.textContent).toContain(
-      'Objective: Test Mr Bramble’s claim by checking Ada’s movements, the available storage routes and the table marks, then recover the spoon and give the judges a sound basis for their ruling.',
+      'Objective: Check Ada’s movements, the storage routes and the table marks, recover the spoon, and give the judges enough evidence for a fair ruling.',
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
     expect(target.textContent).toContain(
@@ -219,6 +250,7 @@ describe('false-accusation Adventures', () => {
     expect(target.textContent).toContain(
       'Ada’s signed route puts her away before the last count.',
     );
+    expectReadableRenderedCopy(target);
   }, 20_000);
 
   it('uses one Story purpose and proves every Ending fact in all lengths', () => {
@@ -253,7 +285,7 @@ describe('false-accusation Adventures', () => {
       expect(prompts.some((prompt) =>
         /^(Compare|Check .+ against|Put .+ together)/.test(prompt)
       )).toBe(false);
-      expect(prompts.at(-1)).toContain('use Silver spoon');
+      expect(prompts.at(-1)).toContain('Use the Silver spoon');
     }
 
     const allProse = JSON.stringify(adventures.map(({ pack }) => pack));

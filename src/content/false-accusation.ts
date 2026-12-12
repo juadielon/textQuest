@@ -7,7 +7,7 @@ import { linkEndingProof } from '../adventure-proof';
 const shortPlaces = [
   {
     id: 'village-green', name: 'Village green',
-    description: ['Bunting shifts above the preserve fair. Ada Quill waits beside a crossed-out card, keeping her empty basket close.'],
+    description: ['Ada Quill waits beside the Accusation card and holds an empty basket while Mr Bramble’s claim is checked.'],
   },
   {
     id: 'cake-tent', name: 'Cake tent',
@@ -27,7 +27,7 @@ const shortPlaces = [
   },
   {
     id: 'tool-cupboard', name: 'Tool cupboard',
-    description: ['Table braces, spare pegs and a padded hook hang in neat rows.'],
+    description: ['Table braces, spare pegs and a padded Table hook hang in neat rows.'],
   },
   {
     id: 'folding-table-bay', name: 'Folding-table bay',
@@ -86,14 +86,14 @@ const shortPack = {
       conversations: [
         {
           id: 'claim', label: 'His claim', aliases: ['ada', 'spoon'],
-          response: ['Ada left with a basket at about 10:15. I noticed the spoon was gone afterwards, so I say she took it.'],
+          response: ['Take the Accusation card to the Records desk. The written times there will show whether my claim makes sense.'],
         },
       ],
     },
     {
       id: 'kit', name: 'Kit', placeId: 'witness-bench',
       description: ['The delivery cyclist checks his watch, then looks from his receipt to the folded route map.'],
-      motive: ['He wants to set out what he saw without making the argument louder.'],
+      motive: ['He wants to explain what he saw without making the argument louder.'],
       conversations: [
         {
           id: 'timing', label: 'Ada’s route', aliases: ['ada', 'basket', 'time'],
@@ -105,6 +105,12 @@ const shortPack = {
       id: 'moss', name: 'Mrs Moss', placeId: 'records-desk',
       description: ['The hall organiser points to the count sheet, keeping the signed record separate from the accusation.'],
       motive: ['She wants the judges to use the records rather than choose the loudest story.'],
+      conversations: [
+        {
+          id: 'count', label: 'The signed count', aliases: ['spoon', 'time'],
+          response: ['Use the Accusation card at this desk. The Late spoon count records the time the judges need.'],
+        },
+      ],
     },
   ],
   items: [
@@ -161,7 +167,7 @@ const shortPack = {
     },
     {
       id: 'clear-ada', placeId: 'judging-table', family: 'use-item',
-      prompt: ['Return the Silver spoon to the judges, or use Silver spoon to present the case.'],
+      prompt: ['Use the Silver spoon at the Judging table to present the evidence and ask for a ruling.'],
       completion: ['The judges compare the spoon with the signed count and clear Ada. The evidence shows she had already left when the spoon disappeared.'],
     },
   ],
@@ -275,13 +281,13 @@ const falseAccusationShort: FixedAdventure = {
       },
       {
         id: 'spoon-recovered',
-        claim: 'The player recovered the spoon from beneath the loose table.',
+        claim: 'You recovered the spoon from beneath the loose table.',
         sourceStepId: 'recover-spoon',
         entityRefs: [{ kind: 'place', id: 'cake-tent' }],
       },
       {
         id: 'ada-cleared',
-        claim: 'The player returned the spoon and gave the judges the evidence that cleared Ada.',
+        claim: 'You returned the spoon and gave the judges the evidence that cleared Ada.',
         sourceStepId: 'clear-ada',
       },
     ],
@@ -290,7 +296,7 @@ const falseAccusationShort: FixedAdventure = {
       factIds: ['timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared'],
     },
     objective: {
-      text: 'Test Mr Bramble’s claim: establish whether Ada could have taken the spoon, find where it went and give the judges enough proof to rule fairly.',
+      text: 'Check Mr Bramble’s claim, find out what happened to the spoon and give the judges enough proof to rule fairly.',
       factIds: ['timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared'],
     },
     ending: linkEndingProof(
@@ -304,7 +310,7 @@ const falseAccusationShort: FixedAdventure = {
 const mediumPlaces = [
   {
     id: 'village-green', name: 'Village green',
-    description: ['Bunting hangs above a busy fair, but Ada Quill has stopped to face Mr Bramble’s accusation.'],
+    description: ['Ada Quill stands beside the Accusation card while Mr Bramble repeats his claim at the busy preserve fair.'],
   },
   {
     id: 'cake-tent', name: 'Cake tent',
@@ -426,6 +432,12 @@ const mediumPack = {
       id: 'moss', name: 'Mrs Moss', placeId: 'records-hall',
       description: ['The hall organiser has put the signed records in one tray and the disputed claim in another.'],
       motive: ['She wants the judges to compare the accusation with the official count.'],
+      conversations: [
+        {
+          id: 'count', label: 'The official count', aliases: ['spoon', 'time'],
+          response: ['Use the Accusation card here against the Official spoon count. Then follow the route record instead of relying on the accusation.'],
+        },
+      ],
     },
     {
       id: 'kit', name: 'Kit', placeId: 'bicycle-shed',
@@ -552,8 +564,8 @@ const mediumPack = {
     },
     {
       id: 'clear-ada', placeId: 'judging-table', family: 'use-item',
-      prompt: ['Return the Silver spoon to the judges, or use Silver spoon to present the case.'],
-      completion: ['You return the spoon and set out the evidence. The judges clear Ada because the timing and table records do not support Mr Bramble’s claim.'],
+      prompt: ['Use the Silver spoon at the Judging table to present the evidence and ask for a fair ruling.'],
+      completion: ['You return the spoon and explain the evidence. The judges clear Ada because the timing and table records do not support Mr Bramble’s claim.'],
     },
   ],
   optionalDiscoveries: [],
@@ -694,10 +706,10 @@ const falseAccusationMedium: FixedAdventure = {
       { id: 'route-verified', claim: 'The signed route and witness place Ada away from the cake tent.', sourceStepId: 'verify-ada-route' },
       { id: 'jam-trail-proved', claim: 'The marked cloth follows a path towards the table.', sourceStepId: 'trace-jam' },
       { id: 'table-moved-spoon', claim: 'The loose rail could move the spoon under the table without anyone carrying it.', sourceStepId: 'test-table-theory' },
-      { id: 'spoon-recovered', claim: 'The player recovered the spoon from the rail gap.', sourceStepId: 'recover-spoon' },
+      { id: 'spoon-recovered', claim: 'You recovered the spoon from the rail gap.', sourceStepId: 'recover-spoon' },
       { id: 'pantry-route-ruled-out', claim: 'No recorded pantry transfer moved the spoon.', sourceStepId: 'rule-out-pantry' },
       { id: 'threads-converged', claim: 'The timing and table records support the same explanation.', sourceStepId: 'assemble-case' },
-      { id: 'ada-cleared', claim: 'The player returned the spoon and asked the judges to clear Ada.', sourceStepId: 'clear-ada' },
+      { id: 'ada-cleared', claim: 'You returned the spoon and asked the judges to clear Ada.', sourceStepId: 'clear-ada' },
     ],
     storyPurpose: {
       text: 'Test the accusation against Ada, establish what happened to the spoon and give the judges enough evidence to rule fairly.',
@@ -707,7 +719,7 @@ const falseAccusationMedium: FixedAdventure = {
       ],
     },
     objective: {
-      text: 'Test the accusation by checking Ada’s route and how the spoon could have left the display, then recover it and present a fair conclusion.',
+      text: 'Check Ada’s route and how the spoon left the display, recover it, and give the judges enough evidence for a fair ruling.',
       factIds: [
         'time-contradicted', 'route-verified', 'jam-trail-proved', 'table-moved-spoon',
         'spoon-recovered', 'pantry-route-ruled-out', 'threads-converged', 'ada-cleared',
@@ -727,7 +739,7 @@ const falseAccusationMedium: FixedAdventure = {
 const longPlaces = [
   {
     id: 'village-green', name: 'Village green',
-    description: ['The preserve fair continues while Ada Quill waits for Mr Bramble’s accusation to be properly checked.'],
+    description: ['Ada Quill waits beside the Accusation card while the preserve fair continues and Mr Bramble’s claim is checked.'],
   },
   {
     id: 'cake-tent', name: 'Cake tent',
@@ -900,21 +912,45 @@ const longPack = {
       id: 'moss', name: 'Mrs Moss', placeId: 'records-office',
       description: ['The hall organiser has prepared three clipboards for the different parts of the case.'],
       motive: ['She wants the timing, storage access and table evidence checked separately.'],
+      conversations: [
+        {
+          id: 'threads', label: 'The three records', aliases: ['count', 'evidence'],
+          response: ['Start with the Official spoon count, then follow Ada’s route, the storage records and the table marks as three separate checks.'],
+        },
+      ],
     },
     {
       id: 'kit', name: 'Kit', placeId: 'bicycle-shed',
       description: ['The delivery cyclist checks a blue route line against the time on his receipt.'],
       motive: ['He can confirm where Ada went without relying on her own account.'],
+      conversations: [
+        {
+          id: 'route', label: 'Ada’s route', aliases: ['ada', 'receipt', 'time'],
+          response: ['Use the Accusation card with the Departure record and Cyclist sighting. Together they place Ada away from the cake tent before the later count.'],
+        },
+      ],
     },
     {
       id: 'iona', name: 'Iona', placeId: 'storage-office',
       description: ['The storekeeper holds the key ledger open to the fair’s access page.'],
       motive: ['She wants to check whether anyone could have carried the spoon through the pantry.'],
+      conversations: [
+        {
+          id: 'keys', label: 'The pantry keys', aliases: ['storage', 'access'],
+          response: ['Use the Key register with the Key use record. If no key went missing, follow the storage route rather than guessing that someone used it.'],
+        },
+      ],
     },
     {
       id: 'rowan', name: 'Rowan', placeId: 'hinge-bench',
       description: ['The table repairer has measured the tilt twice and written down the same result.'],
       motive: ['He wants the spoon’s movement explained from the table evidence rather than by assumption.'],
+      conversations: [
+        {
+          id: 'angle', label: 'The measured table', aliases: ['rail', 'hinge', 'spoon'],
+          response: ['Use the Table photograph with the Hinge gauge and Hinge measure. They show whether the rail could guide a spoon under the table.'],
+        },
+      ],
     },
   ],
   items: [
@@ -1071,7 +1107,7 @@ const longPack = {
     },
     {
       id: 'clear-ada', placeId: 'judging-table', family: 'use-item',
-      prompt: ['Return the Silver spoon to the judges, or use Silver spoon to present the case.'],
+      prompt: ['Use the Silver spoon at the Judging table to present all three lines of evidence and ask for a ruling.'],
       completion: ['You return the spoon and ask for a ruling. The judges clear Ada because all three lines of evidence contradict Mr Bramble’s accusation.'],
     },
   ],
@@ -1269,9 +1305,9 @@ const falseAccusationLong: FixedAdventure = {
       { id: 'jam-route-proved', claim: 'The jam-marked cloth traces the spoon towards the table rail.', sourceStepId: 'trace-jam-cloth' },
       { id: 'table-change-proved', claim: 'The table changed angle after the photograph.', sourceStepId: 'test-table-change' },
       { id: 'hinge-path-proved', claim: 'The measured hinge could guide a spoon under the table.', sourceStepId: 'measure-hinge-path' },
-      { id: 'spoon-recovered', claim: 'The player recovered the spoon from under the rail.', sourceStepId: 'recover-spoon' },
+      { id: 'spoon-recovered', claim: 'You recovered the spoon from under the rail.', sourceStepId: 'recover-spoon' },
       { id: 'evidence-converged', claim: 'Ada’s route, the storage records and the table evidence support one explanation.', sourceStepId: 'converge-evidence' },
-      { id: 'ada-cleared', claim: 'The player returned the spoon and gave the judges the evidence that cleared Ada.', sourceStepId: 'clear-ada' },
+      { id: 'ada-cleared', claim: 'You returned the spoon and gave the judges the evidence that cleared Ada.', sourceStepId: 'clear-ada' },
     ],
     storyPurpose: {
       text: 'Test the accusation against Ada, establish what happened to the spoon and give the judges enough evidence to rule fairly.',
@@ -1282,7 +1318,7 @@ const falseAccusationLong: FixedAdventure = {
       ],
     },
     objective: {
-      text: 'Test Mr Bramble’s claim by checking Ada’s movements, the available storage routes and the table marks, then recover the spoon and give the judges a sound basis for their ruling.',
+      text: 'Check Ada’s movements, the storage routes and the table marks, recover the spoon, and give the judges enough evidence for a fair ruling.',
       factIds: [
         'timing-disproved', 'route-confirmed', 'arrival-confirmed', 'key-route-closed',
         'transfer-ruled-out', 'access-route-closed', 'jam-route-proved', 'table-change-proved',

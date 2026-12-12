@@ -70,13 +70,13 @@ const silverTeapotPack = {
   genre: 'cosy-mystery',
   startPlaceId: 'village-green',
   places: [
-    { id: 'village-green', name: 'Village green', description: ['The fete is ready, but the stand for the missing prize is empty. Mrs Finch keeps checking the clock.'] },
+    { id: 'village-green', name: 'Village green', description: ['The festival is ready, but the Silver Teapot stand is empty. Mrs Finch checks the clock beside her list of records.'] },
     { id: 'tea-room', name: 'Primrose tea room', description: ['Mabel polishes a teaspoon while a handwritten tea order sits beside the till.'] },
-    { id: 'library', name: 'Lending library', description: ['The fete borrowing register lies open. A signed borrowing card is filed with today’s entry.'] },
+    { id: 'library', name: 'Lending library', description: ['The festival borrowing register lies open. A signed borrowing card is filed with today’s entry.'] },
     { id: 'post-office', name: 'Post office', description: ['A repair ticket for a loose spout waits in the collection tray.'] },
     { id: 'antique-shop', name: 'Bramble antique shop', description: ['Mr Pells has left a polish sample beside his repair bench. He looks ready to explain the job.'] },
-    { id: 'potting-shed', name: 'Allotment potting shed', description: ['A locked clean cupboard stands under a note asking the fete helpers to keep repaired items inside.'] },
-    { id: 'garden-path', name: 'Garden path', description: ['Fresh wheelbarrow tracks lead from the allotments towards the fete.'] },
+    { id: 'potting-shed', name: 'Allotment potting shed', description: ['A locked clean cupboard stands under a note asking the festival helpers to keep repaired items inside.'] },
+    { id: 'garden-path', name: 'Garden path', description: ['Fresh wheelbarrow tracks lead from the community garden towards the festival.'] },
     { id: 'fete-tent', name: 'Fete tent', description: ['An empty velvet stand waits for the missing prize beside the rosettes.'] },
   ],
   exits: [
@@ -98,10 +98,10 @@ const silverTeapotPack = {
   characters: [
     {
       id: 'finch', name: 'Mrs Finch', placeId: 'village-green',
-      description: ['Mrs Finch, the fete organiser, has a list of facts to check and very little time.'],
+      description: ['Mrs Finch, the festival organiser, has a list of facts to check and very little time.'],
       motive: ['She wants proof before anyone is blamed, and the missing prize back before judging.'],
       conversations: [
-        { id: 'stand', label: 'The missing Silver Teapot', aliases: ['teapot', 'stand'], response: ['Start with the borrowing records. Compare the signatures, then find out why the loan was needed.'] },
+        { id: 'stand', label: 'The missing Silver Teapot', aliases: ['teapot', 'stand'], response: ['Go to the Lending library and inspect the borrowing register. Then visit the Primrose tea room and compare the signatures.'] },
       ],
     },
     {
@@ -122,43 +122,43 @@ const silverTeapotPack = {
     },
   ],
   items: [
-    { id: 'signed-card', placeId: 'library', name: 'Signed borrowing card', description: ['The card records a loan for the missing fete prize in bold handwriting and gives the fete date.'] },
-    { id: 'repair-ticket', placeId: 'post-office', name: 'Repair ticket', description: ['The ticket asks for the loose spout on the missing fete prize to be repaired before judging.'] },
+    { id: 'signed-card', placeId: 'library', name: 'Signed borrowing card', description: ['The card records a loan for the missing festival prize in bold handwriting and gives the festival date.'] },
+    { id: 'repair-ticket', placeId: 'post-office', name: 'Repair ticket', description: ['The ticket asks for the loose spout on the missing festival prize to be repaired before judging.'] },
     { id: 'cupboard-key', placeId: 'antique-shop', name: 'Potting-shed key', description: ['The green key opens the clean cupboard in the allotment potting shed.'] },
-    { id: 'silver-teapot', name: 'Silver Teapot', description: ['The polished fete teapot has a firm spout and a fresh repair mark.'] },
+    { id: 'silver-teapot', name: 'Silver Teapot', description: ['The polished festival teapot has a firm spout and a fresh repair mark.'] },
   ],
   clues: [
     { id: 'tea-order', placeId: 'tea-room', name: 'Mabel’s tea order', text: ['Mabel’s handwriting on the tea order matches the signature on the borrowing record.'] },
     { id: 'polish-sample', placeId: 'antique-shop', name: 'Polish sample', text: ['The repaired spout and the repair record show why the missing prize was taken away.'] },
-    { id: 'cupboard-note', placeId: 'potting-shed', name: 'Cupboard note', text: ['The cupboard note says the repaired prize was stored here for the fete helpers.'] },
+    { id: 'cupboard-note', placeId: 'potting-shed', name: 'Cupboard note', text: ['The cupboard note says the repaired prize was stored here for the festival helpers.'] },
   ],
   puzzles: [
     {
       id: 'prove-borrower', placeId: 'tea-room', family: 'compare-clues',
       prompt: ['Compare the Signed borrowing card with Mabel’s tea order to prove who borrowed the missing prize.'],
-      completion: ['Proof 1 of 4: Mabel borrowed the Silver Teapot. The signatures match.'],
+      completion: ['Mabel borrowed the Silver Teapot. The signatures match.'],
     },
     {
       id: 'prove-reason', placeId: 'antique-shop', family: 'compare-clues',
       prompt: ['Compare the Repair ticket with the Polish sample to prove why the missing prize was borrowed.'],
-      completion: ['Proof 2 of 4: Mabel borrowed the Silver Teapot to repair its loose spout before the fete.'],
+      completion: ['Mabel borrowed the Silver Teapot to repair its loose spout before the festival.'],
     },
     {
       id: 'find-teapot', placeId: 'potting-shed', family: 'use-item',
       prompt: ['Find the potting-shed key, then use it to inspect the clean cupboard.'],
-      completion: ['Proof 3 of 4: the Silver Teapot is in the clean cupboard at the allotment potting shed, repaired and ready to return.'],
+      completion: ['The Silver Teapot is in the clean cupboard at the allotment potting shed, repaired and ready to return.'],
     },
     {
       id: 'return-teapot', placeId: 'fete-tent', family: 'use-item',
       prompt: ['Return the Silver Teapot to its stand. To do that, type: use Silver Teapot.'],
-      completion: ['Proof 4 of 4: you returned the Silver Teapot to its stand. The mystery is resolved.'],
+      completion: ['You returned the Silver Teapot to its stand before judging started.'],
     },
   ],
   optionalDiscoveries: [],
   plots: [
     {
       id: 'silver-teapot-short', name: 'The Silver Teapot Mystery',
-      introduction: ['The Silver Teapot is missing just before the village fete. Mrs Finch asks you to find who borrowed it, prove why, inspect where it is stored, and return it before judging.'],
+      introduction: ['The Silver Teapot is missing just before the village festival. Find out who borrowed it, why it was taken, where it is now, and return it before judging.'],
       lengths: {
         short: {
           placeIds: ['village-green', 'tea-room', 'library', 'post-office', 'antique-shop', 'potting-shed', 'garden-path', 'fete-tent'],
@@ -180,7 +180,7 @@ const silverTeapotPack = {
     {
       id: 'teapot-returned',
       conditions: {},
-      text: ['You proved Mabel borrowed the Silver Teapot to repair its loose spout. You found the repaired teapot in the clean cupboard and returned it to the fete stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.'],
+      text: ['Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.'],
     },
   ],
   solution: {
@@ -219,20 +219,20 @@ const silverTeapot: FixedAdventure = {
     facts: [
       { id: 'mabel-borrowed', claim: 'Mabel borrowed the Silver Teapot.', sourceStepId: 'prove-borrower' },
       { id: 'spout-repair', claim: 'Mabel borrowed it to repair its loose spout.', sourceStepId: 'prove-reason' },
-      { id: 'teapot-found', claim: 'The player found the repaired Silver Teapot.', sourceStepId: 'find-teapot' },
-      { id: 'teapot-returned', claim: 'The player returned the Silver Teapot to the fete, so Mrs Finch opens the judging.', sourceStepId: 'return-teapot' },
+      { id: 'teapot-found', claim: 'You found the repaired Silver Teapot.', sourceStepId: 'find-teapot' },
+      { id: 'teapot-returned', claim: 'You returned the Silver Teapot to the festival, so Mrs Finch opens the judging.', sourceStepId: 'return-teapot' },
     ],
     storyPurpose: {
       text: 'Find the Silver Teapot’s borrower, prove why it was taken, locate it, and return it.',
       factIds: ['mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned'],
     },
     objective: {
-      text: 'Find who borrowed the Silver Teapot, prove why they took it, inspect where it is now, and return it before judging.',
+      text: 'Find out who borrowed the Silver Teapot, prove why it was taken, find where it is, and return it before judging.',
       factIds: ['mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned'],
     },
     ending: linkEndingProof(
       'teapot-returned',
-      'You proved Mabel borrowed the Silver Teapot to repair its loose spout. You found the repaired teapot in the clean cupboard and returned it to the fete stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
+      'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
       ['mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned'],
     ),
   },
@@ -249,17 +249,17 @@ const silverTeapotMediumPack = {
   startPlaceId: 'village-green',
   places: [
     { id: 'village-green', name: 'Village green', description: ['The prize stand is empty. Mrs Finch has written the borrowing and sale stories on separate lines.'] },
-    { id: 'library', name: 'Lending library', description: ['The fete borrowing register is open at today’s date, with a signed card ready to inspect.'] },
+    { id: 'library', name: 'Lending library', description: ['The festival borrowing register is open at today’s date, with a signed card ready to inspect.'] },
     { id: 'tea-room', name: 'Primrose tea room', description: ['Mabel has left a handwritten tea order beside the till. It is ready to compare with the borrowing card.'] },
     { id: 'market-stall', name: 'Market stall', description: ['An auction rumour slip is pinned between Ada’s flowers. The auction room can test the claim.'] },
     { id: 'auction-room', name: 'Old auction room', description: ['The checked sale ledger lists each lot. A quiet reading can settle the auction story.'] },
     { id: 'post-office', name: 'Post office', description: ['A repair label for the missing prize waits in the collection tray beside a red pencil.'] },
     { id: 'workshop', name: 'Pells’ repair workshop', description: ['A repair mark beside the loose-spout model shows Mr Pells’ work on the bench.'] },
-    { id: 'parish-hall', name: 'Parish hall', description: ['The fete handover records show when the repaired parcel left the workshop.'] },
+    { id: 'parish-hall', name: 'Parish hall', description: ['The festival handover records show when the repaired parcel left the workshop.'] },
     { id: 'delivery-yard', name: 'Delivery yard', description: ['A helper delivery board maps the route from the workshop towards the allotments.'] },
     { id: 'flower-stall', name: 'Flower stall', description: ['A green-ribbon storage tag sits among the prize rosettes.'] },
     { id: 'allotment', name: 'Village allotment', description: ['Fresh wheel tracks end near the clean cupboard. The plot book records the arrival.'] },
-    { id: 'potting-shed', name: 'Allotment potting shed', description: ['A green cupboard key hangs below a label that says “fete cupboard”.'] },
+    { id: 'potting-shed', name: 'Allotment potting shed', description: ['A green cupboard key hangs below a label that says “festival cupboard”.'] },
     { id: 'clean-cupboard', name: 'Clean cupboard', description: ['The locked cupboard carries a card about a repaired prize.'] },
     { id: 'display-table', name: 'Display table', description: ['An inspection stamp waits beside the judges’ check list for returned silver.'] },
     { id: 'judging-tent', name: 'Judging tent', description: ['The judges’ reference card shows the maker’s mark of the genuine prize.'] },
@@ -300,7 +300,7 @@ const silverTeapotMediumPack = {
   characters: [
     {
       id: 'finch', name: 'Mrs Finch', placeId: 'village-green',
-      description: ['Mrs Finch, the fete organiser, has two claims to check and one empty stand to fill.'],
+      description: ['Mrs Finch, the festival organiser, has two claims to check and one empty stand to fill.'],
       motive: ['She wants the true borrower, reason and route proved before the judging begins.'],
       conversations: [
         { id: 'rumour', label: 'The sale rumour', aliases: ['auction', 'rumour'], response: ['Check the auction story against the official ledger. A rumour is not proof that the missing prize was sold.'] },
@@ -332,20 +332,20 @@ const silverTeapotMediumPack = {
     },
   ],
   items: [
-    { id: 'signed-card', placeId: 'library', name: 'Signed borrowing card', description: ['The card records a loan for the missing fete prize in a bold signature and gives the fete date.'] },
-    { id: 'auction-slip', placeId: 'market-stall', name: 'Auction rumour slip', description: ['The slip claims the missing fete prize was listed as a secret auction lot.'] },
-    { id: 'repair-label', placeId: 'post-office', name: 'Repair label', description: ['The label names the loose spout collar on the missing fete prize and the repairer.'] },
-    { id: 'handover-receipt', placeId: 'parish-hall', name: 'Handover receipt', description: ['The receipt records the repaired fete prize parcel leaving the workshop.'] },
-    { id: 'storage-tag', placeId: 'flower-stall', name: 'Storage tag', description: ['The green-ribbon tag directs the repaired fete prize to the allotment clean cupboard.'] },
+    { id: 'signed-card', placeId: 'library', name: 'Signed borrowing card', description: ['The card records a loan for the missing festival prize in a bold signature and gives the festival date.'] },
+    { id: 'auction-slip', placeId: 'market-stall', name: 'Auction rumour slip', description: ['The slip claims the missing festival prize was listed as a secret auction lot.'] },
+    { id: 'repair-label', placeId: 'post-office', name: 'Repair label', description: ['The label names the loose spout collar on the missing festival prize and the repairer.'] },
+    { id: 'handover-receipt', placeId: 'parish-hall', name: 'Handover receipt', description: ['The receipt records the repaired festival prize parcel leaving the workshop.'] },
+    { id: 'storage-tag', placeId: 'flower-stall', name: 'Storage tag', description: ['The green-ribbon tag directs the repaired festival prize to the allotment clean cupboard.'] },
     { id: 'cupboard-key', placeId: 'potting-shed', name: 'Cupboard key', description: ['The small green key opens the allotment clean cupboard.'] },
     { id: 'inspection-stamp', placeId: 'display-table', name: 'Inspection stamp', description: ['The judges use this stamp after the Silver Teapot’s maker’s mark is checked.'] },
-    { id: 'silver-teapot', name: 'Silver Teapot', description: ['The genuine fete teapot has a repaired spout and the expected maker’s mark.'] },
+    { id: 'silver-teapot', name: 'Silver Teapot', description: ['The genuine festival teapot has a repaired spout and the expected maker’s mark.'] },
   ],
   clues: [
     { id: 'tea-order', placeId: 'tea-room', name: 'Handwritten tea order', text: ['Mabel’s handwriting on the tea order matches the signature on the signed loan record.'] },
     { id: 'sale-ledger', placeId: 'auction-room', name: 'Checked sale ledger', text: ['The missing prize does not appear among the auction lots. The secret-lot entry was crossed out.'] },
     { id: 'repair-mark', placeId: 'workshop', name: 'Repair mark', text: ['The repair mark matches the loose spout collar named on the repair record.'] },
-    { id: 'delivery-board', placeId: 'delivery-yard', name: 'Helper delivery board', text: ['The route board records a fete helper taking the repaired parcel to the allotments.'] },
+    { id: 'delivery-board', placeId: 'delivery-yard', name: 'Helper delivery board', text: ['The route board records a festival helper taking the repaired parcel to the allotments.'] },
     { id: 'plot-book', placeId: 'allotment', name: 'Allotment plot book', text: ['The plot book records the repaired prize going into the allotment clean cupboard.'] },
     { id: 'cupboard-card', placeId: 'clean-cupboard', name: 'Cupboard card', text: ['The cupboard card identifies one repaired prize and says it must return to judging.'] },
     { id: 'genuine-mark', placeId: 'judging-tent', name: 'Genuine teapot mark', text: ['The recovered prize’s maker’s mark matches the judges’ reference picture.'] },
@@ -354,7 +354,7 @@ const silverTeapotMediumPack = {
     {
       id: 'prove-borrower', placeId: 'tea-room', family: 'compare-clues',
       prompt: ['Compare the Signed borrowing card with the Handwritten tea order.'],
-      completion: ['Proof 1: Mabel borrowed the Silver Teapot. Her signature and the tea order match.'],
+      completion: ['Mabel borrowed the Silver Teapot. Her signature and the tea order match.'],
     },
     {
       id: 'disprove-sale', placeId: 'auction-room', family: 'compare-clues',
@@ -364,17 +364,17 @@ const silverTeapotMediumPack = {
     {
       id: 'prove-repair-need', placeId: 'workshop', family: 'compare-clues',
       prompt: ['Compare the Repair label with Mr Pells’ Repair mark.'],
-      completion: ['Proof 2: Mabel borrowed the Silver Teapot to repair its loose spout collar before the fete.'],
+      completion: ['Mabel borrowed the Silver Teapot to repair its loose spout collar before the festival.'],
     },
     {
       id: 'trace-handover', placeId: 'delivery-yard', family: 'compare-clues',
       prompt: ['Inspect the handover record, then compare it with the helper delivery board.'],
-      completion: ['The records show a fete helper collected the repaired Silver Teapot parcel from the workshop.'],
+      completion: ['The records show a festival helper collected the repaired Silver Teapot parcel from the workshop.'],
     },
     {
       id: 'trace-storage', placeId: 'allotment', family: 'compare-clues',
       prompt: ['Compare the storage tag with the allotment plot book.'],
-      completion: ['Proof 3: the helper stored the repaired Silver Teapot in the allotment clean cupboard.'],
+      completion: ['The helper stored the repaired Silver Teapot in the allotment clean cupboard.'],
     },
     {
       id: 'recover-teapot', placeId: 'clean-cupboard', family: 'use-item',
@@ -389,7 +389,7 @@ const silverTeapotMediumPack = {
     {
       id: 'return-teapot', placeId: 'fete-tent', family: 'use-item',
       prompt: ['Return the Silver Teapot to its stand. To do that, type: use Silver Teapot.'],
-      completion: ['Proof 4: you returned the genuine Silver Teapot to its stand. The missing-teapot case is solved.'],
+      completion: ['You returned the genuine Silver Teapot to its stand. The missing-teapot case is solved.'],
     },
   ],
   optionalDiscoveries: [],
@@ -430,7 +430,7 @@ const silverTeapotMediumPack = {
     {
       id: 'teapot-returned-medium',
       conditions: {},
-      text: ['You proved Mabel borrowed the Silver Teapot because its loose spout collar needed repair. The auction rumour was false, and the handover records led to the repaired teapot in the allotment clean cupboard. You found and verified the genuine Silver Teapot, then returned it to the fete stand. Judging can begin.'],
+      text: ['Mabel borrowed the Silver Teapot because its loose spout collar needed repair. The auction rumour was false, and the handover records led to the repaired teapot in the allotment clean cupboard. You found and verified the genuine Silver Teapot, then returned it to the festival stand. Judging can begin.'],
     },
   ],
   solution: {
@@ -479,11 +479,11 @@ const silverTeapotMedium: FixedAdventure = {
       { id: 'mabel-borrowed', claim: 'Mabel borrowed the Silver Teapot and signed for it.', sourceStepId: 'prove-borrower' },
       { id: 'sale-rumour-false', claim: 'The Silver Teapot never entered the auction.', sourceStepId: 'disprove-sale' },
       { id: 'repair-needed', claim: 'Mr Pells repaired the loose spout collar for Mabel.', sourceStepId: 'prove-repair-need' },
-      { id: 'helper-handover', claim: 'A fete helper collected the repaired teapot from the workshop.', sourceStepId: 'trace-handover' },
+      { id: 'helper-handover', claim: 'A festival helper collected the repaired teapot from the workshop.', sourceStepId: 'trace-handover' },
       { id: 'cupboard-storage', claim: 'The helper stored the teapot in the allotment clean cupboard.', sourceStepId: 'trace-storage' },
-      { id: 'teapot-recovered', claim: 'The player recovered the repaired Silver Teapot.', sourceStepId: 'recover-teapot' },
-      { id: 'teapot-verified', claim: 'The recovered teapot is the genuine fete object and is ready for judging.', sourceStepId: 'verify-teapot' },
-      { id: 'teapot-returned', claim: 'The player returned the teapot to the fete stand.', sourceStepId: 'return-teapot' },
+      { id: 'teapot-recovered', claim: 'You recovered the repaired Silver Teapot.', sourceStepId: 'recover-teapot' },
+      { id: 'teapot-verified', claim: 'The recovered teapot is the genuine Silver Teapot and is ready for judging.', sourceStepId: 'verify-teapot' },
+      { id: 'teapot-returned', claim: 'You returned the teapot to the festival stand.', sourceStepId: 'return-teapot' },
     ],
     storyPurpose: {
       text: 'Separate the borrowing and sale stories, prove where the repaired teapot went, and return it.',
@@ -493,7 +493,7 @@ const silverTeapotMedium: FixedAdventure = {
       ],
     },
     objective: {
-      text: 'Find who borrowed the teapot, prove why, check the sale rumour, follow it to where it is stored, and return the genuine Silver Teapot.',
+      text: 'Find out who borrowed the Silver Teapot, prove why, check the sale rumour, find where it is stored, and return it before judging.',
       factIds: [
         'mabel-borrowed', 'sale-rumour-false', 'repair-needed', 'helper-handover',
         'cupboard-storage', 'teapot-recovered', 'teapot-verified', 'teapot-returned',
@@ -501,7 +501,7 @@ const silverTeapotMedium: FixedAdventure = {
     },
     ending: linkEndingProof(
       'teapot-returned-medium',
-      'You proved Mabel borrowed the Silver Teapot because its loose spout collar needed repair. The auction rumour was false, and the handover records led to the repaired teapot in the allotment clean cupboard. You found and verified the genuine Silver Teapot, then returned it to the fete stand. Judging can begin.',
+      'Mabel borrowed the Silver Teapot because its loose spout collar needed repair. The auction rumour was false, and the handover records led to the repaired teapot in the allotment clean cupboard. You found and verified the genuine Silver Teapot, then returned it to the festival stand. Judging can begin.',
       [
         'mabel-borrowed', 'sale-rumour-false', 'repair-needed', 'helper-handover',
         'cupboard-storage', 'teapot-recovered', 'teapot-verified', 'teapot-returned',
@@ -520,11 +520,11 @@ const silverTeapotLongPack = {
   genre: 'cosy-mystery',
   startPlaceId: 'village-green',
   places: [
-    { id: 'village-green', name: 'Village green', description: ['The fete clock ticks above an empty prize stand. Mrs Finch has written three stories down for checking.'] },
-    { id: 'library', name: 'Lending library', description: ['The fete borrowing register is open. A signed card records a loan that still needs a signature match.'] },
+    { id: 'village-green', name: 'Village green', description: ['The festival clock ticks above an empty prize stand. Mrs Finch has written three stories down for checking.'] },
+    { id: 'library', name: 'Lending library', description: ['The festival borrowing register is open. A signed card records a loan that still needs a signature match.'] },
     { id: 'tea-room', name: 'Primrose tea room', description: ['Mabel has left a handwritten tea order beside the till for comparison.'] },
     { id: 'bakery', name: 'Button bakery', description: ['Mrs Dallow has kept a signed witness note under the flour scale.'] },
-    { id: 'parish-hall', name: 'Parish hall', description: ['The organiser’s rota records who approved valuables leaving the fete.'] },
+    { id: 'parish-hall', name: 'Parish hall', description: ['The organiser’s rota records who approved valuables leaving the festival.'] },
     { id: 'post-office', name: 'Post office', description: ['A repair label marked “urgent before judging” waits in the collection tray.'] },
     { id: 'repair-workshop', name: 'Pells’ repair workshop', description: ['A loose-spout sketch hangs above Mr Pells’ repair bench.'] },
     { id: 'market-stall', name: 'Market stall', description: ['An auction rumour slip sits between Ada’s flowers. The official sale ledger can test its claim.'] },
@@ -534,8 +534,8 @@ const silverTeapotLongPack = {
     { id: 'polishing-room', name: 'Polishing room', description: ['A repair completion seal rests beside the clean polishing cloths.'] },
     { id: 'inspection-bench', name: 'Inspection bench', description: ['The bench notes record the spout collar test and a water test.'] },
     { id: 'antique-shop', name: 'Bramble antique shop', description: ['A maker’s sketch under glass shows the missing prize’s crescent clasp.'] },
-    { id: 'silver-archive', name: 'Silver archive', description: ['A genuine feature sheet identifies the clasp and maker’s mark of the fete prize.'] },
-    { id: 'records-hall', name: 'Records hall', description: ['A signed handover slip records the repaired parcel leaving the workshop with the fete helper.'] },
+    { id: 'silver-archive', name: 'Silver archive', description: ['A genuine feature sheet identifies the clasp and maker’s mark of the festival prize.'] },
+    { id: 'records-hall', name: 'Records hall', description: ['A signed handover slip records the repaired parcel leaving the workshop with the festival helper.'] },
     { id: 'delivery-yard', name: 'Delivery yard', description: ['The helper trolley board marks a route from the workshop gate to the allotments.'] },
     { id: 'flower-stall', name: 'Flower stall', description: ['A green storage tag is pinned between the prize ribbons.'] },
     { id: 'allotment', name: 'Village allotment', description: ['The plot book records a silver parcel entering the clean cupboard at half past two.'] },
@@ -596,7 +596,7 @@ const silverTeapotLongPack = {
   characters: [
     {
       id: 'finch', name: 'Mrs Finch', placeId: 'village-green',
-      description: ['Mrs Finch, the fete organiser, has separated three claims so each can be checked.'],
+      description: ['Mrs Finch, the festival organiser, has separated three claims so each can be checked.'],
       motive: ['She wants the borrower, reason, route and final return proved before judging.'],
       conversations: [
         { id: 'theories', label: 'The three theories', aliases: ['theories', 'rumours'], response: ['Theft, a secret sale, or a replacement. Ask the people involved, compare the records, and follow the evidence instead of guessing.'] },
@@ -628,7 +628,7 @@ const silverTeapotLongPack = {
     },
     {
       id: 'tobin', name: 'Tobin', placeId: 'delivery-yard',
-      description: ['Tobin, the fete helper, uses a trolley and records each parcel route.'],
+      description: ['Tobin, the festival helper, uses a trolley and records each parcel route.'],
       motive: ['He wants the handover and storage route proved from his records.'],
       conversations: [
         { id: 'parcel', label: 'The parcel route', aliases: ['trolley', 'teapot'], response: ['Compare the handover record with my route board, then follow the storage record to the allotment log.'] },
@@ -636,18 +636,18 @@ const silverTeapotLongPack = {
     },
   ],
   items: [
-    { id: 'signed-card', placeId: 'library', name: 'Signed borrowing card', description: ['The card records the loan for the missing fete prize and a signature to compare.'] },
+    { id: 'signed-card', placeId: 'library', name: 'Signed borrowing card', description: ['The card records the loan for the missing festival prize and a signature to compare.'] },
     { id: 'witness-note', placeId: 'bakery', name: 'Witness note', description: ['Mrs Dallow’s note records who approved the loan and witnessed it.'] },
-    { id: 'repair-label', placeId: 'post-office', name: 'Repair label', description: ['The label names the missing fete prize, its loose spout collar and Mr Pells’ workshop.'] },
-    { id: 'auction-slip', placeId: 'market-stall', name: 'Auction rumour slip', description: ['The handwritten slip claims the missing fete prize was listed as a secret sale lot.'] },
-    { id: 'intake-docket', placeId: 'courier-office', name: 'Intake docket', description: ['The courier docket records a sealed parcel from the missing fete prize arriving at Mr Pells’ workshop.'] },
+    { id: 'repair-label', placeId: 'post-office', name: 'Repair label', description: ['The label names the missing festival prize, its loose spout collar and Mr Pells’ workshop.'] },
+    { id: 'auction-slip', placeId: 'market-stall', name: 'Auction rumour slip', description: ['The handwritten slip claims the missing festival prize was listed as a secret sale lot.'] },
+    { id: 'intake-docket', placeId: 'courier-office', name: 'Intake docket', description: ['The courier docket records a sealed parcel from the missing festival prize arriving at Mr Pells’ workshop.'] },
     { id: 'repair-seal', placeId: 'polishing-room', name: 'Repair completion seal', description: ['Mr Pells’ seal records the spout collar passing its final repair test.'] },
-    { id: 'maker-sketch', placeId: 'antique-shop', name: 'Maker’s sketch', description: ['The sketch records the genuine fete prize’s crescent clasp and maker’s mark.'] },
-    { id: 'handover-slip', placeId: 'records-hall', name: 'Helper handover slip', description: ['Tobin’s slip records him collecting the sealed, repaired fete prize parcel.'] },
-    { id: 'storage-tag', placeId: 'flower-stall', name: 'Storage tag', description: ['The green tag directs the repaired fete prize parcel to the allotment clean cupboard.'] },
+    { id: 'maker-sketch', placeId: 'antique-shop', name: 'Maker’s sketch', description: ['The sketch records the genuine festival prize’s crescent clasp and maker’s mark.'] },
+    { id: 'handover-slip', placeId: 'records-hall', name: 'Helper handover slip', description: ['Tobin’s slip records him collecting the sealed, repaired festival prize parcel.'] },
+    { id: 'storage-tag', placeId: 'flower-stall', name: 'Storage tag', description: ['The green tag directs the repaired festival prize parcel to the allotment clean cupboard.'] },
     { id: 'cupboard-key', placeId: 'tool-shed', name: 'Cupboard key', description: ['The green key opens the clean cupboard named by the storage tag.'] },
     { id: 'inspection-stamp', placeId: 'judges-table', name: 'Inspection stamp', description: ['The judges use this stamp after every genuine feature of the Silver Teapot is checked.'] },
-    { id: 'silver-teapot', name: 'Silver Teapot', description: ['The genuine fete teapot has a sound spout, crescent clasp and fresh repair seal.'] },
+    { id: 'silver-teapot', name: 'Silver Teapot', description: ['The genuine festival teapot has a sound spout, crescent clasp and fresh repair seal.'] },
   ],
   clues: [
     { id: 'tea-order', placeId: 'tea-room', name: 'Handwritten tea order', text: ['Mabel’s handwriting on the tea order matches the signature on the loan record.'] },
@@ -666,7 +666,7 @@ const silverTeapotLongPack = {
     {
       id: 'prove-borrower', placeId: 'tea-room', family: 'compare-clues',
       prompt: ['Compare the Signed borrowing card with the Handwritten tea order.'],
-      completion: ['Proof 1: Mabel borrowed the Silver Teapot. The signatures match.'],
+      completion: ['Mabel borrowed the Silver Teapot. The signatures match.'],
     },
     {
       id: 'prove-consent', placeId: 'parish-hall', family: 'compare-clues',
@@ -676,7 +676,7 @@ const silverTeapotLongPack = {
     {
       id: 'prove-repair-need', placeId: 'repair-workshop', family: 'compare-clues',
       prompt: ['Compare the Repair label with the Loose-spout sketch.'],
-      completion: ['Proof 2: Mabel borrowed the Silver Teapot because its loose spout collar made it unsafe to fill.'],
+      completion: ['Mabel borrowed the Silver Teapot because its loose spout collar made it unsafe to fill.'],
     },
     {
       id: 'disprove-sale', placeId: 'auction-room', family: 'compare-clues',
@@ -706,7 +706,7 @@ const silverTeapotLongPack = {
     {
       id: 'trace-storage', placeId: 'allotment', family: 'compare-clues',
       prompt: ['Compare the storage tag with the allotment plot book.'],
-      completion: ['Proof 3: Tobin stored the repaired Silver Teapot in the allotment clean cupboard at 2:30 pm.'],
+      completion: ['Tobin stored the repaired Silver Teapot in the allotment clean cupboard at 2:30 pm.'],
     },
     {
       id: 'recover-teapot', placeId: 'clean-cupboard', family: 'use-item',
@@ -721,14 +721,14 @@ const silverTeapotLongPack = {
     {
       id: 'return-teapot', placeId: 'fete-tent', family: 'use-item',
       prompt: ['Return the Silver Teapot to its stand. To do that, type: use Silver Teapot.'],
-      completion: ['Proof 4: you returned the genuine Silver Teapot to its stand. All four parts of the case are proved.'],
+      completion: ['You returned the genuine Silver Teapot to its stand. All four parts of the case are proved.'],
     },
   ],
   optionalDiscoveries: [],
   plots: [
     {
       id: 'silver-teapot-long', name: 'The Silver Teapot’s Three Rumours',
-      introduction: ['The Silver Teapot is missing before the fete. People claim it was stolen, sold, or replaced. Mrs Finch asks you to test the stories, prove who borrowed it and why, trace where it went, check the genuine teapot, and return it before judging.'],
+      introduction: ['The Silver Teapot is missing before the festival. People say it was stolen, sold or replaced. Test the stories, find out who borrowed it and why, trace where it went, verify the teapot and return it before judging.'],
       lengths: {
         short: { placeIds: [], requiredStepIds: [] },
         medium: { placeIds: [], requiredStepIds: [] },
@@ -770,7 +770,7 @@ const silverTeapotLongPack = {
     {
       id: 'teapot-returned-long',
       conditions: {},
-      text: ['You proved Mabel borrowed the Silver Teapot with Mrs Finch’s permission and took it away because its loose spout collar needed repair. The auction lot was cancelled. The repair records and handover trail showed that Tobin stored the repaired teapot in the allotment clean cupboard. You found the Silver Teapot, verified every genuine feature, and returned it to the fete stand. The judges can begin, and the three rumours are finally settled.'],
+      text: ['Mabel borrowed the Silver Teapot with Mrs Finch’s permission because its loose spout collar needed repair. The auction lot was cancelled. The repair records and handover trail showed that Tobin stored the repaired teapot in the allotment clean cupboard. You found it, checked every identifying feature, and returned it to the festival stand. The judges can begin, and the three rumours are settled.'],
     },
   ],
   solution: {
@@ -828,12 +828,12 @@ const silverTeapotLong: FixedAdventure = {
       { id: 'sale-rumour-false', claim: 'The teapot was not sold because its auction lot was cancelled.', sourceStepId: 'disprove-sale' },
       { id: 'workshop-intake', claim: 'The sealed teapot parcel entered Mr Pells’ repair bench.', sourceStepId: 'confirm-intake' },
       { id: 'repair-completed', claim: 'The spout collar passed its final tests and was sealed.', sourceStepId: 'confirm-repair' },
-      { id: 'genuine-features-known', claim: 'The archive establishes the features of the genuine fete teapot.', sourceStepId: 'identify-genuine-teapot' },
+      { id: 'genuine-features-known', claim: 'The archive establishes the features of the genuine festival teapot.', sourceStepId: 'identify-genuine-teapot' },
       { id: 'helper-handover', claim: 'Tobin collected the repaired teapot and took it to the allotments.', sourceStepId: 'trace-handover' },
       { id: 'cupboard-storage', claim: 'Tobin stored the teapot in the allotment clean cupboard.', sourceStepId: 'trace-storage' },
-      { id: 'teapot-recovered', claim: 'The player recovered the repaired Silver Teapot.', sourceStepId: 'recover-teapot' },
-      { id: 'teapot-verified', claim: 'The recovered object matches every feature of the genuine teapot.', sourceStepId: 'verify-teapot' },
-      { id: 'teapot-returned', claim: 'The player returned the genuine teapot to the fete stand.', sourceStepId: 'return-teapot' },
+      { id: 'teapot-recovered', claim: 'You recovered the repaired Silver Teapot.', sourceStepId: 'recover-teapot' },
+      { id: 'teapot-verified', claim: 'The recovered Silver Teapot matches every identifying feature.', sourceStepId: 'verify-teapot' },
+      { id: 'teapot-returned', claim: 'You returned the genuine teapot to the festival stand.', sourceStepId: 'return-teapot' },
     ],
     storyPurpose: {
       text: 'Test the theft, sale and replacement stories, prove the genuine teapot’s route, and return it.',
@@ -845,7 +845,7 @@ const silverTeapotLong: FixedAdventure = {
       ],
     },
     objective: {
-      text: 'Find who borrowed the teapot, prove why and with whose permission, trace where it went, verify the genuine teapot, and return it.',
+      text: 'Find out who borrowed the Silver Teapot, prove why and who gave permission, trace where it went, check it is genuine, and return it.',
       factIds: [
         'mabel-borrowed', 'loan-approved', 'repair-needed', 'sale-rumour-false',
         'workshop-intake', 'repair-completed', 'genuine-features-known',
@@ -855,7 +855,7 @@ const silverTeapotLong: FixedAdventure = {
     },
     ending: linkEndingProof(
       'teapot-returned-long',
-      'You proved Mabel borrowed the Silver Teapot with Mrs Finch’s permission and took it away because its loose spout collar needed repair. The auction lot was cancelled. The repair records and handover trail showed that Tobin stored the repaired teapot in the allotment clean cupboard. You found the Silver Teapot, verified every genuine feature, and returned it to the fete stand. The judges can begin, and the three rumours are finally settled.',
+      'Mabel borrowed the Silver Teapot with Mrs Finch’s permission because its loose spout collar needed repair. The auction lot was cancelled. The repair records and handover trail showed that Tobin stored the repaired teapot in the allotment clean cupboard. You found it, checked every identifying feature, and returned it to the festival stand. The judges can begin, and the three rumours are settled.',
       [
         'mabel-borrowed', 'loan-approved', 'repair-needed', 'sale-rumour-false',
         'workshop-intake', 'repair-completed', 'genuine-features-known',
