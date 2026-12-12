@@ -169,6 +169,13 @@ complete short, medium and long runs. The medium and long plans test separate
 motive threads before the evidence converges on the responsible Character,
 the reason for the action and an explicit final player action.
 
+The Borrowed Honey Ledger altered-record Scenario bundle from
+[issue #129](https://github.com/juadielon/textQuest/issues/129) adds complete
+short, medium and long cosy mysteries. Longer runs converge independent
+delivery, recipient, route and print records before the player files the
+correction. Proof validation also keeps every named Ending entity reachable
+and attached to an established Story fact.
+
 ### 5. Commands and recovery
 
 **Status:** In progress — pure typed command parser

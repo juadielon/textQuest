@@ -26,6 +26,90 @@ const fixedSource: RandomValueSource = {
   },
 };
 
+const alteredShortCommands = [
+  'go Pantry office',
+  'take Official pantry tally',
+  'use Official pantry tally',
+  'go Bee yard',
+  'take Dispatch note',
+  'use Dispatch note',
+  'go School kitchen',
+  'take Transfer slip',
+  'use Transfer slip',
+  'go Print shop',
+  'take Carbon correction copy',
+  'go Orchard path',
+  'go Honey store',
+  'go Record desk',
+  'use Carbon correction copy',
+] as const;
+
+const alteredMediumCommands = [
+  'take Evidence folio',
+  'go Pantry office',
+  'use Evidence folio',
+  'go Bee yard',
+  'use Evidence folio',
+  'go Weighing room',
+  'use Evidence folio',
+  'go School gate',
+  'go School kitchen',
+  'use Evidence folio',
+  'go School pantry',
+  'use Evidence folio',
+  'go Cart shed',
+  'use Evidence folio',
+  'go Market lane',
+  'go Print shop',
+  'use Evidence folio',
+  'go Cobb study',
+  'go Bridge path',
+  'go Honey store',
+  'go Council room',
+  'go Ledger cabinet',
+  'go Record desk',
+  'use Evidence folio',
+] as const;
+
+const alteredLongCommands = [
+  'take Evidence folio',
+  'go Pantry office',
+  'use Evidence folio',
+  'go Bee yard',
+  'use Evidence folio',
+  'go Weighing room',
+  'use Evidence folio',
+  'go Seal station',
+  'use Evidence folio',
+  'go School gate',
+  'go School kitchen',
+  'use Evidence folio',
+  'go School pantry',
+  'use Evidence folio',
+  'go Cooking classroom',
+  'use Evidence folio',
+  'go Cart shed',
+  'use Evidence folio',
+  'go Wheel track',
+  'use Evidence folio',
+  'go Market lane',
+  'go Honey stall',
+  'use Evidence folio',
+  'go Print shop',
+  'use Evidence folio',
+  'go Press room',
+  'go Clerk passage',
+  'go Cobb study',
+  'go Bridge path',
+  'go Honey store',
+  'go Rose garden',
+  'go Council room',
+  'go Archive room',
+  'go Ledger cabinet',
+  'go Record desk',
+  'use Evidence folio',
+] as const;
+
 const routes = {
   short: [
     'go Lending library',
@@ -660,4 +744,90 @@ describe('fixed Adventures', () => {
     },
     15_000,
   );
+
+  it('rejects an Ending that names an entity outside its Story proof', () => {
+    const selected = selectFixedAdventure(parseShareWord('Altered Ledger Long'));
+    const endingIndex = selected.pack.endings.findIndex(({ id }) =>
+      id === 'ledger-set-right-long');
+    const endings = [...selected.pack.endings];
+    endings[endingIndex] = {
+      ...endings[endingIndex],
+      text: [
+        ...endings[endingIndex].text,
+        ' ',
+        { kind: 'character', id: 'mina' },
+      ],
+    };
+    const broken: typeof selected = {
+      ...selected,
+      pack: {
+        ...selected.pack,
+        endings,
+      },
+    };
+
+    expect(() => validateFixedAdventure(broken)).toThrow(
+      'The Ending names the character "mina" without a supporting Story fact.',
+    );
+  });
+
+  it.each([
+    {
+      shareWord: 'Altered Ledger Short',
+      id: 'altered-ledger-short',
+      commands: alteredShortCommands,
+      placeCount: 8,
+      stepCount: 4,
+      objective: 'Compare the tally, delivery and transfer records, then correct the altered entry.',
+      ending: 'You file the corrected entry: eighteen jars arrived, and four went to the School kitchen.',
+    },
+    {
+      shareWord: 'Altered Ledger Medium',
+      id: 'altered-ledger-medium',
+      commands: alteredMediumCommands,
+      placeCount: 16,
+      stepCount: 8,
+      objective: 'Join the delivery, weight, school, cart and print records, then file the corrected entry.',
+      ending: 'The independent records converge on the same explanation.',
+    },
+    {
+      shareWord: 'Altered Ledger Long',
+      id: 'altered-ledger-long',
+      commands: alteredLongCommands,
+      placeCount: 24,
+      stepCount: 12,
+      objective: 'Converge delivery, school, route and print evidence, then correct the altered total.',
+      ending: 'No jars went missing; the records named different stages of one route.',
+    },
+  ] as const)('round-trips $shareWord through share, link and save resume', (
+    testCase,
+  ) => {
+    const settings = parseShareWord(testCase.shareWord);
+    const selected = selectFixedAdventure(settings);
+    const encoded = encodeShareWord(settings);
+    const link = createAdventureLink(settings, 'https://example.com/game/?ignored=true');
+    const save = createSave(
+      `${testCase.shareWord} solved`,
+      settings,
+      [...testCase.commands],
+      new Date('2026-12-12T00:00:00.000Z'),
+      testCase.commands.map(() => 'content'),
+    );
+    const resumed = importSaveFile(exportSaveFile(save));
+    const target = document.createElement('main');
+
+    expect(parseShareWord(encoded)).toEqual(settings);
+    expect(new URL(link).searchParams.get('adventure')).toBe(encoded);
+    expect(selected.id).toBe(testCase.id);
+    expect(selected.world.places).toHaveLength(testCase.placeCount);
+    expect(selected.world.solution.steps).toHaveLength(testCase.stepCount);
+    expect(resumed.settings).toEqual(settings);
+    expect(renderPlayScreen(target, resumed.settings, {
+      commands: resumed.commands,
+      commandModes: resumed.commandModes,
+    })).toBe(true);
+    expect(target.textContent).toContain(`Objective: ${testCase.objective}`);
+    expect(target.textContent).toContain(testCase.ending);
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+  }, 15_000);
 });

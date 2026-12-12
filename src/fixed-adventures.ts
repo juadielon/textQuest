@@ -1,10 +1,11 @@
 import type { AdventureGenre, AdventureLength, AdventureSettings } from './adventure-settings';
 import type { AdventureWorld } from './adventure-world';
-import type { ContentPack, PlotStructure } from './content/format';
+import type { ContentPack, EntityReference, PlotStructure } from './content/format';
 import { createDisruptedEventAdventures } from './fixed-disrupted-event';
 import { falseAccusationAdventures } from './content/false-accusation';
 import { hiddenMotiveAdventures } from './content/hidden-motive-adventures';
 import { checkWinnability, validateWorld } from './winnability';
+import { alteredRecordAdventures } from './content/altered-record';
 
 /** A stable machine ID for one complete fixed Adventure. */
 export type FixedAdventureId =
@@ -19,13 +20,18 @@ export type FixedAdventureId =
   | 'false-accusation-long'
   | 'bramble-bell-short'
   | 'bramble-bell-medium'
-  | 'bramble-bell-long';
+  | 'bramble-bell-long'
+  | 'altered-ledger-short'
+  | 'altered-ledger-medium'
+  | 'altered-ledger-long';
 
 /** A Story fact supported by one explicit player-completed step. */
 export interface AdventureStoryFact {
   readonly id: string;
   readonly claim: string;
   readonly sourceStepId: string;
+  /** Named content entities established by this fact and reachable in the run. */
+  readonly entityRefs?: readonly EntityReference[];
 }
 
 /** A player-facing claim and the Story facts that support it. */
@@ -866,8 +872,8 @@ const catalogue: readonly FixedAdventure[] = [
   ...createDisruptedEventAdventures(),
   ...falseAccusationAdventures,
   ...hiddenMotiveAdventures,
+  ...alteredRecordAdventures,
 ];
-
 const validatedCatalogueEntries = new WeakSet<FixedAdventure>();
 
 /**
@@ -990,6 +996,9 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
     if (!goalSteps.has(fact.sourceStepId)) {
       throw new RangeError(`A winning route need not prove the Story fact "${fact.id}".`);
     }
+    for (const entityRef of fact.entityRefs ?? []) {
+      validateReachableEntity(adventure, entityRef);
+    }
   }
   for (const [label, claim] of [
     ['Story purpose', adventure.proof.storyPurpose],
@@ -1009,6 +1018,20 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
         throw new RangeError(`The ${label} must require the Story fact "${fact.id}".`);
       }
     }
+
+    const endingFactIds = new Set(adventure.proof.ending.factIds);
+    const provedEntities = new Set(adventure.proof.facts
+      .filter(({ id }) => endingFactIds.has(id))
+      .flatMap(({ entityRefs = [] }) => entityRefs.map(entityReferenceKey)));
+    for (const endingId of adventure.plot.endingIds) {
+      const ending = adventure.pack.endings.find(({ id }) => id === endingId);
+      for (const part of ending?.text ?? []) {
+        if (typeof part === 'string' || provedEntities.has(entityReferenceKey(part))) continue;
+        throw new RangeError(
+          `The Ending names the ${part.kind} "${part.id}" without a supporting Story fact.`,
+        );
+      }
+    }
   }
 }
 
@@ -1021,4 +1044,39 @@ function requiredGoalSteps(world: AdventureWorld): ReadonlySet<string> {
     }
   }
   return required;
+}
+
+function entityReferenceKey(reference: EntityReference): string {
+  return `${reference.kind}:${reference.id}`;
+}
+
+function validateReachableEntity(
+  adventure: FixedAdventure,
+  reference: EntityReference,
+): void {
+  const { pack, world } = adventure;
+  const places = new Set(world.places.map(({ id }) => id));
+  const sourceExists = reference.kind === 'place'
+    ? pack.places.some(({ id }) => id === reference.id) && places.has(reference.id)
+    : reference.kind === 'character'
+      ? pack.characters.some(({ id, placeId }) =>
+        id === reference.id && places.has(placeId))
+      : reference.kind === 'item'
+        ? pack.items.some(({ id }) => id === reference.id)
+          && (world.items.some(({ id, placeId }) =>
+            id === reference.id && (placeId === undefined || places.has(placeId)))
+            || world.solution.steps.some((step) =>
+              step.effects.some((effect) =>
+                effect.kind === 'give-item' && effect.itemId === reference.id)))
+        : pack.clues.some(({ id }) => id === reference.id)
+          && (world.clues.some(({ id, placeId }) =>
+            id === reference.id && (placeId === undefined || places.has(placeId)))
+            || world.solution.steps.some((step) =>
+              step.effects.some((effect) =>
+                effect.kind === 'reveal-clue' && effect.clueId === reference.id)));
+  if (!sourceExists) {
+    throw new RangeError(
+      `The Story fact names an unreachable ${reference.kind} "${reference.id}".`,
+    );
+  }
 }

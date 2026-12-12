@@ -7,15 +7,13 @@ solve puzzles. The game is still in development.
 Adventures are built from written content and game rules. They do not use AI
 to generate the story while you play.
 
-Choosing a cosy mystery starts a complete fixed Adventure from one of four
-scenario bundles. The **Silver Teapot** bundle has separate short, medium and
-long mysteries. The disrupted-event bundle starts with **The Jam-and-Jingles
-Fete**, then deepens into **Vanishing Crank** and **Brass Crank Conspiracy**.
-The false-accusation bundle starts **The Marmalade Spoon Mix-Up** stories at
-every length. The hidden-motive bundle follows the **Bramble Bell** mystery at
-every length. Each run has authored Places, Clues, Characters, tasks and an
-Ending. Nothing moves or changes inside a selected run. Other genre
-combinations continue to use the existing deterministic generator.
+Choosing a cosy mystery starts a complete fixed Adventure from one of five
+scenario bundles. The **Silver Teapot**, disrupted-event, false-accusation,
+hidden-motive **Bramble Bell** and altered-record **Borrowed Honey Ledger**
+bundles each have separate short, medium and long mysteries. Each run has
+authored Places, Clues, Characters, tasks and an Ending. Nothing moves or
+changes inside a selected run. Other genre combinations continue to use the
+existing deterministic generator.
 
 ## Playing
 
@@ -144,8 +142,10 @@ share words are `silverteapotshort`, `silverteapotmedium` and
 `disruptedeventmedium` and `disruptedeventlong`. The false-accusation share
 words are `falseaccusationshort`, `falseaccusationmedium` and
 `falseaccusationlong`. The hidden-motive share words are `bramblebellshort`,
-`bramblebellmedium` and `bramblebelllong`. Each word always opens that exact
-authored run. This new fixed format is not a prototype seed word.
+`bramblebellmedium` and `bramblebelllong`. The altered-record words are
+`alteredledgershort`, `alteredledgermedium` and `alteredledgerlong`. Each word
+always opens that exact authored run. This new fixed format is not a prototype
+seed word.
 
 The game tracks your commands, location and discoveries. A save holds the
 starting details and the commands you entered. When you resume, the game
@@ -170,7 +170,8 @@ Existing generated saves remain readable, while new fixed saves replay the
 same pinned catalogue entry and command history. Fixed content is collected
 by `src/fixed-adventures.ts`, with the hidden-motive family authored in
 `src/content/hidden-motive-adventures.ts`. Proof validation rejects a winning
-route that does not establish its Objective and Ending claims.
+route that does not establish its Objective and Ending claims. It also rejects
+Ending names that are not reachable and backed by a Story fact.
 
 The project is written in TypeScript. Vite turns it into the HTML, CSS and
 JavaScript files used by the browser. The written content is in
