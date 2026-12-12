@@ -176,11 +176,11 @@ and unsupported commands offer recovery using the current authored prompt and
 currently discovered targets. A pure play module runs those actions against a
 world with turn counting, hints and undo, following the winnability checker's
 rules. It can show and accept content-pack names and aliases, and lets the
-player talk to people at their place. Hints progress through a gentle nudge,
-a clue-direction hint and a final discovered-action hint; they stay optional,
-free, undo-safe and spoiler-free. Hints for fixed Adventures begin with safe
-Story fact progress, while the play screen shows completed claims in a compact
-case tracker. Checkpoint recovery is tracked in
+player talk to people at their place. Hint stages now state what the next
+case fact still needs, point to useful discovered evidence or a Place, then
+name one valid action. Asking again cycles those useful stages. Hints stay
+optional, free, undo-safe and spoiler-free. The play screen shows completed
+Story facts in a compact case tracker. Checkpoint recovery is tracked in
 [issue #82](https://github.com/juadielon/textQuest/issues/82).
 
 ### 6. Saves

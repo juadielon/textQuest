@@ -434,7 +434,7 @@ describe('renderPlayScreen', () => {
 
     const responses = text(target, '.play-entry p:not(.play-typed)');
     expect(responses.at(-3)).toContain('Case progress: 0 of 4 facts proved.');
-    expect(responses.at(-2)).toContain('Look for useful evidence or a carried item');
+    expect(responses.at(-2)).toContain('The brass key is nearby');
     expect(responses.at(-1)).toBe('Try taking the brass key.');
     expect(responses.join(' ')).not.toContain('hidden gem');
   });
@@ -453,7 +453,7 @@ describe('renderPlayScreen', () => {
     expect(announcer.children).toHaveLength(1);
     expect(announcer.firstChild).not.toBe(first);
     expect(announcer.textContent)
-      .toContain('Look for useful evidence or a carried item');
+      .toContain('The brass key is nearby');
   });
 
   it('shows the ending when the goal is reached and hides it again after undo', () => {

@@ -30,7 +30,7 @@ export interface PlayState {
   readonly goalReached: boolean;
   /** The state before the last turn, for undo. Null at the start. */
   readonly previous: PlayState | null;
-  /** The progressive hint stage reached at this state: 0 through 3. */
+  /** The last of the three progressive hint stages shown at this state. */
   readonly hintStage?: number;
 }
 
@@ -968,32 +968,106 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
   return `Try going to ${stateThe(world, progress, 'place', next)}.`;
 }
 
+// Case facts are ordered, while ordinary worlds may list dependent steps out of order.
+function nextHintStep(
+  world: PlayWorld, progress: Progress,
+): Pick<PuzzleStep, 'conditions' | 'placeId'> | undefined {
+  const fact = world.storyFacts?.find(({ sourceStepId }) =>
+    !progress.stepsDone.has(sourceStepId));
+  if (fact) {
+    const step = world.solution.steps.find(({ id }) => id === fact.sourceStepId);
+    if (step) return step;
+  }
+  const remaining = world.solution.steps.filter(({ id }) => !progress.stepsDone.has(id));
+  return remaining.find(({ conditions }) =>
+    (conditions.stepsDone ?? []).every((id) => progress.stepsDone.has(id)))
+    ?? remaining[0]
+    ?? world.solution.goal;
+}
+
+function hintRequirements(
+  progress: Progress, step: Pick<PuzzleStep, 'conditions' | 'placeId'>, isCaseHint: boolean,
+): string[] {
+  const requirements: string[] = [];
+  if ((step.conditions.itemsHeld ?? []).some((id) => !progress.itemsHeld.has(id))) {
+    requirements.push('a useful item to carry');
+  }
+  if ((step.conditions.cluesRevealed ?? []).some((id) => !progress.cluesRevealed.has(id))) {
+    requirements.push('more recorded evidence');
+  }
+  if ((step.conditions.stepsDone ?? []).some((id) => !progress.stepsDone.has(id))) {
+    requirements.push(isCaseHint ? 'an earlier case fact' : 'an earlier step');
+  }
+  if (step.placeId !== progress.placeId) requirements.push('a different Place');
+  return requirements;
+}
+
+function hintSubject(world: PlayWorld, progress: Progress): string {
+  const facts = world.storyFacts ?? [];
+  if (!facts.length) return 'the next useful step';
+  return facts.every(({ sourceStepId }) => progress.stepsDone.has(sourceStepId))
+    ? 'the final goal'
+    : 'the next case fact';
+}
+
+function hintState(world: PlayWorld, progress: Progress): string {
+  const step = nextHintStep(world, progress);
+  if (!step) return 'The case is stuck, and no useful next step is available.';
+  const isCaseHint = Boolean(world.storyFacts?.length);
+  const requirements = hintRequirements(progress, step, isCaseHint);
+  const subject = hintSubject(world, progress);
+  return requirements.length
+    ? `${subject} still needs ${listOf(requirements)}.`
+    : subject === 'the final goal'
+      ? `${subject} is ready to reach from this Place.`
+      : `${subject} is ready to establish at this Place.`;
+}
+
+// Stage 2 names only targets that the player's current state has already discovered.
+function hintTarget(world: PlayWorld, progress: Progress): string {
+  const step = nextHintStep(world, progress);
+  const subject = hintSubject(world, progress);
+  const missingItems = new Set((step?.conditions.itemsHeld ?? [])
+    .filter((id) => !progress.itemsHeld.has(id)));
+  const itemHere = itemsHere(world, progress).find((id) => missingItems.has(id));
+  if (itemHere) {
+    return `${capitalise(stateThe(world, progress, 'item', itemHere))} is nearby; it may help establish ${subject}.`;
+  }
+  const carriedItem = [...progress.itemsHeld].find((id) => missingItems.has(id)
+    || (step?.conditions.itemsHeld ?? []).includes(id));
+  if (carriedItem) {
+    return `${capitalise(stateThe(world, progress, 'item', carriedItem))} is already in your inventory; it may help establish ${subject}.`;
+  }
+  const usefulClue = [...progress.cluesRevealed].find((id) =>
+    (step?.conditions.cluesRevealed ?? []).includes(id));
+  if (usefulClue) {
+    return `${capitalise(stateThe(world, progress, 'clue', usefulClue))} is recorded evidence that may help with ${subject}.`;
+  }
+  const next = nextPlaceToGoal(world, progress);
+  if (typeof next === 'string' && stateTargets(world, progress)
+    .some((target) => target.kind === 'place' && target.id === next)) {
+    return `${capitalise(stateThe(world, progress, 'place', next))} is a useful Place to check for ${subject}.`;
+  }
+  const person = peopleHere(world, progress)[0];
+  if (person) {
+    return `${stateNameOf(world, progress, 'person', person)} is here and may help narrow ${subject}.`;
+  }
+  return `${capitalise(stateThe(world, progress, 'place', progress.placeId))} has no useful evidence ready. Check a discovered way out or a carried item.`;
+}
+
 function hintStageMessage(world: PlayWorld, progress: Progress, state: PlayState, stage: number): string {
   const facts = world.storyFacts ?? [];
   const proved = facts.filter(({ sourceStepId }) => progress.stepsDone.has(sourceStepId)).length;
-  const remaining = facts.length - proved;
   if (facts.length && stage === 1) {
     return `Case progress: ${proved} of ${facts.length} facts proved. `
-      + `${remaining} fact${remaining === 1 ? '' : 's'} remain${remaining === 1 ? 's' : ''} to establish.`;
+      + capitalise(hintState(world, progress));
   }
   if (facts.length && stage === 2) {
     return `Case progress: ${proved} of ${facts.length} facts proved. `
-      + 'Look for useful evidence or a carried item that can establish the next fact.';
+      + hintTarget(world, progress);
   }
-  if (stage === 1) return 'Pause and look at the situation before choosing an action.';
-  if (stage === 2) {
-    const neededItems = new Set(
-      [world.solution.goal, ...world.solution.steps]
-        .flatMap(({ conditions }) => conditions.itemsHeld ?? []),
-    );
-    if (itemsHere(world, progress).some((id) => neededItems.has(id))) {
-      return 'Look for an item that belongs near here.';
-    }
-    if (actionsReadyHere(world, progress).length) {
-      return 'Look for a use for an item you are carrying.';
-    }
-    return 'Look for something useful nearby or a way you have discovered.';
-  }
+  if (stage === 1) return capitalise(hintState(world, progress));
+  if (stage === 2) return hintTarget(world, progress);
   return hintFinal(world, progress, state.previous !== null);
 }
 
@@ -1043,7 +1117,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
         return reply('You have already finished this adventure.');
       }
       {
-        const stage = Math.min((state.hintStage ?? 0) + 1, 3);
+        const stage = ((state.hintStage ?? 0) % 3) + 1;
         return {
           state: { ...state, hintStage: stage },
           message: hintStageMessage(world, progress, state, stage),
