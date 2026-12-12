@@ -50,6 +50,9 @@ describe('parseCommand', () => {
     ['compare brass key with door lock', {
       kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object',
     }],
+    ['compare brass key against door lock', {
+      kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object',
+    }],
     ['compare brass key with the three records', { kind: 'use', itemId: 'brass-key' }],
     ['use brass key with door lock', {
       kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object',

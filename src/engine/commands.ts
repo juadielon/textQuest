@@ -284,7 +284,7 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
         const item = findTarget(rest, targets, ['item']);
         return !item.found ? item.error : action({ kind: 'use', itemId: item.target.id });
       }
-      if (verb === 'compare' && !words.includes('with')) {
+      if (verb === 'compare' && !words.some((word) => ['with', 'against'].includes(word))) {
         return error('incomplete', 'Try compare <item> with <name>.');
       }
       const separatorWords = verb === 'use' || verb === 'place' || verb === 'put'
