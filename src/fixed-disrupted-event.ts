@@ -2,6 +2,7 @@ import type { AdventureLength } from './adventure-settings';
 import type { AdventureWorld } from './adventure-world';
 import type { ContentCharacter, ContentClue, ContentItem, ContentPlace, PuzzleFamily } from './content/format';
 import type { FixedAdventure, FixedAdventureId } from './fixed-adventures';
+import { linkEndingProof } from './adventure-proof';
 
 interface StepSpec {
   readonly id: string;
@@ -546,10 +547,10 @@ function buildAdventure(spec: RunSpec): FixedAdventure {
         text: spec.objective,
         factIds: spec.steps.map(({ factId }) => factId),
       },
-      ending: {
-        text: spec.ending,
-        factIds: spec.steps.map(({ factId }) => factId),
-      },
+      ending: linkEndingProof(
+        pack.endings[0],
+        spec.steps.map(({ factId }) => factId),
+      ),
     },
   };
 }

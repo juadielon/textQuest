@@ -2,6 +2,7 @@ import type { AdventureSettings } from '../adventure-settings';
 import type { AdventureWorld } from '../adventure-world';
 import type { FixedAdventure } from '../fixed-adventures';
 import type { ContentPack } from './format';
+import { linkEndingProof } from '../adventure-proof';
 
 const brambleBellShortPack = {
   genre: 'cosy-mystery',
@@ -827,10 +828,10 @@ const brambleBellShort: FixedAdventure = {
       text: 'Test the loud motives, trace the missing handbell, prove why Kit moved it and ring it at the tea.',
       factIds: ['loud-motives-cleared', 'bell-repair-traced', 'safety-motive-proved', 'bell-returned'],
     },
-    ending: {
-      text: 'The evidence clears the loud motives, Kit’s safety repair is proved and the player rings the bell.',
-      factIds: ['loud-motives-cleared', 'bell-repair-traced', 'safety-motive-proved', 'bell-returned'],
-    },
+    ending: linkEndingProof(brambleBellShortPack.endings[0], [
+      'loud-motives-cleared', 'bell-repair-traced', 'safety-motive-proved',
+      'bell-returned',
+    ]),
   },
 };
 
@@ -873,13 +874,10 @@ const brambleBellMedium: FixedAdventure = {
         'kit-identified', 'safety-proved', 'bell-recovered', 'bell-rung',
       ],
     },
-    ending: {
-      text: 'Separate evidence clears the three suspects, a converging trail proves Kit’s safety repair, and the player restores the tea.',
-      factIds: [
-        'ada-cleared', 'oswin-cleared', 'lottie-cleared', 'cart-traced',
-        'kit-identified', 'safety-proved', 'bell-recovered', 'bell-rung',
-      ],
-    },
+    ending: linkEndingProof(brambleBellMediumPack.endings[0], [
+      'ada-cleared', 'oswin-cleared', 'lottie-cleared', 'cart-traced',
+      'kit-identified', 'safety-proved', 'bell-recovered', 'bell-rung',
+    ]),
   },
 };
 
@@ -930,15 +928,12 @@ const brambleBellLong: FixedAdventure = {
         'bell-rung',
       ],
     },
-    ending: {
-      text: 'The three motives are fairly cleared, Kit’s repair is proved, and the player safely opens the tea.',
-      factIds: [
-        'ada-timing-tested', 'ada-cleared', 'oswin-motive-confirmed', 'oswin-cleared',
-        'lottie-motive-confirmed', 'lottie-cleared', 'repair-route-proved',
-        'repair-arranged', 'kit-identified', 'safety-reason-proved', 'bell-recovered',
-        'bell-rung',
-      ],
-    },
+    ending: linkEndingProof(brambleBellLongPack.endings[0], [
+      'ada-timing-tested', 'ada-cleared', 'oswin-motive-confirmed', 'oswin-cleared',
+      'lottie-motive-confirmed', 'lottie-cleared', 'repair-route-proved',
+      'repair-arranged', 'kit-identified', 'safety-reason-proved', 'bell-recovered',
+      'bell-rung',
+    ]),
   },
 };
 

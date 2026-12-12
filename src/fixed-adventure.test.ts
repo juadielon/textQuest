@@ -7,7 +7,7 @@ import {
   type RandomValueSource,
 } from './adventure-settings';
 import { createAdventureLink } from './share-links';
-import { storyView } from './content/story';
+import { resolveProse, storyView } from './content/story';
 import { replayCommands } from './engine/play';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
@@ -492,7 +492,10 @@ describe('fixed Adventures', () => {
         ...selected.proof,
         ending: {
           ...selected.proof.ending,
-          factIds: [...selected.proof.ending.factIds, 'polished-by-starlight'],
+          parts: selected.proof.ending.parts.map((part) => ({
+            ...part,
+            factIds: [...part.factIds, 'polished-by-starlight'],
+          })),
         },
       },
     };
@@ -657,7 +660,10 @@ describe('fixed Adventures', () => {
       expect(resumed.settings).toEqual(settings);
       expect(state.goalReached).toBe(true);
       expect(view.objective).toBe(selected.proof.objective.text);
-      expect(view.ending).toBe(selected.proof.ending.text);
+      expect(view.ending).toBe(resolveProse(
+        selected.pack,
+        selected.pack.endings.find(({ id }) => id === selected.proof.ending.endingId)!.text,
+      ));
     },
     15_000,
   );
@@ -768,6 +774,31 @@ describe('fixed Adventures', () => {
 
     expect(() => validateFixedAdventure(broken)).toThrow(
       'The Ending names the character "mina" without a supporting Story fact.',
+    );
+  });
+
+  it('rejects unsupported plain prose in a displayed Ending', () => {
+    const selected = selectFixedAdventure(parseShareWord('Altered Ledger Long'));
+    const endingIndex = selected.pack.endings.findIndex(({ id }) =>
+      id === 'ledger-set-right-long');
+    const endings = [...selected.pack.endings];
+    endings[endingIndex] = {
+      ...endings[endingIndex],
+      text: endings[endingIndex].text.map((part, index) =>
+        index === endings[endingIndex].text.length - 1
+          ? `${String(part)} Mina secretly sold the missing jars at dawn.`
+          : part),
+    };
+    const broken: typeof selected = {
+      ...selected,
+      pack: {
+        ...selected.pack,
+        endings,
+      },
+    };
+
+    expect(() => validateFixedAdventure(broken)).toThrow(
+      'The displayed Ending is not backed by a linked proof claim.',
     );
   });
 

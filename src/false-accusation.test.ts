@@ -216,7 +216,10 @@ describe('false-accusation Adventures', () => {
       'Clear Ada Quill of a false accusation and prove how the missing spoon ended up.',
     ]);
     for (const { proof } of adventures) {
-      expect(proof.ending.factIds).toEqual(proof.facts.map(({ id }) => id));
+      const factIds = proof.facts.map(({ id }) => id);
+      expect(proof.ending.parts.every(
+        (part) => JSON.stringify(part.factIds) === JSON.stringify(factIds),
+      )).toBe(true);
     }
   }, 20_000);
 });

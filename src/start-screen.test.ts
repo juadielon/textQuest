@@ -99,6 +99,25 @@ describe('renderStartScreen', () => {
     );
   });
 
+  it('avoids the previous fixed Adventure when a genre is selected', () => {
+    renderStartScreen(app, {
+      onStart,
+      previousCatalogueId: 'silver-teapot-medium',
+      randomSource: zeroSource,
+    });
+
+    get<HTMLInputElement>('#genre-cosy-mystery').checked = true;
+    get<HTMLFormElement>('#new-adventure').requestSubmit();
+
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        genre: 'cosy-mystery',
+        length: 'medium',
+      }),
+    );
+    expect(onStart.mock.calls[0][0].catalogueId).not.toBe('silver-teapot-medium');
+  });
+
   it('labels every control', () => {
     for (const input of app.querySelectorAll('input')) {
       expect(app.querySelector(`label[for="${input.id}"]`)?.textContent).not.toBe('');

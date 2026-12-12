@@ -146,7 +146,14 @@ export function renderStartScreen(target: HTMLElement, options: StartScreenOptio
     clearError();
     const genre = new FormData(newForm).get('genre');
     if (isAdventureGenre(genre)) {
-      options.onStart(createNewAdventureSettings(length, options.randomSource, genre));
+      options.onStart(options.previousCatalogueId === undefined
+        ? createNewAdventureSettings(length, options.randomSource, genre)
+        : createNewAdventureSettings(
+          length,
+          options.randomSource,
+          genre,
+          options.previousCatalogueId,
+        ));
       return;
     }
     options.onStart(options.previousCatalogueId === undefined

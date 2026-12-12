@@ -1,6 +1,7 @@
 import type { FixedAdventure } from '../fixed-adventures';
 import type { AdventureWorld } from '../adventure-world';
 import type { ContentPack } from './format';
+import { linkEndingProof } from '../adventure-proof';
 
 const alteredLedgerShortPack = {
   genre: 'cosy-mystery',
@@ -195,10 +196,9 @@ const alteredLedgerShort: FixedAdventure = {
       text: 'Compare the tally, delivery and transfer records, then correct the altered entry.',
       factIds: ['shelf-total-fourteen', 'delivery-eighteen', 'school-transfer-four', 'clara-corrected'],
     },
-    ending: {
-      text: 'The player proves the honey delivery and school transfer, explains Clara’s changed tally and files the correction.',
-      factIds: ['shelf-total-fourteen', 'delivery-eighteen', 'school-transfer-four', 'clara-corrected'],
-    },
+    ending: linkEndingProof(alteredLedgerShortPack.endings[0], [
+      'shelf-total-fourteen', 'delivery-eighteen', 'school-transfer-four', 'clara-corrected',
+    ]),
   },
 };
 
@@ -474,10 +474,11 @@ const alteredLedgerMedium: FixedAdventure = {
       text: 'Join the delivery, weight, school, cart and print records, then file the corrected entry.',
       factIds: ['pantry-total-fourteen', 'dispatch-eighteen', 'weight-eighteen', 'school-received-four', 'school-used-four', 'cart-divided-load', 'original-eighteen', 'clara-explained-correction'],
     },
-    ending: {
-      text: 'Independent records explain the altered tally, every jar and Clara’s reason; the player files the correction.',
-      factIds: ['pantry-total-fourteen', 'dispatch-eighteen', 'weight-eighteen', 'school-received-four', 'school-used-four', 'cart-divided-load', 'original-eighteen', 'clara-explained-correction'],
-    },
+    ending: linkEndingProof(alteredLedgerMediumPack.endings[0], [
+      'pantry-total-fourteen', 'dispatch-eighteen', 'weight-eighteen',
+      'school-received-four', 'school-used-four', 'cart-divided-load',
+      'original-eighteen', 'clara-explained-correction',
+    ]),
   },
 };
 
@@ -848,10 +849,12 @@ const alteredLedgerLong: FixedAdventure = {
       text: 'Converge delivery, school, route and print evidence, then correct the altered total.',
       factIds: ['pantry-count-fourteen', 'dispatch-count-eighteen', 'weight-count-eighteen', 'seal-count-eighteen', 'school-received-four', 'school-used-four', 'class-used-four', 'cart-divided-eighteen', 'track-confirmed-route', 'market-no-sale', 'original-total-eighteen', 'clara-corrected-record'],
     },
-    ending: {
-      text: 'Independent sources prove the full load, every school jar, the split route, the untouched source total, Clara’s reason and the filed correction.',
-      factIds: ['pantry-count-fourteen', 'dispatch-count-eighteen', 'weight-count-eighteen', 'seal-count-eighteen', 'school-received-four', 'school-used-four', 'class-used-four', 'cart-divided-eighteen', 'track-confirmed-route', 'market-no-sale', 'original-total-eighteen', 'clara-corrected-record'],
-    },
+    ending: linkEndingProof(alteredLedgerLongPack.endings[0], [
+      'pantry-count-fourteen', 'dispatch-count-eighteen', 'weight-count-eighteen',
+      'seal-count-eighteen', 'school-received-four', 'school-used-four',
+      'class-used-four', 'cart-divided-eighteen', 'track-confirmed-route',
+      'market-no-sale', 'original-total-eighteen', 'clara-corrected-record',
+    ]),
   },
 };
 
