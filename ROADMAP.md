@@ -141,6 +141,12 @@ generates them, and failure endings stay refused until checkpoint recovery
 ([issue #82](https://github.com/juadielon/textQuest/issues/82)). This play
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
 
+The first fixed authored slice implements the Silver Teapot short cosy mystery
+from [issue #125](https://github.com/juadielon/textQuest/issues/125). Its
+catalogue entry owns the complete world and story, a causal Adventure proof,
+and a direct share identity. Selection validates that every winning route
+establishes the Story facts claimed by its Objective and Ending.
+
 ### 5. Commands and recovery
 
 **Status:** In progress — pure typed command parser

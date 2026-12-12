@@ -7,6 +7,11 @@ solve puzzles. The game is still in development.
 Adventures are built from written content and game rules. They do not use AI
 to generate the story while you play.
 
+Choosing a **Short** cosy mystery currently starts **The Silver Teapot
+Mystery**, a complete fixed Adventure. Its Places, Clues, Characters, tasks
+and Ending do not move or change inside a selected run. Other genre and
+length combinations continue to use the existing deterministic generator.
+
 ## Playing
 
 1. Choose a short, medium or long adventure and select
@@ -121,6 +126,10 @@ adventures: item and clue locations vary, but stories and layouts can still
 repeat. A share word records the seed and length so it can recreate the same
 starting adventure.
 
+Fixed Adventures use a separate, direct catalogue identity. The Silver Teapot
+short share word is `silverteapotshort`; it always opens that exact authored
+run. This new fixed format is not a prototype seed word.
+
 The game tracks your commands, location and discoveries. A save holds the
 starting details and the commands you entered. When you resume, the game
 recreates the adventure and replays those commands to restore your progress.
@@ -134,8 +143,16 @@ when they are available, can be undone, and do not reveal hidden outcomes or
 puzzle answers. Hints stay general because route hints do not yet model
 choices. Worlds with failure endings are refused until checkpoint recovery
 is available. See the roadmap for the related work and current limitations.
-Current adventures, share words and saves use one format. This retirement
-does not preserve compatibility with older share words or saves.
+The generated prototype stream keeps its seed word format. Fixed Adventures
+use a separate pinned catalogue format, so a seed word is never reinterpreted
+as a fixed run. Prototype share compatibility was not the basis for the new
+fixed identity.
+
+Fixed saves retain the catalogue ID alongside the selected genre and length.
+Existing generated saves remain readable, while new fixed saves replay the
+same pinned catalogue entry and command history. Fixed content is selected as
+one complete unit from `src/fixed-adventures.ts`; proof validation rejects a
+winning route that does not establish its Objective and Ending claims.
 
 The project is written in TypeScript. Vite turns it into the HTML, CSS and
 JavaScript files used by the browser. The written content is in
