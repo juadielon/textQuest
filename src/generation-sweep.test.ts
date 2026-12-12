@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  adventureLengths, createAdventureSettings, encodeShareWord, parseShareWord,
+  adventureGenres,
+  adventureLengths,
+  createAdventureSettings,
+  encodeShareWord,
+  parseShareWord,
+  type AdventureSettings,
 } from './adventure-settings';
 import type { AdventureWorld } from './adventure-world';
-import { adventurePack, generateAdventureWorld } from './generate-world';
-import { createSeededRandom } from './seeded-random';
+import { generateAdventureWorld } from './generate-world';
 import { checkWinnability } from './winnability';
-
-// A fixed range keeps the sweep repeatable. It is large enough to reach every
-// genre and plot many times while staying well inside a normal test run.
-const sweepSeedCount = 300;
-const progressMilestone = 50;
 
 function withoutOptionalSteps(world: AdventureWorld): AdventureWorld {
   const requiredStepIds = world.solution.goal.conditions.stepsDone ?? [];
@@ -31,61 +30,56 @@ function recordSeedExceptions(seed: number, problems: string[], check: () => voi
   }
 }
 
-describe('generation sweep', () => {
-  for (const length of adventureLengths) {
-    // Checking every seed takes a few seconds, so a busy machine can push it past
-    // Vitest's 5-second default. Give it more room.
-    it(`${length}: every seed gives a repeatable, shareable, winnable world`, () => {
-      const problems: string[] = [];
-      const groups = new Map<string, { seeds: number; worlds: Set<string> }>();
+function regressionSettings(length: AdventureSettings['length']): readonly AdventureSettings[] {
+  // Fixed Adventures cover every released catalogue entry directly. This small
+  // sample protects only the remaining legacy seed/share/save path.
+  const selected = new Map<string, AdventureSettings>();
+  for (let seed = 0; selected.size < adventureGenres.length; seed += 1) {
+    const settings = createAdventureSettings(seed, length);
+    if (!selected.has(settings.genre)) selected.set(settings.genre, settings);
+  }
+  return [...selected.values()];
+}
 
-      for (let seed = 0; seed < sweepSeedCount; seed += 1) {
-        recordSeedExceptions(seed, problems, () => {
-          const settings = createAdventureSettings(seed, length);
+describe('legacy seeded stream regressions', () => {
+  for (const length of adventureLengths) {
+    it(`${length}: one seed per legacy genre stays repeatable, shareable and winnable`, () => {
+      const problems: string[] = [];
+      const settingsForRegression = regressionSettings(length);
+      expect(new Set(settingsForRegression.map(({ genre }) => genre)))
+        .toEqual(new Set(adventureGenres));
+
+      for (const settings of settingsForRegression) {
+        recordSeedExceptions(settings.seed, problems, () => {
           const world = generateAdventureWorld(settings);
           const json = JSON.stringify(world);
-          const random = createSeededRandom(seed);
-          random.nextUint32();
-          const plot = random.pickIndex(adventurePack(settings.genre).plots.length);
-          const key = `${settings.genre}/${plot}`;
-          const group = groups.get(key) ?? { seeds: 0, worlds: new Set<string>() };
-          group.seeds += 1;
-          group.worlds.add(json);
-          groups.set(key, group);
 
           if (JSON.stringify(generateAdventureWorld(settings)) !== json) {
-            problems.push(`seed ${seed}: regenerated world differs`);
+            problems.push(`seed ${settings.seed}: regenerated world differs`);
           }
           if (JSON.stringify(generateAdventureWorld(parseShareWord(encodeShareWord(settings)))) !== json) {
-            problems.push(`seed ${seed}: share word gives a different world`);
+            problems.push(`seed ${settings.seed}: share word gives a different world`);
           }
-          // Optional discoveries add enough routes that a 300-world long sweep
-          // is combinatorial. Check those routes on short and medium worlds,
-          // and keep every long world bounded to its required route.
+          // Optional routes make long checks combinatorial. Short and medium
+          // check both modes; long checks the required route.
           const checks = length === 'long'
             ? [['required steps', withoutOptionalSteps(world)]] as const
             : [['with optional steps', world], ['without optional steps', withoutOptionalSteps(world)]] as const;
           for (const [label, checked] of checks) {
             const result = checkWinnability(checked);
             if ('tooLarge' in result) {
-              problems.push(`seed ${seed} ${label}: too large to check`);
+              problems.push(`seed ${settings.seed} ${label}: too large to check`);
             } else if (!result.winnable || result.unreachableStepIds.length > 0) {
-              problems.push(`seed ${seed} ${label}: not winnable (${result.unreachableStepIds.join(', ')})`);
+              problems.push(
+                `seed ${settings.seed} ${label}: not winnable `
+                + `(${result.unreachableStepIds.join(', ')})`,
+              );
             }
           }
         });
-        const checked = seed + 1;
-        if (checked % progressMilestone === 0 || checked === sweepSeedCount) {
-          console.log(`[generation sweep] ${length}: ${checked}/${sweepSeedCount} seeds checked`);
-        }
       }
 
       expect(problems).toEqual([]);
-      expect(groups.size).toBe(9);
-      for (const [key, { seeds, worlds }] of groups) {
-        expect(seeds, key).toBeGreaterThan(20);
-        expect(worlds.size, key).toBeGreaterThanOrEqual(Math.ceil(seeds * 0.8));
-      }
     }, 600_000);
   }
 

@@ -108,7 +108,7 @@ function readSettings(value: unknown): AdventureSettings {
   if (!isPlainObject(value)) {
     throw damaged('the adventure settings are missing.');
   }
-  const { seed, length, genre } = value;
+  const { seed, length, genre, catalogueId } = value;
   if (typeof seed !== 'number') {
     throw damaged('the adventure settings are not valid.');
   }
@@ -118,8 +118,16 @@ function readSettings(value: unknown): AdventureSettings {
   ) {
     throw damaged('the adventure settings are not valid.');
   }
+  if (catalogueId !== undefined && typeof catalogueId !== 'string') {
+    throw damaged('the adventure settings are not valid.');
+  }
 
-  const settings = { seed, length, genre } as AdventureSettings;
+  const settings = {
+    seed,
+    length,
+    genre,
+    ...(catalogueId === undefined ? {} : { catalogueId }),
+  } as AdventureSettings;
   try {
     // Checks the seed range and that the genre matches the seed.
     encodeShareWord(settings);

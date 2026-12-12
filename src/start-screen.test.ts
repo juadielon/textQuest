@@ -48,11 +48,13 @@ describe('renderStartScreen', () => {
     expect(get('h1').getAttribute('tabindex')).toBe('-1');
   });
 
-  it('lets the player choose a genre or surprise me', () => {
+  it('lets the player choose a genre or use random genre', () => {
     expect(get<HTMLInputElement>('#genre-light-fantasy').checked).toBe(false);
     expect(get<HTMLInputElement>('#genre-cosy-mystery').checked).toBe(false);
     expect(get<HTMLInputElement>('#genre-science-fiction').checked).toBe(false);
-    expect(get<HTMLInputElement>('#genre-surprise').checked).toBe(true);
+    expect(get<HTMLInputElement>('#genre-random').checked).toBe(true);
+    expect(app.querySelector('label[for="genre-random"]')?.textContent)
+      .toBe('Random genre');
 
     get<HTMLInputElement>('#genre-cosy-mystery').checked = true;
     get<HTMLFormElement>('#new-adventure').requestSubmit();
@@ -60,6 +62,28 @@ describe('renderStartScreen', () => {
     expect(onStart).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ genre: 'cosy-mystery', length: 'medium' }),
     );
+  });
+
+  it('avoids the previous fixed Adventure when random genre is submitted', () => {
+    const values = [1, 0];
+    renderStartScreen(app, {
+      onStart,
+      previousCatalogueId: 'silver-teapot-short',
+      randomSource: {
+        getRandomValues(array) {
+          array[0] = values.shift() ?? 0;
+          return array;
+        },
+      },
+    });
+
+    get<HTMLInputElement>('#length-short').checked = true;
+    get<HTMLFormElement>('#new-adventure').requestSubmit();
+
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ length: 'short' }),
+    );
+    expect(onStart.mock.calls[0][0].catalogueId).not.toBe('silver-teapot-short');
   });
 
   it.each([
@@ -73,6 +97,25 @@ describe('renderStartScreen', () => {
     expect(onStart).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ genre, length: 'medium' }),
     );
+  });
+
+  it('avoids the previous fixed Adventure when a genre is selected', () => {
+    renderStartScreen(app, {
+      onStart,
+      previousCatalogueId: 'silver-teapot-medium',
+      randomSource: zeroSource,
+    });
+
+    get<HTMLInputElement>('#genre-cosy-mystery').checked = true;
+    get<HTMLFormElement>('#new-adventure').requestSubmit();
+
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        genre: 'cosy-mystery',
+        length: 'medium',
+      }),
+    );
+    expect(onStart.mock.calls[0][0].catalogueId).not.toBe('silver-teapot-medium');
   });
 
   it('labels every control', () => {

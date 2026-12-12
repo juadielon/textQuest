@@ -125,12 +125,12 @@ Seeded item and clue placement
 using the final matching wording prepared in
 [pull request #63](https://github.com/juadielon/textQuest/pull/63).
 Its complete content, word lists and representative worlds are pinned
-separately. Tests sweep 300 seeds at every length, with at least 80%
-distinct worlds in each genre/plot/length group. Short and medium worlds are
-checked with and without optional steps; long worlds use the bounded required-
-step route because full optional-route search is combinatorial. Places, routes
-and prose are still authored, not
-unique for every seed. The browser uses the released authored names and prose.
+separately. Representative legacy seeds at every genre and length remain
+covered for deterministic regeneration, share round trips and winnability.
+Short and medium worlds are checked with and without optional steps; long
+worlds use the bounded required-step route because full optional-route search
+is combinatorial. Places, routes and prose are still authored, not unique for
+every seed. The browser uses the released authored names and prose.
 Saves keep an ID or content-name replay mode for every command.
 Released generated worlds only add progress. World rules and checks for
 mutually exclusive choices and early win or failure endings
@@ -140,6 +140,49 @@ Play supports choices and winning endings in those worlds, but no adventure
 generates them, and failure endings stay refused until checkpoint recovery
 ([issue #82](https://github.com/juadielon/textQuest/issues/82)). This play
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
+
+The complete fixed Silver Teapot Scenario bundle is built from
+[issue #125](https://github.com/juadielon/textQuest/issues/125) and
+[issue #131](https://github.com/juadielon/textQuest/issues/131). Its
+separately authored short, medium and long catalogue entries own complete
+worlds and stories, causal Adventure proofs and direct share identities.
+Longer runs add broader, converging evidence and never move or substitute
+content at runtime. Selection validates that every winning route establishes
+the Story facts claimed by each Objective and Ending.
+
+The disrupted-event Scenario bundle from
+[issue #126](https://github.com/juadielon/textQuest/issues/126) adds complete
+short, medium and long Jam-and-Jingles Adventures. They explain the cake
+trolley accident, prove why the bandstand crank moved and require explicit
+repair and restoration actions. The longer runs add programme, timing and
+Character-coordination threads rather than extra unconnected travel.
+[Issue #127](https://github.com/juadielon/textQuest/issues/127) adds the
+Marmalade Spoon false-accusation Scenario bundle. Its short, medium and long
+Adventures have separately authored routes: a compact proof, two converging
+evidence threads, and three converging threads. All clear Ada only after the
+player explicitly tests Mr Bramble's accusation, recovers the spoon and makes
+the fair ruling.
+
+The hidden-motive Bramble Bell Scenario bundle is implemented for
+[issue #130](https://github.com/juadielon/textQuest/issues/130). It adds
+complete short, medium and long runs. The medium and long plans test separate
+motive threads before the evidence converges on the responsible Character,
+the reason for the action and an explicit final player action.
+
+The Borrowed Honey Ledger altered-record Scenario bundle from
+[issue #129](https://github.com/juadielon/textQuest/issues/129) adds complete
+short, medium and long cosy mysteries. Longer runs converge independent
+delivery, recipient, route and print records before the player files the
+correction. Proof validation also keeps every named Ending entity reachable
+and attached to an established Story fact.
+
+Together, these five Scenario bundles provide 15 complete fixed cosy-mystery
+Adventures. Genre selection includes a random option, and a random new start
+avoids the immediately previous fixed Adventure. Every fixed run has catalogue,
+proof, winnability, share, save replay and story-view tests. The pool still
+needs one independent blind playtest for each Scenario bundle; the records
+and acceptance steps are in
+[`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
 
 ### 5. Commands and recovery
 
@@ -200,6 +243,10 @@ names and prose are implemented for
 A start screen for new adventures and share words
 ([issue #41](https://github.com/juadielon/textQuest/issues/41)) is implemented
 in [pull request #46](https://github.com/juadielon/textQuest/pull/46).
+Players can choose any supported genre or random genre. Random new starts
+avoid the immediately previous fixed Adventure when another run is available,
+while shares open their exact encoded run
+([issue #128](https://github.com/juadielon/textQuest/issues/128)).
 The play screen is implemented in
 [pull request #52](https://github.com/juadielon/textQuest/pull/52).
 Play can be saved, and saves can be listed, resumed, deleted, exported and imported.
@@ -243,6 +290,11 @@ finished static app.
 
 The README explains how to build, preview and host the static app, including
 from a sub-path ([issue #49](https://github.com/juadielon/textQuest/issues/49)).
+The complete fixed cosy-mystery pool has automated proof, replay, share, save and
+winnability coverage. Release acceptance for
+[issue #132](https://github.com/juadielon/textQuest/issues/132) remains blocked
+on five human blind playtests, one for each Scenario bundle. The checklist is in
+[`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
 
 ## Out of scope for launch
 

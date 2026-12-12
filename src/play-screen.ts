@@ -7,11 +7,15 @@ import {
 } from './engine/play';
 import type { EntityReference, PlotStructure, Prose } from './content/format';
 import { aliasesFor, worldNamesFrom } from './content/world-names';
-import { createSeededRandom } from './seeded-random';
-import { adventurePack, generateAdventureWorld } from './generate-world';
+import {
+  adventurePack,
+  adventurePlot,
+  generateAdventureWorld,
+} from './generate-world';
 import { storyView } from './content/story';
 import { genreLabels } from './start-screen-model';
 import { findWinningCommands, solutionModeEnabled } from './solution';
+import { selectFixedAdventure } from './fixed-adventures';
 import {
   createSave, exportSaveFile, MAX_COMMAND_LENGTH, MAX_SAVE_COMMANDS, MAX_SAVE_NAME_LENGTH, SaveError,
 } from './saves';
@@ -101,14 +105,15 @@ export function renderPlayScreen(
   let world: PlayWorld;
   let pack: ReturnType<typeof adventurePack>;
   let plot: PlotStructure;
+  let objectiveText: string;
   let state: PlayState;
   try {
-    const generated = generateAdventureWorld(settings);
-    pack = adventurePack(settings.genre);
+    const fixed = settings.catalogueId ? selectFixedAdventure(settings) : undefined;
+    const generated = fixed?.world ?? generateAdventureWorld(settings);
+    pack = fixed?.pack ?? adventurePack(settings);
     world = { ...generated, names: worldNamesFrom(pack, generated) };
-    const random = createSeededRandom(settings.seed);
-    random.nextUint32();
-    plot = pack.plots[random.pickIndex(pack.plots.length)];
+    plot = fixed?.plot ?? adventurePlot(settings, pack);
+    objectiveText = fixed?.proof.objective.text ?? storyView(pack, settings).objective;
     state = startPlay(world);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
@@ -180,7 +185,6 @@ export function renderPlayScreen(
   const ending = element('section', 'play-ending',
     element('h2', undefined, 'The end'), endingText, authoredEnding);
   ending.setAttribute('aria-label', 'Ending');
-
   const update = () => {
     const view = describePlay(world, state);
     const targets = discoveredTargets(world, state);
@@ -189,7 +193,7 @@ export function renderPlayScreen(
     introduction.textContent = renderProse(
       plot.introduction, pack, world, state, targets, knownPlaces, false,
     );
-    objective.textContent = `Objective: ${storyView(pack, settings).objective}`;
+    objective.textContent = `Objective: ${objectiveText}`;
     const authoredPlace = pack.places.find(({ id }) => id === state.placeId);
     description.textContent = authoredPlace
       ? renderProse(authoredPlace.description, pack, world, state, targets, knownPlaces) : '';

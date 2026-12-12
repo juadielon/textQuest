@@ -10,6 +10,26 @@ characters and discoveries.
 A complete playable story run with settings, a world, a length, a player objective
 and an ending.
 
+**Scenario bundle**:
+The authored coherence boundary for one complete story. It owns the Story purpose,
+Objective, Places, Characters, Clues, required actions, Story facts and Ending.
+_Avoid_: Pack of parts
+
+**Story fact**:
+An atomic result established by a Clue, a completed step or a player choice.
+Several Story facts can support one Objective or Ending.
+_Avoid_: Hint, story detail
+
+**Adventure proof**:
+The hidden machine-readable links from Story facts to the Story purpose,
+Objective and each displayed Ending prose part. The displayed Ending must match
+the linked prose and name only supported entities.
+_Avoid_: Ending summary
+
+**Outcome condition**:
+The Story facts and player state that entitle an Ending.
+_Avoid_: Ending flag
+
 **Story purpose**:
 The player-facing problem or reason for taking part in an **Adventure**.
 _Avoid_: Premise, plot summary
@@ -41,5 +61,7 @@ Optional player-requested help based on the player's discovered state. It must
 not reveal hidden solutions.
 
 **Random genre selection**:
-The genre chosen from the seed after the player chooses an adventure length.
+The supported genre chosen at random when a player starts a new Adventure.
+The selection avoids the immediately previous fixed Adventure when another
+run is available.
 _Avoid_: Surprise me

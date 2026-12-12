@@ -4,6 +4,7 @@ import type { PlayState } from '../engine/play';
 import { adventurePlot } from '../generate-world';
 import type { ContentPack, ContentEnding, PlotStructure, Prose } from './format';
 import type { ContentPackWithWording } from './place-wording';
+import { selectFixedAdventure } from '../fixed-adventures';
 
 /** The story information the play screen can show for an adventure. */
 export interface StoryView {
@@ -76,6 +77,7 @@ export function storyView(
   settings: AdventureSettings,
   state?: PlayState | StoryState,
 ): StoryView {
+  const fixed = settings.catalogueId ? selectFixedAdventure(settings) : undefined;
   const plot = adventurePlot(settings, pack);
   const ending = state && 'goalReached' in state && state.goalReached
     ? matchingEnding(pack, plot, state)
@@ -83,7 +85,7 @@ export function storyView(
   return {
     title: plot.name,
     introduction: resolveProse(pack, plot.introduction),
-    objective: objectiveFor(plot.id),
+    objective: fixed?.proof.objective.text ?? objectiveFor(plot.id),
     ...(ending ? { ending: resolveProse(pack, ending.text) } : {}),
   };
 }
