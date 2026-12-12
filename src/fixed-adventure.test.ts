@@ -421,6 +421,12 @@ describe('fixed Adventures', () => {
       expect(ending).toMatch(/loose spout/i);
       expect(ending).toMatch(/clean cupboard/i);
       expect(ending).toMatch(/returned (?:it|the (?:genuine )?Silver Teapot)/i);
+      const returnPrompt = selected.pack.puzzles.find(({ id }) =>
+        id === 'return-teapot');
+      expect(resolveProse(selected.pack, returnPrompt!.prompt))
+        .toContain('Return the Silver Teapot to its stand');
+      expect(resolveProse(selected.pack, returnPrompt!.prompt))
+        .toContain('use Silver Teapot');
 
       const authoredCopy = [
         story.introduction,
@@ -441,6 +447,12 @@ describe('fixed Adventures', () => {
       ].join(' ');
 
       expect(authoredCopy).not.toMatch(/\b(?:an|the) item\b/i);
+      const itemAndClueCopy = [
+        ...selected.pack.items.map(({ description }) =>
+          resolveProse(selected.pack, description)),
+        ...selected.pack.clues.map(({ text }) => resolveProse(selected.pack, text)),
+      ].join(' ');
+      expect(itemAndClueCopy).not.toMatch(/Silver Teapot(?:'s|’s)? (?:loan|loose spout)/i);
     },
   );
 
@@ -768,6 +780,36 @@ describe('fixed Adventures', () => {
       'You proved Mabel borrowed the Silver Teapot to repair its loose spout.',
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+  });
+
+  it('renders the short route without generic Silver Teapot masking', () => {
+    const settings = parseShareWord('silverteapot-short');
+    const selected = selectFixedAdventure(settings);
+    const target = document.createElement('main');
+
+    expect(selected.pack.characters.flatMap(({ conversations = [] }) =>
+      conversations.map(({ label }) => label)))
+      .toContain('The missing Silver Teapot');
+
+    renderPlayScreen(target, settings, {
+      commands: ['go Lending library'],
+      commandModes: ['content'],
+    });
+    expect(target.textContent).not.toMatch(/\bsomething(?:'s|’s)? loan\b/i);
+
+    renderPlayScreen(target, settings, {
+      commands: ['go Lending library', 'go Post office'],
+      commandModes: ['content', 'content'],
+    });
+    expect(target.textContent).not.toMatch(/\bsomething(?:'s|’s)? loose spout\b/i);
+
+    renderPlayScreen(target, settings, {
+      commands: routes.short.slice(0, -1),
+      commandModes: routes.short.slice(0, -1).map(() => 'content'),
+    });
+    const story = target.querySelector('.play-story')?.textContent ?? '';
+    expect(story).toContain('Return the Silver Teapot to its stand');
+    expect(story).toContain('use Silver Teapot');
   });
 
   it.each([

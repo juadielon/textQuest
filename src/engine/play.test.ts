@@ -1517,7 +1517,7 @@ describe('play with content-pack names', () => {
     expect(finch?.conversations).toEqual(expect.arrayContaining([
       expect.objectContaining({
         id: 'stand',
-        label: 'The missing teapot',
+        label: 'The missing Silver Teapot',
         aliases: expect.arrayContaining(['teapot', 'stand']),
       }),
     ]));
