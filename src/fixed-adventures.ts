@@ -1,10 +1,15 @@
 import type { AdventureGenre, AdventureLength, AdventureSettings } from './adventure-settings';
 import type { AdventureWorld } from './adventure-world';
 import type { ContentPack, PlotStructure } from './content/format';
+import { falseAccusationAdventures } from './content/false-accusation';
 import { checkWinnability, validateWorld } from './winnability';
 
 /** A stable machine ID for one complete fixed Adventure. */
-export type FixedAdventureId = 'silver-teapot-short';
+export type FixedAdventureId =
+  | 'silver-teapot-short'
+  | 'false-accusation-short'
+  | 'false-accusation-medium'
+  | 'false-accusation-long';
 
 /** A Story fact supported by one explicit player-completed step. */
 export interface AdventureStoryFact {
@@ -216,10 +221,14 @@ const silverTeapot: FixedAdventure = {
   },
 };
 
-const catalogue: readonly FixedAdventure[] = [silverTeapot];
+const catalogue: readonly FixedAdventure[] = [
+  silverTeapot,
+  ...falseAccusationAdventures,
+];
+const validatedCatalogueEntries = new WeakSet<FixedAdventure>();
 
 /**
- * Selects the fixed short Adventure for a genre and length, if one is released.
+ * Selects the first fixed Adventure for a genre and length, if one is released.
  *
  * @param genre - The player-selected genre.
  * @param length - The player-selected length.
@@ -246,7 +255,10 @@ export function selectFixedAdventure(settings: AdventureSettings): FixedAdventur
   if (!entry || entry.settings.genre !== settings.genre || entry.settings.length !== settings.length) {
     throw new RangeError('That fixed Adventure is not in the catalogue.');
   }
-  validateFixedAdventure(entry);
+  if (!validatedCatalogueEntries.has(entry)) {
+    validateFixedAdventure(entry);
+    validatedCatalogueEntries.add(entry);
+  }
   return structuredClone(entry);
 }
 

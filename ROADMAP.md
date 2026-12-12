@@ -147,6 +147,13 @@ catalogue entry owns the complete world and story, a causal Adventure proof,
 and a direct share identity. Selection validates that every winning route
 establishes the Story facts claimed by its Objective and Ending.
 
+[Issue #127](https://github.com/juadielon/textQuest/issues/127) adds the
+Marmalade Spoon false-accusation Scenario bundle. Its short, medium and long
+Adventures have separately authored routes: a compact proof, two converging
+evidence threads, and three converging threads. All clear Ada only after the
+player explicitly tests Mr Bramble's accusation, recovers the spoon and makes
+the fair ruling.
+
 ### 5. Commands and recovery
 
 **Status:** In progress — pure typed command parser

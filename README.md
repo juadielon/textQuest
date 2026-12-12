@@ -8,9 +8,11 @@ Adventures are built from written content and game rules. They do not use AI
 to generate the story while you play.
 
 Choosing a **Short** cosy mystery currently starts **The Silver Teapot
-Mystery**, a complete fixed Adventure. Its Places, Clues, Characters, tasks
-and Ending do not move or change inside a selected run. Other genre and
-length combinations continue to use the existing deterministic generator.
+Mystery**, a complete fixed Adventure. Choosing a **Medium** or **Long** cosy
+mystery starts **The Marmalade Spoon Mix-Up**, where separate complete runs
+test a false accusation. These fixed Places, Clues, Characters, tasks and
+Endings do not move or change inside a selected run. Other genre and length
+combinations continue to use the existing deterministic generator.
 
 ## Playing
 
@@ -127,8 +129,10 @@ repeat. A share word records the seed and length so it can recreate the same
 starting adventure.
 
 Fixed Adventures use a separate, direct catalogue identity. The Silver Teapot
-short share word is `silverteapotshort`; it always opens that exact authored
-run. This new fixed format is not a prototype seed word.
+short share word is `silverteapotshort`. The false-accusation share words are
+`falseaccusationshort`, `falseaccusationmedium` and `falseaccusationlong`.
+Each always opens that exact authored run. This new fixed format is not a
+prototype seed word.
 
 The game tracks your commands, location and discoveries. A save holds the
 starting details and the commands you entered. When you resume, the game
