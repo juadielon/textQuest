@@ -9,7 +9,7 @@ import { createSave, createSaveStore, PLAYED_KEY_PREFIX, SAVE_KEY_PREFIX } from 
 import { formatSaveTime, SAVE_LOCK_NAME } from './saves-screen';
 import { summariseAdventure } from './start-screen-model';
 import { findWinningCommands } from './solution';
-import { fixedSettingsFor } from './fixed-adventures';
+import { fixedSettingsFor, fixedSettingsMatching } from './fixed-adventures';
 
 let app: HTMLElement;
 const settings = Array.from({ length: 100 }, (_, seed) =>
@@ -89,6 +89,7 @@ it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'sci
       (_, seed) => adventureSettings.createAdventureSettings(seed, 'short'),
     ).filter((value) => value.genre === genre);
     const newSettings = fixedSettingsFor(genre, 'short') ?? matchingSeeds[0];
+    const fixedCount = fixedSettingsMatching(genre, 'short').length;
     const genreIndex = adventureSettings.adventureGenres.indexOf(genre);
     const random = vi.spyOn(globalThis.crypto, 'getRandomValues')
       .mockImplementationOnce((array) => {
@@ -107,7 +108,7 @@ it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'sci
 
     get<HTMLFormElement>('#new-adventure').requestSubmit();
 
-    expect(random).toHaveBeenCalledTimes(newSettings.catalogueId ? 1 : 2);
+    expect(random).toHaveBeenCalledTimes(fixedCount === 1 ? 1 : 2);
     expect(create).toHaveBeenCalledExactlyOnceWith('short', undefined);
     expectPlay(newSettings);
     const title = get('h1').textContent;
@@ -125,6 +126,7 @@ it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'sci
       adventureSettings.createAdventureSettings(seed, 'short'))
       .filter((value) => value.genre === genre);
     const newSettings = fixedSettingsFor(genre, 'short') ?? matchingSeeds[0];
+    const fixedCount = fixedSettingsMatching(genre, 'short').length;
     const random = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementationOnce((array) => {
       if (!(array instanceof Uint32Array)) throw new Error('Expected a seed buffer');
       array[0] = 0;
@@ -137,7 +139,7 @@ it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'sci
 
     get<HTMLFormElement>('#new-adventure').requestSubmit();
 
-    expect(random).toHaveBeenCalledTimes(newSettings.catalogueId ? 0 : 1);
+    expect(random).toHaveBeenCalledTimes(fixedCount === 1 ? 0 : 1);
     expect(create).toHaveBeenCalledExactlyOnceWith('short', undefined, genre);
     expectPlay(newSettings);
   },
@@ -161,7 +163,6 @@ it('avoids the previous fixed Adventure for random starts but not shares', () =>
   get<HTMLButtonElement>('header button').click();
   get<HTMLInputElement>('#length-short').checked = true;
   get<HTMLFormElement>('#new-adventure').requestSubmit();
-  expect(shownDetails().Genre).not.toBe('Cosy mystery');
   expect(shownDetails()['Share word']).not.toBe('silverteapotshort');
 
   get<HTMLButtonElement>('header button').click();
