@@ -728,15 +728,15 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   });
 
-  it('keeps a command verb when it is also a hidden Clue alias', () => {
+  it('keeps a non-canonical command verb when it is also a hidden Clue alias', () => {
     const pack: ContentPack = {
       ...tinyPack,
       clues: tinyPack.clues.map((clue) =>
-        clue.id === 'hidden-note' ? { ...clue, name: 'Key use' } : clue),
+        clue.id === 'hidden-note' ? { ...clue, name: 'Key get' } : clue),
     };
     mockFixedAdventure(tinyWorld, pack);
     const target = document.createElement('main');
-    const commands = ['take brass key', 'use brass key'] as const;
+    const commands = ['get brass key', 'use brass key'] as const;
 
     renderPlayScreen(target, settingsFor(), {
       commands,
@@ -744,7 +744,7 @@ describe('renderPlayScreen', () => {
     });
 
     expect(text(target, '.play-typed')).toEqual([
-      '> take brass key',
+      '> get brass key',
       '> use brass key',
     ]);
     expect(target.querySelector('.play-log')?.textContent).not.toMatch(

@@ -1,7 +1,7 @@
 import type { AdventureSettings } from './adventure-settings';
 import type { AdventureWorld, Conditions } from './adventure-world';
 import type { CommandTarget } from './engine/commands';
-import { normaliseName, parseCommand } from './engine/commands';
+import { commandKeywords, normaliseName, parseCommand } from './engine/commands';
 import {
   discoveredTargets, playCommand, startPlay, type CommandReplayMode, type PlayState, type PlayWorld,
 } from './engine/play';
@@ -584,11 +584,7 @@ function hideUndiscoveredNames(
       aliasOwners.set(key, owners);
     }
   }
-  const commandWords = new Set([
-    'ask', 'compare', 'examine', 'give', 'go', 'help', 'hint', 'inspect',
-    'inventory', 'look', 'open', 'pick', 'place', 'push', 'return', 'ring',
-    'take', 'talk', 'undo', 'use',
-  ]);
+  const commandWords = new Set(commandKeywords);
   const isVisible = ({ id, name }: (typeof entities)[number]) =>
     discovered.has(id) || visibleNames.has(name.toLowerCase());
   const normaliseName = (name: string) =>
