@@ -21,20 +21,131 @@ const fixedSource: RandomValueSource = {
   },
 };
 
+const routes = {
+  short: [
+    'go Lending library',
+    'take Signed borrowing card',
+    'go Village green',
+    'go Primrose tea room',
+    'use Signed borrowing card',
+    'go Village green',
+    'go Lending library',
+    'go Post office',
+    'take Repair ticket',
+    'go Bramble antique shop',
+    'use Repair ticket',
+    'take Potting-shed key',
+    'go Allotment potting shed',
+    'use Potting-shed key',
+    'go Garden path',
+    'go Fete tent',
+    'use Silver Teapot',
+  ],
+  medium: [
+    'go Lending library',
+    'take Signed borrowing card',
+    'go Primrose tea room',
+    'use Signed borrowing card',
+    'go Market stall',
+    'take Auction rumour slip',
+    'go Old auction room',
+    'use Auction rumour slip',
+    'go Post office',
+    'take Repair label',
+    'go Pells’ repair workshop',
+    'use Repair label',
+    'go Parish hall',
+    'take Handover receipt',
+    'go Delivery yard',
+    'use Handover receipt',
+    'go Flower stall',
+    'take Storage tag',
+    'go Village allotment',
+    'use Storage tag',
+    'go Allotment potting shed',
+    'take Cupboard key',
+    'go Clean cupboard',
+    'use Cupboard key',
+    'go Display table',
+    'take Inspection stamp',
+    'go Judging tent',
+    'use Inspection stamp',
+    'go Fete tent',
+    'use Silver Teapot',
+  ],
+  long: [
+    'go Lending library',
+    'take Signed borrowing card',
+    'go Primrose tea room',
+    'use Signed borrowing card',
+    'go Button bakery',
+    'take Witness note',
+    'go Parish hall',
+    'use Witness note',
+    'go Post office',
+    'take Repair label',
+    'go Pells’ repair workshop',
+    'use Repair label',
+    'go Market stall',
+    'take Auction rumour slip',
+    'go Old auction room',
+    'use Auction rumour slip',
+    'go Village courier office',
+    'take Intake docket',
+    'go Repair counter',
+    'use Intake docket',
+    'go Polishing room',
+    'take Repair completion seal',
+    'go Inspection bench',
+    'use Repair completion seal',
+    'go Bramble antique shop',
+    'take Maker’s sketch',
+    'go Silver archive',
+    'use Maker’s sketch',
+    'go Records hall',
+    'take Helper handover slip',
+    'go Delivery yard',
+    'use Helper handover slip',
+    'go Flower stall',
+    'take Storage tag',
+    'go Village allotment',
+    'use Storage tag',
+    'go Allotment tool shed',
+    'take Cupboard key',
+    'go Clean cupboard',
+    'use Cupboard key',
+    'go Judges’ table',
+    'take Inspection stamp',
+    'go Judging tent',
+    'use Inspection stamp',
+    'go Fete tent',
+    'use Silver Teapot',
+  ],
+} as const;
+
 describe('fixed Adventures', () => {
-  it('selects the complete Silver Teapot short Adventure', () => {
+  it.each([
+    ['short', 'silver-teapot-short', 8, 4],
+    ['medium', 'silver-teapot-medium', 16, 8],
+    ['long', 'silver-teapot-long', 24, 12],
+  ] as const)('selects the complete Silver Teapot %s Adventure', (
+    length,
+    id,
+    placeCount,
+    stepCount,
+  ) => {
     const settings = createNewAdventureSettings(
-      'short',
+      length,
       fixedSource,
       'cosy-mystery',
     );
     const selected = selectFixedAdventure(settings);
 
-    expect(selected.id).toBe('silver-teapot-short');
+    expect(selected.id).toBe(id);
     expect(selected.settings).toEqual(settings);
-    expect(selected.plot.id).toBe('silver-teapot-short');
-    expect(selected.world.places).toHaveLength(8);
-    expect(selected.world.solution.steps).toHaveLength(4);
+    expect(selected.plot.id).toBe(id);
+    expect(selected.world.places).toHaveLength(placeCount);
+    expect(selected.world.solution.steps).toHaveLength(stepCount);
     expect(() => validateFixedAdventure(selected)).not.toThrow();
   });
 
@@ -137,86 +248,75 @@ describe('fixed Adventures', () => {
     );
   });
 
-  it('round-trips the fixed Adventure through its share word and link', () => {
+  it.each([
+    ['short', 'silverteapotshort'],
+    ['medium', 'silverteapotmedium'],
+    ['long', 'silverteapotlong'],
+  ] as const)('round-trips the fixed %s Adventure through its share word and link', (
+    length,
+    expectedWord,
+  ) => {
     const settings = createNewAdventureSettings(
-      'short',
+      length,
       fixedSource,
       'cosy-mystery',
     );
     const word = encodeShareWord(settings);
     const link = createAdventureLink(settings, 'https://example.com/game/?ignored=true');
 
-    expect(word).toBe('silverteapotshort');
-    expect(parseShareWord('Silver Teapot Short')).toEqual(settings);
+    expect(word).toBe(expectedWord);
+    expect(parseShareWord(expectedWord.replace('teapot', ' Teapot '))).toEqual(settings);
     expect(new URL(link).searchParams.get('adventure')).toBe(word);
     expect(selectFixedAdventure(parseShareWord(word))).toEqual(selectFixedAdventure(settings));
   });
 
-  it('plays the fixed Silver Teapot route to its authored Ending', () => {
-    const settings = createNewAdventureSettings(
+  it.each([
+    [
       'short',
+      'Objective: Prove who borrowed the Silver Teapot and why, find it and return it.',
+      'Mabel borrowed the Silver Teapot to repair its loose spout.',
+    ],
+    [
+      'medium',
+      'Objective: Prove who borrowed the teapot, settle the sale rumour, trace its repair and storage, then verify and return it.',
+      'the auction rumour was wrong',
+    ],
+    [
+      'long',
+      'Objective: Prove the loan, test the rumours, follow the repair and handover, identify the genuine teapot and return it.',
+      'Mabel signed for the teapot and had Mrs Finch’s permission.',
+    ],
+  ] as const)('plays the fixed Silver Teapot %s route to its authored Ending', (
+    length,
+    expectedObjective,
+    expectedReveal,
+  ) => {
+    const settings = createNewAdventureSettings(
+      length,
       fixedSource,
       'cosy-mystery',
     );
-    const commands = [
-      'go Lending library',
-      'take Signed borrowing card',
-      'go Village green',
-      'go Primrose tea room',
-      'use Signed borrowing card',
-      'go Village green',
-      'go Lending library',
-      'go Post office',
-      'take Repair ticket',
-      'go Bramble antique shop',
-      'use Repair ticket',
-      'take Potting-shed key',
-      'go Allotment potting shed',
-      'use Potting-shed key',
-      'go Garden path',
-      'go Fete tent',
-      'use Silver Teapot',
-    ];
+    const commands = routes[length];
     const target = document.createElement('main');
 
     expect(renderPlayScreen(target, settings, {
       commands,
       commandModes: commands.map(() => 'content'),
     })).toBe(true);
-    expect(target.textContent).toContain(
-      'Objective: Prove who borrowed the Silver Teapot and why, find it and return it.',
-    );
-    expect(target.textContent).toContain(
-      'Mabel borrowed the Silver Teapot to repair its loose spout.',
-    );
+    expect(target.textContent).toContain(expectedObjective);
+    expect(target.textContent).toContain(expectedReveal);
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
-  });
+  }, 15_000);
 
-  it('keeps the fixed identity and Ending through save and resume', () => {
+  it.each(['short', 'medium', 'long'] as const)(
+    'keeps the fixed %s identity and Ending through save and resume',
+    (length) => {
     const settings = createNewAdventureSettings(
-      'short',
+      length,
       fixedSource,
       'cosy-mystery',
     );
-    const commands = [
-      'go Lending library',
-      'take Signed borrowing card',
-      'go Village green',
-      'go Primrose tea room',
-      'use Signed borrowing card',
-      'go Village green',
-      'go Lending library',
-      'go Post office',
-      'take Repair ticket',
-      'go Bramble antique shop',
-      'use Repair ticket',
-      'take Potting-shed key',
-      'go Allotment potting shed',
-      'use Potting-shed key',
-      'go Garden path',
-      'go Fete tent',
-      'use Silver Teapot',
-    ];
+    const commands = routes[length];
     const save = createSave(
       'Silver Teapot solved',
       settings,
@@ -233,5 +333,7 @@ describe('fixed Adventures', () => {
       commandModes: resumed.commandModes,
     })).toBe(true);
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
-  });
+    },
+    15_000,
+  );
 });
