@@ -22,16 +22,20 @@ inside a selected run.
    **Start new adventure**. A random new start avoids the immediately previous
    fixed Adventure when another run is available.
 2. Type a command in **What do you do?** and press Enter. Try `look` to see
-   where you are, `go` followed by a place's name to move, or `take`
-   followed by an item's name to pick it up. Type `use` followed by an item
-   you are carrying to try it. Use the names shown in the game.
+   where you are, `go` followed by a place's name to move, or `pick up` (or
+   `take`) followed by an item's name. Natural forms such as `look at`,
+   `ask Mabel about the teapot`, `compare X with Y`, `return X to Y`, and
+   `use X with Y` use the same deterministic game rules. Use the names shown
+   in the game.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
    `inventory` to see what you are carrying, or `undo` to go back a turn.
 
 A short adventure has 8 places and 4 required puzzle steps. A medium one has
 16 places and 8 steps; a long one has 24 places and 12 steps. There are also
 optional discoveries. The screen shows your inventory, found clues and turn
-count.
+count. **Case progress** shows each Story fact after it is proved and keeps
+pending claims hidden. Hints describe that case state before suggesting an
+action. Clues are recorded evidence, not takeable room objects.
 
 The screens have keyboard controls and announce new responses to screen
 readers. They have not yet been checked with a real screen reader.
@@ -42,8 +46,11 @@ The play screen shows the authored names and story text. References
 to hidden places, people, items and clues stay generic until they are
 discovered. Named characters offer authored conversation topics and answer typed
 topic aliases; unknown topics receive a safe in-world response. Conversation
-text stays in the response log and does not add found clues. Command suggestions
-and recovery checkpoints are still planned.
+text stays in the response log and does not add found clues. Successful puzzle
+completions and the authored Ending also appear in that log. Current location,
+history and Ending have separate labelled sections. Unknown commands and names
+suggest nearby visible actions or discovered names. Recovery checkpoints are
+still planned.
 The 15-run cosy-mystery pool still needs one independent blind playtest per
 Scenario bundle. The checklist and required record evidence are in
 [`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).

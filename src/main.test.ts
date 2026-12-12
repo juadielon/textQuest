@@ -207,7 +207,7 @@ it('proves the complete fixed browser story loop', () => {
       get<HTMLInputElement>('#play-command').value = `talk to ${alias} about unknown topic`;
       get<HTMLFormElement>('.play-command').requestSubmit();
       expect(get('.play-log').lastElementChild?.lastElementChild?.textContent)
-        .toContain('does not recognise that topic');
+        .toContain('Try asking about The empty stand');
     }
 
     const hintResponses: string[] = [];
@@ -216,9 +216,10 @@ it('proves the complete fixed browser story loop', () => {
       get<HTMLFormElement>('.play-command').requestSubmit();
       hintResponses.push(get('.play-log').lastElementChild?.lastElementChild?.textContent ?? '');
     }
-    expect(hintResponses[0]).toBe('Pause and look at the situation before choosing an action.');
+    expect(hintResponses[0])
+      .toBe('Case progress: 0 of 4 facts proved. 4 facts remain to establish.');
     expect(hintResponses[1]).toBe(
-      'Look for something useful nearby or a way you have discovered.',
+      'Case progress: 0 of 4 facts proved. Look for useful evidence or a carried item that can establish the next fact.',
     );
     expect(hintResponses[2]).not.toBe('');
     expect(hintResponses.join(' ')).not.toMatch(/river guest|silver teapot|supply ship|hidden|secret/i);
@@ -446,7 +447,7 @@ it('keeps failed ID-name character talk separate from content-name talk in saves
   )!;
   const talk = `talk to ${person.name}`;
   const motive = person.motive.map((part) => typeof part === 'string' ? part : '').join('');
-  const visibleMotive = motive.replace('the teapot', 'the item');
+  const visibleMotive = motive.replace('the teapot', 'something');
   const store = createSaveStore(localStorage);
   const oldSave = createSave(
     'Mixed trip', mixedSettings, [talk], new Date('2026-10-01T09:00:00.000Z'), ['id'],

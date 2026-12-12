@@ -9,7 +9,7 @@ import type { ContentPack, EntityReference, PlotStructure, Prose } from './conte
 import { aliasesFor, worldNamesFrom } from './content/world-names';
 import { genreLabels } from './start-screen-model';
 import { findWinningCommands, solutionModeEnabled } from './solution';
-import { selectFixedAdventure } from './fixed-adventures';
+import { selectFixedAdventure, type AdventureStoryFact } from './fixed-adventures';
 import {
   createSave, exportSaveFile, MAX_COMMAND_LENGTH, MAX_SAVE_COMMANDS, MAX_SAVE_NAME_LENGTH, SaveError,
 } from './saves';
@@ -100,13 +100,19 @@ export function renderPlayScreen(
   let pack: ContentPack;
   let plot: PlotStructure;
   let objectiveText: string;
+  let storyFacts: readonly AdventureStoryFact[];
   let state: PlayState;
   try {
     const fixed = selectFixedAdventure(settings);
     pack = fixed.pack;
-    world = { ...fixed.world, names: worldNamesFrom(pack, fixed.world) };
+    world = {
+      ...fixed.world,
+      names: worldNamesFrom(pack, fixed.world),
+      storyFacts: fixed.proof.facts,
+    };
     plot = fixed.plot;
     objectiveText = fixed.proof.objective.text;
+    storyFacts = fixed.proof.facts;
     state = startPlay(world);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
@@ -119,8 +125,9 @@ export function renderPlayScreen(
   title.textContent = hideUndiscoveredNames(plot.name, pack, world, state,
     discoveredTargets(world, state), new Set()) === plot.name
     ? plot.name : `${genreLabels[settings.genre]} adventure`;
-  const placeName = element('h2', 'play-place-name');
-  placeName.id = 'play-place-name';
+  const currentLocationHeading = element('h2', undefined, 'Current location');
+  currentLocationHeading.id = 'play-current-location-heading';
+  const placeName = element('h3', 'play-place-name');
   const introduction = element('p', 'play-introduction');
   const objective = element('p', 'play-objective');
   const description = element('p', 'play-description');
@@ -131,13 +138,20 @@ export function renderPlayScreen(
   const itemsHere = element('ul', 'play-items-here');
   const storyHeading = element('h3', undefined, 'Story');
   const story = element('ul', 'play-story');
-  const place = element('section', 'play-place', placeName, introduction, objective, description,
+  const place = element('section', 'play-place', currentLocationHeading, placeName, introduction,
+    objective, description,
     placeText, peopleHeading, people, itemsHeading, itemsHere, storyHeading, story);
-  place.setAttribute('aria-labelledby', placeName.id);
+  place.setAttribute('aria-labelledby', currentLocationHeading.id);
 
   const log = element('ol', 'play-log');
   log.tabIndex = 0;
   log.setAttribute('aria-label', 'What has happened so far');
+  const historyHeading = element('h2', undefined, 'What happened so far');
+  historyHeading.id = 'play-history-heading';
+  const historyEmpty = element('p', 'play-history-empty',
+    'Your commands and the story’s responses will appear here.');
+  const history = element('section', 'play-history', historyHeading, historyEmpty, log);
+  history.setAttribute('aria-labelledby', historyHeading.id);
 
   const announcer = element('p', 'visually-hidden');
   announcer.id = 'play-response';
@@ -156,10 +170,11 @@ export function renderPlayScreen(
 
   const inventory = element('ul');
   const clues = element('ul');
+  const caseProgress = element('section', 'play-case-progress');
   const turns = element('p');
   const sidebar = element('aside', 'play-sidebar',
     element('h2', undefined, 'Inventory'), inventory,
-    element('h2', undefined, 'Clues found'), clues, turns);
+    element('h2', undefined, 'Clues found'), clues, caseProgress, turns);
   sidebar.setAttribute('aria-label', 'Your progress');
   const automaticOptionalSteps = new Set(pack.optionalDiscoveries.flatMap(({ id }) => {
     const step = world.solution.steps.find((entry) => entry.id === id);
@@ -176,9 +191,10 @@ export function renderPlayScreen(
   const endingText = element('p');
   const authoredEnding = element('p', 'play-authored-ending');
   const ending = element('section', 'play-ending',
-    element('h2', undefined, 'The end'), endingText, authoredEnding);
+    element('h2', undefined, 'Ending'), endingText, authoredEnding);
   ending.setAttribute('aria-label', 'Ending');
   const update = () => {
+    historyEmpty.hidden = log.children.length > 0;
     const view = describePlay(world, state);
     const targets = discoveredTargets(world, state);
     const knownPlaces = knownPlacesByState.get(state) ?? currentPlaceTargets(state);
@@ -256,6 +272,23 @@ export function renderPlayScreen(
         name: clue.name, text: renderProse(clue.text, pack, world, state, targets, knownPlaces),
       }] : [];
     }), 'No clues found yet.');
+    const provedFacts = storyFacts.filter(({ sourceStepId }) =>
+      state.stepsDone.includes(sourceStepId));
+    const caseSummary = `${provedFacts.length} of ${storyFacts.length} facts proved`;
+    const caseRows = storyFacts.map((fact, index) => {
+      const proved = state.stepsDone.includes(fact.sourceStepId);
+      return element('li', proved ? 'case-fact-proved' : 'case-fact-pending',
+        proved
+          ? hideUndiscoveredNames(fact.claim, pack, world, state, targets, knownPlaces)
+          : `Case point ${index + 1}: Not yet proved`);
+    });
+    const caseList = element('ol');
+    caseList.replaceChildren(...caseRows);
+    caseProgress.replaceChildren(
+      element('h2', undefined, 'Case progress'),
+      element('p', 'play-case-summary', caseSummary),
+      caseList,
+    );
     turns.textContent = `Turns taken: ${view.turns}`;
     ending.hidden = !view.ended;
     endingText.textContent = `You reached your goal in ${view.turns} `
@@ -297,7 +330,7 @@ export function renderPlayScreen(
       ? person.conversations?.find((entry) =>
         [entry.label, ...(entry.aliases ?? [])].some((label) => normaliseName(label) === normaliseName(topic)))
       : undefined;
-    const response = person
+    let response = person
       ? conversation
         ? `${turn.message} ${renderProse(
           conversation.response, pack, world, state, discoveredTargets(world, state), knownPlaces,
@@ -308,6 +341,25 @@ export function renderPlayScreen(
             person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
           )}`
       : turn.message;
+    const completedSteps = [...pack.puzzles, ...pack.optionalDiscoveries]
+      .filter(({ id }) => state.stepsDone.includes(id) && !previousState.stepsDone.includes(id));
+    if (completedSteps.length) {
+      response += ` ${completedSteps.map(({ completion }) => renderProse(
+        completion, pack, world, state, discoveredTargets(world, state), knownPlaces,
+      )).join(' ')}`;
+    }
+    if (!previousState.goalReached && state.goalReached) {
+      const endingState = automaticOptionalSteps.size
+        ? { ...state, stepsDone: state.stepsDone.filter((id) => !automaticOptionalSteps.has(id)) }
+        : state;
+      const selectedEnding = endingFor(pack, plot, endingState);
+      if (selectedEnding) {
+        response += ` Ending: ${renderProse(
+          selectedEnding.text, pack, world, state,
+          discoveredTargets(world, state), knownPlaces,
+        )}`;
+      }
+    }
     log.append(element('li', 'play-entry',
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
         command, pack, world, state, discoveredTargets(world, state), knownPlaces,
@@ -361,6 +413,7 @@ export function renderPlayScreen(
     commandModes.push('content');
     announcer.className = 'visually-hidden';
     log.scrollTop = log.scrollHeight;
+    historyEmpty.hidden = true;
     // A fresh node is announced even when the text repeats the last response.
     const endingNow = state.goalReached
       ? ` You reached your goal in ${state.turns} ${state.turns === 1 ? 'turn' : 'turns'}.`
@@ -459,7 +512,7 @@ export function renderPlayScreen(
   }
   const screen = element('div', 'play-screen',
     ...(solutionPanel ? [solutionPanel] : []),
-    place, ending, log, form, announcer, sidebar);
+    place, ending, history, form, announcer, sidebar);
   target.replaceChildren(title, screen);
   return true;
 }
@@ -533,24 +586,30 @@ function hideUndiscoveredNames(
   const boundary = new RegExp(
     `(^|[^\\p{L}\\p{N}_])(?:(a|an|the)\\s+)?(${pattern})(?=$|[^\\p{L}\\p{N}_])`, 'giu',
   );
-  return text.replace(boundary, (_match, prefix: string, article: string | undefined, name: string) => {
+  return text.replace(boundary, (
+    match, prefix: string, _article: string | undefined, name: string, offset: number,
+  ) => {
     const kind = replacements.get(name.toLowerCase());
-    const knownArticle = article?.toLowerCase();
+    const before = text.slice(0, offset + prefix.length);
+    const after = text.slice(offset + match.length);
     let replacement: string;
     switch (kind) {
       case 'person':
         replacement = 'someone';
         break;
       case 'item':
-        replacement = knownArticle === 'the' ? 'the item' : 'an item';
+        // Drop a hidden item modifier when the enclosing object name is already clear.
+        replacement = /\bempty\s$/i.test(before) && /^\s+(?:stand|shelf|slot|space|place)\b/i.test(after)
+          ? ''
+          : 'something';
         break;
       case 'clue':
-        replacement = knownArticle === 'the' ? 'the clue' : 'a clue';
+        replacement = 'some evidence';
         break;
       default:
-        replacement = knownArticle === 'the' ? 'the place' : 'a place';
+        replacement = 'somewhere';
     }
-    return `${prefix}${replacement}`;
+    return replacement === '' && /^\s+$/.test(prefix) ? '' : `${prefix}${replacement}`;
   });
 }
 

@@ -700,6 +700,67 @@ describe('fixed Adventures', () => {
   });
 
   it.each([
+    {
+      shareWord: 'silverteapot-short',
+      commands: [
+        'go to Lending library',
+        'pick up Signed borrowing card',
+        'go Village green',
+        'go Primrose tea room',
+        'look at Mabel’s tea order',
+        'ask Mabel about the teapot',
+        'compare Signed borrowing card with Mabel’s tea order',
+        'go Village green',
+        'go Lending library',
+        'go Post office',
+        'take Repair ticket',
+        'go Bramble antique shop',
+        'use Repair ticket',
+        'take Potting-shed key',
+        'go Allotment potting shed',
+        'use Potting-shed key with Cupboard note',
+        'go Garden path',
+        'go Fete tent',
+        'return Silver Teapot to Fete tent',
+      ],
+    },
+    {
+      shareWord: 'bramblebell-short',
+      commands: [
+        'go Committee room',
+        'pick up Motive notes',
+        'use Motive notes',
+        'go Village hall',
+        'go Loading yard',
+        'take Parcel card',
+        'compare Parcel card with Wheel tracks',
+        'go Clock shop',
+        'talk to Kit about repair',
+        'take Work ticket',
+        'use Work ticket with Safety report',
+        'go Loading yard',
+        'go Village hall',
+        'go Tea platform',
+        'return Repaired handbell to Tea platform',
+      ],
+    },
+  ])('replays the $shareWord route with natural commands', ({ shareWord, commands }) => {
+    const target = document.createElement('main');
+
+    renderPlayScreen(target, parseShareWord(shareWord), {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+    expect(target.querySelector('.play-case-progress')?.textContent).toContain('4 of 4 facts proved');
+    expect(target.querySelector('.play-log')?.textContent).toContain(
+      target.querySelector('.play-authored-ending')?.textContent,
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(/\ban item\b|the item/i);
+  });
+
+  it.each([
     [
       'medium',
       'Prove who borrowed the teapot, settle the sale rumour, trace its repair and storage, then verify and return it.',

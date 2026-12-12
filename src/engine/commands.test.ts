@@ -41,7 +41,21 @@ describe('parseCommand', () => {
     ['talk to the keeper about the locked door', {
       kind: 'talk', targetId: 'keeper', targetKind: 'person', topic: 'the locked door',
     }],
+    ['ask keeper about the locked door', {
+      kind: 'talk', targetId: 'keeper', targetKind: 'person', topic: 'the locked door',
+    }],
     ['t keeper', { kind: 'talk', targetId: 'keeper', targetKind: 'person' }],
+    ['pick up the oil lamp', { kind: 'take', targetId: 'lamp', targetKind: 'item' }],
+    ['compare brass key with door lock', {
+      kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object',
+    }],
+    ['use brass key with door lock', {
+      kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object',
+    }],
+    ['return the oil lamp to the keeper', {
+      kind: 'use', itemId: 'lamp', targetId: 'keeper', targetKind: 'person',
+    }],
+    ['return the oil lamp', { kind: 'use', itemId: 'lamp' }],
     ['choose wait by the gate', { kind: 'choose', targetId: 'wait', targetKind: 'choice' }],
     ['choose 1', { kind: 'choose', targetId: 'wait', targetKind: 'choice' }],
     ['c 1', { kind: 'choose', targetId: 'wait', targetKind: 'choice' }],
@@ -128,6 +142,18 @@ describe('parseCommand', () => {
       expect(parseCommand(input, targets)).toMatchObject({ ok: false, problem: 'unknown-command' });
     },
   );
+
+  it('offers nearby discovered names after an unknown target', () => {
+    const result = parseCommand('take oil lam', targets);
+    expect(result).toMatchObject({ ok: false, problem: 'unknown-target' });
+    if (!result.ok) expect(result.message).toContain('Oil Lamp');
+  });
+
+  it('offers a nearby action for a misspelled unknown command', () => {
+    const result = parseCommand('compair brass key with door lock', targets);
+    expect(result).toMatchObject({ ok: false, problem: 'unknown-command' });
+    if (!result.ok) expect(result.message).toContain('compare');
+  });
 
   it.each(['n lamp', 'help lamp', 'i lamp', 'hint lock', 'undo now', 'look around lamp'])(
     'does not silently ignore extra words in %j',

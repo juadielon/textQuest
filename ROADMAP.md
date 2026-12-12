@@ -170,13 +170,17 @@ choices can change the story; there is no turn-based combat system.
 
 The parser returns structured actions or clear errors using only discovered
 names supplied by its caller. It handles the planned verbs and common short
-forms without changing state. A pure play module runs those actions against a
+forms without changing state. It also accepts natural pickup, conversation,
+comparison, return and `use ... with ...` forms. Unknown names and misspelled
+commands offer recovery using only currently discovered targets. A pure play
+module runs those actions against a
 world with turn counting, hints and undo, following the winnability checker's
 rules. It can show and accept content-pack names and aliases, and lets the
 player talk to people at their place. Hints progress through a gentle nudge,
 a clue-direction hint and a final discovered-action hint; they stay optional,
-free, undo-safe and spoiler-free. Suggestions and checkpoints are not
-implemented; checkpoint recovery is tracked in
+free, undo-safe and spoiler-free. Hints for fixed Adventures begin with safe
+Story fact progress, while the play screen shows completed claims in a compact
+case tracker. Checkpoint recovery is tracked in
 [issue #82](https://github.com/juadielon/textQuest/issues/82).
 
 ### 6. Saves
@@ -240,6 +244,10 @@ conversation topics and answer typed topic aliases without an LLM. Unknown
 topics use a safe in-world fallback. Conversation responses stay in the response
 log and do not create found-clue entries; undo and replay keep their state
 coherent. All three supported genres use the same authored conversation format.
+Puzzle completions and the authored Ending are appended to the response log.
+Current location, history and Ending are separate labelled sections. Clues are
+described as recorded evidence, not takeable room objects, and the sidebar
+shows completed Story facts without exposing pending claims.
 Invalid settings or worlds show the accessible unplayable message; unexpected
 errors while opening play are rethrown
 ([issue #74](https://github.com/juadielon/textQuest/issues/74)).
