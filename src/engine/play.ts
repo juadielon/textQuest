@@ -995,6 +995,9 @@ function hintRequirements(
   if ((step.conditions.cluesRevealed ?? []).some((id) => !progress.cluesRevealed.has(id))) {
     requirements.push('more recorded evidence');
   }
+  if ((step.conditions.placesVisited ?? []).some((id) => !progress.placesVisited.has(id))) {
+    requirements.push('a Place to visit');
+  }
   if ((step.conditions.stepsDone ?? []).some((id) => !progress.stepsDone.has(id))) {
     requirements.push(isCaseHint ? 'an earlier case fact' : 'an earlier step');
   }

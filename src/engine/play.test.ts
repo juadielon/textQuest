@@ -1348,6 +1348,38 @@ describe('hints', () => {
       .toBe('The token is nearby; it may help establish the next useful step.');
   });
 
+  it('reports a required Place visit before the step is ready', () => {
+    const world: AdventureWorld = {
+      startPlaceId: 'entry',
+      places: [{ id: 'entry' }, { id: 'archive' }],
+      exits: [
+        { id: 'to-archive', fromPlaceId: 'entry', toPlaceId: 'archive', locked: false },
+        { id: 'to-entry', fromPlaceId: 'archive', toPlaceId: 'entry', locked: false },
+      ],
+      items: [],
+      clues: [],
+      solution: {
+        steps: [{
+          id: 'check-ledger',
+          placeId: 'entry',
+          conditions: { placesVisited: ['archive'] },
+          effects: [],
+        }],
+        goal: {
+          placeId: 'entry',
+          conditions: { stepsDone: ['check-ledger'] },
+        },
+      },
+    };
+    const state = startPlay(world);
+    const first = playCommand(world, state, 'hint');
+    const second = playCommand(world, first.state, 'hint');
+
+    expect(first.message).toBe('The next useful step still needs a Place to visit.');
+    expect(second.message)
+      .toBe('The archive is a useful Place to check for the next useful step.');
+  });
+
   it('keeps an optional item on the generic clue-direction hint in stage two', () => {
     const world = sampleWorld();
     const state = replayCommands(world, ['take pebble']);
