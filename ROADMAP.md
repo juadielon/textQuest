@@ -141,11 +141,14 @@ generates them, and failure endings stay refused until checkpoint recovery
 ([issue #82](https://github.com/juadielon/textQuest/issues/82)). This play
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
 
-The first fixed authored slice implements the Silver Teapot short cosy mystery
-from [issue #125](https://github.com/juadielon/textQuest/issues/125). Its
-catalogue entry owns the complete world and story, a causal Adventure proof,
-and a direct share identity. Selection validates that every winning route
-establishes the Story facts claimed by its Objective and Ending.
+The complete fixed Silver Teapot Scenario bundle is built from
+[issue #125](https://github.com/juadielon/textQuest/issues/125) and
+[issue #131](https://github.com/juadielon/textQuest/issues/131). Its
+separately authored short, medium and long catalogue entries own complete
+worlds and stories, causal Adventure proofs and direct share identities.
+Longer runs add broader, converging evidence and never move or substitute
+content at runtime. Selection validates that every winning route establishes
+the Story facts claimed by each Objective and Ending.
 
 The disrupted-event Scenario bundle from
 [issue #126](https://github.com/juadielon/textQuest/issues/126) adds complete

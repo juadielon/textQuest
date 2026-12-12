@@ -181,6 +181,7 @@ export function renderPlayScreen(
   const ending = element('section', 'play-ending',
     element('h2', undefined, 'The end'), endingText, authoredEnding);
   ending.setAttribute('aria-label', 'Ending');
+  const storyObjective = storyView(pack, settings).objective;
 
   const update = () => {
     const view = describePlay(world, state);
@@ -190,7 +191,7 @@ export function renderPlayScreen(
     introduction.textContent = renderProse(
       plot.introduction, pack, world, state, targets, knownPlaces, false,
     );
-    objective.textContent = `Objective: ${storyView(pack, settings).objective}`;
+    objective.textContent = `Objective: ${storyObjective}`;
     const authoredPlace = pack.places.find(({ id }) => id === state.placeId);
     description.textContent = authoredPlace
       ? renderProse(authoredPlace.description, pack, world, state, targets, knownPlaces) : '';
