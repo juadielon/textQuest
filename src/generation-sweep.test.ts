@@ -31,6 +31,8 @@ function recordSeedExceptions(seed: number, problems: string[], check: () => voi
 }
 
 function regressionSettings(length: AdventureSettings['length']): readonly AdventureSettings[] {
+  // Fixed Adventures cover every released catalogue entry directly. This small
+  // sample protects only the remaining legacy seed/share/save path.
   const selected = new Map<string, AdventureSettings>();
   for (let seed = 0; selected.size < adventureGenres.length; seed += 1) {
     const settings = createAdventureSettings(seed, length);

@@ -808,11 +808,13 @@ const brambleBellShort: FixedAdventure = {
         id: 'bell-repair-traced',
         claim: 'Kit sent the bell from the hall to the clock shop.',
         sourceStepId: 'trace-bell-route',
+        entityRefs: [{ kind: 'item', id: 'parcel-card' }],
       },
       {
         id: 'safety-motive-proved',
         claim: 'Kit moved and repaired the bell to prevent its splitting grip from hurting someone.',
         sourceStepId: 'recover-handbell',
+        entityRefs: [{ kind: 'clue', id: 'safety-report' }],
       },
       {
         id: 'bell-returned',
@@ -828,10 +830,14 @@ const brambleBellShort: FixedAdventure = {
       text: 'Test the loud motives, trace the missing handbell, prove why Kit moved it and ring it at the tea.',
       factIds: ['loud-motives-cleared', 'bell-repair-traced', 'safety-motive-proved', 'bell-returned'],
     },
-    ending: linkEndingProof(brambleBellShortPack.endings[0], [
-      'loud-motives-cleared', 'bell-repair-traced', 'safety-motive-proved',
-      'bell-returned',
-    ]),
+    ending: linkEndingProof(
+      'bell-sounded',
+      'Ada needed the bell on time, Oswin could not sell it, and Lottie had already corrected the programmes. The parcel card and safety report prove Kit moved the handbell to repair its splitting grip, paying himself so nobody would be hurt. You returned it and rang the tea open. Kit receives a safe round of applause and the least scorched bun as a reward.',
+      [
+        'loud-motives-cleared', 'bell-repair-traced', 'safety-motive-proved',
+        'bell-returned',
+      ],
+    ),
   },
 };
 
@@ -874,10 +880,14 @@ const brambleBellMedium: FixedAdventure = {
         'kit-identified', 'safety-proved', 'bell-recovered', 'bell-rung',
       ],
     },
-    ending: linkEndingProof(brambleBellMediumPack.endings[0], [
-      'ada-cleared', 'oswin-cleared', 'lottie-cleared', 'cart-traced',
-      'kit-identified', 'safety-proved', 'bell-recovered', 'bell-rung',
-    ]),
+    ending: linkEndingProof(
+      'bell-evidence-converged',
+      'The three loud motives fail on separate evidence, then the repair trail, witness and splinter converge on Kit. He moved the handbell to replace its dangerous grip before a child swung it at tea. You returned the repaired bell and rang it cleanly. Ada gives Kit the respectable bun, which may be why he looks pleased.',
+      [
+        'ada-cleared', 'oswin-cleared', 'lottie-cleared', 'cart-traced',
+        'kit-identified', 'safety-proved', 'bell-recovered', 'bell-rung',
+      ],
+    ),
   },
 };
 
@@ -928,12 +938,16 @@ const brambleBellLong: FixedAdventure = {
         'bell-rung',
       ],
     },
-    ending: linkEndingProof(brambleBellLongPack.endings[0], [
-      'ada-timing-tested', 'ada-cleared', 'oswin-motive-confirmed', 'oswin-cleared',
-      'lottie-motive-confirmed', 'lottie-cleared', 'repair-route-proved',
-      'repair-arranged', 'kit-identified', 'safety-reason-proved', 'bell-recovered',
-      'bell-rung',
-    ]),
+    ending: linkEndingProof(
+      'all-motives-tested',
+      'Ada’s timing, Oswin’s accounts and Lottie’s printing each survive the first suspicion and then clear it. The parcel, booking and witness prove Kit carried the bell; the split grip proves he moved it to prevent an injury. You return it and ring the tea open. Kit admits hiding the repair from the committee because he feared they would debate until the handle fell off. They give him a biscuit and a modest form to fill in.',
+      [
+        'ada-timing-tested', 'ada-cleared', 'oswin-motive-confirmed', 'oswin-cleared',
+        'lottie-motive-confirmed', 'lottie-cleared', 'repair-route-proved',
+        'repair-arranged', 'kit-identified', 'safety-reason-proved', 'bell-recovered',
+        'bell-rung',
+      ],
+    ),
   },
 };
 

@@ -1,4 +1,4 @@
-import type { ContentEnding, EntityReference } from './content/format';
+import type { EntityReference } from './content/format';
 
 /** One displayed Ending part and the Story facts that support it. */
 export interface AdventureEndingProofPart {
@@ -13,21 +13,34 @@ export interface AdventureEndingProof {
 }
 
 /**
- * Links every displayed part of an Ending to its supporting Story facts.
+ * Creates an independently authored proof part for displayed Ending prose.
  *
- * @param ending - The authored Ending shown after a successful run.
+ * @param endingId - The authored Ending ID shown after a successful run.
+ * @param prose - The exact prose that the player will see.
  * @param factIds - The Story facts that support the Ending.
- * @returns One proof link per displayed prose part.
+ * @returns A proof for the single displayed Ending part.
  */
 export function linkEndingProof(
-  ending: ContentEnding,
-  factIds: readonly string[],
+  endingId: string,
+  proseOrParts: string | EntityReference | readonly AdventureEndingProofPart[],
+  factIds?: readonly string[],
 ): AdventureEndingProof {
+  if (factIds === undefined) {
+    const parts = proseOrParts as readonly AdventureEndingProofPart[];
+    return {
+      endingId,
+      parts: parts.map((part) => ({
+        prose: typeof part.prose === 'string' ? part.prose : { ...part.prose },
+        factIds: [...part.factIds],
+      })),
+    };
+  }
+  const prose = proseOrParts as string | EntityReference;
   return {
-    endingId: ending.id,
-    parts: ending.text.map((prose) => ({
+    endingId,
+    parts: [{
       prose: typeof prose === 'string' ? prose : { ...prose },
       factIds: [...factIds],
-    })),
+    }],
   };
 }

@@ -278,6 +278,7 @@ const falseAccusationShort: FixedAdventure = {
         id: 'spoon-recovered',
         claim: 'The player recovered the spoon from beneath the loose table.',
         sourceStepId: 'recover-spoon',
+        entityRefs: [{ kind: 'place', id: 'cake-tent' }],
       },
       {
         id: 'ada-cleared',
@@ -293,9 +294,11 @@ const falseAccusationShort: FixedAdventure = {
       text: 'Clear Ada Quill of the missing-spoon accusation and prove how the spoon ended up beneath the table.',
       factIds: ['timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared'],
     },
-    ending: linkEndingProof(shortPack.endings[0], [
-      'timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared',
-    ]),
+    ending: linkEndingProof(
+      'fair-reveal-short',
+      'Ada left before the spoon was last counted, the jam trail led under the loose table, and the spoon was still in the cake tent. You found it, returned it to the display and asked the judges to clear Ada. They do.',
+      ['timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared'],
+    ),
   },
 };
 
@@ -712,10 +715,14 @@ const falseAccusationMedium: FixedAdventure = {
         'spoon-recovered', 'pantry-route-ruled-out', 'threads-converged', 'ada-cleared',
       ],
     },
-    ending: linkEndingProof(mediumPack.endings[0], [
-      'time-contradicted', 'route-verified', 'jam-trail-proved', 'table-moved-spoon',
-      'spoon-recovered', 'pantry-route-ruled-out', 'threads-converged', 'ada-cleared',
-    ]),
+    ending: linkEndingProof(
+      'fair-reveal-medium',
+      'Ada’s signed route and the later spoon count break the timing claim, while the cloth, rail marks and empty pantry point to the loose table. You recover and return the spoon, assemble the facts and ask the judges to clear Ada. They do.',
+      [
+        'time-contradicted', 'route-verified', 'jam-trail-proved', 'table-moved-spoon',
+        'spoon-recovered', 'pantry-route-ruled-out', 'threads-converged', 'ada-cleared',
+      ],
+    ),
   },
 };
 
@@ -1285,11 +1292,15 @@ const falseAccusationLong: FixedAdventure = {
         'hinge-path-proved', 'spoon-recovered', 'evidence-converged', 'ada-cleared',
       ],
     },
-    ending: linkEndingProof(longPack.endings[0], [
-      'timing-disproved', 'route-confirmed', 'arrival-confirmed', 'key-route-closed',
-      'transfer-ruled-out', 'access-route-closed', 'jam-route-proved', 'table-change-proved',
-      'hinge-path-proved', 'spoon-recovered', 'evidence-converged', 'ada-cleared',
-    ]),
+    ending: linkEndingProof(
+      'fair-reveal-long',
+      'The timing thread places Ada away, the access records rule out a carried spoon, and the jam marks with the tested rail recover the spoon from under the table. You return it, present the joined proof and ask for a fair ruling. The judges clear Ada.',
+      [
+        'timing-disproved', 'route-confirmed', 'arrival-confirmed', 'key-route-closed',
+        'transfer-ruled-out', 'access-route-closed', 'jam-route-proved', 'table-change-proved',
+        'hinge-path-proved', 'spoon-recovered', 'evidence-converged', 'ada-cleared',
+      ],
+    ),
   },
 };
 

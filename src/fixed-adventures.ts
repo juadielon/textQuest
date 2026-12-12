@@ -221,7 +221,7 @@ const silverTeapot: FixedAdventure = {
       { id: 'mabel-borrowed', claim: 'Mabel borrowed the Silver Teapot.', sourceStepId: 'prove-borrower' },
       { id: 'spout-repair', claim: 'Mabel borrowed it to repair its loose spout.', sourceStepId: 'prove-reason' },
       { id: 'teapot-found', claim: 'The player found the repaired Silver Teapot.', sourceStepId: 'find-teapot' },
-      { id: 'teapot-returned', claim: 'The player returned the Silver Teapot to the fete.', sourceStepId: 'return-teapot' },
+      { id: 'teapot-returned', claim: 'The player returned the Silver Teapot to the fete, so Mrs Finch opens the judging.', sourceStepId: 'return-teapot' },
     ],
     storyPurpose: {
       text: 'Resolve who borrowed the Silver Teapot, why, and its whereabouts.',
@@ -231,9 +231,11 @@ const silverTeapot: FixedAdventure = {
       text: 'Prove who borrowed the Silver Teapot and why, find it and return it.',
       factIds: ['mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned'],
     },
-    ending: linkEndingProof(silverTeapotPack.endings[0], [
-      'mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned',
-    ]),
+    ending: linkEndingProof(
+      'teapot-returned',
+      'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the fete stand. Mrs Finch opens the judging, while Mabel earns a scone for being honest.',
+      ['mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned'],
+    ),
   },
 };
 
@@ -430,7 +432,7 @@ const silverTeapotMediumPack = {
     {
       id: 'teapot-returned-medium',
       conditions: {},
-      text: ['Mabel signed for the teapot, but the auction rumour was wrong: Mr Pells repaired its loose collar, then a fete helper carried it to the allotment cupboard. You found and checked the genuine teapot, stamped it ready and returned it to its stand. The judging begins, Mabel gets an apologetic scone, and Ada quietly retires the rumour slip.'],
+      text: ['Mabel signed for the teapot, but the auction rumour was wrong: Mr Pells repaired its loose collar, then a fete helper carried it to the allotment cupboard. You found and checked the genuine teapot, stamped it ready and returned it to its stand. The judging begins.'],
     },
   ],
   solution: {
@@ -478,7 +480,7 @@ const silverTeapotMedium: FixedAdventure = {
     facts: [
       { id: 'mabel-borrowed', claim: 'Mabel borrowed the Silver Teapot and signed for it.', sourceStepId: 'prove-borrower' },
       { id: 'sale-rumour-false', claim: 'The Silver Teapot never entered the auction.', sourceStepId: 'disprove-sale' },
-      { id: 'repair-needed', claim: 'Mabel borrowed it to repair its loose spout collar.', sourceStepId: 'prove-repair-need' },
+      { id: 'repair-needed', claim: 'Mr Pells repaired the loose spout collar for Mabel.', sourceStepId: 'prove-repair-need' },
       { id: 'helper-handover', claim: 'A fete helper collected the repaired teapot from the workshop.', sourceStepId: 'trace-handover' },
       { id: 'cupboard-storage', claim: 'The helper stored the teapot in the allotment clean cupboard.', sourceStepId: 'trace-storage' },
       { id: 'teapot-recovered', claim: 'The player recovered the repaired Silver Teapot.', sourceStepId: 'recover-teapot' },
@@ -499,10 +501,14 @@ const silverTeapotMedium: FixedAdventure = {
         'cupboard-storage', 'teapot-recovered', 'teapot-verified', 'teapot-returned',
       ],
     },
-    ending: linkEndingProof(silverTeapotMediumPack.endings[0], [
-      'mabel-borrowed', 'sale-rumour-false', 'repair-needed', 'helper-handover',
-      'cupboard-storage', 'teapot-recovered', 'teapot-verified', 'teapot-returned',
-    ]),
+    ending: linkEndingProof(
+      'teapot-returned-medium',
+      'Mabel signed for the teapot, but the auction rumour was wrong: Mr Pells repaired its loose collar, then a fete helper carried it to the allotment cupboard. You found and checked the genuine teapot, stamped it ready and returned it to its stand. The judging begins.',
+      [
+        'mabel-borrowed', 'sale-rumour-false', 'repair-needed', 'helper-handover',
+        'cupboard-storage', 'teapot-recovered', 'teapot-verified', 'teapot-returned',
+      ],
+    ),
   },
 };
 
@@ -850,12 +856,16 @@ const silverTeapotLong: FixedAdventure = {
         'teapot-verified', 'teapot-returned',
       ],
     },
-    ending: linkEndingProof(silverTeapotLongPack.endings[0], [
-      'mabel-borrowed', 'loan-approved', 'repair-needed', 'sale-rumour-false',
-      'workshop-intake', 'repair-completed', 'genuine-features-known',
-      'helper-handover', 'cupboard-storage', 'teapot-recovered',
-      'teapot-verified', 'teapot-returned',
-    ]),
+    ending: linkEndingProof(
+      'teapot-returned-long',
+      'Mabel signed for the teapot and had Mrs Finch’s permission. The auction lot was cancelled, and the loose-spout parcel reached Mr Pells, passed its repair tests and left with Tobin for the clean cupboard. You used the archive features to reject any replacement story, recovered and checked the genuine teapot, then returned it to the fete. The judges applaud the evidence, Mabel gets the largest scone, and the village downgrades three rumours to tea-room entertainment.',
+      [
+        'mabel-borrowed', 'loan-approved', 'repair-needed', 'sale-rumour-false',
+        'workshop-intake', 'repair-completed', 'genuine-features-known',
+        'helper-handover', 'cupboard-storage', 'teapot-recovered',
+        'teapot-verified', 'teapot-returned',
+      ],
+    ),
   },
 };
 
@@ -993,6 +1003,9 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
     for (const entityRef of fact.entityRefs ?? []) {
       validateReachableEntity(adventure, entityRef);
     }
+    for (const entityRef of entityReferencesNamedIn(adventure, fact.claim)) {
+      validateReachableEntity(adventure, entityRef);
+    }
   }
   for (const [label, claim] of [
     ['Story purpose', adventure.proof.storyPurpose],
@@ -1034,12 +1047,20 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
         throw new RangeError(`A Story claim refers to the unknown fact "${factId}".`);
       }
       endingLinkedFactIds.add(factId);
-      return (fact.entityRefs ?? []).map(entityReferenceKey);
+      return [
+        ...(fact.entityRefs ?? []).map(entityReferenceKey),
+        ...entityReferencesNamedIn(adventure, fact.claim).map(entityReferenceKey),
+      ];
     }));
-    if (typeof part !== 'string' && !provedEntities.has(entityReferenceKey(part))) {
-      throw new RangeError(
-        `The Ending names the ${part.kind} "${part.id}" without a supporting Story fact.`,
-      );
+    const namedEntities = typeof part === 'string'
+      ? entityReferencesNamedIn(adventure, part)
+      : [part];
+    for (const reference of namedEntities) {
+      if (!provedEntities.has(entityReferenceKey(reference))) {
+        throw new RangeError(
+          `The Ending names the ${reference.kind} "${reference.id}" without a supporting Story fact.`,
+        );
+      }
     }
     if (proofPart && !factIds.length) {
       throw new RangeError('Every displayed Ending part must link to a Story fact.');
@@ -1080,12 +1101,32 @@ function entityReferenceKey(reference: EntityReference): string {
   return `${reference.kind}:${reference.id}`;
 }
 
+function entityReferencesNamedIn(
+  adventure: FixedAdventure,
+  text: string,
+): readonly EntityReference[] {
+  const references: EntityReference[] = [];
+  const { pack } = adventure;
+  const add = (kind: EntityReference['kind'], entries: readonly { id: string; name: string }[]) => {
+    for (const entry of entries) {
+      if (text.toLocaleLowerCase().includes(entry.name.toLocaleLowerCase())) {
+        references.push({ kind, id: entry.id });
+      }
+    }
+  };
+  add('place', pack.places);
+  add('character', pack.characters);
+  add('item', pack.items);
+  add('clue', pack.clues);
+  return references;
+}
+
 function validateReachableEntity(
   adventure: FixedAdventure,
   reference: EntityReference,
 ): void {
   const { pack, world } = adventure;
-  const places = new Set(world.places.map(({ id }) => id));
+  const places = reachablePlaceIds(world);
   const sourceExists = reference.kind === 'place'
     ? pack.places.some(({ id }) => id === reference.id) && places.has(reference.id)
     : reference.kind === 'character'
@@ -1096,17 +1137,33 @@ function validateReachableEntity(
           && (world.items.some(({ id, placeId }) =>
             id === reference.id && (placeId === undefined || places.has(placeId)))
             || world.solution.steps.some((step) =>
-              step.effects.some((effect) =>
+              places.has(step.placeId) && step.effects.some((effect) =>
                 effect.kind === 'give-item' && effect.itemId === reference.id)))
         : pack.clues.some(({ id }) => id === reference.id)
           && (world.clues.some(({ id, placeId }) =>
             id === reference.id && (placeId === undefined || places.has(placeId)))
             || world.solution.steps.some((step) =>
-              step.effects.some((effect) =>
+              places.has(step.placeId) && step.effects.some((effect) =>
                 effect.kind === 'reveal-clue' && effect.clueId === reference.id)));
   if (!sourceExists) {
     throw new RangeError(
       `The Story fact names an unreachable ${reference.kind} "${reference.id}".`,
     );
   }
+}
+
+function reachablePlaceIds(world: AdventureWorld): ReadonlySet<string> {
+  const reachable = new Set([world.startPlaceId]);
+  const exitsByPlace = new Map<string, string[]>();
+  for (const exit of world.exits) {
+    const destinations = exitsByPlace.get(exit.fromPlaceId) ?? [];
+    destinations.push(exit.toPlaceId);
+    exitsByPlace.set(exit.fromPlaceId, destinations);
+  }
+  for (const placeId of reachable) {
+    for (const destination of exitsByPlace.get(placeId) ?? []) {
+      reachable.add(destination);
+    }
+  }
+  return reachable;
 }

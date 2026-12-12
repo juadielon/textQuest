@@ -777,6 +777,35 @@ describe('fixed Adventures', () => {
     );
   });
 
+  it('rejects a Story fact that names a disconnected Place', () => {
+    const selected = selectFixedAdventure(parseShareWord('Silver Teapot Short'));
+    const broken: typeof selected = {
+      ...selected,
+      pack: {
+        ...selected.pack,
+        places: [
+          ...selected.pack.places,
+          { id: 'locked-loft', name: 'Locked loft', description: ['No exit reaches this loft.'] },
+        ],
+      },
+      world: {
+        ...selected.world,
+        places: [...selected.world.places, { id: 'locked-loft' }],
+      },
+      proof: {
+        ...selected.proof,
+        facts: selected.proof.facts.map((fact) =>
+          fact.id === 'mabel-borrowed'
+            ? { ...fact, entityRefs: [{ kind: 'place', id: 'locked-loft' }] }
+            : fact),
+      },
+    };
+
+    expect(() => validateFixedAdventure(broken)).toThrow(
+      'The Story fact names an unreachable place "locked-loft".',
+    );
+  });
+
   it('rejects unsupported plain prose in a displayed Ending', () => {
     const selected = selectFixedAdventure(parseShareWord('Altered Ledger Long'));
     const endingIndex = selected.pack.endings.findIndex(({ id }) =>

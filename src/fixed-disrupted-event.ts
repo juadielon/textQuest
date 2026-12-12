@@ -15,6 +15,7 @@ interface StepSpec {
   readonly gives?: readonly string[];
   readonly factId: string;
   readonly fact: string;
+  readonly entityRefs?: FixedAdventure['proof']['facts'][number]['entityRefs'];
 }
 
 interface RunSpec {
@@ -25,6 +26,7 @@ interface RunSpec {
   readonly introduction: string;
   readonly objective: string;
   readonly ending: string;
+  readonly endingProof: string;
   readonly places: readonly ContentPlace[];
   readonly characters: readonly ContentCharacter[];
   readonly items: readonly ContentItem[];
@@ -42,8 +44,9 @@ const shortRun: RunSpec = {
   ].join(' '),
   objective: 'Explain why the bandstand crank vanished, recover it and use it to start the fete.',
   ending: [
-    'Pip used the brass crank to rescue a cake trolley whose caster had snapped. The resulting delay stopped the bandstand canopy opening. You recovered the crank and fitted it back into the stand, so the brass chorus begins and Nell protects the cakes with both hands.',
+    'Pip used the brass crank to rescue a cake trolley whose caster had snapped. The resulting delay stopped the bandstand canopy opening. You recovered the crank and fitted it back into the stand, so the brass chorus begins and the cakes remain safe.',
   ].join(' '),
+  endingProof: 'Pip used the brass crank to rescue a cake trolley whose caster had snapped. The resulting delay stopped the bandstand canopy opening. You recovered the crank and fitted it back into the stand, so the brass chorus begins and the cakes remain safe.',
   places: [
     { id: 'fete-gate', name: 'Fete gate', description: ['Etta has tied a ribbon around the locked programme board and is pretending that this is normal.'] },
     { id: 'bandstand', name: 'Bandstand', description: ['The canopy hangs shut above an empty brass crank socket.'] },
@@ -138,6 +141,7 @@ const mediumRun: RunSpec = {
   ending: [
     'Pip removed the crank during a real cake-trolley rescue caused by a loose raffle crate and a short caster pin. You proved the sequence, repaired the trolley, recovered and tested the crank, then returned the start bell so the band and judging could begin together.',
   ].join(' '),
+  endingProof: 'Pip removed the crank during a real cake-trolley rescue caused by a loose raffle crate and a short caster pin. You proved the sequence, repaired the trolley, recovered and tested the crank, then returned the start bell so the band and judging could begin together.',
   places: [
     { id: 'fete-gate', name: 'Fete gate', description: ['A crooked queue begins under a sign that says Do not queue yet.'] },
     { id: 'bandstand', name: 'Bandstand', description: ['The canopy is closed and the brass crank socket is empty.'] },
@@ -212,6 +216,7 @@ const mediumRun: RunSpec = {
       completion: 'The pin failed under load. Pip needed a strong lever before the cake trolley tipped.',
       itemIds: ['caster-pin'], clueIds: ['wheel-gouge'], gives: ['delivery-slip'], factId: 'trolley-needed-rescue',
       fact: 'The cake trolley needed an urgent rescue when its caster pin failed.',
+      entityRefs: [{ kind: 'item', id: 'caster-pin' }],
     },
     {
       id: 'trace-overload', placeId: 'printery', family: 'read-clue',
@@ -270,6 +275,7 @@ const longRun: RunSpec = {
   ending: [
     'The disruptions came from one rushed cake rescue: raffle crates overloaded a trolley, a caster pin failed and Pip used the bandstand crank to stop the cakes tipping. A stopped clock and mixed labels hid the timeline, not a conspiracy. You arranged the axle repair, recovered and tested the crank, restored the stage and returned the programme, clapper and start bell. The fete begins with everyone knowing what actually happened.',
   ].join(' '),
+  endingProof: 'The disruptions came from one rushed cake rescue: raffle crates overloaded a trolley, a caster pin failed and Pip used the bandstand crank to stop the cakes tipping. A stopped clock and mixed labels hid the timeline, not a conspiracy. You arranged the axle repair, recovered and tested the crank, restored the stage and returned the programme, clapper and start bell. The fete begins with everyone knowing what actually happened.',
   places: [
     { id: 'fete-gate', name: 'Fete gate', description: ['The queue is already debating whether a delayed fete is still a fete.'] },
     { id: 'bakehouse', name: 'Village bakehouse', description: ['Pip has baked a careful apology and left the label blank.'] },
@@ -534,10 +540,11 @@ function buildAdventure(spec: RunSpec): FixedAdventure {
     world,
     plot,
     proof: {
-      facts: spec.steps.map(({ factId, fact, id }) => ({
+      facts: spec.steps.map(({ factId, fact, id, entityRefs }) => ({
         id: factId,
         claim: fact,
         sourceStepId: id,
+        ...(entityRefs ? { entityRefs } : {}),
       })),
       storyPurpose: {
         text: `Resolve the Jam-and-Jingles disruption and explain every part of the failed event set-up.`,
@@ -548,7 +555,8 @@ function buildAdventure(spec: RunSpec): FixedAdventure {
         factIds: spec.steps.map(({ factId }) => factId),
       },
       ending: linkEndingProof(
-        pack.endings[0],
+        endingId,
+        spec.endingProof,
         spec.steps.map(({ factId }) => factId),
       ),
     },
