@@ -84,7 +84,10 @@ describe('renderStartScreen', () => {
       expect.objectContaining({ length: 'short' }),
     );
     expect(onStart.mock.calls[0][0].catalogueId).not.toBe('silver-teapot-short');
-    expect(onStart.mock.calls[0][0].genre).not.toBe('cosy-mystery');
+    expect(onStart.mock.calls[0][0]).toMatchObject({
+      catalogueId: 'disrupted-event-short',
+      genre: 'cosy-mystery',
+    });
   });
 
   it.each([

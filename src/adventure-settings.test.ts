@@ -87,7 +87,10 @@ describe('adventure settings', () => {
     );
 
     expect(next.catalogueId).not.toBe(previous.catalogueId);
-    expect(next.genre).not.toBe('cosy-mystery');
+    expect(next).toMatchObject({
+      genre: 'cosy-mystery',
+      catalogueId: 'disrupted-event-short',
+    });
   });
 
   it('uses a given random source and stays in seed range', () => {

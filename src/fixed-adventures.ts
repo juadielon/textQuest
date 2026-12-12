@@ -1,10 +1,15 @@
 import type { AdventureGenre, AdventureLength, AdventureSettings } from './adventure-settings';
 import type { AdventureWorld } from './adventure-world';
 import type { ContentPack, PlotStructure } from './content/format';
+import { createDisruptedEventAdventures } from './fixed-disrupted-event';
 import { checkWinnability, validateWorld } from './winnability';
 
 /** A stable machine ID for one complete fixed Adventure. */
-export type FixedAdventureId = 'silver-teapot-short';
+export type FixedAdventureId =
+  | 'silver-teapot-short'
+  | 'disrupted-event-short'
+  | 'disrupted-event-medium'
+  | 'disrupted-event-long';
 
 /** A Story fact supported by one explicit player-completed step. */
 export interface AdventureStoryFact {
@@ -216,7 +221,11 @@ const silverTeapot: FixedAdventure = {
   },
 };
 
-const catalogue: readonly FixedAdventure[] = [silverTeapot];
+const catalogue: readonly FixedAdventure[] = [
+  silverTeapot,
+  ...createDisruptedEventAdventures(),
+];
+const validatedCatalogueEntries = new WeakSet<FixedAdventure>();
 
 /**
  * Lists fixed Adventures available for one genre and length.
@@ -240,21 +249,31 @@ export function fixedSettingsMatching(
 }
 
 /**
- * Selects the first fixed Adventure for a genre and length, if one is released.
+ * Selects a fixed Adventure for a genre and length, if one is released.
  *
  * @param genre - The player-selected genre.
  * @param length - The player-selected length.
- * @param excludedCatalogueId - A catalogue entry to leave out when another is available.
+ * @param choiceOrExcluded - A pool index or catalogue ID to leave out.
  * @returns Settings for the matching catalogue entry, or undefined.
+ * @throws RangeError if the numeric choice is not a non-negative whole number.
  */
 export function fixedSettingsFor(
   genre: AdventureGenre,
   length: AdventureLength,
-  excludedCatalogueId?: string,
+  choiceOrExcluded: number | string = 0,
 ): AdventureSettings | undefined {
-  const [entry] = fixedSettingsMatching(genre, length, excludedCatalogueId);
-  if (!entry) return undefined;
-  return { ...entry };
+  if (typeof choiceOrExcluded === 'string') {
+    const [entry] = fixedSettingsMatching(genre, length, choiceOrExcluded);
+    return entry ? { ...entry } : undefined;
+  }
+  if (!Number.isInteger(choiceOrExcluded) || choiceOrExcluded < 0) {
+    throw new RangeError(
+      'Choose a non-negative whole number for a fixed Adventure.',
+    );
+  }
+  const entries = fixedSettingsMatching(genre, length);
+  const entry = entries[choiceOrExcluded % entries.length];
+  return entry ? { ...entry } : undefined;
 }
 
 /**
@@ -269,7 +288,12 @@ export function selectFixedAdventure(settings: AdventureSettings): FixedAdventur
   if (!entry || entry.settings.genre !== settings.genre || entry.settings.length !== settings.length) {
     throw new RangeError('That fixed Adventure is not in the catalogue.');
   }
-  validateFixedAdventure(entry);
+  // Pinned catalogue entries are immutable, so repeated selections need not
+  // rerun the route search. Explicit validation of caller data stays strict.
+  if (!validatedCatalogueEntries.has(entry)) {
+    validateFixedAdventure(entry);
+    validatedCatalogueEntries.add(entry);
+  }
   return structuredClone(entry);
 }
 

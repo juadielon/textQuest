@@ -7,9 +7,12 @@ import {
   type RandomValueSource,
 } from './adventure-settings';
 import { createAdventureLink } from './share-links';
+import { storyView } from './content/story';
+import { replayCommands } from './engine/play';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
 import {
+  fixedSettingsFor,
   selectFixedAdventure,
   validateFixedAdventure,
 } from './fixed-adventures';
@@ -24,7 +27,7 @@ const fixedSource: RandomValueSource = {
 describe('fixed Adventures', () => {
   it('selects a single fixed Adventure without drawing a seed', () => {
     const fixedOnly = createNewAdventureSettings(
-      'short',
+      'medium',
       {
         getRandomValues() {
           throw new Error('A fixed Adventure must not assemble a seed.');
@@ -33,8 +36,37 @@ describe('fixed Adventures', () => {
       'cosy-mystery',
     );
 
-    expect(fixedOnly.catalogueId).toBe('silver-teapot-short');
+    expect(fixedOnly.catalogueId).toBe('disrupted-event-medium');
   });
+
+  it('chooses the disrupted-event short Adventure from the fixed pool', () => {
+    expect(fixedSettingsFor('cosy-mystery', 'short', 1)).toMatchObject({
+      catalogueId: 'disrupted-event-short',
+      genre: 'cosy-mystery',
+      length: 'short',
+    });
+  });
+
+  it.each([
+    ['disruptedeventshort', 'short', 'disrupted-event-short', 8, 4],
+    ['disruptedeventmedium', 'medium', 'disrupted-event-medium', 16, 8],
+    ['disruptedeventlong', 'long', 'disrupted-event-long', 24, 12],
+  ] as const)(
+    'selects and validates the %s disrupted-event Adventure',
+    (shareWord, length, catalogueId, placeCount, stepCount) => {
+      const settings = parseShareWord(shareWord);
+      const selected = selectFixedAdventure(settings);
+
+      expect(selected).toMatchObject({
+        id: catalogueId,
+        shareWord,
+        settings: { genre: 'cosy-mystery', length },
+      });
+      expect(selected.world.places).toHaveLength(placeCount);
+      expect(selected.world.solution.steps).toHaveLength(stepCount);
+      expect(() => validateFixedAdventure(selected)).not.toThrow();
+    },
+  );
 
   it('selects the complete Silver Teapot short Adventure', () => {
     const settings = createNewAdventureSettings(
@@ -165,6 +197,120 @@ describe('fixed Adventures', () => {
     expect(new URL(link).searchParams.get('adventure')).toBe(word);
     expect(selectFixedAdventure(parseShareWord(word))).toEqual(selectFixedAdventure(settings));
   });
+
+  it.each([
+    {
+      shareWord: 'disruptedeventshort',
+      commands: [
+        'go bandstand',
+        'take jammy note',
+        'go bakehouse',
+        'use jammy note',
+        'go orchard lane',
+        'go repair bench',
+        'use broken caster',
+        'go prop shed',
+        'use prop chit',
+        'go tea tent',
+        'go fete field',
+        'use brass crank',
+      ],
+    },
+    {
+      shareWord: 'disruptedeventmedium',
+      commands: [
+        'go bandstand',
+        'take flour token',
+        'go bakehouse',
+        'use flour token',
+        'go flour store',
+        'go orchard lane',
+        'go repair bench',
+        'use caster pin',
+        'go printery',
+        'use delivery slip',
+        'go clock kiosk',
+        'go committee hut',
+        'use lock register',
+        'go bicycle shed',
+        'use spare axle',
+        'go tea tent',
+        'go prop shed',
+        'use prop chit',
+        'go field kitchen',
+        'use brass crank',
+        'go music room',
+        'go allotment',
+        'go fete field',
+        'use start bell',
+      ],
+    },
+    {
+      shareWord: 'disruptedeventlong',
+      commands: [
+        'take flour token',
+        'go bakehouse',
+        'use flour token',
+        'go orchard lane',
+        'go repair bench',
+        'use caster pin',
+        'go flour store',
+        'go allotment',
+        'use delivery slip',
+        'go committee hut',
+        'go clock kiosk',
+        'use clock tag',
+        'go tea tent',
+        'use witness card',
+        'go bicycle shed',
+        'use spare axle',
+        'go field kitchen',
+        'go tool store',
+        'go prop shed',
+        'use prop chit',
+        'go village library',
+        'go bandstand',
+        'use brass crank',
+        'go flower tent',
+        'go printery',
+        'go score table',
+        'use corrected labels',
+        'go duck pond',
+        'go marquee',
+        'use programme bundle',
+        'go parcel office',
+        'go bell gallery',
+        'use bell clapper',
+        'go music room',
+        'go fete field',
+        'use start bell',
+      ],
+    },
+  ])(
+    'plays, shares and resumes the $shareWord disrupted event',
+    ({ shareWord, commands }) => {
+      const settings = parseShareWord(shareWord);
+      const selected = selectFixedAdventure(settings);
+      const word = encodeShareWord(settings);
+      const save = createSave(
+        `${selected.plot.name} solved`,
+        settings,
+        commands,
+        new Date('2026-12-12T00:00:00.000Z'),
+        commands.map(() => 'id'),
+      );
+      const resumed = importSaveFile(exportSaveFile(save));
+      const state = replayCommands(selected.world, resumed.commands, resumed.commandModes);
+      const view = storyView(selected.pack, resumed.settings, state);
+
+      expect(word).toBe(shareWord);
+      expect(resumed.settings).toEqual(settings);
+      expect(state.goalReached).toBe(true);
+      expect(view.objective).toBe(selected.proof.objective.text);
+      expect(view.ending).toBe(selected.proof.ending.text);
+    },
+    15_000,
+  );
 
   it('plays the fixed Silver Teapot route to its authored Ending', () => {
     const settings = createNewAdventureSettings(

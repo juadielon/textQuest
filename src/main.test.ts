@@ -107,7 +107,7 @@ it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'sci
 
     get<HTMLFormElement>('#new-adventure').requestSubmit();
 
-    expect(random).toHaveBeenCalledTimes(newSettings.catalogueId ? 1 : 2);
+    expect(random).toHaveBeenCalledTimes(2);
     expect(create).toHaveBeenCalledExactlyOnceWith('short', undefined);
     expectPlay(newSettings);
     const title = get('h1').textContent;
@@ -137,14 +137,14 @@ it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'sci
 
     get<HTMLFormElement>('#new-adventure').requestSubmit();
 
-    expect(random).toHaveBeenCalledTimes(newSettings.catalogueId ? 0 : 1);
+    expect(random).toHaveBeenCalledTimes(1);
     expect(create).toHaveBeenCalledExactlyOnceWith('short', undefined, genre);
     expectPlay(newSettings);
   },
 );
 
 it('avoids the previous fixed Adventure for random starts but not shares', () => {
-  const values = [1, 0, 1, 0];
+  const values = [1, 0, 1];
   vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((array) => {
     if (!(array instanceof Uint32Array)) throw new Error('Expected a seed buffer');
     array[0] = values.shift() ?? 0;
@@ -161,8 +161,10 @@ it('avoids the previous fixed Adventure for random starts but not shares', () =>
   get<HTMLButtonElement>('header button').click();
   get<HTMLInputElement>('#length-short').checked = true;
   get<HTMLFormElement>('#new-adventure').requestSubmit();
-  expect(shownDetails().Genre).not.toBe('Cosy mystery');
-  expect(shownDetails()['Share word']).not.toBe('silverteapotshort');
+  expect(shownDetails()).toMatchObject({
+    'Share word': 'disruptedeventshort',
+    Genre: 'Cosy mystery',
+  });
 
   get<HTMLButtonElement>('header button').click();
   openAdventure('silverteapotshort');
