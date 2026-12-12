@@ -70,7 +70,17 @@ const silverTeapotPack = {
   genre: 'cosy-mystery',
   startPlaceId: 'village-green',
   places: [
-    { id: 'village-green', name: 'Village green', description: ['The fete is ready, but the stand for the missing prize is empty. Mrs Finch keeps checking the clock.'] },
+    {
+      id: 'village-green',
+      name: 'Village green',
+      description: ['The fete is ready, but the stand for the missing prize is empty. Mrs Finch keeps checking the clock.'],
+      details: [{
+        id: 'prize-stand',
+        name: 'Empty prize stand',
+        aliases: ['prize stand', 'stand'],
+        description: 'The stand is empty. Mrs Finch keeps checking the clock.',
+      }],
+    },
     { id: 'tea-room', name: 'Primrose tea room', description: ['Mabel polishes a teaspoon while a handwritten tea order sits beside the till.'] },
     { id: 'library', name: 'Lending library', description: ['The fete borrowing register lies open. A signed borrowing card is filed with today’s entry.'] },
     { id: 'post-office', name: 'Post office', description: ['A repair ticket for a loose spout waits in the collection tray.'] },

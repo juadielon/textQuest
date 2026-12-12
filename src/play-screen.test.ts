@@ -408,6 +408,45 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('');
   });
 
+  it.each([
+    {
+      shareWord: 'silverteapot-short',
+      commands: ['look at the prize stand', 'go Primrose tea room', 'talk to Mabel'],
+      expected: ['The stand is empty', 'Mabel greets you'],
+    },
+    {
+      shareWord: 'bramblebell-short',
+      commands: [
+        'look at the handbell stand', 'go Baker kitchen',
+        'talk to Ada', 'inspect the bun tray',
+      ],
+      expected: ['The handbell is missing from its stand', 'Ada Purl greets you', 'tray of buns'],
+    },
+    {
+      shareWord: 'disruptedevent-short',
+      commands: [
+        'talk to etta', 'talk to organiser', 'go Bandstand', 'look at canopy',
+        'go Bakehouse', 'talk to pip', 'look at the cake tray',
+      ],
+      expected: [
+        'Etta Mallow greets you',
+        'The canopy is closed',
+        'Pip Alder greets you',
+        'tray of apricot buns',
+      ],
+    },
+  ])('accepts natural names and room details in $shareWord', ({
+    shareWord, commands, expected,
+  }) => {
+    const target = document.createElement('main');
+    renderPlayScreen(target, parseShareWord(shareWord));
+    commands.forEach((command) => type(target, command));
+    const responses = text(target, '.play-entry p:not(.play-typed)').join(' ');
+
+    for (const phrase of expected) expect(responses).toContain(phrase);
+    expect(responses).not.toContain('not one you have discovered');
+  });
+
   it('supports help, hint and undo, and ignores blank input', () => {
     const target = renderTiny();
 

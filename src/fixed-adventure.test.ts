@@ -1024,6 +1024,28 @@ describe('fixed Adventures', () => {
 
   it.each([
     {
+      shareWord: 'disruptedevent-short',
+      commands: [
+        'talk to etta',
+        'go bandstand',
+        'look at canopy',
+        'take Jammy repair note',
+        'go bakehouse',
+        'talk to pip',
+        'look at the cake tray',
+        'use Jammy repair note',
+        'go orchard lane',
+        'go repair bench',
+        'use Broken caster',
+        'go Festival equipment shed',
+        'use Equipment-shed chit',
+        'go tea tent',
+        'talk to nell',
+        'go Festival field',
+        'use Brass turning handle',
+      ],
+    },
+    {
       shareWord: 'silverteapot-short',
       commands: [
         'go to Lending library',
@@ -1090,7 +1112,13 @@ describe('fixed Adventures', () => {
     expect(target.querySelector('.play-log')?.textContent).not.toMatch(
       /silver Teapot/,
     );
-    if (shareWord === 'silverteapot-short') {
+    expect(target.querySelector('.play-log')?.textContent).not.toContain(
+      'not one you have discovered',
+    );
+    if (shareWord === 'disruptedevent-short') {
+      expect(target.querySelector('.play-log')?.textContent)
+        .toContain('Pip Alder greets you');
+    } else if (shareWord === 'silverteapot-short') {
       expect(target.querySelector('.play-log')?.textContent)
         .toContain('Mabel borrowed the Silver Teapot.');
     } else {

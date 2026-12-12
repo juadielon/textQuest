@@ -171,9 +171,11 @@ choices can change the story; there is no turn-based combat system.
 The parser returns structured actions or clear errors using only discovered
 names supplied by its caller. It handles the planned verbs and common short
 forms without changing state. It also accepts natural pickup, conversation,
-comparison, return, ring, place and `use ... with ...` forms. Unknown names
-and unsupported commands offer recovery using the current authored prompt and
-currently discovered targets. A pure play module runs those actions against a
+comparison, return, ring, place and `use ... with ...` forms. Discovered
+Characters accept unique first names, full names and authored aliases, while
+meaningful visible room details can use `look at`, `examine` or `inspect`.
+Unknown names and unsupported commands offer recovery using the current
+authored prompt and currently discovered targets. A pure play module runs those actions against a
 world with turn counting, hints and undo, following the winnability checker's
 rules. It can show and accept content-pack names and aliases, and lets the
 player talk to people at their place. Hints progress through a gentle nudge,

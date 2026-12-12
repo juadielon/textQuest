@@ -52,6 +52,14 @@ export interface NamedPerson extends NamedThing {
   readonly conversations?: readonly NamedConversationTopic[];
 }
 
+/** A visible scene detail with an authored, location-safe response. */
+export interface NamedSceneDetail extends NamedThing {
+  /** The Place where this detail can be seen. */
+  readonly placeId: string;
+  /** The response shown when the player examines the detail. */
+  readonly description: string;
+}
+
 /** A conversation topic and all authored words that select it. */
 export interface NamedConversationTopic {
   readonly id: string;
@@ -69,6 +77,8 @@ export interface WorldNames {
   readonly items: readonly NamedThing[];
   readonly clues: readonly NamedThing[];
   readonly people: readonly NamedPerson[];
+  /** Examinable details that are visible only at their authored Place. */
+  readonly details?: readonly NamedSceneDetail[];
 }
 
 /**
@@ -135,6 +145,8 @@ function baseTargets(world: PlayWorld): CommandTarget[] {
       target(kind, id, names[`${kind}s`].find((entry) => entry.id === id)))),
     ...names.people.filter(({ placeId }) => placeIds.has(placeId))
       .map((person) => target('person', person.id, person)),
+    ...(names.details ?? []).filter(({ placeId }) => placeIds.has(placeId))
+      .map((detail) => target('object', detail.id, detail)),
   ];
 }
 
@@ -347,6 +359,8 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
       .map(target('item')),
     ...[...progress.cluesRevealed].map(target('clue')),
     ...peopleHere(world, progress).map(target('person')),
+    ...(world.names?.details ?? []).filter(({ placeId }) => placeId === progress.placeId)
+      .map((detail) => target('object')(detail.id)),
     ...choices,
   ];
   return world.names || choices.length
@@ -590,6 +604,7 @@ export function startPlay(world: PlayWorld): PlayState {
  * unfound clues never appear. Choices appear only while the
  * player is at their place, their conditions hold and the choice is still
  * open. Finished adventures have no available choices.
+ * Authored scene details appear only at their Place.
  *
  * @remarks
  * Targets use IDs with their kind, because IDs are only unique within their
@@ -674,6 +689,10 @@ function examine(world: PlayWorld, progress: Progress, { kind, id }: Target): st
         : 'You have not found that.';
     case 'person':
       return peopleHere(world, progress).includes(id) ? `${name} is here.` : 'They are not here.';
+    case 'object': {
+      const detail = world.names?.details?.find((entry) => entry.id === id);
+      return detail?.placeId === progress.placeId ? detail.description : 'You see nothing special.';
+    }
     case 'choice':
       return choicesHere(world, progress).some((choice) => choice.id === id)
         ? `You could choose ${name} here.`
@@ -692,6 +711,8 @@ function isPresent(world: PlayWorld, progress: Progress, { kind, id }: Target): 
     case 'clue': return progress.cluesRevealed.has(id);
     case 'person': return peopleHere(world, progress).includes(id);
     case 'choice': return choicesHere(world, progress).some((choice) => choice.id === id);
+    case 'object': return world.names?.details?.some((detail) =>
+      detail.id === id && detail.placeId === progress.placeId) ?? false;
     default: return false;
   }
 }
