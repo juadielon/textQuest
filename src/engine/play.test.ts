@@ -287,7 +287,7 @@ describe('playing choices', () => {
     expect(arrived.message).toContain(`choice ${size}.`);
     for (let index = 0; index < size; index++) {
       expect(arrived.message).toContain(
-        `Something changes here. You found the clue ${index} clue. You now have the gift ${index}.`,
+        `Something changes here. Evidence added to Clues found: the clue ${index}. You now have the gift ${index}.`,
       );
     }
     expect(choiceReads).toBeLessThan(25 * size);
@@ -331,7 +331,9 @@ describe('playing choices', () => {
       expect(arrived.message).not.toContain('secret vault');
       expect(exit.name).not.toBe('way to the garden');
       expect(arrived.message).toContain(`The ${exit.name} is now open. A way is now open.`);
-      expect(arrived.message).toContain('Something changes here. You found the way to the garden clue.');
+      expect(arrived.message).toContain(
+        'Something changes here. Evidence added to Clues found: the way to the garden.',
+      );
   });
 
   it('offers open choices here without doing them by themselves', () => {
@@ -974,9 +976,10 @@ describe('playing with typed commands', () => {
     expect(state.turns).toBe(6);
     expect(state.stepsDone).toEqual(['open-door', 'find-key', 'read-note']);
     expect(state.unlockedExits).toEqual(['door']);
-    expect(messages[0]).toBe('You are at the study. You can see the token. Clues here: the note. '
-      + 'Ways out: the exit 5 to the entry. You found the note clue. '
-      + 'Something changes here. You found the answer clue.');
+    expect(messages[0]).toBe('You are at the study. You can see the token. '
+      + 'Evidence recorded: the note. Check Clues found. Ways out: the exit 5 to the entry. '
+      + 'Evidence added to Clues found: the note. '
+      + 'Something changes here. Evidence added to Clues found: the answer.');
     expect(messages[2]).toBe('You use the token. You now have the key.');
     expect(messages[4]).toBe('You use the key on the door. The door is now open.');
     expect(messages[5]).toMatch(/You have reached your goal\. Well done!$/);
@@ -1204,7 +1207,7 @@ describe('runAction responses', () => {
     expect(runAction(world, later, { kind: 'inventory' }).message)
       .toBe('You are carrying the token and the pebble.');
     expect(runAction(world, later, { kind: 'examine', targetId: 'note', targetKind: 'clue' }).message)
-      .toBe('You have found the note clue.');
+      .toBe('The note is already recorded in Clues found.');
   });
 
   it('explains moves that cannot happen', () => {
@@ -1517,7 +1520,7 @@ describe('play with content-pack names', () => {
     expect(finch?.conversations).toEqual(expect.arrayContaining([
       expect.objectContaining({
         id: 'stand',
-        label: 'The empty stand',
+        label: 'The missing Silver Teapot',
         aliases: expect.arrayContaining(['teapot', 'stand']),
       }),
     ]));
@@ -1539,9 +1542,10 @@ describe('play with content-pack names', () => {
       'go study', 'take token', 'use silver token', 'go front hall', 'use key on locked way', 'go garden',
     ]);
     expect(state.goalReached).toBe(true);
-    expect(messages[0]).toBe('You are at the quiet study. You can see the silver token. Clues here: the torn note. '
-      + 'Ways out: the way to the front hall. You found the torn note clue. '
-      + 'Something changes here. You found the hidden answer clue.');
+    expect(messages[0]).toBe('You are at the quiet study. You can see the silver token. '
+      + 'Evidence recorded: the torn note. Check Clues found. Ways out: the way to the front hall. '
+      + 'Evidence added to Clues found: the torn note. '
+      + 'Something changes here. Evidence added to Clues found: the hidden answer.');
     expect(messages[2]).toBe('You use the silver token. You now have the brass key.');
     expect(messages[4]).toBe('You use the brass key on the locked way. The way to the garden is now open.');
   });
@@ -1710,7 +1714,40 @@ describe('play with content-pack names', () => {
     expect(playCommand(world, start, 'talk to guard about the locked door').message)
       .toBe('The old guard discusses that topic.');
     expect(playCommand(world, start, 'talk to guard about sandwiches').message)
-      .toBe('The old guard does not recognise that topic. Try one of the visible topics.');
+      .toBe('The old guard does not know about that. Try asking about The locked door.');
+  });
+
+  it('puts Story fact progress before hint directions without exposing pending claims', () => {
+    const world = {
+      ...sampleWorld(),
+      storyFacts: [
+        { id: 'found-note', claim: 'The secret answer has been found.', sourceStepId: 'read-note' },
+        { id: 'opened-door', claim: 'The hidden vault is open.', sourceStepId: 'open-door' },
+      ],
+    };
+    const start = startPlay(world);
+    const first = playCommand(world, start, 'hint');
+    const second = playCommand(world, first.state, 'hint');
+    const final = playCommand(world, second.state, 'hint');
+
+    expect(first.message).toBe('Case progress: 0 of 2 facts proved. 2 facts remain to establish.');
+    expect(second.message).toBe('Case progress: 0 of 2 facts proved. Look for useful evidence or a carried item that can establish the next fact.');
+    expect(final.message).toBe('Try going to the study.');
+    expect([first.message, second.message, final.message].join(' ')).not.toMatch(/secret|hidden vault/i);
+  });
+
+  it('describes found clues as recorded evidence rather than room objects', () => {
+    const world = sampleWorld();
+    const atStudy = playCommand(world, startPlay(world), 'go study');
+
+    expect(atStudy.message).toContain('Evidence recorded: the note. Check Clues found.');
+    expect(atStudy.message).not.toContain('Clues here:');
+    expect(playCommand(world, atStudy.state, 'take note')).toMatchObject({
+      state: atStudy.state,
+      message: expect.stringContaining('already recorded evidence'),
+    });
+    expect(playCommand(world, atStudy.state, 'examine note').message)
+      .toBe('The note is already recorded in Clues found.');
   });
 
   it('keeps the same state as ID names for the same moves', () => {

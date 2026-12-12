@@ -7,7 +7,7 @@ import {
   type RandomValueSource,
 } from './adventure-settings';
 import { createAdventureLink } from './share-links';
-import { resolveProse, storyView } from './content/story';
+import { puzzleCompletions, resolveProse, storyView } from './content/story';
 import { replayCommands } from './engine/play';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
@@ -349,6 +349,165 @@ describe('fixed Adventures', () => {
   );
 
   it.each([
+    {
+      shareWord: 'disruptedevent-short',
+      introduction: 'The Jam-and-Jingles festival should be starting with music and cake judging, but the bandstand canopy will not open. Etta needs to know why the crank is missing so the event can begin without blaming the wrong person.',
+      objective: 'Find out why the bandstand crank is missing, recover it and use it to start the festival.',
+      completions: [
+        'The flour prints match Pip’s. You now know he moved the crank, but you still need to learn why.',
+        'The snapped caster and wheel marks show that Pip used the crank to keep the cake trolley upright. The disappearance has a clear, urgent cause.',
+        'The crisis box contains the crank. It is clean, intact and ready to go back to the bandstand.',
+        'You fit the crank and raise the canopy. The band starts to play, the cakes are safe and the festival can begin.',
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-medium',
+      introduction: 'The Jam-and-Jingles festival cannot start: the bandstand canopy is closed and three raffle crates are missing from the judging area. Etta needs a clear account of what went wrong so the helpers can finish setting up.',
+      objective: 'Find out what disrupted the set-up, repair the cake trolley, return the bandstand crank and restart the festival.',
+      completions: [
+        'The token matches Pip’s bakehouse set. You now know he moved the crank, but you still need to prove why.',
+        'The caster pin failed under the load. Pip needed a strong lever before the cake trolley tipped.',
+        'The three raffle crates were stacked with the cakes, overloading the trolley and causing the caster to fail.',
+        'The equipment-shed record shows that Pip opened the lock after the trolley accident. The evidence rules out an earlier theft or deliberate damage.',
+        'Hettie fits the spare axle and checks the wheels. The repaired trolley can carry the cakes safely again.',
+        'The crisis box opens. The crank is clean, intact and ready to return to the bandstand.',
+        'You test the crank, fit it to the stand and raise the canopy. The bandstand is ready for the opening.',
+        'You ring the start bell. The band tunes up, the judges open their books and the cake trolley rolls into place.',
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-long',
+      introduction: 'The Jam-and-Jingles festival is stuck: the bandstand is closed, the cake trolley is damaged and the program has gone to the wrong tents. Etta asks you to work out how the problems connect and get each part ready to open.',
+      objective: 'Find the cause of the disruptions, coordinate the repairs and restore the canopy, program and opening bell.',
+      completions: [
+        'The token identifies Pip as the person who took the crank. His request for help now needs checking against the trolley evidence.',
+        'The short pin bent out of its mount while the trolley carried too much sideways weight. The trolley failed before anyone moved the crank.',
+        'The final three raffle crates were stacked with the cakes and pushed the wheel against the kerb. You have found the extra load that caused the failure.',
+        'The timing record shows that Pip collected the crank several minutes after the trolley alarm. The tool run was a response, not the start of the disruption.',
+        'Nell, Etta and Pip give the same account of the emergency: the trolley tipped with the prize cake and three raffle crates aboard.',
+        'Hettie replaces the damaged axle. Nell tests the trolley with its full load and confirms that it stays level.',
+        'The chit opens the crisis box. The complete crank is clean and its serial number is still visible.',
+        'The serial number matches. You fit the crank and raise the canopy to the safe stop described in the library note.',
+        'You relabel the mixed papers and restore the bands’ roster and judging order to the right bundles.',
+        'The judges receive the correct sheets and the band receives its running order. Every tent now has the right program.',
+        'Ollie checks the clapper’s swing and secures it in the bell. The opening bell is ready to ring.',
+        'You ring the opening bell. The canopy holds, the correct program reaches each tent and the cake trolley arrives level.',
+      ],
+    },
+  ] as const)(
+    'presents clear disrupted-event copy for $shareWord',
+    ({ shareWord, introduction, objective, completions }) => {
+      const settings = parseShareWord(shareWord);
+      const selected = selectFixedAdventure(settings);
+      const view = storyView(selected.pack, settings);
+      const before = {
+        itemsHeld: [],
+        placesVisited: [],
+        stepsDone: [],
+        cluesRevealed: [],
+      };
+      const visibleText = [
+        view.introduction,
+        view.objective,
+        ...selected.pack.places.flatMap(({ description }) =>
+          [resolveProse(selected.pack, description)]),
+        ...selected.pack.characters.flatMap(({ description, motive, conversations = [] }) => [
+          resolveProse(selected.pack, description),
+          resolveProse(selected.pack, motive),
+          ...conversations.map(({ response }) => resolveProse(selected.pack, response)),
+        ]),
+        ...selected.pack.items.map(({ description }) =>
+          resolveProse(selected.pack, description)),
+        ...selected.pack.clues.map(({ text }) => resolveProse(selected.pack, text)),
+        ...selected.pack.puzzles.flatMap(({ prompt, completion }) => [
+          resolveProse(selected.pack, prompt),
+          resolveProse(selected.pack, completion),
+        ]),
+      ].join(' ');
+      const authoredNames = [
+        ...selected.pack.places.map(({ name }) => name),
+        ...selected.pack.characters.map(({ name }) => name),
+        ...selected.pack.items.map(({ name }) => name),
+        ...selected.pack.clues.map(({ name }) => name),
+      ].map((name) => name.toLowerCase());
+
+      expect(view.introduction).toBe(introduction);
+      expect(view.objective).toBe(objective);
+      expect(selected.pack.clues.every(({ text }) =>
+        resolveProse(selected.pack, text).startsWith('Recorded evidence:'))).toBe(true);
+      expect(selected.pack.characters.every(({ conversations = [] }) =>
+        conversations.length > 0)).toBe(true);
+      expect(selected.pack.characters.flatMap(({ conversations = [] }) => conversations)
+        .every(({ response }) => authoredNames.some((name) =>
+          resolveProse(selected.pack, response).toLowerCase().includes(name)))).toBe(true);
+      expect(visibleText).not.toMatch(/\b(?:an?|the) item\b/i);
+      expect(visibleText).not.toMatch(/\b(?:culprit|sabotage|conspiracy|explicitly)\b/i);
+      expect(visibleText).not.toMatch(/\b(?:fete|village|allotment|programme|curb)\b/i);
+      expect(selected.pack.puzzles.every(({ prompt }) =>
+        /^Use /.test(resolveProse(selected.pack, prompt)))).toBe(true);
+      expect(selected.pack.puzzles.filter(({ family }) =>
+        family === 'compare-clues').every(({ prompt }) =>
+        !/compare|match|check/i.test(resolveProse(selected.pack, prompt)))).toBe(true);
+
+      selected.pack.puzzles.forEach((_, index) => {
+        const after = { ...before, stepsDone: [selected.pack.puzzles[index].id] };
+        expect(puzzleCompletions(selected.pack, before, after)).toEqual([completions[index]]);
+      });
+    },
+  );
+
+  it.each([
+    ['disruptedevent-short', 11],
+    ['disruptedevent-medium', 23],
+    ['disruptedevent-long', 37],
+  ] as const)(
+    'never masks the public disrupted-event problem as something or an item in %s',
+    (shareWord, commandCount) => {
+      const settings = parseShareWord(shareWord);
+      const selected = selectFixedAdventure(settings);
+      const commands = {
+        'disruptedevent-short': [
+          'go bandstand', 'take jammy note', 'go bakehouse', 'use jammy note',
+          'go orchard lane', 'go repair bench', 'use broken caster', 'go prop shed',
+          'use prop chit', 'go tea tent', 'go fete field', 'use brass crank',
+        ],
+        'disruptedevent-medium': [
+          'go bandstand', 'take flour token', 'go bakehouse', 'use flour token',
+          'go flour store', 'go orchard lane', 'go repair bench', 'use caster pin',
+          'go printery', 'use delivery slip', 'go clock kiosk', 'go committee hut',
+          'use lock register', 'go bicycle shed', 'use spare axle', 'go tea tent',
+          'go prop shed', 'use prop chit', 'go field kitchen', 'use brass crank',
+          'go music room', 'go allotment', 'go fete field', 'use start bell',
+        ],
+        'disruptedevent-long': [
+          'take flour token', 'go bakehouse', 'use flour token', 'go orchard lane',
+          'go repair bench', 'use caster pin', 'go flour store', 'go allotment',
+          'use delivery slip', 'go committee hut', 'go clock kiosk', 'use clock tag',
+          'go tea tent', 'use witness card', 'go bicycle shed', 'use spare axle',
+          'go field kitchen', 'go tool store', 'go prop shed', 'use prop chit',
+          'go village library', 'go bandstand', 'use brass crank', 'go flower tent',
+          'go printery', 'go score table', 'use corrected labels', 'go duck pond',
+          'go marquee', 'use programme bundle', 'go parcel office', 'go bell gallery',
+          'use bell clapper', 'go music room', 'go fete field', 'use start bell',
+        ],
+      }[shareWord];
+
+      for (let index = 0; index <= commandCount; index += 1) {
+        const target = document.createElement('main');
+        expect(renderPlayScreen(target, settings, {
+          commands: commands.slice(0, index),
+          commandModes: commands.slice(0, index).map(() => 'id'),
+        })).toBe(true);
+        expect(target.querySelector('.play-place')?.textContent).not.toMatch(
+          /\bsomething\b|\b(?:an?|the) item\b/i,
+        );
+      }
+      expect(selected.id).toBe(settings.catalogueId);
+    },
+    30_000,
+  );
+
+  it.each([
     ['short', 'silver-teapot-short', 8, 4],
     ['medium', 'silver-teapot-medium', 16, 8],
     ['long', 'silver-teapot-long', 24, 12],
@@ -374,14 +533,98 @@ describe('fixed Adventures', () => {
   });
 
   it.each([
+    [
+      'short',
+      'The Silver Teapot is missing just before the village fete. Mrs Finch asks you to find who borrowed it, prove why, inspect where it is stored, and return it before judging.',
+      'Find who borrowed the Silver Teapot, prove why they took it, inspect where it is now, and return it before judging.',
+    ],
+    [
+      'medium',
+      'The Silver Teapot is missing, and two stories compete for attention: it went for a repair or it was taken to a secret sale. Mrs Finch asks you to follow both stories, prove who borrowed it and why, find where it is stored, verify it, and return it before judging.',
+      'Find who borrowed the teapot, prove why, check the sale rumour, follow it to where it is stored, and return the genuine Silver Teapot.',
+    ],
+    [
+      'long',
+      'The Silver Teapot is missing before the fete. People claim it was stolen, sold, or replaced. Mrs Finch asks you to test the stories, prove who borrowed it and why, trace where it went, check the genuine teapot, and return it before judging.',
+      'Find who borrowed the teapot, prove why and with whose permission, trace where it went, verify the genuine teapot, and return it.',
+    ],
+  ] as const)(
+    'makes the Silver Teapot %s story proof clear without spoiling the opening',
+    (length, expectedIntroduction, expectedObjective) => {
+      const settings = parseShareWord(`silverteapot-${length}`);
+      const selected = selectFixedAdventure(settings);
+      const story = storyView(selected.pack, settings);
+      const empty = {
+        itemsHeld: [],
+        placesVisited: [],
+        stepsDone: [],
+        cluesRevealed: [],
+      };
+      const completed = puzzleCompletions(selected.pack, empty, {
+        ...empty,
+        stepsDone: selected.world.solution.steps.map(({ id }) => id),
+      }).join(' ');
+      const ending = resolveProse(
+        selected.pack,
+        selected.pack.endings.find(({ id }) => selected.plot.endingIds.includes(id))!.text,
+      );
+
+      expect(story.introduction).toBe(expectedIntroduction);
+      expect(story.objective).toBe(expectedObjective);
+      expect(story.introduction).not.toContain('Mabel');
+      expect(completed).toMatch(/Mabel borrowed the Silver Teapot/i);
+      expect(completed).toMatch(/loose spout|loose collar/i);
+      expect(completed).toMatch(/clean cupboard/i);
+      expect(completed).toMatch(/returned the (?:genuine )?Silver Teapot/i);
+      expect(ending).toMatch(/Mabel borrowed the Silver Teapot/i);
+      expect(ending).toMatch(/loose spout/i);
+      expect(ending).toMatch(/clean cupboard/i);
+      expect(ending).toMatch(/returned (?:it|the (?:genuine )?Silver Teapot)/i);
+      const returnPrompt = selected.pack.puzzles.find(({ id }) =>
+        id === 'return-teapot');
+      expect(resolveProse(selected.pack, returnPrompt!.prompt))
+        .toContain('Return the Silver Teapot to its stand');
+      expect(resolveProse(selected.pack, returnPrompt!.prompt))
+        .toContain('use Silver Teapot');
+
+      const authoredCopy = [
+        story.introduction,
+        story.objective,
+        ...selected.pack.places.map(({ description }) => resolveProse(selected.pack, description)),
+        ...selected.pack.characters.flatMap(({ description, motive, conversations = [] }) => [
+          resolveProse(selected.pack, description),
+          resolveProse(selected.pack, motive),
+          ...conversations.map(({ response }) => resolveProse(selected.pack, response)),
+        ]),
+        ...selected.pack.items.map(({ description }) => resolveProse(selected.pack, description)),
+        ...selected.pack.clues.map(({ text }) => resolveProse(selected.pack, text)),
+        ...selected.pack.puzzles.flatMap(({ prompt, completion }) => [
+          resolveProse(selected.pack, prompt),
+          resolveProse(selected.pack, completion),
+        ]),
+        ending,
+      ].join(' ');
+
+      expect(authoredCopy).not.toMatch(/\b(?:an|the) item\b/i);
+      const itemAndClueCopy = [
+        ...selected.pack.items.map(({ description }) =>
+          resolveProse(selected.pack, description)),
+        ...selected.pack.clues.map(({ text }) => resolveProse(selected.pack, text)),
+      ].join(' ');
+      expect(itemAndClueCopy).not.toMatch(/Silver Teapot(?:'s|’s)? (?:loan|loose spout)/i);
+    },
+  );
+
+  it.each([
     {
       input: 'Bramble Bell Short',
       id: 'bramble-bell-short',
       places: 8,
       steps: 4,
       commands: brambleBellShortCommands,
-      objective: 'Test the loud motives, trace the missing handbell, prove why Kit moved it and ring it at the tea.',
-      ending: 'Ada needed the bell on time, Oswin could not sell it, and Lottie had already corrected the programmes.',
+      introduction: 'The Bramble Hall handbell is missing before afternoon tea starts. Find out who moved it and why, check the evidence, then bring it back and ring it to open the gathering.',
+      objective: 'Find who moved the handbell and why, check the evidence, bring it back and ring it to start afternoon tea.',
+      ending: 'Ada needed the bell on time. Oswin had no authority to sell it, and Lottie had already fixed the programmes.',
     },
     {
       input: 'Bramble Bell Medium',
@@ -389,8 +632,9 @@ describe('fixed Adventures', () => {
       places: 16,
       steps: 8,
       commands: brambleBellMediumCommands,
-      objective: 'Test each motive, follow the bell to Kit’s repair, recover it and explain the proof at the tea.',
-      ending: 'The three loud motives fail on separate evidence, then the repair trail, witness and splinter converge on Kit.',
+      introduction: 'The Bramble Hall handbell has gone missing before afternoon tea. Find out who moved it and why. Check Ada’s baking, Oswin’s accounts and Lottie’s delivery records before you follow the handbell itself.',
+      objective: 'Find who moved the handbell and why, check the three possible reasons, recover it and ring it to start afternoon tea.',
+      ending: 'Ada’s records show why a delay would hurt her. Oswin’s rejected proposal blocks a sale, and Lottie’s delivery receipt ends the printing theory.',
     },
     {
       input: 'Bramble Bell Long',
@@ -398,11 +642,12 @@ describe('fixed Adventures', () => {
       places: 24,
       steps: 12,
       commands: brambleBellLongCommands,
-      objective: 'Test all three motives, converge the repair evidence on Kit, recover the bell and present the safe ending at tea.',
-      ending: 'Ada’s timing, Oswin’s accounts and Lottie’s printing each survive the first suspicion and then clear it.',
+      introduction: 'The Bramble Hall handbell has vanished before the busiest afternoon tea of the season. Find out who moved it and why. Test each possible reason in full, then follow the surviving evidence to the handbell and bring it back safely.',
+      objective: 'Find who moved the handbell and why, test all three possible reasons, recover it and explain the evidence at afternoon tea.',
+      ending: 'Ada’s timing, Oswin’s accounts and Lottie’s printing each offer a reason at first, then fail when you compare the facts.',
     },
   ])('round-trips the $input identity, proof and Ending', ({
-    input, id, places, steps, commands, objective, ending,
+    input, id, places, steps, commands, introduction, objective, ending,
   }) => {
     const settings = parseShareWord(input);
     const selected = selectFixedAdventure(settings);
@@ -433,9 +678,64 @@ describe('fixed Adventures', () => {
     expect(selected.world.places).toHaveLength(places);
     expect(selected.world.solution.steps).toHaveLength(steps);
     expect(state.goalReached).toBe(true);
+    expect(story.introduction).toBe(introduction);
     expect(story.objective).toBe(objective);
     expect(story.ending).toContain(ending);
+    expect(`${story.introduction} ${story.objective}`).toMatch(
+      /who moved the handbell and why/i,
+    );
+    expect(`${story.introduction} ${story.objective}`).not.toContain('Kit');
   }, 30_000);
+
+  it.each([
+    'bramblebell-short',
+    'bramblebell-medium',
+    'bramblebell-long',
+  ] as const)('keeps %s copy direct and spoiler-safe', (word) => {
+    const selected = selectFixedAdventure(parseShareWord(word));
+    const { pack } = selected;
+    const visibleCopy = [
+      pack.places.flatMap(({ description }) => description),
+      pack.characters.flatMap((character) => [
+        ...character.description,
+        ...character.motive,
+        ...(character.conversations ?? []).flatMap(({ response }) => response),
+      ]),
+      pack.items.flatMap(({ description }) => description),
+      pack.clues.flatMap(({ text }) => text),
+      pack.puzzles.flatMap(({ prompt, completion }) => [...prompt, ...completion]),
+      pack.plots.flatMap(({ name, introduction }) => [name, ...introduction]),
+      pack.endings.flatMap(({ text }) => text),
+      selected.proof.storyPurpose.text,
+      selected.proof.objective.text,
+    ].flat();
+    const copy = visibleCopy
+      .map((part) => typeof part === 'string' ? part : resolveProse(pack, [part]))
+      .join(' ');
+    const kitConversation = pack.characters
+      .find(({ id }) => id === 'kit')
+      ?.conversations
+      ?.flatMap(({ response }) => response)
+      .map((part) => typeof part === 'string' ? part : resolveProse(pack, [part]))
+      .join(' ');
+
+    expect(copy).not.toMatch(
+      /test the loud motives|loud motives|trace the (?:missing )?(?:handbell|bell)|\b(?:an|the) item\b|\bbrass object\b|\bsomething\b/i,
+    );
+    expect(kitConversation).not.toMatch(/\bI moved it\b|\bI carried it\b/i);
+    for (const puzzle of pack.puzzles) {
+      const step = selected.world.solution.steps.find(({ id }) => id === puzzle.id);
+      const itemId = step?.conditions.itemsHeld?.[0];
+      const item = pack.items.find(({ id }) => id === itemId);
+      const prompt = puzzle.prompt
+        .map((part) => typeof part === 'string' ? part : resolveProse(pack, [part]))
+        .join('');
+
+      expect(prompt).toMatch(
+        item ? new RegExp(`^Use the ${item.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) : /^Use /,
+      );
+    }
+  });
 
   it('rejects a winnable route that does not prove every Story claim', () => {
     const selected = selectFixedAdventure(createNewAdventureSettings(
@@ -564,6 +864,7 @@ describe('fixed Adventures', () => {
   it.each([
     {
       shareWord: 'disruptedevent-short',
+      ending: 'Pip used the brass crank to rescue a cake trolley after its caster snapped. You proved the reason for the delay, recovered the crank and fitted it back into the bandstand. The band starts to play, the cakes are safe and the festival can begin.',
       commands: [
         'go bandstand',
         'take jammy note',
@@ -581,6 +882,7 @@ describe('fixed Adventures', () => {
     },
     {
       shareWord: 'disruptedevent-medium',
+      ending: 'Pip moved the crank to rescue a cake trolley after three raffle crates overloaded it and a short caster pin failed. You proved the order of events, repaired the trolley, recovered and tested the crank, then rang the start bell. The band and judges can now open together.',
       commands: [
         'go bandstand',
         'take flour token',
@@ -610,6 +912,7 @@ describe('fixed Adventures', () => {
     },
     {
       shareWord: 'disruptedevent-long',
+      ending: 'The disruptions came from one rushed cake rescue: three raffle crates overloaded the trolley, a caster pin failed and Pip used the bandstand crank to stop the cakes tipping. A stopped clock and mixed labels hid the sequence, not a planned scheme. You arranged the axle repair, recovered and tested the crank, restored the canopy and returned the program, clapper and start bell. The festival begins with everyone knowing what happened.',
       commands: [
         'take flour token',
         'go bakehouse',
@@ -651,7 +954,7 @@ describe('fixed Adventures', () => {
     },
   ])(
     'plays, shares and resumes the $shareWord disrupted event',
-    ({ shareWord, commands }) => {
+    ({ shareWord, ending, commands }) => {
       const settings = parseShareWord(shareWord);
       const selected = selectFixedAdventure(settings);
       const word = encodeShareWord(settings);
@@ -670,10 +973,7 @@ describe('fixed Adventures', () => {
       expect(resumed.settings).toEqual(settings);
       expect(state.goalReached).toBe(true);
       expect(view.objective).toBe(selected.proof.objective.text);
-      expect(view.ending).toBe(resolveProse(
-        selected.pack,
-        selected.pack.endings.find(({ id }) => id === selected.proof.ending.endingId)!.text,
-      ));
+      expect(view.ending).toBe(ending);
     },
     15_000,
   );
@@ -691,24 +991,154 @@ describe('fixed Adventures', () => {
       commandModes: routes.short.map(() => 'content'),
     })).toBe(true);
     expect(target.textContent).toContain(
-      'Objective: Prove who borrowed the Silver Teapot and why, find it and return it.',
+      'Objective: Find who borrowed the Silver Teapot, prove why they took it, inspect where it is now, and return it before judging.',
     );
     expect(target.textContent).toContain(
-      'Mabel borrowed the Silver Teapot to repair its loose spout.',
+      'You proved Mabel borrowed the Silver Teapot to repair its loose spout.',
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+  });
+
+  it.each(['silverteapot-short', 'bramblebell-short'])(
+    'keeps public Story-purpose names in the rendered %s',
+    (shareWord) => {
+      const target = document.createElement('main');
+      renderPlayScreen(target, parseShareWord(shareWord));
+      const { pack, proof, plot } = selectFixedAdventure(parseShareWord(shareWord));
+      const publicText = [
+        proof.storyPurpose.text,
+        plot.introduction.filter((part) => typeof part === 'string').join(''),
+      ].join(' ');
+
+      for (const item of pack.items) {
+        if (publicText.toLowerCase().includes(item.name.toLowerCase())) {
+          const rendered = target.textContent ?? '';
+          expect(rendered).not.toMatch(new RegExp(`missing something|something loan`, 'i'));
+        }
+      }
+      expect(target.textContent).not.toMatch(/missing something|something loan|something’s loose spout/i);
+      expect(target.querySelector('.play-case-progress')?.textContent)
+        .not.toMatch(/signed something|somewhere something|some evidence/i);
+    },
+  );
+
+  it.each([
+    {
+      shareWord: 'silverteapot-short',
+      commands: [
+        'go to Lending library',
+        'pick up Signed borrowing card',
+        'go Village green',
+        'go Primrose tea room',
+        'look at Mabel’s tea order',
+        'ask Mabel about the teapot',
+        'compare Signed borrowing card with Mabel’s tea order',
+        'go Village green',
+        'go Lending library',
+        'go Post office',
+        'take Repair ticket',
+        'go Bramble antique shop',
+        'use Repair ticket',
+        'take Potting-shed key',
+        'go Allotment potting shed',
+        'use Potting-shed key with Cupboard note',
+        'go Garden path',
+        'go Fete tent',
+        'return Silver Teapot to its stand',
+      ],
+    },
+    {
+      shareWord: 'bramblebell-short',
+      commands: [
+        'go Committee room',
+        'pick up Motive notes',
+        'compare Motive notes with the three records',
+        'go Village hall',
+        'go Loading yard',
+        'take Parcel card',
+        'compare Parcel card with Wheel tracks',
+        'go Clock shop',
+        'talk to Kit about repair',
+        'take Work ticket',
+        'use Work ticket with Safety report',
+        'go Loading yard',
+        'go Village hall',
+        'go Tea platform',
+        'ring Repaired handbell',
+      ],
+    },
+  ])('replays the $shareWord route with natural commands', ({ shareWord, commands }) => {
+    const target = document.createElement('main');
+
+    renderPlayScreen(target, parseShareWord(shareWord), {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+    expect(target.querySelector('.play-case-progress')?.textContent).toContain('4 of 4 facts proved');
+    expect(target.querySelector('.play-log')?.textContent).toContain(
+      target.querySelector('.play-authored-ending')?.textContent,
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(/\ban item\b|the item/i);
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /missing something|something loan|something’s loose spout/i,
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /the [Mm]abel’s|the [Pp]ells[’']s/,
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /silver Teapot/,
+    );
+    if (shareWord === 'silverteapot-short') {
+      expect(target.querySelector('.play-log')?.textContent)
+        .toContain('Mabel borrowed the Silver Teapot.');
+    } else {
+      expect(target.querySelector('.play-log')?.textContent)
+        .toContain('the repaired handbell');
+    }
+  });
+
+  it('renders the short route without generic Silver Teapot masking', () => {
+    const settings = parseShareWord('silverteapot-short');
+    const selected = selectFixedAdventure(settings);
+    const target = document.createElement('main');
+
+    expect(selected.pack.characters.flatMap(({ conversations = [] }) =>
+      conversations.map(({ label }) => label)))
+      .toContain('The missing Silver Teapot');
+
+    renderPlayScreen(target, settings, {
+      commands: ['go Lending library'],
+      commandModes: ['content'],
+    });
+    expect(target.textContent).not.toMatch(/\bsomething(?:'s|’s)? loan\b/i);
+
+    renderPlayScreen(target, settings, {
+      commands: ['go Lending library', 'go Post office'],
+      commandModes: ['content', 'content'],
+    });
+    expect(target.textContent).not.toMatch(/\bsomething(?:'s|’s)? loose spout\b/i);
+
+    renderPlayScreen(target, settings, {
+      commands: routes.short.slice(0, -1),
+      commandModes: routes.short.slice(0, -1).map(() => 'content'),
+    });
+    const story = target.querySelector('.play-story')?.textContent ?? '';
+    expect(story).toContain('Return the Silver Teapot to its stand');
+    expect(story).toContain('use Silver Teapot');
   });
 
   it.each([
     [
       'medium',
-      'Prove who borrowed the teapot, settle the sale rumour, trace its repair and storage, then verify and return it.',
-      'the auction rumour was wrong',
+      'Find who borrowed the teapot, prove why, check the sale rumour, follow it to where it is stored, and return the genuine Silver Teapot.',
+      'The auction rumour was false',
     ],
     [
       'long',
-      'Prove the loan, test the rumours, follow the repair and handover, identify the genuine teapot and return it.',
-      'Mabel signed for the teapot and had Mrs Finch’s permission.',
+      'Find who borrowed the teapot, prove why and with whose permission, trace where it went, verify the genuine teapot, and return it.',
+      'Mabel borrowed the Silver Teapot with Mrs Finch’s permission',
     ],
   ] as const)('plays the fixed Silver Teapot %s route to its authored story view', (
     length,
@@ -842,12 +1272,92 @@ describe('fixed Adventures', () => {
   it.each([
     {
       shareWord: 'Altered Ledger Short',
+      introduction: 'The pantry record says fourteen honey jars arrived, but the bee yard says eighteen left for the village. Mina Wren needs to know where the four-jar difference went before the honey-cake class starts. Compare the records and explain what each count includes.',
+      objective: 'Work out why the pantry total and the delivery total disagree, then file the correct count and transfer.',
+      clue: 'Fourteen jars are still on the pantry shelf. That count does not say how many were delivered before the school collected its share.',
+      character: 'The shelf held fourteen after the school collection. I changed the page to match that count, but I still need to add the school transfer.',
+      prompts: [
+        'Compare the Official pantry tally with the Pantry shelf count. Do both records cover the same stage of the delivery?',
+        'Compare the Dispatch note with the Dispatch board count.',
+        'Compare the Transfer slip with the School stock mark.',
+        'Compare the Carbon correction copy with Clara’s filing memo, or use the Carbon correction copy to file the correction.',
+      ],
+      firstCompletion: 'The pantry tally counts only the fourteen jars left on the shelf, not the full delivery.',
+      completion: 'The original total was eighteen. Clara changed it to fourteen before adding the school transfer, so the final record needs both counts. You file the correction.',
+    },
+    {
+      shareWord: 'Altered Ledger Medium',
+      introduction: 'The pantry record says fourteen honey jars arrived. Delivery, school and print records tell a different story, and Mina needs a clear answer before people start blaming one another. Compare what each record counted and trace where the cart went.',
+      objective: 'Compare the delivery and school records, trace the cart, and prove the correct total before fixing the pantry record.',
+      clue: 'The school transfer form records four jars collected by the school cart.',
+      character: 'Fourteen matched the jars left after the school collection. I changed the total before I added the school form, so I need to put the transfer beside the original delivery count.',
+      prompts: [
+        'Compare the Evidence folio with the Official pantry tally. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Dispatch sheet. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Weight docket. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Transfer slip. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Meal ticket. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Cart manifest. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Original press copy. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Correction counterfoil, or use the Evidence folio to file the correction.',
+      ],
+      firstCompletion: 'The fourteen-jar entry counts only the jars left at the pantry after the cart continued.',
+      completion: 'Together, the records show eighteen jars arrived, four went to the school, and fourteen stayed at the pantry. You file one clear correction with the missing transfer included.',
+    },
+    {
+      shareWord: 'Altered Ledger Long',
+      introduction: 'The pantry record says fourteen jars arrived, but records from the bee yard say eighteen left for the village. School, cart and print records may explain the four-jar gap. Compare what each record counted and file a correction everyone can check.',
+      objective: 'Compare the delivery, school, cart and print records, then prove what the pantry total should say.',
+      clue: 'Pip recorded eighteen jars leaving the bee yard, four unloaded at the school and fourteen returned to the pantry.',
+      character: 'Start with the delivery count. Then compare the school, cart and print records to work out whether they counted the same jars at different stages.',
+      prompts: [
+        'Compare the Evidence folio with the Official pantry tally. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Dispatch sheet. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Weight docket. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Seal roll. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Transfer slip. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Meal ticket. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Batch plan. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Cart manifest. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Wheel ruts. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Honey stall book. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Original press copy. You can also use the Evidence folio.',
+        'Compare the Evidence folio with the Delayed transfer copy, or use the Evidence folio to file the correction.',
+      ],
+      firstCompletion: 'Fourteen is the number left at the pantry after the cart’s last stop, not the number delivered.',
+      completion: 'The evidence now explains the whole delivery: eighteen jars left the bee yard, four went to the school and fourteen stayed at the pantry. You file the complete correction.',
+    },
+  ] as const)('keeps $shareWord content clear for a fresh player', (testCase) => {
+    const settings = parseShareWord(testCase.shareWord);
+    const selected = selectFixedAdventure(settings);
+    const view = storyView(selected.pack, settings);
+    const authoredText = [
+      ...selected.pack.clues.flatMap(({ text }) => text),
+      ...selected.pack.characters.flatMap(({ conversations = [] }) =>
+        conversations.flatMap(({ response }) => response)),
+    ].map((part) => typeof part === 'string' ? part : resolveProse(selected.pack, [part]));
+    const firstPuzzle = selected.pack.puzzles[0];
+    const finalPuzzle = selected.pack.puzzles.at(-1)!;
+
+    expect(view.introduction).toBe(testCase.introduction);
+    expect(view.objective).toBe(testCase.objective);
+    expect(authoredText).toContain(testCase.clue);
+    expect(authoredText).toContain(testCase.character);
+    expect(selected.pack.puzzles.map(({ prompt }) => resolveProse(selected.pack, prompt)))
+      .toEqual(testCase.prompts);
+    expect(resolveProse(selected.pack, firstPuzzle.completion)).toBe(testCase.firstCompletion);
+    expect(resolveProse(selected.pack, finalPuzzle.completion)).toBe(testCase.completion);
+  });
+
+  it.each([
+    {
+      shareWord: 'Altered Ledger Short',
       id: 'altered-ledger-short',
       commands: alteredShortCommands,
       placeCount: 8,
       stepCount: 4,
-      objective: 'Compare the tally, delivery and transfer records, then correct the altered entry.',
-      ending: 'You file the corrected entry: eighteen jars arrived, and four went to the School kitchen.',
+      objective: 'Work out why the pantry total and the delivery total disagree, then file the correct count and transfer.',
+      ending: 'You file the corrected record: eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry.',
     },
     {
       shareWord: 'Altered Ledger Medium',
@@ -855,8 +1365,8 @@ describe('fixed Adventures', () => {
       commands: alteredMediumCommands,
       placeCount: 16,
       stepCount: 8,
-      objective: 'Join the delivery, weight, school, cart and print records, then file the corrected entry.',
-      ending: 'The independent records converge on the same explanation.',
+      objective: 'Compare the delivery and school records, trace the cart, and prove the correct total before fixing the pantry record.',
+      ending: 'The records now agree: eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry.',
     },
     {
       shareWord: 'Altered Ledger Long',
@@ -864,8 +1374,8 @@ describe('fixed Adventures', () => {
       commands: alteredLongCommands,
       placeCount: 24,
       stepCount: 12,
-      objective: 'Converge delivery, school, route and print evidence, then correct the altered total.',
-      ending: 'No jars went missing; the records named different stages of one route.',
+      objective: 'Compare the delivery, school, cart and print records, then prove what the pantry total should say.',
+      ending: 'The correction proves that eighteen jars left the bee yard, four went to the school, and fourteen stayed at the pantry.',
     },
   ] as const)('round-trips $shareWord through share, link and save resume', (
     testCase,

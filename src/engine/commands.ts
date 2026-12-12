@@ -48,7 +48,9 @@ export type CommandResult =
 /** Help for the supported grammar, without world details or puzzle advice. */
 export const commandHelp =
   'Try north (n), go <place or exit>, look (l), examine <name> (x), inventory (i), '
-  + 'take <item>, use <item> [on <name>], talk [to] <person> [about <topic>], choose <option>, '
+  + 'take or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
+  + 'return/place/put <item> [to or on <name>], ring <item>, '
+  + 'ask or talk [to] <person> [about <topic>], choose <option>, '
   + 'hint (h), undo (u) or help (?). Use names you have discovered.';
 
 const directions = new Map<string, Direction>([
@@ -92,8 +94,47 @@ function matchingTargets(input: string, targets: readonly CommandTarget[]): Comm
   return name ? targets.filter((target) =>
     [target.name, ...(target.aliases ?? [])].some((label) =>
       // Typed input loses its trailing punctuation, so names must too.
-      normaliseName(label.replace(/[\s.!?]+$/, '')) === name),
+      normaliseName(label.replace(/[\s.!?]+$/, '')) === name)
+    || (target.kind === 'person'
+      && normaliseName(target.name).split(' ')[0] === name),
   ) : [];
+}
+
+function editDistance(left: string, right: string): number {
+  let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let row = 1; row <= left.length; row++) {
+    const current = [row];
+    for (let column = 1; column <= right.length; column++) {
+      current[column] = Math.min(
+        current[column - 1] + 1,
+        previous[column] + 1,
+        previous[column - 1] + (left[row - 1] === right[column - 1] ? 0 : 1),
+      );
+    }
+    previous = current;
+  }
+  return previous[right.length];
+}
+
+function nearbyNames(input: string, targets: readonly CommandTarget[]): string[] {
+  const name = normaliseName(input);
+  const ranked = targets.map((target) => ({
+    label: target.name,
+    distance: Math.min(...[target.name, ...target.aliases ?? []]
+      .map((label) => editDistance(name, normaliseName(label)))),
+  }));
+  return ranked
+    .sort((left, right) => left.distance - right.distance)
+    .filter(({ distance }) => distance <= 3)
+    .slice(0, 3)
+    .map(({ label }) => label);
+}
+
+function unknownTargetMessage(input: string, targets: readonly CommandTarget[]): string {
+  const nearby = nearbyNames(input, targets);
+  return nearby.length
+    ? `That name is not one you have discovered. Try ${nearby.join(', ')}.`
+    : 'That name is not one you have discovered.';
 }
 
 function targetLabels(targets: readonly CommandTarget[]): string[] {
@@ -128,10 +169,17 @@ function findTarget(
   }
   const matches = matchingTargets(input, targets);
   if (!matches.length) {
-    return { found: false, error: error('unknown-target', 'That name is not one you have discovered.') };
+    return { found: false, error: error('unknown-target', unknownTargetMessage(input, targets)) };
   }
   const options = kinds ? matches.filter((target) => kinds.includes(target.kind)) : matches;
   if (!options.length) {
+    if (kinds?.includes('item') && matches.some(({ kind }) => kind === 'clue')) {
+      return {
+        found: false,
+        error: error('invalid',
+          'That is already recorded evidence, not something you can take. Try look at <name> or check Clues found.'),
+      };
+    }
     return {
       found: false,
       error: error('invalid', 'That kind of thing does not fit this command. Type help for commands.'),
@@ -205,7 +253,15 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
       kind = 'take';
       kinds = ['item'];
       break;
-    case 'talk': case 't':
+    case 'pick':
+      if (words[0] !== 'up') {
+        return error('unknown-command', 'Try pick up <item>, or type help for commands.');
+      }
+      name = words.slice(1).join(' ');
+      kind = 'take';
+      kinds = ['item'];
+      break;
+    case 'talk': case 't': case 'ask':
       kind = 'talk';
       kinds = ['person'];
       name = rest.replace(/^to(?: |$)/, '');
@@ -223,8 +279,19 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
       kind = 'choose';
       kinds = ['choice'];
       break;
-    case 'use': {
-      const separators = words.flatMap((word, index) => word === 'on' ? [index] : []);
+    case 'use': case 'compare': case 'return': case 'ring': case 'place': case 'put': {
+      if (verb === 'ring') {
+        const item = findTarget(rest, targets, ['item']);
+        return !item.found ? item.error : action({ kind: 'use', itemId: item.target.id });
+      }
+      if (verb === 'compare' && !words.some((word) => ['with', 'against'].includes(word))) {
+        return error('incomplete', 'Try compare <item> with <name>.');
+      }
+      const separatorWords = verb === 'use' || verb === 'place' || verb === 'put'
+        ? ['on', 'with', 'by', 'at']
+        : verb === 'compare' ? ['with', 'against'] : ['to'];
+      const separators = words.flatMap((word, index) =>
+        separatorWords.includes(word) ? [index] : []);
       const candidates = new Map<string, { item: CommandTarget; target?: CommandTarget }>();
       for (const item of matchingTargets(rest, targets).filter((target) => target.kind === 'item')) {
         candidates.set(JSON.stringify([item.kind, item.id]), { item });
@@ -290,6 +357,16 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
         .some((target) => target.kind === 'item')) {
         const target = findTarget(words.slice(separator + 1).join(' '), targets);
         if (!target.found) {
+          const collective = words.slice(separator + 1).join(' ').replace(/^the\s+/, '');
+          const collectiveCompare = verb === 'compare'
+            && /^(?:three |two |several )?(?:records|evidence|clues)$/.test(collective);
+          const genericDestination = (verb === 'return' || verb === 'place' || verb === 'put')
+            && /^(?:(?:the|its|their|his|her|our|my)\s+)?(?:stand|platform|shelf|table|display|place|position|holder|home)$/
+              .test(words.slice(separator + 1).join(' '));
+          if (collectiveCompare || genericDestination) {
+            const item = findTarget(itemName, targets, ['item']);
+            return !item.found ? item.error : action({ kind: 'use', itemId: item.target.id });
+          }
           return target.error;
         }
       }

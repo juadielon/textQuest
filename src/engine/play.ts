@@ -79,6 +79,17 @@ export interface PlayWorld extends AdventureWorld {
   readonly names?: WorldNames;
   /** Spoiler-free choice labels keyed by step ID. Missing labels use neutral numbers. */
   readonly choiceNames?: readonly NamedThing[];
+  /** Story facts used to report case progress and case-first hints. */
+  readonly storyFacts?: readonly PlayStoryFact[];
+  /** Entity IDs whose authored names are public in the Story purpose or Objective. */
+  readonly publicEntityIds?: readonly string[];
+}
+
+/** One safe, player-facing Story fact established by a completed step. */
+export interface PlayStoryFact {
+  readonly id: string;
+  readonly claim: string;
+  readonly sourceStepId: string;
 }
 
 /** How a saved command is matched when its history is replayed. */
@@ -235,6 +246,10 @@ function nameOf(world: PlayWorld, kind: Target['kind'], id: string): string {
 const withThe = (name: string, packName = false) => {
   if (!packName) return `the ${name}`;
   const bare = name.replace(/^the\s+/i, '');
+  if (/^[\p{Lu}][\p{L}\p{N}’'-]*['’]s\b/u.test(bare)) return bare;
+  if (bare.split(/\s+/).every((word) => /^[\p{Lu}][\p{L}\p{N}’'-]*$/u.test(word))) {
+    return `the ${bare}`;
+  }
   return `the ${bare.replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase())}`;
 };
 
@@ -434,7 +449,9 @@ function describeEffect(
     case 'give-item':
       return [`You now have ${stateThe(world, progress, 'item', effect.itemId, targets)}.`];
     case 'reveal-clue':
-      return [`You found ${stateThe(world, progress, 'clue', effect.clueId, targets)} clue.`];
+      return [`Evidence added to Clues found: ${stateThe(
+        world, progress, 'clue', effect.clueId, targets,
+      )}.`];
     case 'end-adventure':
       return [];
   }
@@ -604,7 +621,9 @@ function describePlace(world: PlayWorld, progress: Progress): string {
   }
   const clues = world.clues.filter((clue) => clue.placeId === progress.placeId).map(({ id }) => id);
   if (clues.length) {
-    parts.push(`Clues here: ${listOf(clues.map((id) => stateThe(world, progress, 'clue', id, targets)))}.`);
+    const names = listOf(clues.map((id) =>
+      stateThe(world, progress, 'clue', id, targets)));
+    parts.push(`Evidence recorded: ${names}. Check Clues found.`);
   }
   const choices = targets.filter(({ kind }) => kind === 'choice');
   if (choices.length) {
@@ -650,7 +669,9 @@ function examine(world: PlayWorld, progress: Progress, { kind, id }: Target): st
         ? `${capitalise(name)} is here. You could take it.`
         : 'That is not here.';
     case 'clue':
-      return progress.cluesRevealed.has(id) ? `You have found ${name} clue.` : 'You have not found that.';
+      return progress.cluesRevealed.has(id)
+        ? `${capitalise(name)} is already recorded in Clues found.`
+        : 'You have not found that.';
     case 'person':
       return peopleHere(world, progress).includes(id) ? `${name} is here.` : 'They are not here.';
     case 'choice':
@@ -689,9 +710,13 @@ function talk(world: PlayWorld, progress: Progress, { kind, id }: Target, topic?
     ?.conversations?.find((entry) =>
       [entry.label, ...(entry.aliases ?? [])].some((label) =>
         normaliseName(label) === normaliseName(topic)));
+  const topics = world.names?.people.find((person) => person.id === id)?.conversations
+    ?.map(({ label }) => label) ?? [];
   return conversation
     ? `${capitalise(personName.replace(/^The\s/, 'the '))} discusses that topic.`
-    : `${capitalise(personName.replace(/^The\s/, 'the '))} does not recognise that topic. Try one of the visible topics.`;
+    : `${capitalise(personName.replace(/^The\s/, 'the '))} does not know about that. ${
+      topics.length ? `Try asking about ${listOf(topics)}.` : 'Try another question or type help.'
+    }`;
 }
 
 interface Change {
@@ -703,7 +728,9 @@ interface Change {
 function describeArrival(world: PlayWorld, progress: Progress, found: readonly string[]): string {
   const parts = [describePlace(world, progress)];
   if (found.length) {
-    parts.push(`You found ${stateListNames(world, progress, 'clue', found)} clue${found.length > 1 ? 's' : ''}.`);
+    parts.push(`Evidence added to Clues found: ${stateListNames(
+      world, progress, 'clue', found,
+    )}.`);
   }
   return parts.join(' ');
 }
@@ -942,6 +969,17 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
 }
 
 function hintStageMessage(world: PlayWorld, progress: Progress, state: PlayState, stage: number): string {
+  const facts = world.storyFacts ?? [];
+  const proved = facts.filter(({ sourceStepId }) => progress.stepsDone.has(sourceStepId)).length;
+  const remaining = facts.length - proved;
+  if (facts.length && stage === 1) {
+    return `Case progress: ${proved} of ${facts.length} facts proved. `
+      + `${remaining} fact${remaining === 1 ? '' : 's'} remain${remaining === 1 ? 's' : ''} to establish.`;
+  }
+  if (facts.length && stage === 2) {
+    return `Case progress: ${proved} of ${facts.length} facts proved. `
+      + 'Look for useful evidence or a carried item that can establish the next fact.';
+  }
   if (stage === 1) return 'Pause and look at the situation before choosing an action.';
   if (stage === 2) {
     const neededItems = new Set(

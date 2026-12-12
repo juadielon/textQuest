@@ -7,6 +7,7 @@ const targets: readonly CommandTarget[] = [
   { id: 'brass-key', name: 'Brass Key', aliases: ['key'], kind: 'item' },
   { id: 'silver-key', name: 'Silver Key', aliases: ['key'], kind: 'item' },
   { id: 'lamp', name: 'Oil Lamp', aliases: ['lamp'], kind: 'item' },
+  { id: 'handbell', name: 'Repaired handbell', aliases: ['handbell'], kind: 'item' },
   { id: 'keeper', name: 'Gate Keeper', aliases: ['keeper'], kind: 'person' },
   { id: 'note', name: 'Torn Note', kind: 'clue' },
   { id: 'lock', name: 'Door Lock', aliases: ['lock'], kind: 'object' },
@@ -41,7 +42,30 @@ describe('parseCommand', () => {
     ['talk to the keeper about the locked door', {
       kind: 'talk', targetId: 'keeper', targetKind: 'person', topic: 'the locked door',
     }],
+    ['ask keeper about the locked door', {
+      kind: 'talk', targetId: 'keeper', targetKind: 'person', topic: 'the locked door',
+    }],
     ['t keeper', { kind: 'talk', targetId: 'keeper', targetKind: 'person' }],
+    ['pick up the oil lamp', { kind: 'take', targetId: 'lamp', targetKind: 'item' }],
+    ['compare brass key with door lock', {
+      kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object',
+    }],
+    ['compare brass key against door lock', {
+      kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object',
+    }],
+    ['compare brass key with the three records', { kind: 'use', itemId: 'brass-key' }],
+    ['use brass key with door lock', {
+      kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object',
+    }],
+    ['return the oil lamp to the keeper', {
+      kind: 'use', itemId: 'lamp', targetId: 'keeper', targetKind: 'person',
+    }],
+    ['return the oil lamp', { kind: 'use', itemId: 'lamp' }],
+    ['return oil lamp to the stand', { kind: 'use', itemId: 'lamp' }],
+    ['return the oil lamp to its stand', { kind: 'use', itemId: 'lamp' }],
+    ['ring repaired handbell', { kind: 'use', itemId: 'handbell' }],
+    ['place oil lamp on the stand', { kind: 'use', itemId: 'lamp' }],
+    ['put oil lamp by the stand', { kind: 'use', itemId: 'lamp' }],
     ['choose wait by the gate', { kind: 'choose', targetId: 'wait', targetKind: 'choice' }],
     ['choose 1', { kind: 'choose', targetId: 'wait', targetKind: 'choice' }],
     ['c 1', { kind: 'choose', targetId: 'wait', targetKind: 'choice' }],
@@ -128,6 +152,21 @@ describe('parseCommand', () => {
       expect(parseCommand(input, targets)).toMatchObject({ ok: false, problem: 'unknown-command' });
     },
   );
+
+  it('offers nearby discovered names after an unknown target', () => {
+    const result = parseCommand('take oil lam', targets);
+    expect(result).toMatchObject({ ok: false, problem: 'unknown-target' });
+    if (!result.ok) expect(result.message).toContain('Oil Lamp');
+  });
+
+  it('does not guess an unrelated command after a misspelling', () => {
+    const result = parseCommand('compair brass key with door lock', targets);
+    expect(result).toMatchObject({ ok: false, problem: 'unknown-command' });
+    if (!result.ok) {
+      expect(result.message).toContain('help');
+      expect(result.message).not.toContain('hint');
+    }
+  });
 
   it.each(['n lamp', 'help lamp', 'i lamp', 'hint lock', 'undo now', 'look around lamp'])(
     'does not silently ignore extra words in %j',
