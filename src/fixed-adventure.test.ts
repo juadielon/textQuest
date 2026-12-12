@@ -7,7 +7,7 @@ import {
   type RandomValueSource,
 } from './adventure-settings';
 import { createAdventureLink } from './share-links';
-import { resolveProse, storyView } from './content/story';
+import { puzzleCompletions, resolveProse, storyView } from './content/story';
 import { replayCommands } from './engine/play';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
@@ -349,6 +349,109 @@ describe('fixed Adventures', () => {
   );
 
   it.each([
+    {
+      shareWord: 'disruptedevent-short',
+      introduction: 'The Jam-and-Jingles festival should be starting with music and cake judging, but the bandstand canopy will not open. Etta needs to know why the crank is missing so the event can begin without blaming the wrong person.',
+      objective: 'Find out why the bandstand crank is missing, recover it and use it to start the festival.',
+      completions: [
+        'The flour prints match Pip’s. You now know he moved the crank, but you still need to learn why.',
+        'The snapped caster and wheel marks show that Pip used the crank to keep the cake trolley upright. The disappearance has a clear, urgent cause.',
+        'The crisis box contains the crank. It is clean, intact and ready to go back to the bandstand.',
+        'You fit the crank and raise the canopy. The band starts to play, the cakes are safe and the festival can begin.',
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-medium',
+      introduction: 'The Jam-and-Jingles festival cannot start: the bandstand canopy is closed and three raffle crates are missing from the judging area. Etta needs a clear account of what went wrong so the helpers can finish setting up.',
+      objective: 'Find out what disrupted the set-up, repair the cake trolley, return the bandstand crank and restart the festival.',
+      completions: [
+        'The token matches Pip’s bakehouse set. You now know he moved the crank, but you still need to prove why.',
+        'The caster pin failed under the load. Pip needed a strong lever before the cake trolley tipped.',
+        'The three raffle crates were stacked with the cakes, overloading the trolley and causing the caster to fail.',
+        'The equipment-shed record shows that Pip opened the lock after the trolley accident. The evidence rules out an earlier theft or deliberate damage.',
+        'Hettie fits the spare axle and checks the wheels. The repaired trolley can carry the cakes safely again.',
+        'The crisis box opens. The crank is clean, intact and ready to return to the bandstand.',
+        'You test the crank, fit it to the stand and raise the canopy. The bandstand is ready for the opening.',
+        'You ring the start bell. The band tunes up, the judges open their books and the cake trolley rolls into place.',
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-long',
+      introduction: 'The Jam-and-Jingles festival is stuck: the bandstand is closed, the cake trolley is damaged and the program has gone to the wrong tents. Etta asks you to work out how the problems connect and get each part ready to open.',
+      objective: 'Find the cause of the disruptions, coordinate the repairs and restore the canopy, program and opening bell.',
+      completions: [
+        'The token identifies Pip as the person who took the crank. His request for help now needs checking against the trolley evidence.',
+        'The short pin bent out of its mount while the trolley carried too much sideways weight. The trolley failed before anyone moved the crank.',
+        'The final three raffle crates were stacked with the cakes and pushed the wheel against the kerb. You have found the extra load that caused the failure.',
+        'The timing record shows that Pip collected the crank several minutes after the trolley alarm. The tool run was a response, not the start of the disruption.',
+        'Nell, Etta and Pip give the same account of the emergency: the trolley tipped with the prize cake and three raffle crates aboard.',
+        'Hettie replaces the damaged axle. Nell tests the trolley with its full load and confirms that it stays level.',
+        'The chit opens the crisis box. The complete crank is clean and its serial number is still visible.',
+        'The serial number matches. You fit the crank and raise the canopy to the safe stop described in the library note.',
+        'You relabel the mixed papers and restore the bands’ roster and judging order to the right bundles.',
+        'The judges receive the correct sheets and the band receives its running order. Every tent now has the right program.',
+        'Ollie checks the clapper’s swing and secures it in the bell. The opening bell is ready to ring.',
+        'You ring the opening bell. The canopy holds, the correct program reaches each tent and the cake trolley arrives level.',
+      ],
+    },
+  ] as const)(
+    'presents clear disrupted-event copy for $shareWord',
+    ({ shareWord, introduction, objective, completions }) => {
+      const settings = parseShareWord(shareWord);
+      const selected = selectFixedAdventure(settings);
+      const view = storyView(selected.pack, settings);
+      const before = {
+        itemsHeld: [],
+        placesVisited: [],
+        stepsDone: [],
+        cluesRevealed: [],
+      };
+      const visibleText = [
+        view.introduction,
+        view.objective,
+        ...selected.pack.places.flatMap(({ description }) =>
+          [resolveProse(selected.pack, description)]),
+        ...selected.pack.characters.flatMap(({ description, motive, conversations = [] }) => [
+          resolveProse(selected.pack, description),
+          resolveProse(selected.pack, motive),
+          ...conversations.map(({ response }) => resolveProse(selected.pack, response)),
+        ]),
+        ...selected.pack.items.map(({ description }) =>
+          resolveProse(selected.pack, description)),
+        ...selected.pack.clues.map(({ text }) => resolveProse(selected.pack, text)),
+        ...selected.pack.puzzles.flatMap(({ prompt, completion }) => [
+          resolveProse(selected.pack, prompt),
+          resolveProse(selected.pack, completion),
+        ]),
+      ].join(' ');
+      const authoredNames = [
+        ...selected.pack.places.map(({ name }) => name),
+        ...selected.pack.characters.map(({ name }) => name),
+        ...selected.pack.items.map(({ name }) => name),
+        ...selected.pack.clues.map(({ name }) => name),
+      ].map((name) => name.toLowerCase());
+
+      expect(view.introduction).toBe(introduction);
+      expect(view.objective).toBe(objective);
+      expect(selected.pack.clues.every(({ text }) =>
+        resolveProse(selected.pack, text).startsWith('Recorded evidence:'))).toBe(true);
+      expect(selected.pack.characters.every(({ conversations = [] }) =>
+        conversations.length > 0)).toBe(true);
+      expect(selected.pack.characters.flatMap(({ conversations = [] }) => conversations)
+        .every(({ response }) => authoredNames.some((name) =>
+          resolveProse(selected.pack, response).toLowerCase().includes(name)))).toBe(true);
+      expect(visibleText).not.toMatch(/\b(?:an?|the) item\b/i);
+      expect(visibleText).not.toMatch(/\b(?:culprit|sabotage|conspiracy|explicitly)\b/i);
+      expect(visibleText).not.toMatch(/\b(?:fete|village|allotment|programme|curb)\b/i);
+
+      selected.pack.puzzles.forEach((_, index) => {
+        const after = { ...before, stepsDone: [selected.pack.puzzles[index].id] };
+        expect(puzzleCompletions(selected.pack, before, after)).toEqual([completions[index]]);
+      });
+    },
+  );
+
+  it.each([
     ['short', 'silver-teapot-short', 8, 4],
     ['medium', 'silver-teapot-medium', 16, 8],
     ['long', 'silver-teapot-long', 24, 12],
@@ -564,6 +667,7 @@ describe('fixed Adventures', () => {
   it.each([
     {
       shareWord: 'disruptedevent-short',
+      ending: 'Pip used the brass crank to rescue a cake trolley after its caster snapped. You proved the reason for the delay, recovered the crank and fitted it back into the bandstand. The band starts to play, the cakes are safe and the festival can begin.',
       commands: [
         'go bandstand',
         'take jammy note',
@@ -581,6 +685,7 @@ describe('fixed Adventures', () => {
     },
     {
       shareWord: 'disruptedevent-medium',
+      ending: 'Pip moved the crank to rescue a cake trolley after three raffle crates overloaded it and a short caster pin failed. You proved the order of events, repaired the trolley, recovered and tested the crank, then rang the start bell. The band and judges can now open together.',
       commands: [
         'go bandstand',
         'take flour token',
@@ -610,6 +715,7 @@ describe('fixed Adventures', () => {
     },
     {
       shareWord: 'disruptedevent-long',
+      ending: 'The disruptions came from one rushed cake rescue: three raffle crates overloaded the trolley, a caster pin failed and Pip used the bandstand crank to stop the cakes tipping. A stopped clock and mixed labels hid the sequence, not a planned scheme. You arranged the axle repair, recovered and tested the crank, restored the canopy and returned the program, clapper and start bell. The festival begins with everyone knowing what happened.',
       commands: [
         'take flour token',
         'go bakehouse',
@@ -651,7 +757,7 @@ describe('fixed Adventures', () => {
     },
   ])(
     'plays, shares and resumes the $shareWord disrupted event',
-    ({ shareWord, commands }) => {
+    ({ shareWord, ending, commands }) => {
       const settings = parseShareWord(shareWord);
       const selected = selectFixedAdventure(settings);
       const word = encodeShareWord(settings);
@@ -670,10 +776,7 @@ describe('fixed Adventures', () => {
       expect(resumed.settings).toEqual(settings);
       expect(state.goalReached).toBe(true);
       expect(view.objective).toBe(selected.proof.objective.text);
-      expect(view.ending).toBe(resolveProse(
-        selected.pack,
-        selected.pack.endings.find(({ id }) => id === selected.proof.ending.endingId)!.text,
-      ));
+      expect(view.ending).toBe(ending);
     },
     15_000,
   );
