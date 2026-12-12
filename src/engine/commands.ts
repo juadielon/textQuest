@@ -361,7 +361,7 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
           const collectiveCompare = verb === 'compare'
             && /^(?:three |two |several )?(?:records|evidence|clues)$/.test(collective);
           const genericDestination = (verb === 'return' || verb === 'place' || verb === 'put')
-            && /^(?:the\s+)?(?:stand|platform|shelf|table|display|place|position|holder|home)$/
+            && /^(?:(?:the|its|their|his|her|our|my)\s+)?(?:stand|platform|shelf|table|display|place|position|holder|home)$/
               .test(words.slice(separator + 1).join(' '));
           if (collectiveCompare || genericDestination) {
             const item = findTarget(itemName, targets, ['item']);

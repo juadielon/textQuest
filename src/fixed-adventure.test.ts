@@ -744,7 +744,7 @@ describe('fixed Adventures', () => {
         'use Potting-shed key with Cupboard note',
         'go Garden path',
         'go Fete tent',
-        'return Silver Teapot to stand',
+        'return Silver Teapot to its stand',
       ],
     },
     {

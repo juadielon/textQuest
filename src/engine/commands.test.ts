@@ -59,6 +59,7 @@ describe('parseCommand', () => {
     }],
     ['return the oil lamp', { kind: 'use', itemId: 'lamp' }],
     ['return oil lamp to the stand', { kind: 'use', itemId: 'lamp' }],
+    ['return the oil lamp to its stand', { kind: 'use', itemId: 'lamp' }],
     ['ring repaired handbell', { kind: 'use', itemId: 'handbell' }],
     ['place oil lamp on the stand', { kind: 'use', itemId: 'lamp' }],
     ['put oil lamp by the stand', { kind: 'use', itemId: 'lamp' }],
