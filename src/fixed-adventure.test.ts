@@ -7,7 +7,7 @@ import {
   type RandomValueSource,
 } from './adventure-settings';
 import { createAdventureLink } from './share-links';
-import { resolveProse, storyView } from './content/story';
+import { puzzleCompletions, resolveProse, storyView } from './content/story';
 import { replayCommands } from './engine/play';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
@@ -374,6 +374,89 @@ describe('fixed Adventures', () => {
   });
 
   it.each([
+    [
+      'short',
+      'The Silver Teapot is missing just before the village fete. Mrs Finch asks you to find who borrowed it, prove why, inspect where it is stored, and return it before judging.',
+      'Find who borrowed the Silver Teapot, prove why they took it, inspect where it is now, and return it before judging.',
+    ],
+    [
+      'medium',
+      'The Silver Teapot is missing, and two stories compete for attention: it went for a repair or it was taken to a secret sale. Mrs Finch asks you to follow both stories, prove who borrowed it and why, find where it is stored, verify it, and return it before judging.',
+      'Find who borrowed the teapot, prove why, check the sale rumour, follow it to where it is stored, and return the genuine Silver Teapot.',
+    ],
+    [
+      'long',
+      'The Silver Teapot is missing before the fete. People claim it was stolen, sold, or replaced. Mrs Finch asks you to test the stories, prove who borrowed it and why, trace where it went, check the genuine teapot, and return it before judging.',
+      'Find who borrowed the teapot, prove why and with whose permission, trace where it went, verify the genuine teapot, and return it.',
+    ],
+  ] as const)(
+    'makes the Silver Teapot %s story proof clear without spoiling the opening',
+    (length, expectedIntroduction, expectedObjective) => {
+      const settings = parseShareWord(`silverteapot-${length}`);
+      const selected = selectFixedAdventure(settings);
+      const story = storyView(selected.pack, settings);
+      const empty = {
+        itemsHeld: [],
+        placesVisited: [],
+        stepsDone: [],
+        cluesRevealed: [],
+      };
+      const completed = puzzleCompletions(selected.pack, empty, {
+        ...empty,
+        stepsDone: selected.world.solution.steps.map(({ id }) => id),
+      }).join(' ');
+      const ending = resolveProse(
+        selected.pack,
+        selected.pack.endings.find(({ id }) => selected.plot.endingIds.includes(id))!.text,
+      );
+
+      expect(story.introduction).toBe(expectedIntroduction);
+      expect(story.objective).toBe(expectedObjective);
+      expect(story.introduction).not.toContain('Mabel');
+      expect(completed).toMatch(/Mabel borrowed the Silver Teapot/i);
+      expect(completed).toMatch(/loose spout|loose collar/i);
+      expect(completed).toMatch(/clean cupboard/i);
+      expect(completed).toMatch(/returned the (?:genuine )?Silver Teapot/i);
+      expect(ending).toMatch(/Mabel borrowed the Silver Teapot/i);
+      expect(ending).toMatch(/loose spout/i);
+      expect(ending).toMatch(/clean cupboard/i);
+      expect(ending).toMatch(/returned (?:it|the (?:genuine )?Silver Teapot)/i);
+      const returnPrompt = selected.pack.puzzles.find(({ id }) =>
+        id === 'return-teapot');
+      expect(resolveProse(selected.pack, returnPrompt!.prompt))
+        .toContain('Return the Silver Teapot to its stand');
+      expect(resolveProse(selected.pack, returnPrompt!.prompt))
+        .toContain('use Silver Teapot');
+
+      const authoredCopy = [
+        story.introduction,
+        story.objective,
+        ...selected.pack.places.map(({ description }) => resolveProse(selected.pack, description)),
+        ...selected.pack.characters.flatMap(({ description, motive, conversations = [] }) => [
+          resolveProse(selected.pack, description),
+          resolveProse(selected.pack, motive),
+          ...conversations.map(({ response }) => resolveProse(selected.pack, response)),
+        ]),
+        ...selected.pack.items.map(({ description }) => resolveProse(selected.pack, description)),
+        ...selected.pack.clues.map(({ text }) => resolveProse(selected.pack, text)),
+        ...selected.pack.puzzles.flatMap(({ prompt, completion }) => [
+          resolveProse(selected.pack, prompt),
+          resolveProse(selected.pack, completion),
+        ]),
+        ending,
+      ].join(' ');
+
+      expect(authoredCopy).not.toMatch(/\b(?:an|the) item\b/i);
+      const itemAndClueCopy = [
+        ...selected.pack.items.map(({ description }) =>
+          resolveProse(selected.pack, description)),
+        ...selected.pack.clues.map(({ text }) => resolveProse(selected.pack, text)),
+      ].join(' ');
+      expect(itemAndClueCopy).not.toMatch(/Silver Teapot(?:'s|’s)? (?:loan|loose spout)/i);
+    },
+  );
+
+  it.each([
     {
       input: 'Bramble Bell Short',
       id: 'bramble-bell-short',
@@ -691,10 +774,10 @@ describe('fixed Adventures', () => {
       commandModes: routes.short.map(() => 'content'),
     })).toBe(true);
     expect(target.textContent).toContain(
-      'Objective: Prove who borrowed the Silver Teapot and why, find it and return it.',
+      'Objective: Find who borrowed the Silver Teapot, prove why they took it, inspect where it is now, and return it before judging.',
     );
     expect(target.textContent).toContain(
-      'Mabel borrowed the Silver Teapot to repair its loose spout.',
+      'You proved Mabel borrowed the Silver Teapot to repair its loose spout.',
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   });
@@ -792,23 +875,53 @@ describe('fixed Adventures', () => {
     );
     if (shareWord === 'silverteapot-short') {
       expect(target.querySelector('.play-log')?.textContent)
-        .toContain('Mabel signed for the Silver Teapot.');
+        .toContain('Mabel borrowed the Silver Teapot.');
     } else {
       expect(target.querySelector('.play-log')?.textContent)
         .toContain('the repaired handbell');
     }
   });
 
+  it('renders the short route without generic Silver Teapot masking', () => {
+    const settings = parseShareWord('silverteapot-short');
+    const selected = selectFixedAdventure(settings);
+    const target = document.createElement('main');
+
+    expect(selected.pack.characters.flatMap(({ conversations = [] }) =>
+      conversations.map(({ label }) => label)))
+      .toContain('The missing Silver Teapot');
+
+    renderPlayScreen(target, settings, {
+      commands: ['go Lending library'],
+      commandModes: ['content'],
+    });
+    expect(target.textContent).not.toMatch(/\bsomething(?:'s|’s)? loan\b/i);
+
+    renderPlayScreen(target, settings, {
+      commands: ['go Lending library', 'go Post office'],
+      commandModes: ['content', 'content'],
+    });
+    expect(target.textContent).not.toMatch(/\bsomething(?:'s|’s)? loose spout\b/i);
+
+    renderPlayScreen(target, settings, {
+      commands: routes.short.slice(0, -1),
+      commandModes: routes.short.slice(0, -1).map(() => 'content'),
+    });
+    const story = target.querySelector('.play-story')?.textContent ?? '';
+    expect(story).toContain('Return the Silver Teapot to its stand');
+    expect(story).toContain('use Silver Teapot');
+  });
+
   it.each([
     [
       'medium',
-      'Prove who borrowed the teapot, settle the sale rumour, trace its repair and storage, then verify and return it.',
-      'the auction rumour was wrong',
+      'Find who borrowed the teapot, prove why, check the sale rumour, follow it to where it is stored, and return the genuine Silver Teapot.',
+      'The auction rumour was false',
     ],
     [
       'long',
-      'Prove the loan, test the rumours, follow the repair and handover, identify the genuine teapot and return it.',
-      'Mabel signed for the teapot and had Mrs Finch’s permission.',
+      'Find who borrowed the teapot, prove why and with whose permission, trace where it went, verify the genuine teapot, and return it.',
+      'Mabel borrowed the Silver Teapot with Mrs Finch’s permission',
     ],
   ] as const)('plays the fixed Silver Teapot %s route to its authored story view', (
     length,
