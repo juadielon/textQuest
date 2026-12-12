@@ -510,6 +510,69 @@ describe('renderPlayScreen', () => {
       .toContain('The secret path is now open.');
   });
 
+  it('keeps public Story-purpose names while hiding undiscovered entities', () => {
+    const selected = selectFixedAdventure(settingsFor());
+    mockFixedAdventure(tinyWorld, {
+      ...tinyPack,
+      plots: [{
+        ...tinyPack.plots[0],
+        introduction: ['Find the quiet gem before opening the tower.'],
+      }],
+      items: tinyPack.items.map((item) =>
+        item.id === 'hidden-gem' ? { ...item, name: 'Quiet gem' } : item),
+      puzzles: tinyPack.puzzles.map((puzzle) =>
+        puzzle.id === 'open-path'
+          ? { ...puzzle, completion: ['The quiet gem loan is confirmed.'] }
+          : puzzle),
+    });
+    const target = document.createElement('main');
+    document.body.append(target);
+
+    renderPlayScreen(target, settingsFor());
+    type(target, 'take brass key');
+    type(target, 'use brass key');
+
+    expect(target.querySelector('.play-log')?.textContent)
+      .toContain('The quiet gem loan is confirmed.');
+    expect(target.querySelector('.play-log')?.textContent)
+      .not.toMatch(/something loan|missing something/i);
+  });
+
+  it('adds the current authored prompt to unknown-command recovery', () => {
+    const target = renderTiny();
+
+    type(target, 'take brass key');
+    type(target, 'nonsense action');
+
+    expect(target.querySelector('.play-log')?.textContent)
+      .toContain('Try now: Try brass key.');
+  });
+
+  it('shows meaningful pending case questions', () => {
+    const selected = selectFixedAdventure(settingsFor());
+    vi.mocked(selectFixedAdventure).mockReturnValueOnce({
+      ...selected,
+      pack: tinyPack,
+      plot: tinyPack.plots[0],
+      world: tinyWorld,
+      proof: {
+        ...selected.proof,
+        facts: [{
+          id: 'path-open',
+          claim: 'The path opens.',
+          sourceStepId: 'open-path',
+        }],
+      },
+    });
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .toContain('Can I try brass key?');
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .not.toContain('Case point');
+  });
+
   it('separates current location, history and Ending in the rendered screen', () => {
     const target = renderTiny();
 

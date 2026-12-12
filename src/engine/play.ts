@@ -81,6 +81,8 @@ export interface PlayWorld extends AdventureWorld {
   readonly choiceNames?: readonly NamedThing[];
   /** Story facts used to report case progress and case-first hints. */
   readonly storyFacts?: readonly PlayStoryFact[];
+  /** Entity IDs whose authored names are public in the Story purpose or Objective. */
+  readonly publicEntityIds?: readonly string[];
 }
 
 /** One safe, player-facing Story fact established by a completed step. */
@@ -244,6 +246,10 @@ function nameOf(world: PlayWorld, kind: Target['kind'], id: string): string {
 const withThe = (name: string, packName = false) => {
   if (!packName) return `the ${name}`;
   const bare = name.replace(/^the\s+/i, '');
+  if (/^[\p{Lu}][\p{L}\p{N}’'-]*['’]s\b/u.test(bare)) return bare;
+  if (bare.split(/\s+/).every((word) => /^[\p{Lu}][\p{L}\p{N}’'-]*$/u.test(word))) {
+    return `the ${bare}`;
+  }
   return `the ${bare.replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase())}`;
 };
 

@@ -699,6 +699,29 @@ describe('fixed Adventures', () => {
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   });
 
+  it.each(['silverteapot-short', 'bramblebell-short'])(
+    'keeps public Story-purpose names in the rendered %s',
+    (shareWord) => {
+      const target = document.createElement('main');
+      renderPlayScreen(target, parseShareWord(shareWord));
+      const { pack, proof, plot } = selectFixedAdventure(parseShareWord(shareWord));
+      const publicText = [
+        proof.storyPurpose.text,
+        plot.introduction.filter((part) => typeof part === 'string').join(''),
+      ].join(' ');
+
+      for (const item of pack.items) {
+        if (publicText.toLowerCase().includes(item.name.toLowerCase())) {
+          const rendered = target.textContent ?? '';
+          expect(rendered).not.toMatch(new RegExp(`missing something|something loan`, 'i'));
+        }
+      }
+      expect(target.textContent).not.toMatch(/missing something|something loan|something’s loose spout/i);
+      expect(target.querySelector('.play-case-progress')?.textContent)
+        .not.toMatch(/signed something|somewhere something|some evidence/i);
+    },
+  );
+
   it.each([
     {
       shareWord: 'silverteapot-short',
@@ -721,7 +744,7 @@ describe('fixed Adventures', () => {
         'use Potting-shed key with Cupboard note',
         'go Garden path',
         'go Fete tent',
-        'return Silver Teapot to Fete tent',
+        'return Silver Teapot to stand',
       ],
     },
     {
@@ -729,7 +752,7 @@ describe('fixed Adventures', () => {
       commands: [
         'go Committee room',
         'pick up Motive notes',
-        'use Motive notes',
+        'compare Motive notes with the three records',
         'go Village hall',
         'go Loading yard',
         'take Parcel card',
@@ -741,7 +764,7 @@ describe('fixed Adventures', () => {
         'go Loading yard',
         'go Village hall',
         'go Tea platform',
-        'return Repaired handbell to Tea platform',
+        'ring Repaired handbell',
       ],
     },
   ])('replays the $shareWord route with natural commands', ({ shareWord, commands }) => {
@@ -758,6 +781,22 @@ describe('fixed Adventures', () => {
       target.querySelector('.play-authored-ending')?.textContent,
     );
     expect(target.querySelector('.play-log')?.textContent).not.toMatch(/\ban item\b|the item/i);
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /missing something|something loan|something’s loose spout/i,
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /the [Mm]abel’s|the [Pp]ells[’']s/,
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /silver Teapot/,
+    );
+    if (shareWord === 'silverteapot-short') {
+      expect(target.querySelector('.play-log')?.textContent)
+        .toContain('Mabel signed for the Silver Teapot.');
+    } else {
+      expect(target.querySelector('.play-log')?.textContent)
+        .toContain('the repaired handbell');
+    }
   });
 
   it.each([

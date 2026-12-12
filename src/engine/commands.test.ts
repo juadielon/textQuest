@@ -7,6 +7,7 @@ const targets: readonly CommandTarget[] = [
   { id: 'brass-key', name: 'Brass Key', aliases: ['key'], kind: 'item' },
   { id: 'silver-key', name: 'Silver Key', aliases: ['key'], kind: 'item' },
   { id: 'lamp', name: 'Oil Lamp', aliases: ['lamp'], kind: 'item' },
+  { id: 'handbell', name: 'Repaired handbell', aliases: ['handbell'], kind: 'item' },
   { id: 'keeper', name: 'Gate Keeper', aliases: ['keeper'], kind: 'person' },
   { id: 'note', name: 'Torn Note', kind: 'clue' },
   { id: 'lock', name: 'Door Lock', aliases: ['lock'], kind: 'object' },
@@ -49,6 +50,7 @@ describe('parseCommand', () => {
     ['compare brass key with door lock', {
       kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object',
     }],
+    ['compare brass key with the three records', { kind: 'use', itemId: 'brass-key' }],
     ['use brass key with door lock', {
       kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object',
     }],
@@ -56,6 +58,10 @@ describe('parseCommand', () => {
       kind: 'use', itemId: 'lamp', targetId: 'keeper', targetKind: 'person',
     }],
     ['return the oil lamp', { kind: 'use', itemId: 'lamp' }],
+    ['return oil lamp to the stand', { kind: 'use', itemId: 'lamp' }],
+    ['ring repaired handbell', { kind: 'use', itemId: 'handbell' }],
+    ['place oil lamp on the stand', { kind: 'use', itemId: 'lamp' }],
+    ['put oil lamp by the stand', { kind: 'use', itemId: 'lamp' }],
     ['choose wait by the gate', { kind: 'choose', targetId: 'wait', targetKind: 'choice' }],
     ['choose 1', { kind: 'choose', targetId: 'wait', targetKind: 'choice' }],
     ['c 1', { kind: 'choose', targetId: 'wait', targetKind: 'choice' }],
@@ -149,10 +155,13 @@ describe('parseCommand', () => {
     if (!result.ok) expect(result.message).toContain('Oil Lamp');
   });
 
-  it('offers a nearby action for a misspelled unknown command', () => {
+  it('does not guess an unrelated command after a misspelling', () => {
     const result = parseCommand('compair brass key with door lock', targets);
     expect(result).toMatchObject({ ok: false, problem: 'unknown-command' });
-    if (!result.ok) expect(result.message).toContain('compare');
+    if (!result.ok) {
+      expect(result.message).toContain('help');
+      expect(result.message).not.toContain('hint');
+    }
   });
 
   it.each(['n lamp', 'help lamp', 'i lamp', 'hint lock', 'undo now', 'look around lamp'])(

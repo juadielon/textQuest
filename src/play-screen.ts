@@ -105,13 +105,17 @@ export function renderPlayScreen(
   try {
     const fixed = selectFixedAdventure(settings);
     pack = fixed.pack;
+    objectiveText = fixed.proof.objective.text;
     world = {
       ...fixed.world,
       names: worldNamesFrom(pack, fixed.world),
       storyFacts: fixed.proof.facts,
+      publicEntityIds: publicEntityIds(
+        pack,
+        `${fixed.proof.storyPurpose.text} ${objectiveText} ${proseText(fixed.plot.introduction)}`,
+      ),
     };
     plot = fixed.plot;
-    objectiveText = fixed.proof.objective.text;
     storyFacts = fixed.proof.facts;
     state = startPlay(world);
   } catch (error) {
@@ -218,9 +222,7 @@ export function renderPlayScreen(
       if (person.conversations?.length) {
         const topics = element('div', 'play-conversation-topics');
         for (const topic of person.conversations) {
-          const visibleLabel = hideUndiscoveredNames(
-            topic.label, pack, world, state, targets, knownPlaces,
-          );
+          const visibleLabel = topic.label;
           const button = element('button', 'play-conversation-topic', visibleLabel);
           button.type = 'button';
           button.setAttribute('aria-label', `Ask ${person.name} about ${visibleLabel}`);
@@ -275,12 +277,17 @@ export function renderPlayScreen(
     const provedFacts = storyFacts.filter(({ sourceStepId }) =>
       state.stepsDone.includes(sourceStepId));
     const caseSummary = `${provedFacts.length} of ${storyFacts.length} facts proved`;
-    const caseRows = storyFacts.map((fact, index) => {
+    const caseRows = storyFacts.map((fact) => {
       const proved = state.stepsDone.includes(fact.sourceStepId);
+      const prompt = [...pack.puzzles, ...pack.optionalDiscoveries]
+        .find(({ id }) => id === fact.sourceStepId)?.prompt;
+      const question = prompt
+        ? questionFromPrompt(renderProse(prompt, pack, world, state, targets, knownPlaces))
+        : 'What remains to be proved in this case?';
       return element('li', proved ? 'case-fact-proved' : 'case-fact-pending',
         proved
           ? hideUndiscoveredNames(fact.claim, pack, world, state, targets, knownPlaces)
-          : `Case point ${index + 1}: Not yet proved`);
+          : question);
     });
     const caseList = element('ol');
     caseList.replaceChildren(...caseRows);
@@ -341,6 +348,11 @@ export function renderPlayScreen(
             person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
           )}`
       : turn.message;
+    if (!parsed.ok && ['unknown-command', 'unknown-target'].includes(parsed.problem)) {
+      response += ` ${actionRecovery(
+        pack, world, state, commandWorld, knownPlaces,
+      )}`;
+    }
     const completedSteps = [...pack.puzzles, ...pack.optionalDiscoveries]
       .filter(({ id }) => state.stepsDone.includes(id) && !previousState.stepsDone.includes(id));
     if (completedSteps.length) {
@@ -541,6 +553,7 @@ function hideUndiscoveredNames(
   targets: readonly CommandTarget[], knownPlaces: ReadonlySet<string>,
 ): string {
   const discovered = new Set(targets.map(({ kind, id }) => `${kind}:${id}`));
+  for (const id of world.publicEntityIds ?? []) discovered.add(id);
   for (const id of knownPlaces) discovered.add(`place:${id}`);
   const visibleNames = new Set(targets.map(({ name }) => name.toLowerCase()));
   for (const person of pack.characters) {
@@ -611,6 +624,58 @@ function hideUndiscoveredNames(
     }
     return replacement === '' && /^\s+$/.test(prefix) ? '' : `${prefix}${replacement}`;
   });
+}
+
+function proseText(prose: Prose): string {
+  return prose.filter((part): part is string => typeof part === 'string').join('');
+}
+
+function publicEntityIds(pack: ContentPack, text: string): string[] {
+  const normalised = text.toLowerCase();
+  const entities = [
+    ...pack.places.map(({ id, name }) => ({ id: `place:${id}`, name })),
+    ...pack.characters.map(({ id, name }) => ({ id: `person:${id}`, name })),
+    ...pack.items.map(({ id, name }) => ({ id: `item:${id}`, name })),
+    ...pack.clues.map(({ id, name }) => ({ id: `clue:${id}`, name })),
+  ];
+  return entities.filter(({ name }) => [name, ...aliasesFor(name)].some((label) =>
+    new RegExp(
+      `(^|[^\\p{L}\\p{N}_])${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}\\p{N}_])`,
+      'iu',
+    ).test(normalised),
+  )).map(({ id }) => id);
+}
+
+function questionFromPrompt(prompt: string): string {
+  const plain = prompt.trim()
+    .replace(/\bthe signed something\b/gi, 'the available evidence')
+    .replace(/\bsomewhere something\b/gi, 'the needed item')
+    .replace(/\bsome evidence\b/gi, 'the evidence')
+    .replace(/\bsomething\b/gi, 'the needed item')
+    .replace(/[.!?]+$/, '');
+  return `Can I ${plain.charAt(0).toLowerCase()}${plain.slice(1)}?`;
+}
+
+function actionRecovery(
+  pack: ContentPack, world: PlayWorld, state: PlayState, commandWorld: PlayWorld,
+  knownPlaces: ReadonlySet<string>,
+): string {
+  const current = [...pack.puzzles, ...pack.optionalDiscoveries].find(({ id }) => {
+    const step = world.solution.steps.find((candidate) => candidate.id === id);
+    return step && step.placeId === state.placeId && !state.stepsDone.includes(id)
+      && conditionsMatch(step.conditions, state);
+  });
+  const targets = discoveredTargets(world, state);
+  if (current) {
+    return `Try now: ${renderProse(current.prompt, pack, world, state, targets, knownPlaces)}`;
+  }
+  const person = targets.find(({ kind }) => kind === 'person');
+  if (person) return `Try: talk to ${person.name}.`;
+  const item = targets.find(({ kind, id }) => kind === 'item' && !state.itemsHeld.includes(id));
+  if (item) return `Try: take ${item.name}.`;
+  const place = discoveredTargets(commandWorld, state)
+    .find(({ kind, id }) => kind === 'place' && id !== state.placeId);
+  return place ? `Try: go ${place.name}.` : 'Try: look around or type help.';
 }
 
 function entityName(

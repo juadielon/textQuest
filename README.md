@@ -24,9 +24,9 @@ inside a selected run.
 2. Type a command in **What do you do?** and press Enter. Try `look` to see
    where you are, `go` followed by a place's name to move, or `pick up` (or
    `take`) followed by an item's name. Natural forms such as `look at`,
-   `ask Mabel about the teapot`, `compare X with Y`, `return X to Y`, and
-   `use X with Y` use the same deterministic game rules. Use the names shown
-   in the game.
+   `ask Mabel about the teapot`, `compare X with Y`, `return X to a stand`,
+   `ring X`, and `use X with Y` use the same deterministic game rules. Use the
+   names shown in the game.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
    `inventory` to see what you are carrying, or `undo` to go back a turn.
 

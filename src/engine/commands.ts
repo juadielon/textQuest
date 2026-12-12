@@ -49,7 +49,8 @@ export type CommandResult =
 export const commandHelp =
   'Try north (n), go <place or exit>, look (l), examine <name> (x), inventory (i), '
   + 'take or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
-  + 'return <item> [to <name>], ask or talk [to] <person> [about <topic>], choose <option>, '
+  + 'return/place/put <item> [to or on <name>], ring <item>, '
+  + 'ask or talk [to] <person> [about <topic>], choose <option>, '
   + 'hint (h), undo (u) or help (?). Use names you have discovered.';
 
 const directions = new Map<string, Direction>([
@@ -93,7 +94,9 @@ function matchingTargets(input: string, targets: readonly CommandTarget[]): Comm
   return name ? targets.filter((target) =>
     [target.name, ...(target.aliases ?? [])].some((label) =>
       // Typed input loses its trailing punctuation, so names must too.
-      normaliseName(label.replace(/[\s.!?]+$/, '')) === name),
+      normaliseName(label.replace(/[\s.!?]+$/, '')) === name)
+    || (target.kind === 'person'
+      && normaliseName(target.name).split(' ')[0] === name),
   ) : [];
 }
 
@@ -276,11 +279,16 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
       kind = 'choose';
       kinds = ['choice'];
       break;
-    case 'use': case 'compare': case 'return': {
+    case 'use': case 'compare': case 'return': case 'ring': case 'place': case 'put': {
+      if (verb === 'ring') {
+        const item = findTarget(rest, targets, ['item']);
+        return !item.found ? item.error : action({ kind: 'use', itemId: item.target.id });
+      }
       if (verb === 'compare' && !words.includes('with')) {
         return error('incomplete', 'Try compare <item> with <name>.');
       }
-      const separatorWords = verb === 'use' ? ['on', 'with']
+      const separatorWords = verb === 'use' || verb === 'place' || verb === 'put'
+        ? ['on', 'with', 'by', 'at']
         : verb === 'compare' ? ['with', 'against'] : ['to'];
       const separators = words.flatMap((word, index) =>
         separatorWords.includes(word) ? [index] : []);
@@ -349,6 +357,16 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
         .some((target) => target.kind === 'item')) {
         const target = findTarget(words.slice(separator + 1).join(' '), targets);
         if (!target.found) {
+          const collective = words.slice(separator + 1).join(' ').replace(/^the\s+/, '');
+          const collectiveCompare = verb === 'compare'
+            && /^(?:three |two |several )?(?:records|evidence|clues)$/.test(collective);
+          const genericDestination = (verb === 'return' || verb === 'place' || verb === 'put')
+            && /^(?:the\s+)?(?:stand|platform|shelf|table|display|place|position|holder|home)$/
+              .test(words.slice(separator + 1).join(' '));
+          if (collectiveCompare || genericDestination) {
+            const item = findTarget(itemName, targets, ['item']);
+            return !item.found ? item.error : action({ kind: 'use', itemId: item.target.id });
+          }
           return target.error;
         }
       }
@@ -364,19 +382,8 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
         kind: 'use', itemId: item.target.id, targetId: target.target.id, targetKind: target.target.kind,
       });
     }
-    default: {
-      const supported = [
-        'ask', 'compare', 'choose', 'examine', 'go', 'help', 'hint', 'inventory', 'look',
-        'pick', 'return', 'take', 'talk', 'undo', 'use',
-      ];
-      const closest = supported.map((candidate) => ({
-        candidate,
-        distance: editDistance(verb, candidate),
-      })).sort((left, right) => left.distance - right.distance)[0];
-      return error('unknown-command', closest.distance <= 2
-        ? `I do not recognise that command. Did you mean ${closest.candidate}? Type help for commands.`
-        : 'That command is not supported. Type help for commands.');
-    }
+    default:
+      return error('unknown-command', 'That command is not supported. Type help for commands.');
   }
   const target = findTarget(name, targets, kinds);
   return !target.found ? target.error : action({
