@@ -846,7 +846,13 @@ describe('fixed Adventures', () => {
       objective: 'Work out why the pantry total and the delivery total disagree, then file the correct count and transfer.',
       clue: 'Fourteen jars are still on the pantry shelf. That count does not say how many were delivered before the school collected its share.',
       character: 'The shelf held fourteen after the school collection. I changed the page to match that count, but I still need to add the school transfer.',
-      prompt: 'Compare the carbon correction copy with Clara’s filing memo, then correct the pantry record.',
+      prompts: [
+        'Compare the Official pantry tally with the Pantry shelf count. Do both records cover the same stage of the delivery?',
+        'Compare the Dispatch note with the Dispatch board count.',
+        'Compare the Transfer slip with the School stock mark.',
+        'Compare the Carbon correction copy with Clara’s filing memo, then correct the pantry record.',
+      ],
+      firstCompletion: 'The pantry tally counts only the fourteen jars left on the shelf, not the full delivery.',
       completion: 'The original total was eighteen. Clara changed it to fourteen before adding the school transfer, so the final record needs both counts. You file the correction.',
     },
     {
@@ -855,7 +861,17 @@ describe('fixed Adventures', () => {
       objective: 'Compare the delivery and school records, trace the cart, and prove the correct total before fixing the pantry record.',
       clue: 'The school transfer form records four jars collected by the school cart.',
       character: 'Fourteen matched the jars left after the school collection. I changed the total before I added the school form, so I need to put the transfer beside the original delivery count.',
-      prompt: 'Compare the correction counterfoil with Clara’s filing memo, then record the delivery and the school transfer separately.',
+      prompts: [
+        'Use the Evidence folio to compare the Official pantry tally with the Pantry shelf count. Are they counting the same point in the delivery?',
+        'Use the Evidence folio to compare the Dispatch sheet with the Dispatch board count.',
+        'Use the Evidence folio to compare the Weight docket with the Scale count.',
+        'Use the Evidence folio to compare the Transfer slip with the School receipt board.',
+        'Use the Evidence folio to compare the Meal ticket with the Pudding batch list.',
+        'Use the Evidence folio to compare the Cart manifest with the School route mark.',
+        'Use the Evidence folio to compare the Original press copy with the Printer proof mark.',
+        'Use the Evidence folio to compare the Correction counterfoil with Clara’s filing memo, then record the delivery and the school transfer separately.',
+      ],
+      firstCompletion: 'The fourteen-jar entry counts only the jars left at the pantry after the cart continued.',
       completion: 'Together, the records show eighteen jars arrived, four went to the school, and fourteen stayed at the pantry. You file one clear correction with the missing transfer included.',
     },
     {
@@ -864,7 +880,21 @@ describe('fixed Adventures', () => {
       objective: 'Compare the delivery, school, cart and print records, then prove what the pantry total should say.',
       clue: 'Pip recorded eighteen jars leaving the bee yard, four unloaded at the school and fourteen returned to the pantry.',
       character: 'Start with the delivery count. Then compare the school, cart and print records to work out whether they counted the same jars at different stages.',
-      prompt: 'Compare the delayed transfer copy with Clara’s filing memo and the original total, then file the correction.',
+      prompts: [
+        'Use the Evidence folio to compare the Official pantry tally with the Pantry shelf count.',
+        'Use the Evidence folio to compare the Dispatch sheet with the Gate count.',
+        'Use the Evidence folio to compare the Weight docket with the Duplicate weight copy.',
+        'Use the Evidence folio to compare the Seal roll with the Gate seal copy.',
+        'Use the Evidence folio to compare the Transfer slip with the School receipt board.',
+        'Use the Evidence folio to compare the Meal ticket with the School jar shelf.',
+        'Use the Evidence folio to compare the Batch plan with the Apron note.',
+        'Use the Evidence folio to compare the Cart manifest with the Route board.',
+        'Use the Evidence folio to compare the Wheel ruts with the Dated mud mark.',
+        'Use the Evidence folio to compare the Honey stall book with the Unsold stock board.',
+        'Use the Evidence folio to compare the Original press copy with the Ink pressure mark.',
+        'Use the Evidence folio to compare the Delayed transfer copy, Clara’s filing memo and the Original press copy, then file the correction.',
+      ],
+      firstCompletion: 'Fourteen is the number left at the pantry after the cart’s last stop, not the number delivered.',
       completion: 'The evidence now explains the whole delivery: eighteen jars left the bee yard, four went to the school and fourteen stayed at the pantry. You file the complete correction.',
     },
   ] as const)('keeps $shareWord content clear for a fresh player', (testCase) => {
@@ -876,13 +906,16 @@ describe('fixed Adventures', () => {
       ...selected.pack.characters.flatMap(({ conversations = [] }) =>
         conversations.flatMap(({ response }) => response)),
     ].map((part) => typeof part === 'string' ? part : resolveProse(selected.pack, [part]));
+    const firstPuzzle = selected.pack.puzzles[0];
     const finalPuzzle = selected.pack.puzzles.at(-1)!;
 
     expect(view.introduction).toBe(testCase.introduction);
     expect(view.objective).toBe(testCase.objective);
     expect(authoredText).toContain(testCase.clue);
     expect(authoredText).toContain(testCase.character);
-    expect(resolveProse(selected.pack, finalPuzzle.prompt)).toBe(testCase.prompt);
+    expect(selected.pack.puzzles.map(({ prompt }) => resolveProse(selected.pack, prompt)))
+      .toEqual(testCase.prompts);
+    expect(resolveProse(selected.pack, firstPuzzle.completion)).toBe(testCase.firstCompletion);
     expect(resolveProse(selected.pack, finalPuzzle.completion)).toBe(testCase.completion);
   });
 

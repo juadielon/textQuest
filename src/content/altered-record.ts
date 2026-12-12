@@ -81,22 +81,22 @@ const alteredLedgerShortPack = {
   puzzles: [
     {
       id: 'compare-tally', placeId: 'pantry-office', family: 'compare-clues',
-      prompt: ['Compare the official pantry tally with the shelf count. Do both records cover the same stage of the delivery?'],
-      completion: ['The two records describe different stages: fourteen jars stayed at the pantry after four went to the school.'],
+      prompt: ['Compare the Official pantry tally with the Pantry shelf count. Do both records cover the same stage of the delivery?'],
+      completion: ['The pantry tally counts only the fourteen jars left on the shelf, not the full delivery.'],
     },
     {
       id: 'confirm-delivery', placeId: 'bee-yard', family: 'compare-clues',
-      prompt: ['Compare the dispatch note with the separate bee-yard count.'],
+      prompt: ['Compare the Dispatch note with the Dispatch board count.'],
       completion: ['Both bee-yard records say eighteen jars left together, before the cart split the load.'],
     },
     {
       id: 'prove-transfer', placeId: 'school-kitchen', family: 'compare-clues',
-      prompt: ['Compare the transfer slip with the school jar count.'],
+      prompt: ['Compare the Transfer slip with the School stock mark.'],
       completion: ['The signed form and school count agree: four jars went to the school before the final pantry count.'],
     },
     {
       id: 'file-correction', placeId: 'record-desk', family: 'compare-clues',
-      prompt: ['Compare the carbon correction copy with Clara’s filing memo, then correct the pantry record.'],
+      prompt: ['Compare the Carbon correction copy with Clara’s filing memo, then correct the pantry record.'],
       completion: ['The original total was eighteen. Clara changed it to fourteen before adding the school transfer, so the final record needs both counts. You file the correction.'],
     },
   ],
@@ -345,42 +345,42 @@ const alteredLedgerMediumPack = {
   puzzles: [
     {
       id: 'compare-tally', placeId: 'pantry-office', family: 'compare-clues',
-      prompt: ['Compare the official pantry tally with the shelf count. Are they counting the same point in the delivery?'],
+      prompt: ['Use the Evidence folio to compare the Official pantry tally with the Pantry shelf count. Are they counting the same point in the delivery?'],
       completion: ['The fourteen-jar entry counts only the jars left at the pantry after the cart continued.'],
     },
     {
       id: 'confirm-dispatch', placeId: 'bee-yard', family: 'compare-clues',
-      prompt: ['Compare the delivery sheet with the separate bee-yard count.'],
+      prompt: ['Use the Evidence folio to compare the Dispatch sheet with the Dispatch board count.'],
       completion: ['Two separate bee-yard records say eighteen jars left for the village.'],
     },
     {
       id: 'confirm-weight', placeId: 'weighing-room', family: 'compare-clues',
-      prompt: ['Compare the weight record with Orla’s scale count.'],
+      prompt: ['Use the Evidence folio to compare the Weight docket with the Scale count.'],
       completion: ['The load weighed as eighteen full jars before the cart made its first stop.'],
     },
     {
       id: 'trace-school', placeId: 'school-kitchen', family: 'compare-clues',
-      prompt: ['Compare the school transfer form with the separate receipt list.'],
+      prompt: ['Use the Evidence folio to compare the Transfer slip with the School receipt board.'],
       completion: ['Both school records say four jars were received there.'],
     },
     {
       id: 'account-school-use', placeId: 'school-pantry', family: 'compare-clues',
-      prompt: ['Compare the meal record with the pudding batch list.'],
+      prompt: ['Use the Evidence folio to compare the Meal ticket with the Pudding batch list.'],
       completion: ['The school records account for all four jars in the cooking class.'],
     },
     {
       id: 'trace-cart', placeId: 'cart-shed', family: 'compare-clues',
-      prompt: ['Compare the cart route record with the route board.'],
+      prompt: ['Use the Evidence folio to compare the Cart manifest with the School route mark.'],
       completion: ['The cart left four jars at the school and then took fourteen to the pantry.'],
     },
     {
       id: 'recover-original', placeId: 'print-shop', family: 'compare-clues',
-      prompt: ['Compare the original print copy with Bram’s date mark.'],
+      prompt: ['Use the Evidence folio to compare the Original press copy with the Printer proof mark.'],
       completion: ['The original total was eighteen. The darker fourteen was added later by hand.'],
     },
     {
       id: 'file-correction', placeId: 'record-desk', family: 'compare-clues',
-      prompt: ['Compare the correction counterfoil with Clara’s filing memo, then record the delivery and the school transfer separately.'],
+      prompt: ['Use the Evidence folio to compare the Correction counterfoil with Clara’s filing memo, then record the delivery and the school transfer separately.'],
       completion: ['Together, the records show eighteen jars arrived, four went to the school, and fourteen stayed at the pantry. You file one clear correction with the missing transfer included.'],
     },
   ],
@@ -705,62 +705,62 @@ const alteredLedgerLongPack = {
   puzzles: [
     {
       id: 'compare-tally', placeId: 'pantry-office', family: 'compare-clues',
-      prompt: ['Use the evidence folder to compare the official pantry tally with the shelf count.'],
+      prompt: ['Use the Evidence folio to compare the Official pantry tally with the Pantry shelf count.'],
       completion: ['Fourteen is the number left at the pantry after the cart’s last stop, not the number delivered.'],
     },
     {
       id: 'confirm-dispatch', placeId: 'bee-yard', family: 'compare-clues',
-      prompt: ['Use the evidence folder to compare the delivery sheet with the gate count.'],
+      prompt: ['Use the Evidence folio to compare the Dispatch sheet with the Gate count.'],
       completion: ['Two separate bee-yard records say eighteen jars left for delivery.'],
     },
     {
       id: 'confirm-weight', placeId: 'weighing-room', family: 'compare-clues',
-      prompt: ['Use the evidence folder to compare the weight record with its second copy.'],
+      prompt: ['Use the Evidence folio to compare the Weight docket with the Duplicate weight copy.'],
       completion: ['Both weight records say eighteen full jars were ready before the cart moved.'],
     },
     {
       id: 'confirm-seals', placeId: 'seal-station', family: 'compare-clues',
-      prompt: ['Use the evidence folder to compare the seal list with the signed copy.'],
+      prompt: ['Use the Evidence folio to compare the Seal roll with the Gate seal copy.'],
       completion: ['Eighteen numbered seals account for every jar in the full delivery load.'],
     },
     {
       id: 'trace-school', placeId: 'school-kitchen', family: 'compare-clues',
-      prompt: ['Use the evidence folder to compare the school transfer form with the receipt list.'],
+      prompt: ['Use the Evidence folio to compare the Transfer slip with the School receipt board.'],
       completion: ['Two school records say four jars arrived at the cooking class.'],
     },
     {
       id: 'account-school-use', placeId: 'school-pantry', family: 'compare-clues',
-      prompt: ['Use the evidence folder to compare the meal record with the empty jar shelf.'],
+      prompt: ['Use the Evidence folio to compare the Meal ticket with the School jar shelf.'],
       completion: ['The school records show all four transferred jars were opened for the class.'],
     },
     {
       id: 'confirm-batches', placeId: 'cooking-classroom', family: 'compare-clues',
-      prompt: ['Use the evidence folder to compare the class batch plan with the apron note.'],
+      prompt: ['Use the Evidence folio to compare the Batch plan with the Apron note.'],
       completion: ['Four class groups account for one honey jar each.'],
     },
     {
       id: 'trace-cart', placeId: 'cart-shed', family: 'compare-clues',
-      prompt: ['Use the evidence folder to compare the cart route record with the route board.'],
+      prompt: ['Use the Evidence folio to compare the Cart manifest with the Route board.'],
       completion: ['The route explains eighteen jars as four delivered to the school and fourteen taken to the pantry.'],
     },
     {
       id: 'confirm-track', placeId: 'wheel-track', family: 'compare-clues',
-      prompt: ['Use the evidence folder to compare the wheel tracks with the dated track mark.'],
+      prompt: ['Use the Evidence folio to compare the Wheel ruts with the Dated mud mark.'],
       completion: ['The cart stopped at the school and left with a lighter load before the pantry count.'],
     },
     {
       id: 'rule-out-sale', placeId: 'honey-stall', family: 'compare-clues',
-      prompt: ['Use the evidence folder to compare the stall sale book with the market stock board.'],
+      prompt: ['Use the Evidence folio to compare the Honey stall book with the Unsold stock board.'],
       completion: ['No jar was sold or left at the market, so the market does not explain the four-jar difference.'],
     },
     {
       id: 'recover-original', placeId: 'print-shop', family: 'compare-clues',
-      prompt: ['Use the evidence folder to compare the original print copy with the handwritten mark.'],
+      prompt: ['Use the Evidence folio to compare the Original press copy with the Ink pressure mark.'],
       completion: ['The original total was eighteen. Fourteen was written over it later by hand.'],
     },
     {
       id: 'file-correction', placeId: 'record-desk', family: 'compare-clues',
-      prompt: ['Compare the delayed transfer copy with Clara’s filing memo and the original total, then file the correction.'],
+      prompt: ['Use the Evidence folio to compare the Delayed transfer copy, Clara’s filing memo and the Original press copy, then file the correction.'],
       completion: ['The evidence now explains the whole delivery: eighteen jars left the bee yard, four went to the school and fourteen stayed at the pantry. You file the complete correction.'],
     },
   ],
