@@ -14,7 +14,7 @@ const brambleBellShortPack = {
     { id: 'print-room', name: 'Print room', description: ['Freshly corrected programmes lie beside Lottie’s printing desk.'] },
     { id: 'committee-room', name: 'Committee room', description: ['Three files sit under a paperweight shaped like a sleeping duck.'] },
     { id: 'loading-yard', name: 'Loading yard', description: ['Handcart tracks run from the hall to a stack of empty repair crates.'] },
-    { id: 'clock-shop', name: 'Clock shop', description: ['Kit works on an open clock while a wrapped brass object rests behind him.'] },
+    { id: 'clock-shop', name: 'Clock shop', description: ['Kit works on an open clock while the repaired handbell rests in wrapping behind him.'] },
     { id: 'tea-platform', name: 'Tea platform', description: ['The cups are ready, but the organiser will not start without the handbell.'] },
   ],
   exits: [
@@ -69,7 +69,7 @@ const brambleBellShortPack = {
   ],
   items: [
     { id: 'motive-notes', placeId: 'committee-room', name: 'Motive notes', description: ['Three cards collect the claims you need to compare with the records.'] },
-    { id: 'parcel-card', placeId: 'loading-yard', name: 'Parcel card', description: ['The card records a short handcart trip from Bramble Hall with one brass object.'] },
+    { id: 'parcel-card', placeId: 'loading-yard', name: 'Parcel card', description: ['The card records a short handcart trip from Bramble Hall with the handbell.'] },
     { id: 'work-ticket', placeId: 'clock-shop', name: 'Work ticket', description: ['The repair ticket carries Kit’s initials, a cracked-grip note and a same-day payment.'] },
     { id: 'repaired-handbell', name: 'Repaired handbell', description: ['The Bramble Hall handbell is polished and fitted with a solid new wooden grip.'] },
   ],
@@ -83,22 +83,22 @@ const brambleBellShortPack = {
   puzzles: [
     {
       id: 'test-loud-motives', placeId: 'committee-room', family: 'compare-clues',
-      prompt: ['Compare the motive notes with the three records to check Ada’s delay, Oswin’s sale and Lottie’s printing mistake.'],
+      prompt: ['Use the Motive notes to compare the three records and check Ada’s delay, Oswin’s sale and Lottie’s printing mistake.'],
       completion: ['The records narrow the case. Ada needed the bell on time, Oswin had no approval to sell it, and Lottie had already corrected and delivered the programmes.'],
     },
     {
       id: 'trace-bell-route', placeId: 'loading-yard', family: 'use-item',
-      prompt: ['Compare the parcel card with the wheel tracks to find where the handcart went.'],
+      prompt: ['Use the Parcel card to compare it with the wheel tracks and find where the handcart went.'],
       completion: ['The parcel left Bramble Hall for the clock shop. The route explains where the handbell went, but not why.'],
     },
     {
       id: 'recover-handbell', placeId: 'clock-shop', family: 'use-item',
-      prompt: ['Compare the work ticket with the safety report to explain the repair and recover the handbell.'],
+      prompt: ['Use the Work ticket to check it against the safety report, explain the repair and recover the handbell.'],
       completion: ['Kit moved the handbell because its wooden grip was splitting. He paid for the repair himself so it would be safe to use.'],
     },
     {
       id: 'ring-handbell', placeId: 'tea-platform', family: 'use-item',
-      prompt: ['Use the repaired handbell at the tea platform when you have enough evidence.'],
+      prompt: ['Use the Repaired handbell when you have enough evidence and have returned to the tea platform.'],
       completion: ['You return the repaired handbell, explain what the records prove and ring it to open afternoon tea.'],
     },
   ],
@@ -289,42 +289,42 @@ const brambleBellMediumPack = {
   puzzles: [
     {
       id: 'clear-ada', placeId: 'pantry-landing', family: 'compare-clues',
-      prompt: ['Compare the motive notes with the oven window to check Ada’s possible reason.'],
+      prompt: ['Use the Motive notes to compare them with the oven window and check Ada’s possible reason.'],
       completion: ['A delay would spoil six trays, not protect one bun. Ada needed afternoon tea to start on time.'],
     },
     {
       id: 'clear-oswin', placeId: 'roof-ledger-room', family: 'compare-clues',
-      prompt: ['Compare the motive notes with the rejected sale to check whether Oswin could act on it.'],
+      prompt: ['Use the Motive notes to compare them with the rejected sale and check whether Oswin could act on it.'],
       completion: ['Oswin wanted the sale, but the written refusal left him without authority to move or sell the handbell.'],
     },
     {
       id: 'clear-lottie', placeId: 'delivery-desk', family: 'compare-clues',
-      prompt: ['Compare the motive notes with the delivery proof to check Lottie’s printing theory.'],
+      prompt: ['Use the Motive notes to compare them with the delivery proof and check Lottie’s printing theory.'],
       completion: ['Lottie corrected and delivered every programme before the handbell vanished. Hiding it could not undo the mistake.'],
     },
     {
       id: 'trace-cart', placeId: 'loading-yard', family: 'use-item',
-      prompt: ['Compare the repair file with the cart marks to follow the marked parcel.'],
+      prompt: ['Use the Repair file to compare it with the cart marks and follow the marked parcel.'],
       completion: ['A wrapped, handbell-sized parcel left the hall for the clock shop. You now know its route.'],
     },
     {
       id: 'identify-kit', placeId: 'witness-court', family: 'compare-clues',
-      prompt: ['Compare the repair file with the clock-shop sighting to identify the carrier.'],
+      prompt: ['Use the Repair file to compare it with the clock-shop sighting and identify the carrier.'],
       completion: ['The gardener saw Kit carry the marked parcel into the clock shop at nine. The carrier is known, but the reason still needs proof.'],
     },
     {
       id: 'prove-safety-reason', placeId: 'tool-bench', family: 'compare-clues',
-      prompt: ['Compare the repair file with the inspection mark to explain why the handbell moved.'],
+      prompt: ['Use the Repair file to compare it with the inspection mark and explain why the handbell moved.'],
       completion: ['Kit marked the grip as unsafe. He moved the handbell for repair to stop the brass head slipping loose during use.'],
     },
     {
       id: 'open-equipment-cupboard', placeId: 'caretaker-cupboard', family: 'use-item',
-      prompt: ['Compare the repair file with the cupboard docket to find and recover the repaired handbell.'],
+      prompt: ['Use the Repair file to compare it with the cupboard docket and recover the repaired handbell.'],
       completion: ['You recover the repaired handbell from its safe wrapping. Only the return and explanation remain.'],
     },
     {
       id: 'ring-handbell', placeId: 'tea-platform', family: 'use-item',
-      prompt: ['Use the repaired handbell at the tea platform when the evidence is ready.'],
+      prompt: ['Use the Repaired handbell when the evidence is ready and you are at the tea platform.'],
       completion: ['You explain what each record proved, return the handbell and ring it to start afternoon tea.'],
     },
   ],
@@ -550,62 +550,62 @@ const brambleBellLongPack = {
   puzzles: [
     {
       id: 'test-oven-window', placeId: 'cooling-room', family: 'compare-clues',
-      prompt: ['Compare the motive dossier with the batch times to check Ada’s timing.'],
+      prompt: ['Use the Motive dossier to compare it with the batch times and check Ada’s timing.'],
       completion: ['The timing cards show that a delay would harm most of Ada’s trays. This weakens the theory, but it does not finish it.'],
     },
     {
       id: 'test-bakery-priority', placeId: 'pantry-landing', family: 'compare-clues',
-      prompt: ['Compare the motive dossier with the customer orders to finish checking Ada’s possible reason.'],
+      prompt: ['Use the Motive dossier to compare it with the customer orders and finish checking Ada’s possible reason.'],
       completion: ['Ada needed the handbell on time to serve six ordered trays. Hiding it would hurt her work, so this reason does not fit.'],
     },
     {
       id: 'test-sale-proposal', placeId: 'roof-ledger-room', family: 'compare-clues',
-      prompt: ['Compare the motive dossier with the roof proposal to check Oswin’s possible reason.'],
+      prompt: ['Use the Motive dossier to compare it with the roof proposal and check Oswin’s possible reason.'],
       completion: ['Oswin genuinely wanted the handbell sold. That makes his reason plausible rather than ending the question.'],
     },
     {
       id: 'test-sale-authority', placeId: 'accounts-desk', family: 'compare-clues',
-      prompt: ['Compare the motive dossier with the sale refusal to test whether Oswin could carry out the sale.'],
+      prompt: ['Use the Motive dossier to compare it with the sale refusal and test whether Oswin could carry out the sale.'],
       completion: ['The refusal left Oswin without the key, receipt or authority. Having a reason does not mean he could take the handbell.'],
     },
     {
       id: 'test-printing-mistake', placeId: 'proof-bench', family: 'compare-clues',
-      prompt: ['Compare the motive dossier with the damaged date plate to check Lottie’s possible reason.'],
+      prompt: ['Use the Motive dossier to compare it with the damaged date plate and check Lottie’s possible reason.'],
       completion: ['Lottie did have a reason to hide the bad date. That fact only explains the concern, not the missing handbell.'],
     },
     {
       id: 'test-programme-delivery', placeId: 'delivery-desk', family: 'compare-clues',
-      prompt: ['Compare the motive dossier with the programme receipt to test Lottie’s timing.'],
+      prompt: ['Use the Motive dossier to compare it with the programme receipt and test Lottie’s timing.'],
       completion: ['Lottie corrected and delivered the programmes before the handbell vanished. Taking it later could not hide the mistake.'],
     },
     {
       id: 'trace-repair-parcel', placeId: 'loading-yard', family: 'use-item',
-      prompt: ['Compare the repair dossier with the cart chalk to follow the marked parcel.'],
+      prompt: ['Use the Repair dossier to compare it with the cart chalk and follow the marked parcel.'],
       completion: ['The handbell-sized parcel travelled from the hall store to the repair desk. Its route is proved.'],
     },
     {
       id: 'match-repair-booking', placeId: 'repair-desk', family: 'use-item',
-      prompt: ['Compare the repair dossier with the repair booking to find who arranged the work.'],
+      prompt: ['Use the Repair dossier to compare it with the repair booking and find who arranged the work.'],
       completion: ['Kit booked the repair and paid for it himself. The booking identifies the organiser, not yet the carrier or the reason.'],
     },
     {
       id: 'identify-carrier', placeId: 'witness-court', family: 'compare-clues',
-      prompt: ['Compare the repair dossier with the carrier witness to identify who moved the parcel.'],
+      prompt: ['Use the Repair dossier to compare it with the carrier witness and identify who moved the parcel.'],
       completion: ['Kit carried the marked parcel from the hall to the clock shop. One part of the question is now proved.'],
     },
     {
       id: 'prove-safety-hazard', placeId: 'inspection-alcove', family: 'compare-clues',
-      prompt: ['Compare the repair dossier with the split grip to explain why Kit moved it.'],
+      prompt: ['Use the Repair dossier to compare it with the split grip and explain why the handbell moved.'],
       completion: ['The split could let the handbell head come loose. Kit moved it before afternoon tea to remove the danger.'],
     },
     {
       id: 'recover-bell', placeId: 'caretaker-cupboard', family: 'use-item',
-      prompt: ['Compare the repair dossier with the cupboard docket to recover the handbell.'],
+      prompt: ['Use the Repair dossier to compare it with the cupboard docket and recover the handbell.'],
       completion: ['You recover the safely repaired handbell. Now you can return it and give the complete explanation.'],
     },
     {
       id: 'ring-handbell', placeId: 'tea-platform', family: 'use-item',
-      prompt: ['Use the repaired handbell at the tea platform when your explanation is ready.'],
+      prompt: ['Use the Repaired handbell when your explanation is ready and you are at the tea platform.'],
       completion: ['You explain the reasons you ruled out, identify Kit as the carrier and show why the repair was urgent. Then you ring the handbell.'],
     },
   ],

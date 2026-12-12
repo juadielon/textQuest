@@ -478,9 +478,21 @@ describe('fixed Adventures', () => {
       .join(' ');
 
     expect(copy).not.toMatch(
-      /test the loud motives|loud motives|trace the (?:missing )?(?:handbell|bell)|\b(?:an|the) item\b/i,
+      /test the loud motives|loud motives|trace the (?:missing )?(?:handbell|bell)|\b(?:an|the) item\b|\bbrass object\b|\bsomething\b/i,
     );
     expect(kitConversation).not.toMatch(/\bI moved it\b|\bI carried it\b/i);
+    for (const puzzle of pack.puzzles) {
+      const step = selected.world.solution.steps.find(({ id }) => id === puzzle.id);
+      const itemId = step?.conditions.itemsHeld?.[0];
+      const item = pack.items.find(({ id }) => id === itemId);
+      const prompt = puzzle.prompt
+        .map((part) => typeof part === 'string' ? part : resolveProse(pack, [part]))
+        .join('');
+
+      expect(prompt).toMatch(
+        item ? new RegExp(`^Use the ${item.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) : /^Use /,
+      );
+    }
   });
 
   it('rejects a winnable route that does not prove every Story claim', () => {
