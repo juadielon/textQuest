@@ -25,6 +25,8 @@ export interface StartScreenOptions {
   readonly shareWord?: string;
   /** Where new seeds get random numbers. Defaults to browser cryptographic randomness. */
   readonly randomSource?: RandomValueSource;
+  /** The immediately previous fixed Adventure to avoid for a random genre. */
+  readonly previousCatalogueId?: string;
   /** Opens the saves screen. When missing, no saves button is shown. */
   readonly onOpenSaves?: () => void;
 }
@@ -64,15 +66,15 @@ function buildNewAdventureForm(): HTMLFormElement {
         create('label', { htmlFor: input.id }, genreLabels[genre]));
     }),
   ];
-  const surprise = create('input', {
+  const random = create('input', {
     type: 'radio',
     name: 'genre',
-    value: 'surprise',
-    id: 'genre-surprise',
+    value: 'random',
+    id: 'genre-random',
     checked: true,
   });
-  genreOptions.push(create('div', { className: 'choice' }, surprise,
-    create('label', { htmlFor: surprise.id }, 'Surprise me')));
+  genreOptions.push(create('div', { className: 'choice' }, random,
+    create('label', { htmlFor: random.id }, 'Random genre')));
 
   return create(
     'form',
@@ -147,7 +149,14 @@ export function renderStartScreen(target: HTMLElement, options: StartScreenOptio
       options.onStart(createNewAdventureSettings(length, options.randomSource, genre));
       return;
     }
-    options.onStart(createNewAdventureSettings(length, options.randomSource));
+    options.onStart(options.previousCatalogueId === undefined
+      ? createNewAdventureSettings(length, options.randomSource)
+      : createNewAdventureSettings(
+        length,
+        options.randomSource,
+        undefined,
+        options.previousCatalogueId,
+      ));
   });
 
   const openSharedAdventure = (): void => {

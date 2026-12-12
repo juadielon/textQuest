@@ -9,7 +9,7 @@ import { createSave, createSaveStore, PLAYED_KEY_PREFIX, SAVE_KEY_PREFIX } from 
 import { formatSaveTime, SAVE_LOCK_NAME } from './saves-screen';
 import { summariseAdventure } from './start-screen-model';
 import { findWinningCommands } from './solution';
-import { fixedSettingsFor } from './fixed-adventures';
+import { fixedSettingsFor, fixedSettingsMatching } from './fixed-adventures';
 
 let app: HTMLElement;
 const settings = Array.from({ length: 100 }, (_, seed) =>
@@ -107,7 +107,8 @@ it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'sci
 
     get<HTMLFormElement>('#new-adventure').requestSubmit();
 
-    expect(random).toHaveBeenCalledTimes(2);
+    const fixedCount = fixedSettingsMatching(genre, 'short').length;
+    expect(random).toHaveBeenCalledTimes(1 + (fixedCount === 1 ? 0 : 1));
     expect(create).toHaveBeenCalledExactlyOnceWith('short', undefined);
     expectPlay(newSettings);
     const title = get('h1').textContent;
@@ -137,11 +138,43 @@ it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'sci
 
     get<HTMLFormElement>('#new-adventure').requestSubmit();
 
-    expect(random).toHaveBeenCalledOnce();
+    const fixedCount = fixedSettingsMatching(genre, 'short').length;
+    expect(random).toHaveBeenCalledTimes(fixedCount === 1 ? 0 : 1);
     expect(create).toHaveBeenCalledExactlyOnceWith('short', undefined, genre);
     expectPlay(newSettings);
   },
 );
+
+it('avoids the previous fixed Adventure for random starts but not shares', () => {
+  const values = [1, 0, 1, 0];
+  vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((array) => {
+    if (!(array instanceof Uint32Array)) throw new Error('Expected a seed buffer');
+    array[0] = values.shift() ?? 0;
+    return array;
+  });
+  get<HTMLInputElement>('#length-short').checked = true;
+
+  get<HTMLFormElement>('#new-adventure').requestSubmit();
+  expect(shownDetails()).toMatchObject({
+    'Share word': 'silverteapotshort',
+    Genre: 'Cosy mystery',
+  });
+
+  get<HTMLButtonElement>('header button').click();
+  get<HTMLInputElement>('#length-short').checked = true;
+  get<HTMLFormElement>('#new-adventure').requestSubmit();
+  expect(shownDetails()).toMatchObject({
+    'Share word': 'alteredledgershort',
+    Genre: 'Cosy mystery',
+  });
+
+  get<HTMLButtonElement>('header button').click();
+  openAdventure('silverteapotshort');
+  expect(shownDetails()).toMatchObject({
+    'Share word': 'silverteapotshort',
+    Genre: 'Cosy mystery',
+  });
+});
 
 it.each([
   ['light-fantasy', 0,
@@ -241,6 +274,7 @@ it.each([
     get<HTMLFormElement>('.play-command').requestSubmit();
     expect(endingPanel.hidden).toBe(true);
   },
+  15_000,
 );
 
 it('opens all shared genres directly in play, accepting capitals and hyphens', () => {

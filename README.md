@@ -16,9 +16,10 @@ generator.
 
 ## Playing
 
-1. Choose a short, medium or long adventure and select
-   **Start new adventure**. The game chooses a genre for you: light fantasy, cosy
-   mystery or science fiction.
+1. Choose a short, medium or long adventure. Select light fantasy, cosy mystery,
+   science fiction or **Random genre**, then select **Start new adventure**. A
+   random new start avoids the immediately previous fixed Adventure when
+   another run is available.
 2. Type a command in **What do you do?** and press Enter. Try `look` to see
    where you are, `go` followed by a place's name to move, or `take`
    followed by an item's name to pick it up. Type `use` followed by an item
@@ -117,11 +118,17 @@ not stop play. Without Web Locks, play times are not recorded.
 
 ## How it works
 
-For each new adventure, the game picks a random number called a seed. The
-seed selects the genre and story plot. Your chosen length selects the plan
+For a new Adventure, the selected genre goes to the fixed catalogue when that
+genre and length have a released entry. **Random genre** selects from all
+supported genres and avoids an immediately repeated fixed Adventure when
+another run is available. Opening a share word or link uses its exact encoded
+run instead of repeat avoidance.
+
+When a genre and length have no fixed entry, the existing generator still
+picks a random number called a seed. The seed selects the story plot and helps
+choose where some items and clues appear. Your chosen length selects the plan
 size: 8 places and 4 required puzzle steps for a short adventure, 16 places
-and 8 steps for a medium one, or 24 places and 12 steps for a long one. The
-seed also helps choose where some items and clues appear.
+and 8 steps for a medium one, or 24 places and 12 steps for a long one.
 
 There are 65,280 possible share words. They do not all make unique
 adventures: item and clue locations vary, but stories and layouts can still
@@ -231,9 +238,9 @@ TypeScript 6 because its rules do not yet support TypeScript 7; the build
 uses TypeScript 7.
 
 For [issue #72](https://github.com/juadielon/textQuest/issues/72), minimatch
-11.0.3 is pinned through overrides scoped to the checked versions of ESLint,
+11.0.10 is pinned through overrides scoped to the checked versions of ESLint,
 `@eslint/config-array` and `@typescript-eslint/typescript-estree`. The latest
-supported upstream releases checked on 1 November 2026 still require
+supported upstream releases checked on 12 December 2026 still require
 vulnerable minimatch 10. There is no global override: a new or older consumer
 must be assessed separately. ESLint is pinned to match its scoped override.
 `npm test` also runs the Vitest checks in

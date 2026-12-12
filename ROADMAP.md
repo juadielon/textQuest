@@ -212,6 +212,10 @@ names and prose are implemented for
 A start screen for new adventures and share words
 ([issue #41](https://github.com/juadielon/textQuest/issues/41)) is implemented
 in [pull request #46](https://github.com/juadielon/textQuest/pull/46).
+Players can choose any supported genre or random genre. Random new starts
+avoid the immediately previous fixed Adventure when another run is available,
+while shares open their exact encoded run
+([issue #128](https://github.com/juadielon/textQuest/issues/128)).
 The play screen is implemented in
 [pull request #52](https://github.com/juadielon/textQuest/pull/52).
 Play can be saved, and saves can be listed, resumed, deleted, exported and imported.

@@ -106,6 +106,20 @@ const alteredLongCommands = [
 ] as const;
 
 describe('fixed Adventures', () => {
+  it('selects a single fixed Adventure without drawing a seed', () => {
+    const fixedOnly = createNewAdventureSettings(
+      'medium',
+      {
+        getRandomValues() {
+          throw new Error('A fixed Adventure must not assemble a seed.');
+        },
+      },
+      'cosy-mystery',
+    );
+
+    expect(fixedOnly.catalogueId).toBe('altered-ledger-medium');
+  });
+
   it('selects the complete Silver Teapot short Adventure', () => {
     const settings = createNewAdventureSettings(
       'short',
@@ -365,91 +379,63 @@ describe('fixed Adventures', () => {
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   });
 
-  it('plays the short altered-record route to a proved correction', () => {
-    const settings = parseShareWord('Altered Ledger Short');
-    const selected = selectFixedAdventure(settings);
-    const commands = [...alteredShortCommands];
-    const target = document.createElement('main');
-
-    expect(selected.id).toBe('altered-ledger-short');
-    expect(selected.world.places).toHaveLength(8);
-    expect(selected.world.solution.steps).toHaveLength(4);
-    expect(renderPlayScreen(target, settings, {
-      commands,
-      commandModes: commands.map(() => 'content'),
-    })).toBe(true);
-    expect(target.textContent).toContain(
-      'You file the corrected entry: eighteen jars arrived, and four went to the School kitchen.',
-    );
-    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
-  });
-
-  it('plays the medium altered-record routes to one converged correction', () => {
-    const settings = parseShareWord('Altered Ledger Medium');
-    const selected = selectFixedAdventure(settings);
-    const commands = [...alteredMediumCommands];
-    const target = document.createElement('main');
-
-    expect(selected.id).toBe('altered-ledger-medium');
-    expect(selected.world.places).toHaveLength(16);
-    expect(selected.world.solution.steps).toHaveLength(8);
-    expect(renderPlayScreen(target, settings, {
-      commands,
-      commandModes: commands.map(() => 'content'),
-    })).toBe(true);
-    expect(target.textContent).toContain(
-      'The independent records converge on the same explanation.',
-    );
-    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
-  }, 15_000);
-
-  it('plays the long altered-record evidence threads to a complete correction', () => {
-    const settings = parseShareWord('Altered Ledger Long');
-    const selected = selectFixedAdventure(settings);
-    const commands = [...alteredLongCommands];
-    const target = document.createElement('main');
-
-    expect(selected.id).toBe('altered-ledger-long');
-    expect(selected.world.places).toHaveLength(24);
-    expect(selected.world.solution.steps).toHaveLength(12);
-    expect(renderPlayScreen(target, settings, {
-      commands,
-      commandModes: commands.map(() => 'content'),
-    })).toBe(true);
-    expect(target.textContent).toContain(
-      'No jars went missing; the records named different stages of one route.',
-    );
-    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
-  }, 15_000);
-
   it.each([
-    ['Altered Ledger Short', alteredShortCommands],
-    ['Altered Ledger Medium', alteredMediumCommands],
-    ['Altered Ledger Long', alteredLongCommands],
-  ] as const)('round-trips %s through share, link and save resume', (
-    shareWord,
-    commands,
+    {
+      shareWord: 'Altered Ledger Short',
+      id: 'altered-ledger-short',
+      commands: alteredShortCommands,
+      placeCount: 8,
+      stepCount: 4,
+      objective: 'Compare the tally, delivery and transfer records, then correct the altered entry.',
+      ending: 'You file the corrected entry: eighteen jars arrived, and four went to the School kitchen.',
+    },
+    {
+      shareWord: 'Altered Ledger Medium',
+      id: 'altered-ledger-medium',
+      commands: alteredMediumCommands,
+      placeCount: 16,
+      stepCount: 8,
+      objective: 'Join the delivery, weight, school, cart and print records, then file the corrected entry.',
+      ending: 'The independent records converge on the same explanation.',
+    },
+    {
+      shareWord: 'Altered Ledger Long',
+      id: 'altered-ledger-long',
+      commands: alteredLongCommands,
+      placeCount: 24,
+      stepCount: 12,
+      objective: 'Converge delivery, school, route and print evidence, then correct the altered total.',
+      ending: 'No jars went missing; the records named different stages of one route.',
+    },
+  ] as const)('round-trips $shareWord through share, link and save resume', (
+    testCase,
   ) => {
-    const settings = parseShareWord(shareWord);
+    const settings = parseShareWord(testCase.shareWord);
+    const selected = selectFixedAdventure(settings);
     const encoded = encodeShareWord(settings);
     const link = createAdventureLink(settings, 'https://example.com/game/?ignored=true');
     const save = createSave(
-      `${shareWord} solved`,
+      `${testCase.shareWord} solved`,
       settings,
-      [...commands],
+      [...testCase.commands],
       new Date('2026-12-12T00:00:00.000Z'),
-      commands.map(() => 'content'),
+      testCase.commands.map(() => 'content'),
     );
     const resumed = importSaveFile(exportSaveFile(save));
     const target = document.createElement('main');
 
     expect(parseShareWord(encoded)).toEqual(settings);
     expect(new URL(link).searchParams.get('adventure')).toBe(encoded);
+    expect(selected.id).toBe(testCase.id);
+    expect(selected.world.places).toHaveLength(testCase.placeCount);
+    expect(selected.world.solution.steps).toHaveLength(testCase.stepCount);
     expect(resumed.settings).toEqual(settings);
     expect(renderPlayScreen(target, resumed.settings, {
       commands: resumed.commands,
       commandModes: resumed.commandModes,
     })).toBe(true);
+    expect(target.textContent).toContain(`Objective: ${testCase.objective}`);
+    expect(target.textContent).toContain(testCase.ending);
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   }, 15_000);
 });
