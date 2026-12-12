@@ -20,6 +20,12 @@ An atomic result established by a Clue, a completed step or a player choice.
 Several Story facts can support one Objective or Ending.
 _Avoid_: Hint, story detail
 
+**Adventure proof**:
+The hidden machine-readable links from Story facts to the Story purpose,
+Objective and each displayed Ending prose part. The displayed Ending must match
+the linked prose and name only supported entities.
+_Avoid_: Ending summary
+
 **Outcome condition**:
 The Story facts and player state that entitle an Ending.
 _Avoid_: Ending flag

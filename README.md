@@ -44,6 +44,9 @@ discovered. Named characters offer authored conversation topics and answer typed
 topic aliases; unknown topics receive a safe in-world response. Conversation
 text stays in the response log and does not add found clues. Command suggestions
 and recovery checkpoints are still planned.
+The 15-run cosy-mystery pool still needs one independent blind playtest per
+Scenario bundle. The checklist and required record evidence are in
+[`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
 Hand-built worlds support mutually exclusive choices and winning endings,
 but released generators do not expose them.
 Failure endings remain blocked until checkpoint recovery is available. There
@@ -171,7 +174,8 @@ same pinned catalogue entry and command history. Fixed content is collected
 by `src/fixed-adventures.ts`, with the hidden-motive family authored in
 `src/content/hidden-motive-adventures.ts`. Proof validation rejects a winning
 route that does not establish its Objective and Ending claims. It also rejects
-Ending names that are not reachable and backed by a Story fact.
+Ending prose that differs from the proof-linked parts and Ending names that are
+not reachable and backed by a Story fact.
 
 The project is written in TypeScript. Vite turns it into the HTML, CSS and
 JavaScript files used by the browser. The written content is in

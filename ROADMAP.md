@@ -282,6 +282,11 @@ finished static app.
 
 The README explains how to build, preview and host the static app, including
 from a sub-path ([issue #49](https://github.com/juadielon/textQuest/issues/49)).
+The complete fixed cosy-mystery pool has automated proof, replay, share, save and
+winnability coverage. Release acceptance for
+[issue #132](https://github.com/juadielon/textQuest/issues/132) remains blocked
+on five human blind playtests, one for each Scenario bundle. The checklist is in
+[`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
 
 ## Out of scope for launch
 

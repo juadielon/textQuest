@@ -6,6 +6,7 @@ import { falseAccusationAdventures } from './content/false-accusation';
 import { hiddenMotiveAdventures } from './content/hidden-motive-adventures';
 import { checkWinnability, validateWorld } from './winnability';
 import { alteredRecordAdventures } from './content/altered-record';
+import { linkEndingProof, type AdventureEndingProof } from './adventure-proof';
 
 /** A stable machine ID for one complete fixed Adventure. */
 export type FixedAdventureId =
@@ -45,7 +46,7 @@ export interface AdventureProof {
   readonly facts: readonly AdventureStoryFact[];
   readonly storyPurpose: AdventureClaim;
   readonly objective: AdventureClaim;
-  readonly ending: AdventureClaim;
+  readonly ending: AdventureEndingProof;
 }
 
 /** One complete fixed Adventure from the authored catalogue. */
@@ -230,10 +231,9 @@ const silverTeapot: FixedAdventure = {
       text: 'Prove who borrowed the Silver Teapot and why, find it and return it.',
       factIds: ['mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned'],
     },
-    ending: {
-      text: 'Mabel borrowed it for a repair, and the player found and returned it.',
-      factIds: ['mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned'],
-    },
+    ending: linkEndingProof(silverTeapotPack.endings[0], [
+      'mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned',
+    ]),
   },
 };
 
@@ -499,13 +499,10 @@ const silverTeapotMedium: FixedAdventure = {
         'cupboard-storage', 'teapot-recovered', 'teapot-verified', 'teapot-returned',
       ],
     },
-    ending: {
-      text: 'Mabel borrowed the teapot for a repair, the sale rumour was false, and the player followed, verified and returned the genuine object.',
-      factIds: [
-        'mabel-borrowed', 'sale-rumour-false', 'repair-needed', 'helper-handover',
-        'cupboard-storage', 'teapot-recovered', 'teapot-verified', 'teapot-returned',
-      ],
-    },
+    ending: linkEndingProof(silverTeapotMediumPack.endings[0], [
+      'mabel-borrowed', 'sale-rumour-false', 'repair-needed', 'helper-handover',
+      'cupboard-storage', 'teapot-recovered', 'teapot-verified', 'teapot-returned',
+    ]),
   },
 };
 
@@ -853,15 +850,12 @@ const silverTeapotLong: FixedAdventure = {
         'teapot-verified', 'teapot-returned',
       ],
     },
-    ending: {
-      text: 'Mabel’s approved loan led to a completed repair, neither sale nor replacement occurred, and the player traced, verified and returned the genuine teapot.',
-      factIds: [
-        'mabel-borrowed', 'loan-approved', 'repair-needed', 'sale-rumour-false',
-        'workshop-intake', 'repair-completed', 'genuine-features-known',
-        'helper-handover', 'cupboard-storage', 'teapot-recovered',
-        'teapot-verified', 'teapot-returned',
-      ],
-    },
+    ending: linkEndingProof(silverTeapotLongPack.endings[0], [
+      'mabel-borrowed', 'loan-approved', 'repair-needed', 'sale-rumour-false',
+      'workshop-intake', 'repair-completed', 'genuine-features-known',
+      'helper-handover', 'cupboard-storage', 'teapot-recovered',
+      'teapot-verified', 'teapot-returned',
+    ]),
   },
 };
 
@@ -1003,7 +997,6 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
   for (const [label, claim] of [
     ['Story purpose', adventure.proof.storyPurpose],
     ['Objective', adventure.proof.objective],
-    ['Ending', adventure.proof.ending],
   ] as const) {
     if (!claim.text.trim()) {
       throw new RangeError('The Adventure proof contains an empty Story claim.');
@@ -1018,21 +1011,58 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
         throw new RangeError(`The ${label} must require the Story fact "${fact.id}".`);
       }
     }
+  }
 
-    const endingFactIds = new Set(adventure.proof.ending.factIds);
-    const provedEntities = new Set(adventure.proof.facts
-      .filter(({ id }) => endingFactIds.has(id))
-      .flatMap(({ entityRefs = [] }) => entityRefs.map(entityReferenceKey)));
-    for (const endingId of adventure.plot.endingIds) {
-      const ending = adventure.pack.endings.find(({ id }) => id === endingId);
-      for (const part of ending?.text ?? []) {
-        if (typeof part === 'string' || provedEntities.has(entityReferenceKey(part))) continue;
-        throw new RangeError(
-          `The Ending names the ${part.kind} "${part.id}" without a supporting Story fact.`,
-        );
+  if (adventure.plot.endingIds.length !== 1
+    || adventure.proof.ending.endingId !== adventure.plot.endingIds[0]) {
+    throw new RangeError('The Ending proof must link the selected plot Ending.');
+  }
+  const ending = adventure.pack.endings.find(
+    ({ id }) => id === adventure.proof.ending.endingId,
+  );
+  if (!ending) {
+    throw new RangeError('The Ending proof refers to unknown authored text.');
+  }
+  const endingLinkedFactIds = new Set<string>();
+  for (let index = 0; index < ending.text.length; index += 1) {
+    const part = ending.text[index];
+    const proofPart = adventure.proof.ending.parts[index];
+    const factIds = proofPart?.factIds ?? [];
+    const provedEntities = new Set(factIds.flatMap((factId) => {
+      const fact = facts.get(factId);
+      if (!fact) {
+        throw new RangeError(`A Story claim refers to the unknown fact "${factId}".`);
       }
+      endingLinkedFactIds.add(factId);
+      return (fact.entityRefs ?? []).map(entityReferenceKey);
+    }));
+    if (typeof part !== 'string' && !provedEntities.has(entityReferenceKey(part))) {
+      throw new RangeError(
+        `The Ending names the ${part.kind} "${part.id}" without a supporting Story fact.`,
+      );
+    }
+    if (proofPart && !factIds.length) {
+      throw new RangeError('Every displayed Ending part must link to a Story fact.');
+    }
+    if (proofPart && !sameProsePart(proofPart.prose, part)) {
+      throw new RangeError('The displayed Ending is not backed by a linked proof claim.');
     }
   }
+  if (adventure.proof.ending.parts.length !== ending.text.length) {
+    throw new RangeError('The displayed Ending is not backed by a linked proof claim.');
+  }
+  for (const fact of adventure.proof.facts) {
+    if (!endingLinkedFactIds.has(fact.id)) {
+      throw new RangeError(`The Ending must require the Story fact "${fact.id}".`);
+    }
+  }
+}
+
+/** Compares literal prose and entity references without relying on object identity. */
+function sameProsePart(left: string | EntityReference, right: string | EntityReference): boolean {
+  return typeof left === 'string' || typeof right === 'string'
+    ? left === right
+    : left.kind === right.kind && left.id === right.id;
 }
 
 function requiredGoalSteps(world: AdventureWorld): ReadonlySet<string> {

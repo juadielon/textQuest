@@ -2,6 +2,7 @@ import type { AdventureSettings } from '../adventure-settings';
 import type { AdventureWorld } from '../adventure-world';
 import type { ContentPack } from './format';
 import type { FixedAdventure } from '../fixed-adventures';
+import { linkEndingProof } from '../adventure-proof';
 
 const shortPlaces = [
   {
@@ -292,10 +293,9 @@ const falseAccusationShort: FixedAdventure = {
       text: 'Clear Ada Quill of the missing-spoon accusation and prove how the spoon ended up beneath the table.',
       factIds: ['timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared'],
     },
-    ending: {
-      text: 'The timing record clears Ada, the jam trail explains the spoon, and the player returns it to prove the fair reveal.',
-      factIds: ['timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared'],
-    },
+    ending: linkEndingProof(shortPack.endings[0], [
+      'timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared',
+    ]),
   },
 };
 
@@ -712,13 +712,10 @@ const falseAccusationMedium: FixedAdventure = {
         'spoon-recovered', 'pantry-route-ruled-out', 'threads-converged', 'ada-cleared',
       ],
     },
-    ending: {
-      text: 'The two evidence threads clear Ada, recover the spoon and support a fair return before the judges.',
-      factIds: [
-        'time-contradicted', 'route-verified', 'jam-trail-proved', 'table-moved-spoon',
-        'spoon-recovered', 'pantry-route-ruled-out', 'threads-converged', 'ada-cleared',
-      ],
-    },
+    ending: linkEndingProof(mediumPack.endings[0], [
+      'time-contradicted', 'route-verified', 'jam-trail-proved', 'table-moved-spoon',
+      'spoon-recovered', 'pantry-route-ruled-out', 'threads-converged', 'ada-cleared',
+    ]),
   },
 };
 
@@ -1288,14 +1285,11 @@ const falseAccusationLong: FixedAdventure = {
         'hinge-path-proved', 'spoon-recovered', 'evidence-converged', 'ada-cleared',
       ],
     },
-    ending: {
-      text: 'Three converging evidence trails clear Ada, locate the spoon and support the player’s fair ruling.',
-      factIds: [
-        'timing-disproved', 'route-confirmed', 'arrival-confirmed', 'key-route-closed',
-        'transfer-ruled-out', 'access-route-closed', 'jam-route-proved', 'table-change-proved',
-        'hinge-path-proved', 'spoon-recovered', 'evidence-converged', 'ada-cleared',
-      ],
-    },
+    ending: linkEndingProof(longPack.endings[0], [
+      'timing-disproved', 'route-confirmed', 'arrival-confirmed', 'key-route-closed',
+      'transfer-ruled-out', 'access-route-closed', 'jam-route-proved', 'table-change-proved',
+      'hinge-path-proved', 'spoon-recovered', 'evidence-converged', 'ada-cleared',
+    ]),
   },
 };
 
