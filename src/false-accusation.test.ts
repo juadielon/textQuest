@@ -240,4 +240,23 @@ describe('false-accusation Adventures', () => {
       )).toBe(true);
     }
   }, 20_000);
+
+  it('gives one supported action for evidence checks and final rulings', () => {
+    const adventures = [
+      'falseaccusationshort',
+      'falseaccusationmedium',
+      'falseaccusationlong',
+    ].map((word) => selectFixedAdventure(parseShareWord(word)));
+
+    for (const adventure of adventures) {
+      const prompts = adventure.pack.puzzles.map(({ prompt }) => prompt.join(' '));
+      expect(prompts.some((prompt) =>
+        /^(Compare|Check .+ against|Put .+ together)/.test(prompt)
+      )).toBe(false);
+      expect(prompts.at(-1)).toContain('use Silver spoon');
+    }
+
+    const allProse = JSON.stringify(adventures.map(({ pack }) => pack));
+    expect(allProse).not.toMatch(/\bsomething silver\b/i);
+  });
 });

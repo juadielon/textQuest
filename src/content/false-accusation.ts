@@ -140,19 +140,19 @@ const shortPack = {
     },
     {
       id: 'rail-mark', placeId: 'folding-table-bay', name: 'Rail mark',
-      text: ['A spoon-shaped gap and fresh jam lie beneath the loose rail. Something silver is still trapped inside.'],
+      text: ['A spoon-shaped gap and fresh jam lie beneath the loose rail, with a silver glint inside.'],
     },
   ],
   puzzles: [
     {
       id: 'test-accusation', placeId: 'records-desk', family: 'compare-clues',
-      prompt: ['Compare the accusation card with the signed spoon count.'],
+      prompt: ['Use the Accusation card to check the signed spoon count.'],
       completion: ['The times do not fit Mr Bramble’s claim: the spoon was still at the cake tent after Ada left.'],
     },
     {
       id: 'trace-spoon', placeId: 'wash-room', family: 'compare-clues',
-      prompt: ['Check the jam cloth against Kit’s sighting and the trail towards the table.'],
-      completion: ['The cloth and the sighting line up. A silver object slid towards the loose rail after Ada had gone.'],
+      prompt: ['Use the Jam cloth to trace the spoon after Ada left.'],
+      completion: ['The cloth and the sighting line up. The spoon slid towards the loose rail after Ada had gone.'],
     },
     {
       id: 'recover-spoon', placeId: 'folding-table-bay', family: 'use-item',
@@ -161,7 +161,7 @@ const shortPack = {
     },
     {
       id: 'clear-ada', placeId: 'judging-table', family: 'use-item',
-      prompt: ['Return the silver spoon and present the signed count to the judges.'],
+      prompt: ['Return the Silver spoon to the judges, or use Silver spoon to present the case.'],
       completion: ['The judges compare the spoon with the signed count and clear Ada. The evidence shows she had already left when the spoon disappeared.'],
     },
   ],
@@ -445,7 +445,7 @@ const mediumPack = {
       conversations: [
         {
           id: 'table', label: 'The loose table', aliases: ['hinge', 'rail', 'spoon'],
-          response: ['The cake table tipped at one corner. A round object could slide through the jam towards the loose rail without anyone carrying it.'],
+          response: ['The cake table tipped at one corner. A spoon could slide through the jam towards the loose rail without anyone carrying it.'],
         },
       ],
     },
@@ -499,7 +499,7 @@ const mediumPack = {
     },
     {
       id: 'hinge-mark', placeId: 'hinge-bench', name: 'Hinge mark',
-      text: ['The blue tape and rail sketch show how the tilted table could guide a round object under the rail.'],
+      text: ['The blue tape and rail sketch show how the tilted table could guide the spoon under the rail.'],
     },
     {
       id: 'rail-gap', placeId: 'folding-table-bay', name: 'Rail gap',
@@ -517,22 +517,22 @@ const mediumPack = {
   puzzles: [
     {
       id: 'test-stated-time', placeId: 'records-hall', family: 'compare-clues',
-      prompt: ['Compare the accusation card with the official spoon count.'],
+      prompt: ['Use the Accusation card to check the official spoon count.'],
       completion: ['The timing does not fit Mr Bramble’s claim. The spoon was still on display after Ada left.'],
     },
     {
       id: 'verify-ada-route', placeId: 'bicycle-shed', family: 'compare-clues',
-      prompt: ['Compare Ada’s departure record with Kit’s sighting.'],
+      prompt: ['Use the Accusation card to check Ada’s recorded route.'],
       completion: ['The record and witness put Ada on the clock lane, away from the cake tent.'],
     },
     {
       id: 'trace-jam', placeId: 'drying-rack', family: 'compare-clues',
-      prompt: ['Compare the jam cloth with the trail on the drying rack.'],
+      prompt: ['Use the Jam cloth to follow the trail on the drying rack.'],
       completion: ['The jam and silver scrape form a path from the wash area towards the folding table.'],
     },
     {
       id: 'test-table-theory', placeId: 'hinge-bench', family: 'compare-clues',
-      prompt: ['Compare the jam cloth with the marked hinge and rail sketch.'],
+      prompt: ['Use the Jam cloth to test the table route.'],
       completion: ['The tilted rail could roll a spoon under the table without anyone carrying it away.'],
     },
     {
@@ -542,17 +542,17 @@ const mediumPack = {
     },
     {
       id: 'rule-out-pantry', placeId: 'display-aisle', family: 'compare-clues',
-      prompt: ['Compare the pantry sheet with the missing entry in the display log.'],
+      prompt: ['Use the Pantry sheet to check for a storage transfer.'],
       completion: ['No signed pantry transfer was made. The spoon did not travel through the storage route.'],
     },
     {
       id: 'assemble-case', placeId: 'evidence-room', family: 'compare-clues',
-      prompt: ['Put the timing and table evidence together in the folio.'],
+      prompt: ['Use the Evidence folio to assemble the timing and table evidence.'],
       completion: ['The two records agree: Ada left before the last count, and the spoon later slid under the table.'],
     },
     {
       id: 'clear-ada', placeId: 'judging-table', family: 'use-item',
-      prompt: ['Return the silver spoon and present the assembled evidence to the judges.'],
+      prompt: ['Return the Silver spoon to the judges, or use Silver spoon to present the case.'],
       completion: ['You return the spoon and set out the evidence. The judges clear Ada because the timing and table records do not support Mr Bramble’s claim.'],
     },
   ],
@@ -1016,47 +1016,47 @@ const longPack = {
   puzzles: [
     {
       id: 'test-stated-time', placeId: 'records-office', family: 'compare-clues',
-      prompt: ['Compare the accusation card with the official spoon count.'],
+      prompt: ['Use the Accusation card to check the official spoon count.'],
       completion: ['The later count happened after Ada left, so the timing in Mr Bramble’s accusation does not hold up.'],
     },
     {
       id: 'verify-delivery-route', placeId: 'bicycle-shed', family: 'compare-clues',
-      prompt: ['Compare Ada’s departure record with Kit’s sighting.'],
+      prompt: ['Use the Accusation card to check Ada’s delivery route.'],
       completion: ['The signed record and Kit’s account put Ada away from the cake tent.'],
     },
     {
       id: 'confirm-allotment-arrival', placeId: 'allotment-gate', family: 'compare-clues',
-      prompt: ['Compare the witness docket with the allotment gate record.'],
+      prompt: ['Use the Accusation card to confirm Ada’s arrival.'],
       completion: ['Two witnesses and the gate record place Ada at the allotments with an empty basket.'],
     },
     {
       id: 'check-key-access', placeId: 'storage-office', family: 'compare-clues',
-      prompt: ['Compare the key register with the storage access record.'],
+      prompt: ['Use the Key register to check storage access.'],
       completion: ['No pantry key was missing during the relevant time, so that route was not open for a carried spoon.'],
     },
     {
       id: 'rule-out-cutlery-transfer', placeId: 'serving-hatch', family: 'compare-clues',
-      prompt: ['Compare the transfer slip and key register with the serving log.'],
+      prompt: ['Use the Key register to check the serving transfer records.'],
       completion: ['No signed transfer moved the spoon through the serving hatch or pantry.'],
     },
     {
       id: 'close-access-route', placeId: 'lock-cupboard', family: 'compare-clues',
-      prompt: ['Compare the access map and key register with the lock record.'],
+      prompt: ['Use the Key register to close the pantry route.'],
       completion: ['Every pantry path stayed closed while the spoon was missing. A person could not have carried it through that route.'],
     },
     {
       id: 'trace-jam-cloth', placeId: 'drying-rack', family: 'compare-clues',
-      prompt: ['Compare the jam cloth with the trail towards the display.'],
+      prompt: ['Use the Jam cloth to follow the spoon’s trail.'],
       completion: ['The silver scrape and jam curve follow one continuous trail towards the table rail.'],
     },
     {
       id: 'test-table-change', placeId: 'equipment-yard', family: 'compare-clues',
-      prompt: ['Compare the table photograph with Rowan’s tilt test.'],
+      prompt: ['Use the Table photograph to check the table’s changed angle.'],
       completion: ['The table changed angle after the photograph was taken, creating the slope shown by the marks.'],
     },
     {
       id: 'measure-hinge-path', placeId: 'hinge-bench', family: 'compare-clues',
-      prompt: ['Compare the table photograph and hinge gauge with the measured path.'],
+      prompt: ['Use the Table photograph to measure the spoon’s path.'],
       completion: ['The measured rail angle would guide a round spoon under the table without anyone carrying it.'],
     },
     {
@@ -1066,12 +1066,12 @@ const longPack = {
     },
     {
       id: 'converge-evidence', placeId: 'evidence-room', family: 'compare-clues',
-      prompt: ['Put Ada’s route, the storage records and the table evidence together in the folio.'],
+      prompt: ['Use the Evidence folio to assemble all three lines of evidence.'],
       completion: ['All three records agree: Ada left, the storage route stayed closed and the table moved the spoon.'],
     },
     {
       id: 'clear-ada', placeId: 'judging-table', family: 'use-item',
-      prompt: ['Return the silver spoon and present all three lines of evidence to the judges.'],
+      prompt: ['Return the Silver spoon to the judges, or use Silver spoon to present the case.'],
       completion: ['You return the spoon and ask for a ruling. The judges clear Ada because all three lines of evidence contradict Mr Bramble’s accusation.'],
     },
   ],
