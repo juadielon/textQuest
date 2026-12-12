@@ -39,13 +39,13 @@ test('every locked minimatch and actual lint consumer uses the checked patch', (
     /(^|\/)node_modules\/minimatch$/.test(name));
   assert.ok(copies.length > 0);
   for (const [name, entry] of copies) {
-    assert.equal(entry.version, '11.0.3', name);
+    assert.equal(entry.version, '11.0.10', name);
   }
   const require = createRequire(import.meta.url);
   for (const consumer of ['eslint', '@eslint/config-array', '@typescript-eslint/typescript-estree']) {
     const consumerRequire = createRequire(require.resolve(consumer));
     const installed = JSON.parse(readFileSync(consumerRequire.resolve('minimatch/package.json'), 'utf8'));
-    assert.equal(installed.version, '11.0.3', consumer);
+    assert.equal(installed.version, '11.0.10', consumer);
   }
 });
 
