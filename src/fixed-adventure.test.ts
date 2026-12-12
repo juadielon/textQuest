@@ -463,8 +463,9 @@ describe('fixed Adventures', () => {
       places: 8,
       steps: 4,
       commands: brambleBellShortCommands,
-      objective: 'Test the loud motives, trace the missing handbell, prove why Kit moved it and ring it at the tea.',
-      ending: 'Ada needed the bell on time, Oswin could not sell it, and Lottie had already corrected the programmes.',
+      introduction: 'The Bramble Hall handbell is missing before afternoon tea starts. Find out who moved it and why, check the evidence, then bring it back and ring it to open the gathering.',
+      objective: 'Find who moved the handbell and why, check the evidence, bring it back and ring it to start afternoon tea.',
+      ending: 'Ada needed the bell on time. Oswin had no authority to sell it, and Lottie had already fixed the programmes.',
     },
     {
       input: 'Bramble Bell Medium',
@@ -472,8 +473,9 @@ describe('fixed Adventures', () => {
       places: 16,
       steps: 8,
       commands: brambleBellMediumCommands,
-      objective: 'Test each motive, follow the bell to Kit’s repair, recover it and explain the proof at the tea.',
-      ending: 'The three loud motives fail on separate evidence, then the repair trail, witness and splinter converge on Kit.',
+      introduction: 'The Bramble Hall handbell has gone missing before afternoon tea. Find out who moved it and why. Check Ada’s baking, Oswin’s accounts and Lottie’s delivery records before you follow the handbell itself.',
+      objective: 'Find who moved the handbell and why, check the three possible reasons, recover it and ring it to start afternoon tea.',
+      ending: 'Ada’s records show why a delay would hurt her. Oswin’s rejected proposal blocks a sale, and Lottie’s delivery receipt ends the printing theory.',
     },
     {
       input: 'Bramble Bell Long',
@@ -481,11 +483,12 @@ describe('fixed Adventures', () => {
       places: 24,
       steps: 12,
       commands: brambleBellLongCommands,
-      objective: 'Test all three motives, converge the repair evidence on Kit, recover the bell and present the safe ending at tea.',
-      ending: 'Ada’s timing, Oswin’s accounts and Lottie’s printing each survive the first suspicion and then clear it.',
+      introduction: 'The Bramble Hall handbell has vanished before the busiest afternoon tea of the season. Find out who moved it and why. Test each possible reason in full, then follow the surviving evidence to the handbell and bring it back safely.',
+      objective: 'Find who moved the handbell and why, test all three possible reasons, recover it and explain the evidence at afternoon tea.',
+      ending: 'Ada’s timing, Oswin’s accounts and Lottie’s printing each offer a reason at first, then fail when you compare the facts.',
     },
   ])('round-trips the $input identity, proof and Ending', ({
-    input, id, places, steps, commands, objective, ending,
+    input, id, places, steps, commands, introduction, objective, ending,
   }) => {
     const settings = parseShareWord(input);
     const selected = selectFixedAdventure(settings);
@@ -516,9 +519,64 @@ describe('fixed Adventures', () => {
     expect(selected.world.places).toHaveLength(places);
     expect(selected.world.solution.steps).toHaveLength(steps);
     expect(state.goalReached).toBe(true);
+    expect(story.introduction).toBe(introduction);
     expect(story.objective).toBe(objective);
     expect(story.ending).toContain(ending);
+    expect(`${story.introduction} ${story.objective}`).toMatch(
+      /who moved the handbell and why/i,
+    );
+    expect(`${story.introduction} ${story.objective}`).not.toContain('Kit');
   }, 30_000);
+
+  it.each([
+    'bramblebell-short',
+    'bramblebell-medium',
+    'bramblebell-long',
+  ] as const)('keeps %s copy direct and spoiler-safe', (word) => {
+    const selected = selectFixedAdventure(parseShareWord(word));
+    const { pack } = selected;
+    const visibleCopy = [
+      pack.places.flatMap(({ description }) => description),
+      pack.characters.flatMap((character) => [
+        ...character.description,
+        ...character.motive,
+        ...(character.conversations ?? []).flatMap(({ response }) => response),
+      ]),
+      pack.items.flatMap(({ description }) => description),
+      pack.clues.flatMap(({ text }) => text),
+      pack.puzzles.flatMap(({ prompt, completion }) => [...prompt, ...completion]),
+      pack.plots.flatMap(({ name, introduction }) => [name, ...introduction]),
+      pack.endings.flatMap(({ text }) => text),
+      selected.proof.storyPurpose.text,
+      selected.proof.objective.text,
+    ].flat();
+    const copy = visibleCopy
+      .map((part) => typeof part === 'string' ? part : resolveProse(pack, [part]))
+      .join(' ');
+    const kitConversation = pack.characters
+      .find(({ id }) => id === 'kit')
+      ?.conversations
+      ?.flatMap(({ response }) => response)
+      .map((part) => typeof part === 'string' ? part : resolveProse(pack, [part]))
+      .join(' ');
+
+    expect(copy).not.toMatch(
+      /test the loud motives|loud motives|trace the (?:missing )?(?:handbell|bell)|\b(?:an|the) item\b|\bbrass object\b|\bsomething\b/i,
+    );
+    expect(kitConversation).not.toMatch(/\bI moved it\b|\bI carried it\b/i);
+    for (const puzzle of pack.puzzles) {
+      const step = selected.world.solution.steps.find(({ id }) => id === puzzle.id);
+      const itemId = step?.conditions.itemsHeld?.[0];
+      const item = pack.items.find(({ id }) => id === itemId);
+      const prompt = puzzle.prompt
+        .map((part) => typeof part === 'string' ? part : resolveProse(pack, [part]))
+        .join('');
+
+      expect(prompt).toMatch(
+        item ? new RegExp(`^Use the ${item.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) : /^Use /,
+      );
+    }
+  });
 
   it('rejects a winnable route that does not prove every Story claim', () => {
     const selected = selectFixedAdventure(createNewAdventureSettings(
