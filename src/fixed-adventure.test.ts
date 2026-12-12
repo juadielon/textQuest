@@ -635,28 +635,28 @@ describe('fixed Adventures', () => {
   it.each(['short', 'medium', 'long'] as const)(
     'keeps the fixed %s identity and Ending through save and resume',
     (length) => {
-    const settings = createNewAdventureSettings(
-      length,
-      fixedSource,
-      'cosy-mystery',
-    );
-    const commands = routes[length];
-    const save = createSave(
-      'Silver Teapot solved',
-      settings,
-      commands,
-      new Date('2026-12-12T00:00:00.000Z'),
-      commands.map(() => 'content'),
-    );
-    const resumed = importSaveFile(exportSaveFile(save));
-    const world = generateAdventureWorld(resumed.settings);
-    const pack = adventurePack(resumed.settings);
-    const named = { ...world, names: worldNamesFrom(pack, world) };
-    const state = replayCommands(named, resumed.commands, resumed.commandModes);
+      const settings = createNewAdventureSettings(
+        length,
+        fixedSource,
+        'cosy-mystery',
+      );
+      const commands = routes[length];
+      const save = createSave(
+        'Silver Teapot solved',
+        settings,
+        commands,
+        new Date('2026-12-12T00:00:00.000Z'),
+        commands.map(() => 'content'),
+      );
+      const resumed = importSaveFile(exportSaveFile(save));
+      const world = generateAdventureWorld(resumed.settings);
+      const pack = adventurePack(resumed.settings);
+      const named = { ...world, names: worldNamesFrom(pack, world) };
+      const state = replayCommands(named, resumed.commands, resumed.commandModes);
 
-    expect(resumed.settings).toEqual(settings);
-    expect(state.goalReached).toBe(true);
-    expect(storyView(pack, resumed.settings, state).ending?.toLowerCase()).toContain('teapot');
+      expect(resumed.settings).toEqual(settings);
+      expect(state.goalReached).toBe(true);
+      expect(storyView(pack, resumed.settings, state).ending?.toLowerCase()).toContain('teapot');
     },
     15_000,
   );
