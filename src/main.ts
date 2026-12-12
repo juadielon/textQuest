@@ -24,6 +24,7 @@ const browserStorage: StorageLike = {
 
 if (app) {
   const store = createSaveStore(browserStorage);
+  let previousCatalogueId: string | undefined;
   let refreshSaves: (() => void) | undefined;
   const trackingStatus = document.createElement('p');
   trackingStatus.id = 'play-tracking-status';
@@ -36,7 +37,12 @@ if (app) {
   };
 
   const showStart = (shareWord?: string): void => {
-    renderStartScreen(app, { onStart: showPlay, onOpenSaves: showSaves, shareWord });
+    renderStartScreen(app, {
+      onStart: showPlay,
+      onOpenSaves: showSaves,
+      previousCatalogueId,
+      shareWord,
+    });
     app.append(trackingStatus);
   };
 
@@ -58,6 +64,7 @@ if (app) {
   };
 
   const showPlay = (settings: AdventureSettings, resumed?: StoredSave): void => {
+    previousCatalogueId = settings.catalogueId;
     refreshSaves = undefined;
     let commands: readonly string[] = resumed?.save.commands ?? [];
     let commandModes = resumed?.save.commandModes ?? [];

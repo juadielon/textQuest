@@ -1,7 +1,7 @@
 import { createSeededRandom } from './seeded-random';
 import { firstWords, secondWords } from './share-words';
 import {
-  fixedSettingsFor,
+  fixedSettingsMatching,
   fixedSettingsFromShareWord,
   selectFixedAdventure,
 } from './fixed-adventures';
@@ -156,38 +156,81 @@ export function createSeed(
 }
 
 /**
- * Starts a new adventure of the chosen length with a fresh random seed.
+ * Starts a new Adventure in one genre without repeating an excluded catalogue
+ * entry when the caller provides one.
  *
  * @param length - The adventure length the player chose.
  * @param source - Where to get random numbers. Defaults to browser cryptographic randomness.
- * @returns Settings for the adventure.
- * @throws RangeError if the length is unknown.
+ * @param genre - The genre to use.
+ * @param excludedCatalogueId - A catalogue entry to avoid for a random start.
+ * @returns Settings for the Adventure.
+ */
+function createNewAdventureSettingsForGenre(
+  length: AdventureLength,
+  source: RandomValueSource,
+  genre: AdventureGenre,
+  excludedCatalogueId?: string,
+): AdventureSettings {
+  if (!isAdventureGenre(genre)) {
+    throw new RangeError('Choose a supported adventure genre.');
+  }
+  const fixedOptions = fixedSettingsMatching(genre, length, excludedCatalogueId);
+  if (fixedOptions.length === 1) {
+    return fixedOptions[0];
+  }
+  if (fixedOptions.length > 1) {
+    return fixedOptions[randomIndex(fixedOptions.length, source)];
+  }
+  const matchingSeeds: number[] = [];
+  for (let seed = 0; seed < seedCountFor(); seed += 1) {
+    if (createAdventureSettings(seed, length).genre === genre) {
+      matchingSeeds.push(seed);
+    }
+  }
+  if (!matchingSeeds.length) {
+    throw new RangeError('Choose a supported adventure genre.');
+  }
+  return createAdventureSettings(
+    matchingSeeds[randomIndex(matchingSeeds.length, source)],
+    length,
+  );
+}
+
+/**
+ * Starts a new Adventure of the chosen length and optional genre.
+ *
+ * @param length - The adventure length the player chose.
+ * @param source - Where to get random numbers. Defaults to browser cryptographic randomness.
+ * @param genre - A selected genre, or undefined for random genre selection.
+ * @param previousCatalogueId - The immediately previous fixed Adventure to avoid.
+ * @returns Settings for the Adventure.
+ * @throws RangeError if the length or genre is unknown.
  */
 export function createNewAdventureSettings(
   length: AdventureLength,
   source: RandomValueSource = globalThis.crypto,
   genre?: AdventureGenre,
+  previousCatalogueId?: string,
 ): AdventureSettings {
   if (genre) {
-    if (!isAdventureGenre(genre)) {
-      throw new RangeError('Choose a supported adventure genre.');
-    }
-    const matchingSeeds: number[] = [];
-    for (let seed = 0; seed < seedCountFor(); seed += 1) {
-      if (createAdventureSettings(seed, length).genre === genre) {
-        matchingSeeds.push(seed);
-      }
-    }
-    if (!matchingSeeds.length) {
-      throw new RangeError('Choose a supported adventure genre.');
-    }
-    const selectedSeed = matchingSeeds[randomIndex(matchingSeeds.length, source)];
-    const fixed = fixedSettingsFor(genre, length);
-    if (fixed) return fixed;
-    return createAdventureSettings(selectedSeed, length);
+    return createNewAdventureSettingsForGenre(length, source, genre);
   }
-  const selectedGenre = adventureGenres[randomIndex(adventureGenres.length, source)];
-  return createNewAdventureSettings(length, source, selectedGenre);
+
+  const genresWithOtherRuns = previousCatalogueId === undefined
+    ? adventureGenres
+    : adventureGenres.filter((candidate) => {
+      const fixedOptions = fixedSettingsMatching(candidate, length);
+      return fixedOptions.length === 0
+        || fixedSettingsMatching(candidate, length, previousCatalogueId).length > 0;
+    });
+  const availableGenres = genresWithOtherRuns.length ? genresWithOtherRuns : adventureGenres;
+  const selectedGenre = availableGenres[randomIndex(availableGenres.length, source)];
+  return createNewAdventureSettingsForGenre(
+    length,
+    source,
+    selectedGenre,
+    previousCatalogueId,
+  );
 }
 
 /**

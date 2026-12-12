@@ -71,6 +71,25 @@ describe('adventure settings', () => {
     expect(adventureGenres).toContain(settings.genre);
   });
 
+  it('avoids the previous fixed Adventure for a random short start', () => {
+    const previous = createNewAdventureSettings('short', fixedSource([1, 0]));
+
+    expect(previous).toMatchObject({
+      genre: 'cosy-mystery',
+      catalogueId: 'silver-teapot-short',
+    });
+
+    const next = createNewAdventureSettings(
+      'short',
+      fixedSource([1, 0]),
+      undefined,
+      previous.catalogueId,
+    );
+
+    expect(next.catalogueId).not.toBe(previous.catalogueId);
+    expect(next.genre).not.toBe('cosy-mystery');
+  });
+
   it('uses a given random source and stays in seed range', () => {
     expect(createSeed(fixedSource([21761]))).toBe(1);
     expect(createSeed(fixedSource([0xffffffff, 3]))).toBe(3);

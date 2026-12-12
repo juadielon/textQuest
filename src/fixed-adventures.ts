@@ -219,19 +219,42 @@ const silverTeapot: FixedAdventure = {
 const catalogue: readonly FixedAdventure[] = [silverTeapot];
 
 /**
- * Selects the fixed short Adventure for a genre and length, if one is released.
+ * Lists fixed Adventures available for one genre and length.
  *
  * @param genre - The player-selected genre.
  * @param length - The player-selected length.
+ * @param excludedCatalogueId - A catalogue entry to leave out when another is available.
+ * @returns Detached settings for every matching catalogue entry.
+ */
+export function fixedSettingsMatching(
+  genre: AdventureGenre,
+  length: AdventureLength,
+  excludedCatalogueId?: string,
+): readonly AdventureSettings[] {
+  return catalogue
+    .filter(({ settings }) =>
+      settings.genre === genre
+      && settings.length === length
+      && settings.catalogueId !== excludedCatalogueId)
+    .map(({ settings }) => ({ ...settings }));
+}
+
+/**
+ * Selects the first fixed Adventure for a genre and length, if one is released.
+ *
+ * @param genre - The player-selected genre.
+ * @param length - The player-selected length.
+ * @param excludedCatalogueId - A catalogue entry to leave out when another is available.
  * @returns Settings for the matching catalogue entry, or undefined.
  */
 export function fixedSettingsFor(
   genre: AdventureGenre,
   length: AdventureLength,
+  excludedCatalogueId?: string,
 ): AdventureSettings | undefined {
-  const entry = catalogue.find(({ settings }) =>
-    settings.genre === genre && settings.length === length);
-  return entry ? { ...entry.settings } : undefined;
+  const [entry] = fixedSettingsMatching(genre, length, excludedCatalogueId);
+  if (!entry) return undefined;
+  return { ...entry };
 }
 
 /**

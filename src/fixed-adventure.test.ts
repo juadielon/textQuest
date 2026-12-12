@@ -22,6 +22,20 @@ const fixedSource: RandomValueSource = {
 };
 
 describe('fixed Adventures', () => {
+  it('selects a single fixed Adventure without drawing a seed', () => {
+    const fixedOnly = createNewAdventureSettings(
+      'short',
+      {
+        getRandomValues() {
+          throw new Error('A fixed Adventure must not assemble a seed.');
+        },
+      },
+      'cosy-mystery',
+    );
+
+    expect(fixedOnly.catalogueId).toBe('silver-teapot-short');
+  });
+
   it('selects the complete Silver Teapot short Adventure', () => {
     const settings = createNewAdventureSettings(
       'short',

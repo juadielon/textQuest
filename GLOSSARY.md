@@ -55,5 +55,7 @@ Optional player-requested help based on the player's discovered state. It must
 not reveal hidden solutions.
 
 **Random genre selection**:
-The genre chosen from the seed after the player chooses an adventure length.
+The supported genre chosen at random when a player starts a new Adventure.
+The selection avoids the immediately previous fixed Adventure when another
+run is available.
 _Avoid_: Surprise me
