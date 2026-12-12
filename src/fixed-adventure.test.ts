@@ -842,12 +842,59 @@ describe('fixed Adventures', () => {
   it.each([
     {
       shareWord: 'Altered Ledger Short',
+      introduction: 'The pantry record says fourteen honey jars arrived, but the bee yard says eighteen left for the village. Mina Wren needs to know where the four-jar difference went before the honey-cake class starts. Compare the records and explain what each count includes.',
+      objective: 'Work out why the pantry total and the delivery total disagree, then file the correct count and transfer.',
+      clue: 'Fourteen jars are still on the pantry shelf. That count does not say how many were delivered before the school collected its share.',
+      character: 'The shelf held fourteen after the school collection. I changed the page to match that count, but I still need to add the school transfer.',
+      prompt: 'Compare the carbon correction copy with Clara’s filing memo, then correct the pantry record.',
+      completion: 'The original total was eighteen. Clara changed it to fourteen before adding the school transfer, so the final record needs both counts. You file the correction.',
+    },
+    {
+      shareWord: 'Altered Ledger Medium',
+      introduction: 'The pantry record says fourteen honey jars arrived. Delivery, school and print records tell a different story, and Mina needs a clear answer before people start blaming one another. Compare what each record counted and trace where the cart went.',
+      objective: 'Compare the delivery and school records, trace the cart, and prove the correct total before fixing the pantry record.',
+      clue: 'The school transfer form records four jars collected by the school cart.',
+      character: 'Fourteen matched the jars left after the school collection. I changed the total before I added the school form, so I need to put the transfer beside the original delivery count.',
+      prompt: 'Compare the correction counterfoil with Clara’s filing memo, then record the delivery and the school transfer separately.',
+      completion: 'Together, the records show eighteen jars arrived, four went to the school, and fourteen stayed at the pantry. You file one clear correction with the missing transfer included.',
+    },
+    {
+      shareWord: 'Altered Ledger Long',
+      introduction: 'The pantry record says fourteen jars arrived, but records from the bee yard say eighteen left for the village. School, cart and print records may explain the four-jar gap. Compare what each record counted and file a correction everyone can check.',
+      objective: 'Compare the delivery, school, cart and print records, then prove what the pantry total should say.',
+      clue: 'Pip recorded eighteen jars leaving the bee yard, four unloaded at the school and fourteen returned to the pantry.',
+      character: 'Start with the delivery count. Then compare the school, cart and print records to work out whether they counted the same jars at different stages.',
+      prompt: 'Compare the delayed transfer copy with Clara’s filing memo and the original total, then file the correction.',
+      completion: 'The evidence now explains the whole delivery: eighteen jars left the bee yard, four went to the school and fourteen stayed at the pantry. You file the complete correction.',
+    },
+  ] as const)('keeps $shareWord content clear for a fresh player', (testCase) => {
+    const settings = parseShareWord(testCase.shareWord);
+    const selected = selectFixedAdventure(settings);
+    const view = storyView(selected.pack, settings);
+    const authoredText = [
+      ...selected.pack.clues.flatMap(({ text }) => text),
+      ...selected.pack.characters.flatMap(({ conversations = [] }) =>
+        conversations.flatMap(({ response }) => response)),
+    ].map((part) => typeof part === 'string' ? part : resolveProse(selected.pack, [part]));
+    const finalPuzzle = selected.pack.puzzles.at(-1)!;
+
+    expect(view.introduction).toBe(testCase.introduction);
+    expect(view.objective).toBe(testCase.objective);
+    expect(authoredText).toContain(testCase.clue);
+    expect(authoredText).toContain(testCase.character);
+    expect(resolveProse(selected.pack, finalPuzzle.prompt)).toBe(testCase.prompt);
+    expect(resolveProse(selected.pack, finalPuzzle.completion)).toBe(testCase.completion);
+  });
+
+  it.each([
+    {
+      shareWord: 'Altered Ledger Short',
       id: 'altered-ledger-short',
       commands: alteredShortCommands,
       placeCount: 8,
       stepCount: 4,
-      objective: 'Compare the tally, delivery and transfer records, then correct the altered entry.',
-      ending: 'You file the corrected entry: eighteen jars arrived, and four went to the School kitchen.',
+      objective: 'Work out why the pantry total and the delivery total disagree, then file the correct count and transfer.',
+      ending: 'You file the corrected record: eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry.',
     },
     {
       shareWord: 'Altered Ledger Medium',
@@ -855,8 +902,8 @@ describe('fixed Adventures', () => {
       commands: alteredMediumCommands,
       placeCount: 16,
       stepCount: 8,
-      objective: 'Join the delivery, weight, school, cart and print records, then file the corrected entry.',
-      ending: 'The independent records converge on the same explanation.',
+      objective: 'Compare the delivery and school records, trace the cart, and prove the correct total before fixing the pantry record.',
+      ending: 'The records now agree: eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry.',
     },
     {
       shareWord: 'Altered Ledger Long',
@@ -864,8 +911,8 @@ describe('fixed Adventures', () => {
       commands: alteredLongCommands,
       placeCount: 24,
       stepCount: 12,
-      objective: 'Converge delivery, school, route and print evidence, then correct the altered total.',
-      ending: 'No jars went missing; the records named different stages of one route.',
+      objective: 'Compare the delivery, school, cart and print records, then prove what the pantry total should say.',
+      ending: 'The correction proves that eighteen jars left the bee yard, four went to the school, and fourteen stayed at the pantry.',
     },
   ] as const)('round-trips $shareWord through share, link and save resume', (
     testCase,
