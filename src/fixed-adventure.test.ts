@@ -25,6 +25,12 @@ const fixedSource: RandomValueSource = {
   },
 };
 
+function expectReadableRenderedCopy(target: HTMLElement): void {
+  expect(target.textContent).not.toMatch(
+    /\b(?:an?|the) item\b|\bits an item\b|\b(?:an?|the) something\b|\bits something\b|\bsome evidence\b|\bsomewhere (?:hook|bay|stand)\b/i,
+  );
+}
+
 const alteredShortCommands = [
   'go Pantry office',
   'take Official pantry tally',
@@ -328,6 +334,54 @@ describe('fixed Adventures', () => {
   });
 
   it.each([
+    [
+      'silverteapot-short',
+      'The festival is ready, but the Silver Teapot stand is empty. Mrs Finch checks the clock beside her list of records.',
+    ],
+    [
+      'disruptedevent-short',
+      'Etta Mallow waits beside the closed program board, watching the silent Bandstand.',
+    ],
+    [
+      'falseaccusation-short',
+      'Ada Quill waits beside the Accusation card and holds an empty basket while Mr Bramble’s claim is checked.',
+    ],
+    [
+      'bramblebell-short',
+      'The empty handbell stand waits beside the tea schedule. Afternoon tea cannot start without the Bramble Hall handbell.',
+    ],
+    [
+      'alteredledger-short',
+      'Mina Wren waits beside the honey-cake display while the pantry count is checked.',
+    ],
+  ] as const)('renders a concrete opening room for %s', (shareWord, description) => {
+    const target = document.createElement('main');
+
+    renderPlayScreen(target, parseShareWord(shareWord));
+
+    expect(target.querySelector('.play-description')?.textContent).toBe(description);
+  });
+
+  it.each([
+    'silverteapot-short', 'silverteapot-medium', 'silverteapot-long',
+    'disruptedevent-short', 'disruptedevent-medium', 'disruptedevent-long',
+    'falseaccusation-short', 'falseaccusation-medium', 'falseaccusation-long',
+    'bramblebell-short', 'bramblebell-medium', 'bramblebell-long',
+    'alteredledger-short', 'alteredledger-medium', 'alteredledger-long',
+  ] as const)('gives every named Character useful conversation in %s', (shareWord) => {
+    const { pack } = selectFixedAdventure(parseShareWord(shareWord));
+
+    for (const character of pack.characters) {
+      expect(character.conversations?.length, character.name).toBeGreaterThan(0);
+      for (const conversation of character.conversations ?? []) {
+        expect(resolveProse(pack, conversation.response)).not.toMatch(
+          /\b(?:an?|the) item\b|\bsomething\b|\bsome evidence\b/i,
+        );
+      }
+    }
+  });
+
+  it.each([
     ['disruptedevent-short', 'short', 'disrupted-event-short', 8, 4],
     ['disruptedevent-medium', 'medium', 'disrupted-event-medium', 16, 8],
     ['disruptedevent-long', 'long', 'disrupted-event-long', 24, 12],
@@ -388,7 +442,7 @@ describe('fixed Adventures', () => {
         'Hettie replaces the damaged axle. Nell tests the trolley with its full load and confirms that it stays level.',
         'The chit opens the crisis box. The complete crank is clean and its serial number is still visible.',
         'The serial number matches. You fit the crank and raise the canopy to the safe stop described in the library note.',
-        'You relabel the mixed papers and restore the bands’ roster and judging order to the right bundles.',
+        'You relabel the mixed papers and put the band roster and judging sheets into the right bundles.',
         'The judges receive the correct sheets and the band receives its running order. Every tent now has the right program.',
         'Ollie checks the clapper’s swing and secures it in the bell. The opening bell is ready to ring.',
         'You ring the opening bell. The canopy holds, the correct program reaches each tent and the cake trolley arrives level.',
@@ -632,18 +686,18 @@ describe('fixed Adventures', () => {
   it.each([
     [
       'short',
-      'The Silver Teapot is missing just before the village fete. Mrs Finch asks you to find who borrowed it, prove why, inspect where it is stored, and return it before judging.',
-      'Find who borrowed the Silver Teapot, prove why they took it, inspect where it is now, and return it before judging.',
+      'The Silver Teapot is missing just before the village festival. Find out who borrowed it, why it was taken, where it is now, and return it before judging.',
+      'Find out who borrowed the Silver Teapot, prove why it was taken, find where it is, and return it before judging.',
     ],
     [
       'medium',
       'The Silver Teapot is missing, and two stories compete for attention: it went for a repair or it was taken to a secret sale. Mrs Finch asks you to follow both stories, prove who borrowed it and why, find where it is stored, verify it, and return it before judging.',
-      'Find who borrowed the teapot, prove why, check the sale rumour, follow it to where it is stored, and return the genuine Silver Teapot.',
+      'Find out who borrowed the Silver Teapot, prove why, check the sale rumour, find where it is stored, and return it before judging.',
     ],
     [
       'long',
-      'The Silver Teapot is missing before the fete. People claim it was stolen, sold, or replaced. Mrs Finch asks you to test the stories, prove who borrowed it and why, trace where it went, check the genuine teapot, and return it before judging.',
-      'Find who borrowed the teapot, prove why and with whose permission, trace where it went, verify the genuine teapot, and return it.',
+      'The Silver Teapot is missing before the festival. People say it was stolen, sold or replaced. Test the stories, find out who borrowed it and why, trace where it went, verify the teapot and return it before judging.',
+      'Find out who borrowed the Silver Teapot, prove why and who gave permission, trace where it went, check it is genuine, and return it.',
     ],
   ] as const)(
     'makes the Silver Teapot %s story proof clear without spoiling the opening',
@@ -719,9 +773,9 @@ describe('fixed Adventures', () => {
       places: 8,
       steps: 4,
       commands: brambleBellShortCommands,
-      introduction: 'The Bramble Hall handbell is missing before afternoon tea starts. Find out who moved it and why, check the evidence, then bring it back and ring it to open the gathering.',
+      introduction: 'The Bramble Hall handbell is missing before afternoon tea starts. Find out who moved it and why, check the evidence, bring it back and ring it to start afternoon tea.',
       objective: 'Find who moved the handbell and why, check the evidence, bring it back and ring it to start afternoon tea.',
-      ending: 'Ada needed the bell on time. Oswin had no authority to sell it, and Lottie had already fixed the programmes.',
+      ending: 'Ada needed the handbell on time. Oswin had no authority to sell it, and Lottie had already fixed the programmes.',
     },
     {
       input: 'Bramble Bell Medium',
@@ -782,6 +836,12 @@ describe('fixed Adventures', () => {
       /who moved the handbell and why/i,
     );
     expect(`${story.introduction} ${story.objective}`).not.toContain('Kit');
+    const target = document.createElement('main');
+    renderPlayScreen(target, resumed.settings, {
+      commands: resumed.commands,
+      commandModes: resumed.commandModes,
+    });
+    expectReadableRenderedCopy(target);
   }, 30_000);
 
   it.each([
@@ -1071,6 +1131,12 @@ describe('fixed Adventures', () => {
       expect(state.goalReached).toBe(true);
       expect(view.objective).toBe(selected.proof.objective.text);
       expect(view.ending).toBe(ending);
+      const target = document.createElement('main');
+      renderPlayScreen(target, settings, {
+        commands,
+        commandModes: commands.map(() => 'id'),
+      });
+      expectReadableRenderedCopy(target);
     },
     15_000,
   );
@@ -1088,12 +1154,94 @@ describe('fixed Adventures', () => {
       commandModes: routes.short.map(() => 'content'),
     })).toBe(true);
     expect(target.textContent).toContain(
-      'Objective: Find who borrowed the Silver Teapot, prove why they took it, inspect where it is now, and return it before judging.',
+      'Objective: Find out who borrowed the Silver Teapot, prove why it was taken, find where it is, and return it before judging.',
     );
     expect(target.textContent).toContain(
-      'You proved Mabel borrowed the Silver Teapot to repair its loose spout.',
+      'Mabel borrowed the Silver Teapot to repair its loose spout.',
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+  });
+
+  it('renders clear Silver Teapot opening and proof copy', () => {
+    const target = document.createElement('main');
+    const commands = [
+      'talk to Mrs Finch about the missing Silver Teapot',
+      ...routes.short,
+    ] as const;
+
+    renderPlayScreen(target, parseShareWord('silverteapot-short'), {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+
+    expect(target.querySelector('.play-log')?.textContent).toContain(
+      'Go to the Lending library and inspect the borrowing register. Then visit the Primrose tea room and compare the signatures.',
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /\b(?:an?|the) item\b|\bsomething\b|\bsome evidence\b/i,
+    );
+    expect(target.querySelector('.play-log')?.textContent).toContain(
+      'Mabel borrowed the Silver Teapot. The signatures match.',
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toContain('Proof 1 of 4:');
+    expect(target.querySelector('.play-authored-ending')?.textContent).toContain(
+      'Mabel borrowed the Silver Teapot to repair its loose spout.',
+    );
+  });
+
+  it('renders clear Jam-and-Jingles Character guidance', () => {
+    const target = document.createElement('main');
+    const commands = [
+      'go Bandstand',
+      'take Jammy repair note',
+      'go Bakehouse',
+      'talk to Pip Alder about the cake trolley',
+      'use Jammy repair note',
+      'go Orchard lane',
+      'go Repair bench',
+      'use Broken caster',
+      'go Festival equipment shed',
+      'use Equipment-shed chit',
+      'go Tea tent',
+      'go Festival field',
+      'use Brass turning handle',
+    ] as const;
+
+    renderPlayScreen(target, parseShareWord('disruptedevent-short'), {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+
+    expect(target.querySelector('.play-log')?.textContent).toContain(
+      'A wheel broke in Orchard lane. I used the bandstand crank to steady the cake trolley, then left it in the crisis box. Follow the jam-marked tracks from the lane.',
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /\b(?:an?|the) item\b|\bsomething\b|\bsomewhere\b|\bsome evidence\b/i,
+    );
+  });
+
+  it('renders a clear Bramble Bell Character lead and completion', () => {
+    const target = document.createElement('main');
+    const commands = [
+      ...brambleBellShortCommands.slice(0, 9),
+      'talk to Kit Vale about the inspection',
+      ...brambleBellShortCommands.slice(9),
+    ] as const;
+
+    renderPlayScreen(target, parseShareWord('bramblebell-short'), {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+
+    expect(target.querySelector('.play-log')?.textContent).toContain(
+      'The Work ticket records the cracked grip and the same-day repair. Use it with the Safety report to explain why the handbell moved.',
+    );
+    expect(target.querySelector('.play-log')?.textContent).toContain(
+      'Kit moved the handbell because its wooden grip was splitting. He paid for the repair himself so it would be safe to use.',
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /\b(?:an?|the) item\b|\bsomething\b|\bsome evidence\b/i,
+    );
   });
 
   it.each(['silverteapot-short', 'bramblebell-short'])(
@@ -1257,12 +1405,12 @@ describe('fixed Adventures', () => {
   it.each([
     [
       'medium',
-      'Find who borrowed the teapot, prove why, check the sale rumour, follow it to where it is stored, and return the genuine Silver Teapot.',
+      'Find out who borrowed the Silver Teapot, prove why, check the sale rumour, find where it is stored, and return it before judging.',
       'The auction rumour was false',
     ],
     [
       'long',
-      'Find who borrowed the teapot, prove why and with whose permission, trace where it went, verify the genuine teapot, and return it.',
+      'Find out who borrowed the Silver Teapot, prove why and who gave permission, trace where it went, check it is genuine, and return it.',
       'Mabel borrowed the Silver Teapot with Mrs Finch’s permission',
     ],
   ] as const)('plays the fixed Silver Teapot %s route to its authored story view', (
@@ -1284,6 +1432,12 @@ describe('fixed Adventures', () => {
     expect(state.goalReached).toBe(true);
     expect(story.objective).toBe(expectedObjective);
     expect(story.ending).toContain(expectedReveal);
+    const target = document.createElement('main');
+    renderPlayScreen(target, settings, {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+    expectReadableRenderedCopy(target);
   }, 15_000);
 
   it.each(['short', 'medium', 'long'] as const)(
@@ -1405,7 +1559,7 @@ describe('fixed Adventures', () => {
         'Compare the Official pantry tally with the Pantry shelf count. Do both records cover the same stage of the delivery?',
         'Compare the Dispatch note with the Dispatch board count.',
         'Compare the Transfer slip with the School stock mark.',
-        'Compare the Carbon correction copy with Clara’s filing memo, or use the Carbon correction copy to file the correction.',
+        'Use the Carbon correction copy with Clara’s filing memo to file the correction.',
       ],
       firstCompletion: 'The pantry tally counts only the fourteen jars left on the shelf, not the full delivery.',
       completion: 'The original total was eighteen. Clara changed it to fourteen before adding the school transfer, so the final record needs both counts. You file the correction.',
@@ -1417,14 +1571,14 @@ describe('fixed Adventures', () => {
       clue: 'The school transfer form records four jars collected by the school cart.',
       character: 'Fourteen matched the jars left after the school collection. I changed the total before I added the school form, so I need to put the transfer beside the original delivery count.',
       prompts: [
-        'Compare the Evidence folio with the Official pantry tally. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Dispatch sheet. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Weight docket. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Transfer slip. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Meal ticket. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Cart manifest. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Original press copy. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Correction counterfoil, or use the Evidence folio to file the correction.',
+        'Use the Evidence folio with the Official pantry tally to check what the pantry counted.',
+        'Use the Evidence folio with the Dispatch sheet to confirm the starting load.',
+        'Use the Evidence folio with the Weight docket to check the full load.',
+        'Use the Evidence folio with the Transfer slip to check the school delivery.',
+        'Use the Evidence folio with the Meal ticket to account for the school jars.',
+        'Use the Evidence folio with the Cart manifest to trace the delivery route.',
+        'Use the Evidence folio with the Original press copy to recover the first total.',
+        'Use the Evidence folio with the Correction counterfoil to file the correction.',
       ],
       firstCompletion: 'The fourteen-jar entry counts only the jars left at the pantry after the cart continued.',
       completion: 'Together, the records show eighteen jars arrived, four went to the school, and fourteen stayed at the pantry. You file one clear correction with the missing transfer included.',
@@ -1436,18 +1590,18 @@ describe('fixed Adventures', () => {
       clue: 'Pip recorded eighteen jars leaving the bee yard, four unloaded at the school and fourteen returned to the pantry.',
       character: 'Start with the delivery count. Then compare the school, cart and print records to work out whether they counted the same jars at different stages.',
       prompts: [
-        'Compare the Evidence folio with the Official pantry tally. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Dispatch sheet. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Weight docket. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Seal roll. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Transfer slip. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Meal ticket. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Batch plan. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Cart manifest. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Wheel ruts. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Honey stall book. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Original press copy. You can also use the Evidence folio.',
-        'Compare the Evidence folio with the Delayed transfer copy, or use the Evidence folio to file the correction.',
+        'Use the Evidence folio with the Official pantry tally to check what the pantry counted.',
+        'Use the Evidence folio with the Dispatch sheet to confirm the starting load.',
+        'Use the Evidence folio with the Weight docket to check the full load.',
+        'Use the Evidence folio with the Seal roll to check the sealed jar count.',
+        'Use the Evidence folio with the Transfer slip to check the school delivery.',
+        'Use the Evidence folio with the Meal ticket to account for the school jars.',
+        'Use the Evidence folio with the Batch plan to check how the school used the jars.',
+        'Use the Evidence folio with the Cart manifest to trace the full route.',
+        'Use the Evidence folio with the Wheel ruts to check when the cart unloaded.',
+        'Use the Evidence folio with the Honey stall book to rule out a market stop.',
+        'Use the Evidence folio with the Original press copy to recover the first total.',
+        'Use the Evidence folio with the Delayed transfer copy to file the correction.',
       ],
       firstCompletion: 'Fourteen is the number left at the pantry after the cart’s last stop, not the number delivered.',
       completion: 'The evidence now explains the whole delivery: eighteen jars left the bee yard, four went to the school and fourteen stayed at the pantry. You file the complete correction.',
@@ -1474,6 +1628,26 @@ describe('fixed Adventures', () => {
     expect(resolveProse(selected.pack, finalPuzzle.completion)).toBe(testCase.completion);
   });
 
+  it('renders clear Borrowed Honey Ledger guidance', () => {
+    const target = document.createElement('main');
+    const commands = [
+      'talk to Mina Wren about the pantry count',
+      ...alteredShortCommands,
+    ] as const;
+
+    renderPlayScreen(target, parseShareWord('alteredledger-short'), {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+
+    expect(target.querySelector('.play-log')?.textContent).toContain(
+      'Start at the Pantry office. The shelf count covers only the jars still there, so compare it with the delivery and school records before changing the total.',
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /\b(?:an?|the) item\b|\bsomething\b|\bsome evidence\b/i,
+    );
+  });
+
   it.each([
     {
       shareWord: 'Altered Ledger Short',
@@ -1491,7 +1665,7 @@ describe('fixed Adventures', () => {
       placeCount: 16,
       stepCount: 8,
       objective: 'Compare the delivery and school records, trace the cart, and prove the correct total before fixing the pantry record.',
-      ending: 'The records now agree: eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry.',
+      ending: 'Eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry.',
     },
     {
       shareWord: 'Altered Ledger Long',
@@ -1532,5 +1706,6 @@ describe('fixed Adventures', () => {
     expect(target.textContent).toContain(`Objective: ${testCase.objective}`);
     expect(target.textContent).toContain(testCase.ending);
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+    expectReadableRenderedCopy(target);
   }, 15_000);
 });

@@ -1,7 +1,7 @@
 import type { AdventureSettings } from './adventure-settings';
 import type { AdventureWorld, Conditions } from './adventure-world';
 import type { CommandTarget } from './engine/commands';
-import { normaliseName, parseCommand } from './engine/commands';
+import { commandKeywords, normaliseName, parseCommand } from './engine/commands';
 import {
   discoveredTargets, playCommand, startPlay, type CommandReplayMode, type PlayState, type PlayWorld,
 } from './engine/play';
@@ -584,11 +584,21 @@ function hideUndiscoveredNames(
       aliasOwners.set(key, owners);
     }
   }
-  const hidden = entities.filter(({ id, name }) =>
-    !discovered.has(id) && !visibleNames.has(name.toLowerCase()))
+  const commandWords = new Set(commandKeywords);
+  const isVisible = ({ id, name }: (typeof entities)[number]) =>
+    discovered.has(id) || visibleNames.has(name.toLowerCase());
+  const normaliseName = (name: string) =>
+    ` ${name.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, ' ').trim()} `;
+  const visibleEntityNames = entities.filter(isVisible).map(({ name }) => normaliseName(name));
+  const overlapsVisibleEntityName = (candidate: string): boolean =>
+    visibleEntityNames.some((name) => name.includes(normaliseName(candidate)));
+  const hidden = entities.filter((entity) => !isVisible(entity))
     .flatMap(({ name, replacement }) => [
       { name, replacement },
-      ...aliasesFor(name).filter((alias) => aliasOwners.get(alias.toLowerCase())?.size === 1)
+      ...aliasesFor(name).filter((alias) =>
+        aliasOwners.get(alias.toLowerCase())?.size === 1
+        && !commandWords.has(alias.toLowerCase())
+        && !overlapsVisibleEntityName(alias))
         .map((alias) => ({ name: alias, replacement })),
     ])
     .sort((left, right) => right.name.length - left.name.length);

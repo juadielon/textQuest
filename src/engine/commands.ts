@@ -66,6 +66,17 @@ const simpleCommands = new Map<string, 'help' | 'inventory' | 'hint' | 'undo'>([
   ['i', 'inventory'], ['hint', 'hint'], ['h', 'hint'], ['undo', 'undo'], ['u', 'undo'],
 ]);
 
+/** Every keyword the command parser can use while handling typed player input. */
+export const commandKeywords = [
+  ...directions.keys(),
+  ...simpleCommands.keys(),
+  'look', 'l', 'around', 'at', 'examine', 'x',
+  'go', 'move', 'walk', 'to', 'take', 'get', 'pick', 'up',
+  'talk', 't', 'ask', 'about', 'choose', 'c',
+  'use', 'compare', 'return', 'ring', 'place', 'put',
+  'with', 'against', 'on', 'by',
+] as const;
+
 function normalise(input: string): string {
   return input.toLowerCase().trim().replace(/\s+/g, ' ');
 }

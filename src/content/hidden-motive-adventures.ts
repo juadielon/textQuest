@@ -11,12 +11,12 @@ const brambleBellShortPack = {
     {
       id: 'village-hall',
       name: 'Village hall',
-      description: ['The handbell is missing from its stand. Everyone is waiting for afternoon tea to begin.'],
+      description: ['The empty handbell stand waits beside the tea schedule. Afternoon tea cannot start without the Bramble Hall handbell.'],
       details: [{
         id: 'handbell-stand',
         name: 'Empty handbell stand',
         aliases: ['handbell stand', 'stand'],
-        description: 'The handbell is missing from its stand. Everyone is waiting for afternoon tea to begin.',
+        description: 'The handbell is missing from its stand. Afternoon tea cannot start without it.',
       }],
     },
     {
@@ -32,9 +32,9 @@ const brambleBellShortPack = {
     },
     { id: 'treasurer-office', name: 'Treasurer office', description: ['Oswin keeps the accounts beside a stack of roof repair estimates.'] },
     { id: 'print-room', name: 'Print room', description: ['Freshly corrected programmes lie beside Lottie’s printing desk.'] },
-    { id: 'committee-room', name: 'Committee room', description: ['Three files sit under a paperweight shaped like a sleeping duck.'] },
-    { id: 'loading-yard', name: 'Loading yard', description: ['Handcart tracks run from the hall to a stack of empty repair crates.'] },
-    { id: 'clock-shop', name: 'Clock shop', description: ['Kit works on an open clock while the repaired handbell rests in wrapping behind him.'] },
+    { id: 'committee-room', name: 'Committee room', description: ['The Motive notes and three supporting records sit under a paperweight shaped like a sleeping duck.'] },
+    { id: 'loading-yard', name: 'Loading yard', description: ['The Parcel card sits beside handcart tracks that run from the hall to the repair shop.'] },
+    { id: 'clock-shop', name: 'Clock shop', description: ['Kit Vale has the Work ticket and Safety report beside a wrapped repair from Bramble Hall.'] },
     { id: 'tea-platform', name: 'Tea platform', description: ['The cups are ready, but the organiser will not start without the handbell.'] },
   ],
   exits: [
@@ -59,7 +59,7 @@ const brambleBellShortPack = {
       description: ['Ada is the baker. She watches the serving times as closely as the ovens.'],
       motive: ['A short delay might give her time to replace one overcooked bun.'],
       conversations: [
-        { id: 'delay', label: 'The delay', aliases: ['bell', 'batch'], response: ['A delay might save one bun, but it would spoil thirty others. Check the oven ledger before deciding what I wanted.'] },
+        { id: 'delay', label: 'The delay', aliases: ['bell', 'batch'], response: ['A delay might save one bun, but it would spoil thirty others. Go back to the Village hall and check the serving records before deciding what I wanted.'] },
       ],
     },
     {
@@ -67,7 +67,7 @@ const brambleBellShortPack = {
       description: ['Oswin manages the hall accounts and keeps returning to the roof repair budget.'],
       motive: ['He suggested selling the old handbell to help pay for roof repairs.'],
       conversations: [
-        { id: 'sale', label: 'The sale', aliases: ['bell', 'roof'], response: ['I did suggest selling it, but the committee made its decision. The signed minute is in the committee room.'] },
+        { id: 'sale', label: 'The sale', aliases: ['bell', 'roof'], response: ['I did suggest selling the handbell, but the committee made its decision. Go to the Village hall and read the signed record.'] },
       ],
     },
     {
@@ -75,7 +75,7 @@ const brambleBellShortPack = {
       description: ['Lottie prints the programmes and checks each page before it goes out.'],
       motive: ['A delayed opening might hide a wrong date on an early batch of programmes.'],
       conversations: [
-        { id: 'programme', label: 'The programme', aliases: ['date', 'printing'], response: ['The first plate had the wrong date. I printed a correction before the morning copies left. Check the delivery record.'] },
+        { id: 'programme', label: 'The programme', aliases: ['date', 'printing'], response: ['The first plate had the wrong date. I printed and delivered the correction before the morning copies left. Go back to the Village hall and check the records.'] },
       ],
     },
     {
@@ -83,7 +83,7 @@ const brambleBellShortPack = {
       description: ['Kit maintains Bramble Hall and its equipment. He inspected the handbell that morning.'],
       motive: ['He found a problem with the handbell during the morning inspection.'],
       conversations: [
-        { id: 'repair', label: 'The inspection', aliases: ['handbell', 'bell'], response: ['The handbell needed attention, but the facts matter more than my explanation. Check the parcel record and the safety report.'] },
+        { id: 'repair', label: 'The inspection', aliases: ['handbell', 'bell'], response: ['The Work ticket records the cracked grip and the same-day repair. Use it with the Safety report to explain why the handbell moved.'] },
       ],
     },
   ],
@@ -104,7 +104,7 @@ const brambleBellShortPack = {
     {
       id: 'test-loud-motives', placeId: 'committee-room', family: 'compare-clues',
       prompt: ['Use the Motive notes to compare the three records and check Ada’s delay, Oswin’s sale and Lottie’s printing mistake.'],
-      completion: ['The records narrow the case. Ada needed the bell on time, Oswin had no approval to sell it, and Lottie had already corrected and delivered the programmes.'],
+      completion: ['The records narrow the case. Ada needed the handbell on time, Oswin had no approval to sell it, and Lottie had already corrected and delivered the programmes.'],
     },
     {
       id: 'trace-bell-route', placeId: 'loading-yard', family: 'use-item',
@@ -119,7 +119,7 @@ const brambleBellShortPack = {
     {
       id: 'ring-handbell', placeId: 'tea-platform', family: 'use-item',
       prompt: ['Use the Repaired handbell when you have enough evidence and have returned to the tea platform.'],
-      completion: ['You return the repaired handbell, explain what the records prove and ring it to open afternoon tea.'],
+      completion: ['You return the repaired handbell, explain how the records prove it was taken for repair, and ring it to start afternoon tea.'],
     },
   ],
   optionalDiscoveries: [],
@@ -127,7 +127,7 @@ const brambleBellShortPack = {
     {
       id: 'bramble-bell-short',
       name: 'The Bramble Hall Handbell',
-      introduction: ['The Bramble Hall handbell is missing before afternoon tea starts. Find out who moved it and why, check the evidence, then bring it back and ring it to open the gathering.'],
+      introduction: ['The Bramble Hall handbell is missing before afternoon tea starts. Find out who moved it and why, check the evidence, bring it back and ring it to start afternoon tea.'],
       lengths: {
         short: {
           placeIds: ['village-hall', 'baker-kitchen', 'treasurer-office', 'print-room', 'committee-room', 'loading-yard', 'clock-shop', 'tea-platform'],
@@ -149,7 +149,7 @@ const brambleBellShortPack = {
     {
       id: 'bell-sounded',
       conditions: {},
-      text: ['Ada needed the bell on time. Oswin had no authority to sell it, and Lottie had already fixed the programmes. The parcel card and safety report show that Kit moved the handbell to repair its splitting grip. He paid for the work himself so the bell would be safe to use. You brought it back and rang it to open the gathering. Kit gets a round of applause and the only bun that is not overcooked.'],
+      text: ['Ada needed the handbell on time. Oswin had no authority to sell it, and Lottie had already fixed the programmes. The parcel card and safety report show that Kit moved the handbell to repair its splitting grip. He paid for the work himself so it would be safe to use. You brought it back and rang it to start afternoon tea. Kit gets a round of applause and the only bun that is not overcooked.'],
     },
   ],
   solution: {
@@ -330,7 +330,7 @@ const brambleBellMediumPack = {
     {
       id: 'identify-kit', placeId: 'witness-court', family: 'compare-clues',
       prompt: ['Use the Repair file to compare it with the clock-shop sighting and identify the carrier.'],
-      completion: ['The gardener saw Kit carry the marked parcel into the clock shop at nine. The carrier is known, but the reason still needs proof.'],
+      completion: ['The gardener saw Kit carry the marked parcel into the clock shop at nine. You now know who carried it, but the reason still needs proof.'],
     },
     {
       id: 'prove-safety-reason', placeId: 'tool-bench', family: 'compare-clues',
@@ -345,7 +345,7 @@ const brambleBellMediumPack = {
     {
       id: 'ring-handbell', placeId: 'tea-platform', family: 'use-item',
       prompt: ['Use the Repaired handbell when the evidence is ready and you are at the tea platform.'],
-      completion: ['You explain what each record proved, return the handbell and ring it to start afternoon tea.'],
+      completion: ['You explain what each record proved, return the repaired handbell and ring it to start afternoon tea.'],
     },
   ],
   optionalDiscoveries: [],
@@ -387,7 +387,7 @@ const brambleBellMediumPack = {
     {
       id: 'bell-evidence-converged',
       conditions: {},
-      text: ['Ada’s records show why a delay would hurt her. Oswin’s rejected proposal blocks a sale, and Lottie’s delivery receipt ends the printing theory. The parcel route and witness identify Kit as the carrier. The safety record shows why he moved the handbell: its grip could let the brass head slip loose. You bring it back repaired and ring afternoon tea open. Ada gives Kit a proper bun for taking the safety risk seriously.'],
+      text: ['Ada’s records show why a delay would hurt her. Oswin’s rejected proposal blocks a sale, and Lottie’s delivery receipt ends the printing theory. The parcel route and witness identify Kit as the person who carried the handbell. The safety record shows why he moved it: its grip could let the brass head slip loose. You bring it back repaired and ring it to start afternoon tea. Ada gives Kit a proper bun for taking the safety risk seriously.'],
     },
   ],
   solution: {
@@ -586,7 +586,7 @@ const brambleBellLongPack = {
     {
       id: 'test-sale-authority', placeId: 'accounts-desk', family: 'compare-clues',
       prompt: ['Use the Motive dossier to compare it with the sale refusal and test whether Oswin could carry out the sale.'],
-      completion: ['The refusal left Oswin without the key, receipt or authority. Having a reason does not mean he could take the handbell.'],
+      completion: ['The refusal left Oswin without the key, approval or authority. Having a reason does not mean he could take the handbell.'],
     },
     {
       id: 'test-printing-mistake', placeId: 'proof-bench', family: 'compare-clues',
@@ -601,7 +601,7 @@ const brambleBellLongPack = {
     {
       id: 'trace-repair-parcel', placeId: 'loading-yard', family: 'use-item',
       prompt: ['Use the Repair dossier to compare it with the cart chalk and follow the marked parcel.'],
-      completion: ['The handbell-sized parcel travelled from the hall store to the repair desk. Its route is proved.'],
+      completion: ['The handbell-sized parcel travelled from the hall store to the repair workshop. Its route is proved.'],
     },
     {
       id: 'match-repair-booking', placeId: 'repair-desk', family: 'use-item',
@@ -626,7 +626,7 @@ const brambleBellLongPack = {
     {
       id: 'ring-handbell', placeId: 'tea-platform', family: 'use-item',
       prompt: ['Use the Repaired handbell when your explanation is ready and you are at the tea platform.'],
-      completion: ['You explain the reasons you ruled out, identify Kit as the carrier and show why the repair was urgent. Then you ring the handbell.'],
+      completion: ['You explain the reasons you ruled out, identify Kit as the person who carried the handbell and show why the repair was urgent. Then you ring it.'],
     },
   ],
   optionalDiscoveries: [],
@@ -678,7 +678,7 @@ const brambleBellLongPack = {
     {
       id: 'all-motives-tested',
       conditions: {},
-      text: ['Ada’s timing, Oswin’s accounts and Lottie’s printing each offer a reason at first, then fail when you compare the facts. The parcel route, booking and witness show that Kit carried the handbell. The split grip proves he moved it before afternoon tea to prevent an injury. You bring it back repaired and ring the gathering open. Kit admits that he hid the repair from the committee because he feared debate would leave the handbell unsafe for too long. They give him a biscuit and a short form for future repairs.'],
+      text: ['Ada’s timing, Oswin’s accounts and Lottie’s printing each offer a reason at first, then fail when you compare the facts. The parcel route, booking and witness show that Kit carried the handbell. The split grip proves he moved it before afternoon tea to prevent an injury. You bring it back repaired and ring it to start afternoon tea. Kit admits that he hid the repair because he feared debate would leave the handbell unsafe for too long. The committee gives him a biscuit and a short form for future repairs.'],
     },
   ],
   solution: {
@@ -831,13 +831,13 @@ const brambleBellShort: FixedAdventure = {
       },
       {
         id: 'safety-motive-proved',
-        claim: 'Kit moved and repaired the bell to prevent its splitting grip from hurting someone.',
+        claim: 'Kit moved and repaired the handbell to prevent its splitting grip from hurting someone.',
         sourceStepId: 'recover-handbell',
         entityRefs: [{ kind: 'clue', id: 'safety-report' }],
       },
       {
         id: 'bell-returned',
-        claim: 'The player returned the handbell and rang the tea open.',
+        claim: 'You returned the handbell and rang it to start afternoon tea.',
         sourceStepId: 'ring-handbell',
       },
     ],
@@ -851,7 +851,7 @@ const brambleBellShort: FixedAdventure = {
     },
     ending: linkEndingProof(
       'bell-sounded',
-      'Ada needed the bell on time. Oswin had no authority to sell it, and Lottie had already fixed the programmes. The parcel card and safety report show that Kit moved the handbell to repair its splitting grip. He paid for the work himself so the bell would be safe to use. You brought it back and rang it to open the gathering. Kit gets a round of applause and the only bun that is not overcooked.',
+      'Ada needed the handbell on time. Oswin had no authority to sell it, and Lottie had already fixed the programmes. The parcel card and safety report show that Kit moved the handbell to repair its splitting grip. He paid for the work himself so it would be safe to use. You brought it back and rang it to start afternoon tea. Kit gets a round of applause and the only bun that is not overcooked.',
       [
         'loud-motives-cleared', 'bell-repair-traced', 'safety-motive-proved',
         'bell-returned',
@@ -876,13 +876,13 @@ const brambleBellMedium: FixedAdventure = {
   proof: {
     facts: [
       { id: 'ada-cleared', claim: 'Ada wanted the tea to start on time.', sourceStepId: 'clear-ada' },
-      { id: 'oswin-cleared', claim: 'Oswin had no authority to move or sell the bell.', sourceStepId: 'clear-oswin' },
-      { id: 'lottie-cleared', claim: 'Lottie fixed and delivered the programme before the bell vanished.', sourceStepId: 'clear-lottie' },
-      { id: 'cart-traced', claim: 'The bell travelled from the hall to the clock shop.', sourceStepId: 'trace-cart' },
+      { id: 'oswin-cleared', claim: 'Oswin had no authority to move or sell the handbell.', sourceStepId: 'clear-oswin' },
+      { id: 'lottie-cleared', claim: 'Lottie fixed and delivered the programme before the handbell vanished.', sourceStepId: 'clear-lottie' },
+      { id: 'cart-traced', claim: 'The handbell travelled from the hall to the clock shop.', sourceStepId: 'trace-cart' },
       { id: 'kit-identified', claim: 'Kit carried the handbell to the clock shop.', sourceStepId: 'identify-kit' },
       { id: 'safety-proved', claim: 'Kit repaired a splitting grip to prevent an injury.', sourceStepId: 'prove-safety-reason' },
-      { id: 'bell-recovered', claim: 'The player recovered the repaired handbell from the cupboard.', sourceStepId: 'open-equipment-cupboard' },
-      { id: 'bell-rung', claim: 'The player explained the evidence and rang the bell at the tea.', sourceStepId: 'ring-handbell' },
+      { id: 'bell-recovered', claim: 'You recovered the repaired handbell from the cupboard.', sourceStepId: 'open-equipment-cupboard' },
+      { id: 'bell-rung', claim: 'You explained the evidence and rang the handbell at afternoon tea.', sourceStepId: 'ring-handbell' },
     ],
     storyPurpose: {
       text: 'Find out who moved the handbell and why by comparing the possible reasons with separate records.',
@@ -900,7 +900,7 @@ const brambleBellMedium: FixedAdventure = {
     },
     ending: linkEndingProof(
       'bell-evidence-converged',
-      'Ada’s records show why a delay would hurt her. Oswin’s rejected proposal blocks a sale, and Lottie’s delivery receipt ends the printing theory. The parcel route and witness identify Kit as the carrier. The safety record shows why he moved the handbell: its grip could let the brass head slip loose. You bring it back repaired and ring afternoon tea open. Ada gives Kit a proper bun for taking the safety risk seriously.',
+      'Ada’s records show why a delay would hurt her. Oswin’s rejected proposal blocks a sale, and Lottie’s delivery receipt ends the printing theory. The parcel route and witness identify Kit as the person who carried the handbell. The safety record shows why he moved it: its grip could let the brass head slip loose. You bring it back repaired and ring it to start afternoon tea. Ada gives Kit a proper bun for taking the safety risk seriously.',
       [
         'ada-cleared', 'oswin-cleared', 'lottie-cleared', 'cart-traced',
         'kit-identified', 'safety-proved', 'bell-recovered', 'bell-rung',
@@ -925,17 +925,17 @@ const brambleBellLong: FixedAdventure = {
   proof: {
     facts: [
       { id: 'ada-timing-tested', claim: 'Ada’s batch timing makes a delay harmful.', sourceStepId: 'test-oven-window' },
-      { id: 'ada-cleared', claim: 'Ada needed the bell on time for six ordered trays.', sourceStepId: 'test-bakery-priority' },
-      { id: 'oswin-motive-confirmed', claim: 'Oswin had a genuine reason to want the bell sold.', sourceStepId: 'test-sale-proposal' },
-      { id: 'oswin-cleared', claim: 'The committee refusal left Oswin unable to remove or sell the bell.', sourceStepId: 'test-sale-authority' },
+      { id: 'ada-cleared', claim: 'Ada needed the handbell on time for six ordered trays.', sourceStepId: 'test-bakery-priority' },
+      { id: 'oswin-motive-confirmed', claim: 'Oswin had a genuine reason to want the handbell sold.', sourceStepId: 'test-sale-proposal' },
+      { id: 'oswin-cleared', claim: 'The committee refusal left Oswin unable to remove or sell the handbell.', sourceStepId: 'test-sale-authority' },
       { id: 'lottie-motive-confirmed', claim: 'Lottie had a genuine reason to hide the old date.', sourceStepId: 'test-printing-mistake' },
-      { id: 'lottie-cleared', claim: 'Lottie delivered the corrected programme before the bell vanished.', sourceStepId: 'test-programme-delivery' },
-      { id: 'repair-route-proved', claim: 'The handbell parcel travelled from the hall to the repair desk.', sourceStepId: 'trace-repair-parcel' },
+      { id: 'lottie-cleared', claim: 'Lottie delivered the corrected programme before the handbell vanished.', sourceStepId: 'test-programme-delivery' },
+      { id: 'repair-route-proved', claim: 'The handbell parcel travelled from the hall to the repair workshop.', sourceStepId: 'trace-repair-parcel' },
       { id: 'repair-arranged', claim: 'Kit booked and paid for the same-day handbell repair.', sourceStepId: 'match-repair-booking' },
       { id: 'kit-identified', claim: 'Kit carried the handbell parcel to the clock shop.', sourceStepId: 'identify-carrier' },
-      { id: 'safety-reason-proved', claim: 'Kit moved the bell because a split grip could injure someone at tea.', sourceStepId: 'prove-safety-hazard' },
-      { id: 'bell-recovered', claim: 'The player recovered the repaired handbell.', sourceStepId: 'recover-bell' },
-      { id: 'bell-rung', claim: 'The player presented the complete proof and rang the bell at tea.', sourceStepId: 'ring-handbell' },
+      { id: 'safety-reason-proved', claim: 'Kit moved the handbell because a split grip could injure someone at tea.', sourceStepId: 'prove-safety-hazard' },
+      { id: 'bell-recovered', claim: 'You recovered the repaired handbell.', sourceStepId: 'recover-bell' },
+      { id: 'bell-rung', claim: 'You explained the complete evidence and rang the handbell at afternoon tea.', sourceStepId: 'ring-handbell' },
     ],
     storyPurpose: {
       text: 'Test each possible reason in full, then prove who moved the handbell and why.',
@@ -957,7 +957,7 @@ const brambleBellLong: FixedAdventure = {
     },
     ending: linkEndingProof(
       'all-motives-tested',
-      'Ada’s timing, Oswin’s accounts and Lottie’s printing each offer a reason at first, then fail when you compare the facts. The parcel route, booking and witness show that Kit carried the handbell. The split grip proves he moved it before afternoon tea to prevent an injury. You bring it back repaired and ring the gathering open. Kit admits that he hid the repair from the committee because he feared debate would leave the handbell unsafe for too long. They give him a biscuit and a short form for future repairs.',
+      'Ada’s timing, Oswin’s accounts and Lottie’s printing each offer a reason at first, then fail when you compare the facts. The parcel route, booking and witness show that Kit carried the handbell. The split grip proves he moved it before afternoon tea to prevent an injury. You bring it back repaired and ring it to start afternoon tea. Kit admits that he hid the repair because he feared debate would leave the handbell unsafe for too long. The committee gives him a biscuit and a short form for future repairs.',
       [
         'ada-timing-tested', 'ada-cleared', 'oswin-motive-confirmed', 'oswin-cleared',
         'lottie-motive-confirmed', 'lottie-cleared', 'repair-route-proved',

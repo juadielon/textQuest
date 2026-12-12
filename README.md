@@ -35,7 +35,6 @@ inside a selected run.
 A short adventure has 8 places and 4 required puzzle steps. A medium one has
 16 places and 8 steps; a long one has 24 places and 12 steps. There are also
 optional discoveries. The screen shows your inventory, found clues and turn
-<<<<<<< HEAD
 count. A newly found Clue is announced in the same response and is recorded in
 **Clues found**. Repeated visits do not announce it as new. **Case progress**
 shows each Story fact after it is proved and keeps pending claims hidden. Each
