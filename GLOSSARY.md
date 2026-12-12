@@ -10,6 +10,20 @@ characters and discoveries.
 A complete playable story run with settings, a world, a length, a player objective
 and an ending.
 
+**Scenario bundle**:
+The authored coherence boundary for one complete story. It owns the Story purpose,
+Objective, Places, Characters, Clues, required actions, Story facts and Ending.
+_Avoid_: Pack of parts
+
+**Story fact**:
+An atomic result established by a Clue, a completed step or a player choice.
+Several Story facts can support one Objective or Ending.
+_Avoid_: Hint, story detail
+
+**Outcome condition**:
+The Story facts and player state that entitle an Ending.
+_Avoid_: Ending flag
+
 **Story purpose**:
 The player-facing problem or reason for taking part in an **Adventure**.
 _Avoid_: Premise, plot summary

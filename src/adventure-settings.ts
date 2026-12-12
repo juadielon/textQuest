@@ -1,5 +1,10 @@
 import { createSeededRandom } from './seeded-random';
 import { firstWords, secondWords } from './share-words';
+import {
+  fixedSettingsFor,
+  fixedSettingsFromShareWord,
+  selectFixedAdventure,
+} from './fixed-adventures';
 
 /*
  * The starting settings that a share word identifies. Player progress, saves
@@ -51,6 +56,8 @@ export interface AdventureSettings {
   readonly length: AdventureLength;
   /** The genre chosen from the seed. It must match the seed. */
   readonly genre: AdventureGenre;
+  /** The stable catalogue ID for a complete fixed Adventure, when used. */
+  readonly catalogueId?: string;
 }
 
 /**
@@ -174,7 +181,10 @@ export function createNewAdventureSettings(
     if (!matchingSeeds.length) {
       throw new RangeError('Choose a supported adventure genre.');
     }
-    return createAdventureSettings(matchingSeeds[randomIndex(matchingSeeds.length, source)], length);
+    const selectedSeed = matchingSeeds[randomIndex(matchingSeeds.length, source)];
+    const fixed = fixedSettingsFor(genre, length);
+    if (fixed) return fixed;
+    return createAdventureSettings(selectedSeed, length);
   }
   const selectedGenre = adventureGenres[randomIndex(adventureGenres.length, source)];
   return createNewAdventureSettings(length, source, selectedGenre);
@@ -191,6 +201,9 @@ export function createNewAdventureSettings(
  * @throws RangeError if the settings are invalid or the genre doesn't match the seed.
  */
 export function encodeShareWord(settings: AdventureSettings): string {
+  if (settings.catalogueId !== undefined) {
+    return selectFixedAdventure(settings).shareWord;
+  }
   const expected = createAdventureSettings(settings.seed, settings.length);
   if (settings.genre !== expected.genre) {
     throw new RangeError('The genre does not match this seed.');
@@ -220,6 +233,9 @@ export function parseShareWord(input: string): AdventureSettings {
   if (typeof input !== 'string') {
     throw malformed();
   }
+
+  const fixed = fixedSettingsFromShareWord(input);
+  if (fixed) return fixed;
 
   // People may type "Silver Lantern". toLowerCase is locale-independent,
   // unlike toLocaleLowerCase.

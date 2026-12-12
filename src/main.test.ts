@@ -9,6 +9,7 @@ import { createSave, createSaveStore, PLAYED_KEY_PREFIX, SAVE_KEY_PREFIX } from 
 import { formatSaveTime, SAVE_LOCK_NAME } from './saves-screen';
 import { summariseAdventure } from './start-screen-model';
 import { findWinningCommands } from './solution';
+import { fixedSettingsFor } from './fixed-adventures';
 
 let app: HTMLElement;
 const settings = Array.from({ length: 100 }, (_, seed) =>
@@ -52,7 +53,7 @@ function shownDetails(): Record<string, string> {
 
 function expectPlay(settings: adventureSettings.AdventureSettings): void {
   const world = generateAdventureWorld(settings);
-  const named = { ...world, names: worldNamesFrom(adventurePack(settings.genre), world) };
+  const named = { ...world, names: worldNamesFrom(adventurePack(settings), world) };
   const view = describePlay(named, startPlay(named));
   expect(get('.play-place-name').textContent).toBe(view.placeName);
   expect(get('.play-place p:nth-of-type(4)').textContent).toBe(view.placeText);
@@ -87,7 +88,7 @@ it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'sci
       { length: adventureSettings.seedCountFor() },
       (_, seed) => adventureSettings.createAdventureSettings(seed, 'short'),
     ).filter((value) => value.genre === genre);
-    const newSettings = matchingSeeds[0];
+    const newSettings = fixedSettingsFor(genre, 'short') ?? matchingSeeds[0];
     const genreIndex = adventureSettings.adventureGenres.indexOf(genre);
     const random = vi.spyOn(globalThis.crypto, 'getRandomValues')
       .mockImplementationOnce((array) => {
@@ -123,7 +124,7 @@ it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'sci
     const matchingSeeds = Array.from({ length: 100 }, (_, seed) =>
       adventureSettings.createAdventureSettings(seed, 'short'))
       .filter((value) => value.genre === genre);
-    const newSettings = matchingSeeds[0];
+    const newSettings = fixedSettingsFor(genre, 'short') ?? matchingSeeds[0];
     const random = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementationOnce((array) => {
       if (!(array instanceof Uint32Array)) throw new Error('Expected a seed buffer');
       array[0] = 0;

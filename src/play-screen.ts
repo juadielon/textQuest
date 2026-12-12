@@ -7,8 +7,11 @@ import {
 } from './engine/play';
 import type { EntityReference, PlotStructure, Prose } from './content/format';
 import { aliasesFor, worldNamesFrom } from './content/world-names';
-import { createSeededRandom } from './seeded-random';
-import { adventurePack, generateAdventureWorld } from './generate-world';
+import {
+  adventurePack,
+  adventurePlot,
+  generateAdventureWorld,
+} from './generate-world';
 import { storyView } from './content/story';
 import { genreLabels } from './start-screen-model';
 import { findWinningCommands, solutionModeEnabled } from './solution';
@@ -104,11 +107,9 @@ export function renderPlayScreen(
   let state: PlayState;
   try {
     const generated = generateAdventureWorld(settings);
-    pack = adventurePack(settings.genre);
+    pack = adventurePack(settings);
     world = { ...generated, names: worldNamesFrom(pack, generated) };
-    const random = createSeededRandom(settings.seed);
-    random.nextUint32();
-    plot = pack.plots[random.pickIndex(pack.plots.length)];
+    plot = adventurePlot(settings, pack);
     state = startPlay(world);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;

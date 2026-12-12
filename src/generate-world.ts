@@ -6,6 +6,7 @@ import {
 } from './content/place-wording';
 import { createSeededRandom } from './seeded-random';
 import { prepareSeededPlacement } from './seeded-placement';
+import { selectFixedAdventure } from './fixed-adventures';
 
 const packs: Readonly<Record<AdventureGenre, ContentPackWithWording>> = {
   'light-fantasy': lightFantasyWithWording,
@@ -14,10 +15,19 @@ const packs: Readonly<Record<AdventureGenre, ContentPackWithWording>> = {
 };
 
 /**
- * Returns the matching released content for a genre.
+ * Returns the matching released content for a genre or fixed Adventure.
+ *
+ * @param genreOrSettings - A genre for generated content or complete settings.
+ * @returns The content pack that owns the selected run.
  */
-export function adventurePack(genre: AdventureGenre): ContentPackWithWording {
-  return packs[genre];
+export function adventurePack(
+  genreOrSettings: AdventureGenre | AdventureSettings,
+): ContentPackWithWording {
+  return typeof genreOrSettings === 'string'
+    ? packs[genreOrSettings]
+    : genreOrSettings.catalogueId
+      ? selectFixedAdventure(genreOrSettings).pack
+      : packs[genreOrSettings.genre];
 }
 
 /**
@@ -31,8 +41,15 @@ export function adventurePack(genre: AdventureGenre): ContentPackWithWording {
  */
 export function adventurePlot(
   settings: AdventureSettings,
-  pack: ContentPack | ContentPackWithWording = adventurePack(settings.genre),
+  pack: ContentPack | ContentPackWithWording = adventurePack(settings),
 ): PlotStructure {
+  if (settings.catalogueId) {
+    const selected = selectFixedAdventure(settings);
+    if (JSON.stringify(pack) !== JSON.stringify(selected.pack)) {
+      throw new RangeError('The content pack does not match this fixed Adventure.');
+    }
+    return selected.plot;
+  }
   const expected = createAdventureSettings(settings.seed, settings.length);
   if (settings.genre !== expected.genre) {
     throw new RangeError('The genre does not match this seed.');
@@ -54,6 +71,9 @@ export function adventurePlot(
  * @remarks Item then clue positions are drawn after genre and plot.
  */
 export function generateAdventureWorld(settings: AdventureSettings): AdventureWorld {
+  if (settings.catalogueId !== undefined) {
+    return selectFixedAdventure(settings).world;
+  }
   const expected = createAdventureSettings(settings.seed, settings.length);
   if (settings.genre !== expected.genre) {
     throw new RangeError('The genre does not match this seed.');
