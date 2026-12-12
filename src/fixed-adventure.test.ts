@@ -274,23 +274,39 @@ describe('fixed Adventures', () => {
     expect(selectFixedAdventure(parseShareWord(word))).toEqual(selectFixedAdventure(settings));
   });
 
+  it('plays the fixed Silver Teapot short route to its authored Ending', () => {
+    const settings = createNewAdventureSettings(
+      'short',
+      fixedSource,
+      'cosy-mystery',
+    );
+    const target = document.createElement('main');
+
+    expect(renderPlayScreen(target, settings, {
+      commands: routes.short,
+      commandModes: routes.short.map(() => 'content'),
+    })).toBe(true);
+    expect(target.textContent).toContain(
+      'Objective: Prove who borrowed the Silver Teapot and why, find it and return it.',
+    );
+    expect(target.textContent).toContain(
+      'Mabel borrowed the Silver Teapot to repair its loose spout.',
+    );
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+  });
+
   it.each([
     [
-      'short',
-      'Objective: Prove who borrowed the Silver Teapot and why, find it and return it.',
-      'Mabel borrowed the Silver Teapot to repair its loose spout.',
-    ],
-    [
       'medium',
-      'Objective: Prove who borrowed the teapot, settle the sale rumour, trace its repair and storage, then verify and return it.',
+      'Prove who borrowed the teapot, settle the sale rumour, trace its repair and storage, then verify and return it.',
       'the auction rumour was wrong',
     ],
     [
       'long',
-      'Objective: Prove the loan, test the rumours, follow the repair and handover, identify the genuine teapot and return it.',
+      'Prove the loan, test the rumours, follow the repair and handover, identify the genuine teapot and return it.',
       'Mabel signed for the teapot and had Mrs Finch’s permission.',
     ],
-  ] as const)('plays the fixed Silver Teapot %s route to its authored Ending', (
+  ] as const)('plays the fixed Silver Teapot %s route to its authored story view', (
     length,
     expectedObjective,
     expectedReveal,
@@ -301,15 +317,15 @@ describe('fixed Adventures', () => {
       'cosy-mystery',
     );
     const commands = routes[length];
-    const target = document.createElement('main');
+    const world = generateAdventureWorld(settings);
+    const pack = adventurePack(settings);
+    const named = { ...world, names: worldNamesFrom(pack, world) };
+    const state = replayCommands(named, commands, commands.map(() => 'content'));
+    const story = storyView(pack, settings, state);
 
-    expect(renderPlayScreen(target, settings, {
-      commands,
-      commandModes: commands.map(() => 'content'),
-    })).toBe(true);
-    expect(target.textContent).toContain(expectedObjective);
-    expect(target.textContent).toContain(expectedReveal);
-    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+    expect(state.goalReached).toBe(true);
+    expect(story.objective).toBe(expectedObjective);
+    expect(story.ending).toContain(expectedReveal);
   }, 15_000);
 
   it.each(['short', 'medium', 'long'] as const)(
