@@ -37,7 +37,7 @@ interface RunSpec {
 const shortRun: RunSpec = {
   id: 'disrupted-event-short',
   length: 'short',
-  shareWord: 'disruptedeventshort',
+  shareWord: 'disruptedevent-short',
   name: 'The Jam-and-Jingles Fete',
   introduction: [
     'The village fete should be starting with a brass chorus and a jam judging, but the bandstand canopy will not rise. Etta Mallow suspects a prank; the crowd mostly suspects the missing crank.',
@@ -132,7 +132,7 @@ const shortRun: RunSpec = {
 const mediumRun: RunSpec = {
   id: 'disrupted-event-medium',
   length: 'medium',
-  shareWord: 'disruptedeventmedium',
+  shareWord: 'disruptedevent-medium',
   name: 'The Case of the Vanishing Crank',
   introduction: [
     'The Jam-and-Jingles fete has two emergencies: its bandstand is sealed shut and three raffle crates are missing from the judging line. Etta wants the culprit found before the mayor arrives.',
@@ -266,7 +266,7 @@ const mediumRun: RunSpec = {
 const longRun: RunSpec = {
   id: 'disrupted-event-long',
   length: 'long',
-  shareWord: 'disruptedeventlong',
+  shareWord: 'disruptedevent-long',
   name: 'The Brass Crank Conspiracy',
   introduction: [
     'The Jam-and-Jingles fete is stalled in three directions: the bandstand is shut, the cake trolley is crippled and the programme has gone to the wrong tents. Someone has put the brass crank in a most inconvenient place.',
@@ -531,7 +531,6 @@ function buildAdventure(spec: RunSpec): FixedAdventure {
     id: spec.id,
     shareWord: spec.shareWord,
     settings: {
-      seed: 0,
       length: spec.length,
       genre: 'cosy-mystery',
       catalogueId: spec.id,

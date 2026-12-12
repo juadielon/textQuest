@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { adventureLengths, createAdventureSettings } from '../adventure-settings';
+import { parseShareWord } from '../adventure-settings';
 import type { AdventureWorld, PuzzleStep } from '../adventure-world';
-import { lightFantasy } from '../content/light-fantasy';
 import { worldNamesFrom } from '../content/world-names';
-import { generateAdventureWorld } from '../generate-world';
-import { createSave, exportSaveFile, importSaveFile } from '../saves';
+import { selectFixedAdventure } from '../fixed-adventures';
 import { checkWinnability } from '../winnability';
 import { commandHelp } from './commands';
 import {
@@ -1280,10 +1278,11 @@ describe('undo', () => {
 describe('replaying a long save', () => {
   // Regression: repeated target resolution made large saves slow to resume.
   it('replays thousands of commands on a long named world quickly', () => {
-    let settings = createAdventureSettings(0, 'long');
-    while (settings.genre !== 'light-fantasy') settings = createAdventureSettings(settings.seed + 1, 'long');
-    const generated = generateAdventureWorld(settings);
-    const world: PlayWorld = { ...generated, names: worldNamesFrom(lightFantasy, generated) };
+    const selected = selectFixedAdventure(parseShareWord('silverteapot-long'));
+    const world: PlayWorld = {
+      ...selected.world,
+      names: worldNamesFrom(selected.pack, selected.world),
+    };
     const commands = Array<string>(2000).fill('look');
     const started = Date.now();
     expect(replayCommands(world, commands)).toEqual(startPlay(world));
@@ -1441,36 +1440,6 @@ function playByHints(world: PlayWorld, commands: string[] = []): PlayState {
   return state;
 }
 
-describe('generated play and saved replay', () => {
-  it.each([0, 1, 17000])('seed %i: wins every length and resumes the exact command history', (seed) => {
-    for (const length of adventureLengths) {
-      const settings = createAdventureSettings(seed, length);
-      const world = generateAdventureWorld(settings);
-      for (const optional of [true, false]) {
-        const required = world.solution.goal.conditions.stepsDone ?? [];
-        const played = optional ? world : {
-          ...world, solution: {
-            ...world.solution, steps: world.solution.steps.filter(({ id }) => required.includes(id)),
-          },
-        };
-        const commands: string[] = ['look', 'take unknown item', 'talk unknown person'];
-        const won = playByHints(played, commands);
-        expect(won.goalReached, `${settings.genre}/${length}/${optional}`).toBe(true);
-        expect(replayCommands(played, commands)).toEqual(won);
-        if (optional) {
-          commands.push('undo', 'look');
-          const savedState = replayCommands(world, commands);
-          expect(savedState.goalReached).toBe(false);
-          const save = createSave('Shared trip', settings, commands);
-          const restored = importSaveFile(exportSaveFile(save));
-          expect(restored).toEqual(save);
-          expect(replayCommands(generateAdventureWorld(restored.settings), restored.commands)).toEqual(savedState);
-        }
-      }
-    }
-  }, 30_000);
-});
-
 describe('agreement with the winnability checker', () => {
   const chain = (length: number): AdventureWorld => {
     const places = Array.from({ length }, (_, index) => ({ id: `room-${index}` }));
@@ -1542,26 +1511,19 @@ function namedWorld(): PlayWorld {
 
 describe('play with content-pack names', () => {
   it('projects and accepts authored conversation topics through world names', () => {
-    const base: AdventureWorld = {
-      startPlaceId: 'mill',
-      places: [{ id: 'mill' }],
-      exits: [],
-      items: [],
-      clues: [],
-      solution: { steps: [], goal: { placeId: 'mill', conditions: {} } },
-    };
-    const names = worldNamesFrom(lightFantasy, base);
-    const miller = names.people.find(({ id }) => id === 'miller');
-    expect(miller?.conversations).toEqual(expect.arrayContaining([
+    const selected = selectFixedAdventure(parseShareWord('silverteapot-short'));
+    const names = worldNamesFrom(selected.pack, selected.world);
+    const finch = names.people.find(({ id }) => id === 'finch');
+    expect(finch?.conversations).toEqual(expect.arrayContaining([
       expect.objectContaining({
-        id: 'mill-work',
-        label: 'The mill repairs',
-        aliases: expect.arrayContaining(['mill', 'repairs']),
+        id: 'stand',
+        label: 'The empty stand',
+        aliases: expect.arrayContaining(['teapot', 'stand']),
       }),
     ]));
-    const world: PlayWorld = { ...base, names };
-    expect(playCommand(world, startPlay(world), 'talk to mara about repairs').message)
-      .toBe('Mara the miller discusses that topic.');
+    const world: PlayWorld = { ...selected.world, names };
+    expect(playCommand(world, startPlay(world), 'talk to mrs finch about stand').message)
+      .toBe('Mrs Finch discusses that topic.');
   });
 
   it('describes places with pack names and people, without naming unknown places', () => {
@@ -1756,19 +1718,22 @@ describe('play with content-pack names', () => {
     expect(named).toEqual(replayCommands(sampleWorld(), ['go study', 'take token', 'use token']));
   });
 
-  it('wins generated light fantasy worlds by hints using only pack names', () => {
-    const seeds = Array.from({ length: 64 }, (_, seed) => seed)
-      .filter((seed) => createAdventureSettings(seed, 'short').genre === 'light-fantasy').slice(0, 3);
-    expect(seeds).toHaveLength(3);
-    for (const seed of seeds) {
-      const base = generateAdventureWorld(createAdventureSettings(seed, 'short'));
-      const world: PlayWorld = { ...base, names: worldNamesFrom(lightFantasy, base) };
-      expect(playByHints(world).goalReached).toBe(true);
-      const packNames = new Set([...lightFantasy.places, ...lightFantasy.items, ...lightFantasy.clues,
-        ...lightFantasy.characters].map(({ name }) => name));
-      for (const target of discoveredTargets(world, startPlay(world)).filter(({ kind }) => kind !== 'exit')) {
-        expect(packNames).toContain(target.name);
-      }
+  it('wins a fixed short Adventure by hints using only pack names', () => {
+    const selected = selectFixedAdventure(parseShareWord('silverteapot-short'));
+    const world: PlayWorld = {
+      ...selected.world,
+      names: worldNamesFrom(selected.pack, selected.world),
+    };
+    expect(playByHints(world).goalReached).toBe(true);
+    const packNames = new Set([
+      ...selected.pack.places,
+      ...selected.pack.items,
+      ...selected.pack.clues,
+      ...selected.pack.characters,
+    ].map(({ name }) => name));
+    for (const target of discoveredTargets(world, startPlay(world))
+      .filter(({ kind }) => kind !== 'exit')) {
+      expect(packNames).toContain(target.name);
     }
-  }, 20_000);
+  });
 });

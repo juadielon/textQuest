@@ -84,7 +84,7 @@ export interface PlotStructure {
   readonly endingIds: readonly string[];
 }
 
-/** Released authored data; arrays and IDs are part of seed compatibility. */
+/** Released authored data for one fixed content pack. */
 export interface ContentPack {
   readonly genre: AdventureGenre;
   readonly startPlaceId: string;

@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: 'Review a textQuest pull request, branch or diff against the project rules and report real problems in plain English. Use when asked to "review this", "review my PR", "check this change", "code review" or "/code-review". Checks correctness, unit tests, focused scope, Docker-only tooling, deterministic adventures, save and share-code compatibility, spoiler-free hints, accessibility and honest documentation. Reports findings only and never edits, commits or merges.'
+description: 'Review a textQuest pull request, branch or diff against the project rules and report real problems in plain English. Use when asked to "review this", "review my PR", "check this change", "code review" or "/code-review". Checks correctness, unit tests, focused scope, Docker-only tooling, fixed Adventure identity, saves and share words, spoiler-free hints, accessibility and honest documentation. Reports findings only and never edits, commits or merges.'
 ---
 
 # Code review
@@ -55,7 +55,7 @@ changed part so you can judge whether the change actually works.
 - Are edge cases handled, such as empty input, unknown commands, the first
   and last location, and loading an old or damaged save?
 - Could a player get stuck with no way to finish, undo or recover?
-- Opening text and objectives must match the generated adventure's authored
+- Opening text and Objectives must match the fixed Adventure's authored
   plot and remain accurate after spoiler-safe name hiding.
 - Unknown commands and unknown conversation topics must assert the exact clear
   response shown to the player, not only unchanged state or a missing error.
@@ -101,12 +101,11 @@ changed part so you can judge whether the change actually works.
 
 **Deterministic adventures**
 
-- The same share code, generator version and content version must always
-  create the same starting adventure.
+- The same catalogue identity must always select the same starting Adventure.
 - Flag `Math.random()`, the current date or time, object key order that may
-  vary, or any other hidden source of change inside generation.
-- Changing generated output for an existing version breaks old share codes.
-  It needs a new generator or content version and a note in the pull request.
+  vary, or any other hidden source of change inside fixed selection.
+- Changing a pinned fixed share word breaks links and saves. It needs an
+  explicit compatibility decision and a note in the pull request.
 
 **Saves and share codes**
 
@@ -119,7 +118,7 @@ changed part so you can judge whether the change actually works.
 
 - Autocomplete and hints must not reveal unseen places, items or puzzle
   answers.
-- Every generated adventure must stay winnable.
+- Every fixed Adventure must stay winnable and prove its Story claims.
 
 **Interface and accessibility**
 

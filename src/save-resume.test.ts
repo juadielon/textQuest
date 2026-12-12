@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createAdventureSettings, encodeShareWord, parseShareWord } from './adventure-settings';
+import { encodeShareWord, parseShareWord, type AdventureSettings } from './adventure-settings';
 import { worldNamesFrom } from './content/world-names';
 import { replayCommands } from './engine/play';
-import { adventurePack, generateAdventureWorld } from './generate-world';
+import { selectFixedAdventure } from './fixed-adventures';
 import {
   createSave, createSaveStore, exportSaveFile, importSaveFile, type StorageLike,
 } from './saves';
@@ -28,21 +28,22 @@ function randomSource() {
   };
 }
 
-function replay(settings: ReturnType<typeof createAdventureSettings>, commands: readonly string[], packNames = false) {
-  const world = generateAdventureWorld(settings);
+function replay(settings: AdventureSettings, commands: readonly string[], packNames = false) {
+  const selected = selectFixedAdventure(settings);
+  const world = selected.world;
   const named = packNames
-    ? { ...world, names: worldNamesFrom(adventurePack(settings.genre), world) }
+    ? { ...world, names: worldNamesFrom(selected.pack, world) }
     : world;
   return replayCommands(named, [...commands]);
 }
 
 describe('save and resume', () => {
   it.each([
-    [0, 'short'],
-    [1, 'medium'],
-    [17000, 'long'],
-  ] as const)('round-trips seed %i at %s length', (seed, length) => {
-    const settings = createAdventureSettings(seed, length);
+    'silverteapot-short',
+    'bramblebell-medium',
+    'alteredledger-long',
+  ] as const)('round-trips the fixed Adventure %s', (word) => {
+    const settings = parseShareWord(word);
     const commands = ['look', 'inventory', 'hint'];
     const save = createSave('Round trip', settings, commands, savedTime);
     const imported = importSaveFile(exportSaveFile(save));
@@ -54,14 +55,14 @@ describe('save and resume', () => {
   it('stores and reloads a save in browser storage', () => {
     const storage = new MemoryStorage();
     const store = createSaveStore(storage, randomSource());
-    const settings = createAdventureSettings(7, 'short');
+    const settings = parseShareWord('silverteapot-short');
     const save = createSave('Stored trip', settings, ['look'], savedTime);
     const id = store.add(save);
     expect(createSaveStore(storage, randomSource()).load(id)).toStrictEqual(save);
   });
 
   it('replays named commands with the same state', () => {
-    const settings = createAdventureSettings(0, 'medium');
+    const settings = parseShareWord('silverteapot-medium');
     const commands = ['look', 'inventory'];
     const save = createSave('Named trip', settings, commands, savedTime, ['content', 'content']);
     const imported = importSaveFile(exportSaveFile(save));

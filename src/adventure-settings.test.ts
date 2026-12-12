@@ -1,16 +1,29 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  adventureLengths,
-  adventureGenres,
-  createAdventureSettings,
   createNewAdventureSettings,
-  createSeed,
   encodeShareWord,
   parseShareWord,
-  seedCountFor,
   ShareWordError,
   type RandomValueSource,
 } from './adventure-settings';
+
+const fixedShareWords = [
+  ['silverteapot-short', 'silver-teapot-short'],
+  ['silverteapot-medium', 'silver-teapot-medium'],
+  ['silverteapot-long', 'silver-teapot-long'],
+  ['disruptedevent-short', 'disrupted-event-short'],
+  ['disruptedevent-medium', 'disrupted-event-medium'],
+  ['disruptedevent-long', 'disrupted-event-long'],
+  ['falseaccusation-short', 'false-accusation-short'],
+  ['falseaccusation-medium', 'false-accusation-medium'],
+  ['falseaccusation-long', 'false-accusation-long'],
+  ['bramblebell-short', 'bramble-bell-short'],
+  ['bramblebell-medium', 'bramble-bell-medium'],
+  ['bramblebell-long', 'bramble-bell-long'],
+  ['alteredledger-short', 'altered-ledger-short'],
+  ['alteredledger-medium', 'altered-ledger-medium'],
+  ['alteredledger-long', 'altered-ledger-long'],
+] as const;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -36,43 +49,49 @@ function problemOf(input: unknown): string | undefined {
 }
 
 describe('adventure settings', () => {
-  it('works out the same genre from the same seed', () => {
+  it.each(fixedShareWords)('normalises and emits the canonical %s word', (word, catalogueId) => {
+    const compact = word.replace('-', '');
+    const length = word.split('-')[1];
+    const settings = parseShareWord(`  ${compact.toUpperCase()}  `);
+
+    expect(settings).toEqual({
+      catalogueId,
+      genre: 'cosy-mystery',
+      length,
+    });
+    expect(encodeShareWord(settings)).toBe(word);
+  });
+
+  it('accepts spaces in a fixed share word', () => {
+    expect(encodeShareWord(parseShareWord('Bramble Bell Long'))).toBe('bramblebell-long');
+  });
+
+  it('does not use hidden randomness or the clock for a fixed selection', () => {
     vi.spyOn(Math, 'random').mockImplementation(() => {
       throw new Error('Math.random must not be used');
     });
     vi.spyOn(Date, 'now').mockImplementation(() => {
       throw new Error('The clock must not be used');
     });
-    expect(createAdventureSettings(1, 'short').genre).toBe('cosy-mystery');
+    expect(createNewAdventureSettings('short', fixedSource([0])).genre)
+      .toBe('cosy-mystery');
   });
 
-  it('round-trips every seed and length to one canonical word', () => {
-    const words = new Set<string>();
-    for (let seed = 0; seed < seedCountFor(); seed += 1) {
-      for (const length of adventureLengths) {
-        const settings = createAdventureSettings(seed, length);
-        const word = encodeShareWord(settings);
-        expect(parseShareWord(word)).toEqual(settings);
-        words.add(word);
-      }
-    }
-    expect(words.size).toBe(seedCountFor() * adventureLengths.length);
-  }, 30_000);
-
   it('rejects malformed share words', () => {
-    for (const input of ['', 'nope', 'silver lantern 1', 'sunlit saucer 2']) {
+    for (const input of ['', 'nope', 'silver lantern 1', 'sunlit saucer', 'sunlitsaucer']) {
       expect(problemOf(input)).toBe('malformed');
     }
   });
 
   it('starts a new adventure with the chosen length and genre', () => {
-    const settings = createNewAdventureSettings('long', fixedSource([0, 1234]));
+    const settings = createNewAdventureSettings('long', fixedSource([0]));
     expect(settings.length).toBe('long');
-    expect(adventureGenres).toContain(settings.genre);
+    expect(settings.genre).toBe('cosy-mystery');
+    expect(settings.catalogueId).toBeTruthy();
   });
 
   it('avoids the previous fixed Adventure for a random short start', () => {
-    const previous = createNewAdventureSettings('short', fixedSource([1, 0]));
+    const previous = createNewAdventureSettings('short', fixedSource([0]));
 
     expect(previous).toMatchObject({
       genre: 'cosy-mystery',
@@ -81,7 +100,7 @@ describe('adventure settings', () => {
 
     const next = createNewAdventureSettings(
       'short',
-      fixedSource([1, 0]),
+      fixedSource([0]),
       undefined,
       previous.catalogueId,
     );
@@ -103,14 +122,18 @@ describe('adventure settings', () => {
     expect(long.catalogueId).toBe('bramble-bell-long');
   });
 
-  it('uses a given random source and stays in seed range', () => {
-    expect(createSeed(fixedSource([21761]))).toBe(1);
-    expect(createSeed(fixedSource([0xffffffff, 3]))).toBe(3);
+  it('uses a given random source when choosing between fixed Adventures', () => {
+    expect(createNewAdventureSettings('short', fixedSource([1])).catalogueId)
+      .toBe('disrupted-event-short');
   });
 
-  it('rejects seeds outside the supported range and unknown lengths', () => {
-    expect(() => createAdventureSettings(-1, 'short')).toThrow(RangeError);
-    expect(() => createAdventureSettings(seedCountFor(), 'short')).toThrow(RangeError);
-    expect(() => createAdventureSettings(1, 'huge' as never)).toThrow(RangeError);
+  it('rejects unavailable genres and unknown lengths', () => {
+    expect(() => createNewAdventureSettings(
+      'short',
+      fixedSource([0]),
+      'light-fantasy',
+    )).toThrow(RangeError);
+    expect(() => createNewAdventureSettings('huge' as never, fixedSource([0])))
+      .toThrow(RangeError);
   });
 });

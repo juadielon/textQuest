@@ -61,7 +61,6 @@ export interface FixedAdventure {
 }
 
 const silverTeapotSettings: AdventureSettings = {
-  seed: 0,
   length: 'short',
   genre: 'cosy-mystery',
   catalogueId: 'silver-teapot-short',
@@ -211,7 +210,7 @@ const silverTeapotWorld: AdventureWorld = {
 
 const silverTeapot: FixedAdventure = {
   id: 'silver-teapot-short',
-  shareWord: 'silverteapotshort',
+  shareWord: 'silverteapot-short',
   settings: silverTeapotSettings,
   pack: silverTeapotPack,
   world: silverTeapotWorld,
@@ -240,7 +239,6 @@ const silverTeapot: FixedAdventure = {
 };
 
 const silverTeapotMediumSettings: AdventureSettings = {
-  seed: 0,
   length: 'medium',
   genre: 'cosy-mystery',
   catalogueId: 'silver-teapot-medium',
@@ -471,7 +469,7 @@ const silverTeapotMediumWorld: AdventureWorld = {
 
 const silverTeapotMedium: FixedAdventure = {
   id: 'silver-teapot-medium',
-  shareWord: 'silverteapotmedium',
+  shareWord: 'silverteapot-medium',
   settings: silverTeapotMediumSettings,
   pack: silverTeapotMediumPack,
   world: silverTeapotMediumWorld,
@@ -513,7 +511,6 @@ const silverTeapotMedium: FixedAdventure = {
 };
 
 const silverTeapotLongSettings: AdventureSettings = {
-  seed: 0,
   length: 'long',
   genre: 'cosy-mystery',
   catalogueId: 'silver-teapot-long',
@@ -818,7 +815,7 @@ const silverTeapotLongWorld: AdventureWorld = {
 
 const silverTeapotLong: FixedAdventure = {
   id: 'silver-teapot-long',
-  shareWord: 'silverteapotlong',
+  shareWord: 'silverteapot-long',
   settings: silverTeapotLongSettings,
   pack: silverTeapotLongPack,
   world: silverTeapotLongWorld,
@@ -902,34 +899,6 @@ export function fixedSettingsMatching(
 }
 
 /**
- * Selects a fixed Adventure for a genre and length, if one is released.
- *
- * @param genre - The player-selected genre.
- * @param length - The player-selected length.
- * @param choiceOrExcluded - A pool index or catalogue ID to leave out.
- * @returns Settings for the matching catalogue entry, or undefined.
- * @throws RangeError if the numeric choice is not a non-negative whole number.
- */
-export function fixedSettingsFor(
-  genre: AdventureGenre,
-  length: AdventureLength,
-  choiceOrExcluded: number | string = 0,
-): AdventureSettings | undefined {
-  if (typeof choiceOrExcluded === 'string') {
-    const [entry] = fixedSettingsMatching(genre, length, choiceOrExcluded);
-    return entry ? { ...entry } : undefined;
-  }
-  if (!Number.isInteger(choiceOrExcluded) || choiceOrExcluded < 0) {
-    throw new RangeError(
-      'Choose a non-negative whole number for a fixed Adventure.',
-    );
-  }
-  const entries = fixedSettingsMatching(genre, length);
-  const entry = entries[choiceOrExcluded % entries.length];
-  return entry ? { ...entry } : undefined;
-}
-
-/**
  * Resolves fixed settings to a complete catalogue entry.
  *
  * @param settings - Starting settings that carry a catalogue ID.
@@ -958,7 +927,8 @@ export function selectFixedAdventure(settings: AdventureSettings): FixedAdventur
  */
 export function fixedSettingsFromShareWord(input: string): AdventureSettings | undefined {
   const normalised = input.toLowerCase().replace(/[\s-]+/g, '');
-  const entry = catalogue.find(({ shareWord }) => shareWord === normalised);
+  const entry = catalogue.find(({ shareWord }) =>
+    shareWord.toLowerCase().replace(/[\s-]+/g, '') === normalised);
   return entry ? { ...entry.settings } : undefined;
 }
 

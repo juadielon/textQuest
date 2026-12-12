@@ -15,7 +15,7 @@ Describe the problem in a few words.
 2.
 3.
 
-For a game issue, include the shared game code, generator version, adventure
+For a game issue, include the share word, tested commit, Adventure
 length and commands used. Do not attach a personal save unless it is needed and
 you are happy to share it.
 

@@ -23,7 +23,7 @@ export interface StartScreenOptions {
   readonly onStart: (settings: AdventureSettings) => void;
   /** A word from an incoming link, checked just like a typed word, including blank input. */
   readonly shareWord?: string;
-  /** Where new seeds get random numbers. Defaults to browser cryptographic randomness. */
+  /** Where catalogue choices get random numbers. Defaults to browser cryptographic randomness. */
   readonly randomSource?: RandomValueSource;
   /** The immediately previous fixed Adventure to avoid for a random genre. */
   readonly previousCatalogueId?: string;
@@ -61,9 +61,13 @@ function buildNewAdventureForm(): HTMLFormElement {
         value: genre,
         id: `genre-${genre}`,
         checked: false,
+        disabled: genre !== 'cosy-mystery',
       });
+      const label = genre === 'cosy-mystery'
+        ? genreLabels[genre]
+        : `${genreLabels[genre]} — Deferred`;
       return create('div', { className: 'choice' }, input,
-        create('label', { htmlFor: input.id }, genreLabels[genre]));
+        create('label', { htmlFor: input.id }, label));
     }),
   ];
   const random = create('input', {
@@ -106,7 +110,7 @@ function buildShareWordForm(): HTMLFormElement {
     { className: 'panel', id: 'open-share-word', noValidate: true },
     create('h2', {}, 'Open a shared adventure'),
     create('label', { htmlFor: input.id }, 'Share word'),
-    create('p', { className: 'hint', id: 'share-word-hint' }, 'For example, sunlitsaucer. Capitals, spaces and hyphens are fine.'),
+    create('p', { className: 'hint', id: 'share-word-hint' }, 'For example, silverteapot-short. Capitals, spaces and hyphens are fine.'),
     input,
     error,
     create('button', { type: 'submit' }, 'Open adventure'),

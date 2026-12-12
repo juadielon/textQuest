@@ -108,28 +108,21 @@ function readSettings(value: unknown): AdventureSettings {
   if (!isPlainObject(value)) {
     throw damaged('the adventure settings are missing.');
   }
-  const { seed, length, genre, catalogueId } = value;
-  if (typeof seed !== 'number') {
-    throw damaged('the adventure settings are not valid.');
-  }
+  const { length, genre, catalogueId } = value;
   if (
     !adventureLengths.includes(length as AdventureSettings['length']) ||
-    !adventureGenres.includes(genre as AdventureSettings['genre'])
+    !adventureGenres.includes(genre as AdventureSettings['genre']) ||
+    typeof catalogueId !== 'string'
   ) {
-    throw damaged('the adventure settings are not valid.');
-  }
-  if (catalogueId !== undefined && typeof catalogueId !== 'string') {
     throw damaged('the adventure settings are not valid.');
   }
 
   const settings = {
-    seed,
     length,
     genre,
-    ...(catalogueId === undefined ? {} : { catalogueId }),
+    catalogueId,
   } as AdventureSettings;
   try {
-    // Checks the seed range and that the genre matches the seed.
     encodeShareWord(settings);
   } catch {
     throw damaged('the adventure settings are not valid.');

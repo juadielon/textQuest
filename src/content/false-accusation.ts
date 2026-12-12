@@ -238,7 +238,6 @@ const shortPack = {
 } as const satisfies ContentPack;
 
 const shortSettings: AdventureSettings = {
-  seed: 0,
   length: 'short',
   genre: 'cosy-mystery',
   catalogueId: 'false-accusation-short',
@@ -257,7 +256,7 @@ const shortWorld: AdventureWorld = {
 
 const falseAccusationShort: FixedAdventure = {
   id: 'false-accusation-short',
-  shareWord: 'falseaccusationshort',
+  shareWord: 'falseaccusation-short',
   settings: shortSettings,
   pack: shortPack,
   world: shortWorld,
@@ -666,7 +665,6 @@ const mediumPack = {
 } as const satisfies ContentPack;
 
 const mediumSettings: AdventureSettings = {
-  seed: 0,
   length: 'medium',
   genre: 'cosy-mystery',
   catalogueId: 'false-accusation-medium',
@@ -685,7 +683,7 @@ const mediumWorld: AdventureWorld = {
 
 const falseAccusationMedium: FixedAdventure = {
   id: 'false-accusation-medium',
-  shareWord: 'falseaccusationmedium',
+  shareWord: 'falseaccusation-medium',
   settings: mediumSettings,
   pack: mediumPack,
   world: mediumWorld,
@@ -1237,7 +1235,6 @@ const longPack = {
 } as const satisfies ContentPack;
 
 const longSettings: AdventureSettings = {
-  seed: 0,
   length: 'long',
   genre: 'cosy-mystery',
   catalogueId: 'false-accusation-long',
@@ -1256,7 +1253,7 @@ const longWorld: AdventureWorld = {
 
 const falseAccusationLong: FixedAdventure = {
   id: 'false-accusation-long',
-  shareWord: 'falseaccusationlong',
+  shareWord: 'falseaccusation-long',
   settings: longSettings,
   pack: longPack,
   world: longWorld,

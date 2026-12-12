@@ -30,11 +30,11 @@ playthrough by the author.
 
 | Scenario bundle | Blind playtest share word | Record status |
 | --- | --- | --- |
-| Silver Teapot | `silverteapotshort` | Pending human tester |
-| Jam-and-Jingles disrupted event | `disruptedeventshort` | Pending human tester |
-| Marmalade Spoon false accusation | `falseaccusationshort` | Pending human tester |
-| Bramble Bell hidden motive | `bramblebellshort` | Pending human tester |
-| Borrowed Honey Ledger altered record | `alteredledgershort` | Pending human tester |
+| Silver Teapot | `silverteapot-short` | Pending human tester |
+| Jam-and-Jingles disrupted event | `disruptedevent-short` | Pending human tester |
+| Marmalade Spoon false accusation | `falseaccusation-short` | Pending human tester |
+| Bramble Bell hidden motive | `bramblebell-short` | Pending human tester |
+| Borrowed Honey Ledger altered record | `alteredledger-short` | Pending human tester |
 
 Each row needs one completed record with the evidence above. A medium or long
 run may replace the suggested short run when the tester chooses it before

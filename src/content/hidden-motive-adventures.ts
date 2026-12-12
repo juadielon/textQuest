@@ -784,7 +784,6 @@ function worldFrom(pack: ContentPack): AdventureWorld {
 }
 
 const shortSettings: AdventureSettings = {
-  seed: 0,
   length: 'short',
   genre: 'cosy-mystery',
   catalogueId: 'bramble-bell-short',
@@ -792,7 +791,7 @@ const shortSettings: AdventureSettings = {
 
 const brambleBellShort: FixedAdventure = {
   id: 'bramble-bell-short',
-  shareWord: 'bramblebellshort',
+  shareWord: 'bramblebell-short',
   settings: shortSettings,
   pack: brambleBellShortPack,
   world: worldFrom(brambleBellShortPack),
@@ -842,7 +841,6 @@ const brambleBellShort: FixedAdventure = {
 };
 
 const mediumSettings: AdventureSettings = {
-  seed: 0,
   length: 'medium',
   genre: 'cosy-mystery',
   catalogueId: 'bramble-bell-medium',
@@ -850,7 +848,7 @@ const mediumSettings: AdventureSettings = {
 
 const brambleBellMedium: FixedAdventure = {
   id: 'bramble-bell-medium',
-  shareWord: 'bramblebellmedium',
+  shareWord: 'bramblebell-medium',
   settings: mediumSettings,
   pack: brambleBellMediumPack,
   world: worldFrom(brambleBellMediumPack),
@@ -892,7 +890,6 @@ const brambleBellMedium: FixedAdventure = {
 };
 
 const longSettings: AdventureSettings = {
-  seed: 0,
   length: 'long',
   genre: 'cosy-mystery',
   catalogueId: 'bramble-bell-long',
@@ -900,7 +897,7 @@ const longSettings: AdventureSettings = {
 
 const brambleBellLong: FixedAdventure = {
   id: 'bramble-bell-long',
-  shareWord: 'bramblebelllong',
+  shareWord: 'bramblebell-long',
   settings: longSettings,
   pack: brambleBellLongPack,
   world: worldFrom(brambleBellLongPack),

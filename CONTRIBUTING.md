@@ -26,14 +26,20 @@ facts. Ask for them when they affect the work.
   to focus on.
 - Do not mix unrelated changes.
 
-## Keep adventure formats explicit
+## Keep Adventure identity explicit
 
-The game currently supports generated prototype Adventures and fixed authored
-Adventures. A change must make the selected format clear at the save and share
-boundary and test replay for both formats it affects. Do not silently
-reinterpret an existing share word or save. Add another format only when an
-accepted design or ADR records why it is needed and how compatibility is
-handled.
+The game selects one complete authored Adventure from the fixed catalogue.
+Share words are lower-case, readable catalogue identities with a hyphen before
+the length. A change at the save or share boundary must identify the exact
+catalogue entry and test replay. The game is still in development, so old
+seed-derived share words and saves do not need compatibility. Add another
+format only when an accepted design or ADR records why it is needed and who
+depends on it.
+
+The first fixed cosy-mystery pool also has a human acceptance gate. Keep issue
+#132 open until one independent blind playtest record exists for each Scenario
+bundle. Automated proof, winnability, share, save and story-view tests do not
+replace that evidence.
 
 ## Commit messages
 
@@ -126,8 +132,8 @@ Use the pull request template. A good pull request:
 - Includes the ESLint check: `docker compose run --rm app npm run lint`.
 - Includes passing unit tests for every code change, or says `N/A` only when
   the pull request changes no code.
-- Notes changes to README, roadmap, saved adventures and shared adventures
-  compatibility or generated content when relevant.
+- Notes changes to README, roadmap, saved Adventures and shared Adventure
+  compatibility when relevant.
 - Includes screenshots for meaningful browser interface changes when useful.
 - Says what remains unfinished rather than implying the whole roadmap is
   complete.

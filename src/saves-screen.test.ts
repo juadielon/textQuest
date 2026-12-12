@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAdventureSettings, type RandomValueSource } from './adventure-settings';
+import { parseShareWord, type RandomValueSource } from './adventure-settings';
 import {
   createSave, createSaveStore, MAX_SAVE_FILE_LENGTH, PLAYED_KEY_PREFIX,
   SAVE_KEY_PREFIX, SaveError, type AdventureSave, type SaveStore, type StorageLike,
@@ -61,7 +61,7 @@ function withCommands(save: AdventureSave, commands: string[]): AdventureSave {
   return { ...save, commands, commandModes: commands.map(() => 'id' as const) };
 }
 
-const settings = createAdventureSettings(7, 'long');
+const settings = parseShareWord('silverteapot-long');
 const earlier = new Date('2026-10-01T09:00:00.000Z');
 const later = new Date('2026-10-02T10:30:00.000Z');
 let storage: MemoryStorage;
@@ -241,7 +241,7 @@ describe('buildSaveForm', () => {
   });
 
   it('updates a resumed save and keeps its adventure settings', async () => {
-    const resumedSettings = createAdventureSettings(7, 'short');
+    const resumedSettings = parseShareWord('bramblebell-short');
     const save = createSave('Old trip', resumedSettings, ['look'], earlier);
     const id = store.add(save);
     const { form, name } = mountForm(['look', 'hint'], {
@@ -505,7 +505,7 @@ describe('renderSavesScreen', () => {
 
   it('lists name, genre, length, last played and last saved time, most recently played first', () => {
     const firstId = store.add(createSave('First', settings, [], earlier));
-    store.add(createSave('<b>Second</b>', createAdventureSettings(3, 'short'), [], later));
+    store.add(createSave('<b>Second</b>', parseShareWord('disruptedevent-short'), [], later));
 
     render();
 
@@ -1102,7 +1102,7 @@ describe('renderSavesScreen', () => {
     ['../Tower: <b>trip</b>?', 'textquest-Tower-b-trip-b.json'],
     ['???', 'textquest-save.json'],
   ] as const)('downloads save %j as JSON with a safe file name and releases the URL', async (name, fileName) => {
-    const id = store.add(createSave(name, createAdventureSettings(7, 'short'), ['look', 'hint'], earlier));
+    const id = store.add(createSave(name, parseShareWord('bramblebell-short'), ['look', 'hint'], earlier));
     const before = new Map(storage.items);
     let blob: Blob | undefined;
     vi.useFakeTimers();
@@ -1362,7 +1362,12 @@ describe('renderSavesScreen', () => {
   });
 
   it('imports a matching-name adventure as a new save and can resume it', async () => {
-    const save = createSave('<b>Trip</b>', createAdventureSettings(7, 'short'), ['look', 'hint'], earlier);
+    const save = createSave(
+      '<b>Trip</b>',
+      parseShareWord('bramblebell-short'),
+      ['look', 'hint'],
+      earlier,
+    );
     const id = store.add(save);
     const before = storage.items.get(`${SAVE_KEY_PREFIX}${id}`);
     render();
