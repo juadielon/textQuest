@@ -101,6 +101,43 @@ describe('parseCommand', () => {
     });
   });
 
+  it('accepts a discovered Character by full name, authored alias or unique first name', () => {
+    const people: readonly CommandTarget[] = [
+      { id: 'etta', name: 'Etta Mallow', aliases: ['organiser'], kind: 'person' },
+      { id: 'pip', name: 'Pip Alder', aliases: ['baker'], kind: 'person' },
+    ];
+    for (const input of ['talk to Etta Mallow', 'talk to organiser', 'talk to etta']) {
+      expect(parseCommand(input, people)).toEqual({
+        ok: true, action: { kind: 'talk', targetId: 'etta', targetKind: 'person' },
+      });
+    }
+  });
+
+  it('asks which discovered Character a shared first name means', () => {
+    const people: readonly CommandTarget[] = [
+      { id: 'etta-mallow', name: 'Etta Mallow', kind: 'person' },
+      { id: 'etta-vale', name: 'Etta Vale', kind: 'person' },
+    ];
+    expect(parseCommand('talk to etta', people)).toEqual({
+      ok: false,
+      problem: 'ambiguous',
+      message: 'Which one do you mean? Etta Mallow, Etta Vale.',
+      options: people,
+    });
+  });
+
+  it('inspects a visible room detail through an authored alias', () => {
+    const detail: CommandTarget = {
+      id: 'bandstand-canopy',
+      name: 'Closed bandstand canopy',
+      aliases: ['canopy', 'the canopy'],
+      kind: 'object',
+    };
+    expect(parseCommand('inspect the canopy', [detail])).toEqual({
+      ok: true, action: { kind: 'examine', targetId: detail.id, targetKind: 'object' },
+    });
+  });
+
   it.each([
     ['take the key.', 'take the key'],
     ['take brass key.', 'take brass key'],
@@ -157,6 +194,25 @@ describe('parseCommand', () => {
     const result = parseCommand('take oil lam', targets);
     expect(result).toMatchObject({ ok: false, problem: 'unknown-target' });
     if (!result.ok) expect(result.message).toContain('Oil Lamp');
+  });
+
+  it('suggests a Character full name for a mistyped first name', () => {
+    const people: readonly CommandTarget[] = [
+      { id: 'etta', name: 'Etta Mallow', kind: 'person' },
+    ];
+    const result = parseCommand('talk to et', people);
+    expect(result).toMatchObject({ ok: false, problem: 'unknown-target' });
+    if (!result.ok) expect(result.message).toContain('Etta Mallow');
+  });
+
+  it('does not suggest a discovered target that cannot fit the command', () => {
+    const mixed: readonly CommandTarget[] = [
+      { id: 'etta', name: 'Etta Mallow', kind: 'person' },
+      { id: 'lamp', name: 'Lamp', kind: 'item' },
+    ];
+    const result = parseCommand('talk to lam', mixed);
+    expect(result).toMatchObject({ ok: false, problem: 'unknown-target' });
+    if (!result.ok) expect(result.message).not.toContain('Lamp');
   });
 
   it('does not guess an unrelated command after a misspelling', () => {

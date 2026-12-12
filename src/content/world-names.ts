@@ -20,9 +20,9 @@ export function aliasesFor(name: string): string[] {
 }
 
 /**
- * Looks up the pack names for everything in a world made from that pack, so
- * play can show and accept them. People are included when their place is in
- * the world. Neither argument is changed.
+ * Looks up pack names and explicit aliases for everything in a world made from
+ * that pack. People and scene details are included when their Place is in the
+ * world. Neither argument is changed.
  *
  * @throws RangeError when the world has a place, item or clue the pack lacks.
  */
@@ -37,20 +37,26 @@ export function worldNamesFrom(
       return { id, name: entry.name, aliases: aliasesFor(entry.name) };
     });
   const placeIds = new Set(world.places.map(({ id }) => id));
+  const details = pack.places.filter(({ id }) => placeIds.has(id))
+    .flatMap((place) => (place.details ?? []).map((detail) => ({
+      ...detail,
+      placeId: place.id,
+    })));
   return {
     places: named('place', pack.places),
     items: named('item', pack.items),
     clues: named('clue', pack.clues),
     people: pack.characters.filter(({ placeId }) => placeIds.has(placeId))
-      .map(({ id, name, placeId, conversations }) => ({
+      .map(({ id, name, aliases = [], placeId, conversations }) => ({
         id,
         name,
         placeId,
-        aliases: aliasesFor(name),
+        aliases: [...aliasesFor(name), ...aliases],
         ...conversations?.length ? {
           conversations: conversations.map(({ id: topicId, label, aliases }) =>
             ({ id: topicId, label, aliases })),
         } : {},
       })),
+    ...(details.length ? { details } : {}),
   };
 }

@@ -408,6 +408,56 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('');
   });
 
+  it.each([
+    {
+      shareWord: 'silverteapot-short',
+      commands: ['look at the prize stand', 'go Primrose tea room', 'talk to Mabel'],
+      expectedResponses: {
+        'look at the prize stand': 'The stand is empty',
+        'talk to Mabel': 'Mabel greets you',
+      },
+    },
+    {
+      shareWord: 'bramblebell-short',
+      commands: [
+        'look at the handbell stand', 'go Baker kitchen',
+        'talk to Ada', 'inspect the bun tray',
+      ],
+      expectedResponses: {
+        'look at the handbell stand': 'The handbell is missing from its stand',
+        'talk to Ada': 'Ada Purl greets you',
+        'inspect the bun tray': 'tray of buns',
+      },
+    },
+    {
+      shareWord: 'disruptedevent-short',
+      commands: [
+        'talk to etta', 'talk to organiser', 'go Bandstand', 'look at canopy',
+        'go Bakehouse', 'talk to pip', 'talk to baker', 'look at the cake tray',
+      ],
+      expectedResponses: {
+        'talk to etta': 'Etta Mallow greets you',
+        'talk to organiser': 'Etta Mallow greets you',
+        'look at canopy': 'The canopy is closed',
+        'talk to pip': 'Pip Alder greets you',
+        'talk to baker': 'Pip Alder greets you',
+        'look at the cake tray': 'tray of apricot buns',
+      },
+    },
+  ])('accepts natural names and room details in $shareWord', ({
+    shareWord, commands, expectedResponses,
+  }) => {
+    const target = document.createElement('main');
+    renderPlayScreen(target, parseShareWord(shareWord));
+    for (const command of commands) {
+      type(target, command);
+      const response = text(target, '.play-entry p:not(.play-typed)').at(-1) ?? '';
+      const expected = expectedResponses[command as keyof typeof expectedResponses];
+      if (expected) expect(response).toContain(expected);
+      expect(response).not.toContain('not one you have discovered');
+    }
+  });
+
   it('supports help, hint and undo, and ignores blank input', () => {
     const target = renderTiny();
 

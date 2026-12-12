@@ -10,10 +10,20 @@ export type EntityReference = {
 /** Literal prose interleaved with entity names; not executable interpolation. */
 export type Prose = readonly (string | EntityReference)[];
 
-/** A named place whose description must remain true before and after puzzles. */
+/** A visible detail the player can examine while at its authored Place. */
+export interface ContentSceneDetail {
+  readonly id: string;
+  readonly name: string;
+  readonly aliases?: readonly string[];
+  readonly description: string;
+}
+
+/** A named Place whose description must remain true before and after puzzles. */
 export interface ContentPlace extends Place {
   readonly name: string;
   readonly description: Prose;
+  /** Meaningful details explicitly authored as examinable parts of this Place. */
+  readonly details?: readonly ContentSceneDetail[];
 }
 
 /** An authored topic that a character can discuss. */
@@ -28,6 +38,8 @@ export interface ConversationTopic {
 export interface ContentCharacter {
   readonly id: string;
   readonly name: string;
+  /** Other safe names the player can use once this Character is present. */
+  readonly aliases?: readonly string[];
   readonly placeId: string;
   readonly description: Prose;
   readonly motive: Prose;

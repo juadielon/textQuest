@@ -1543,6 +1543,22 @@ function namedWorld(): PlayWorld {
         },
         { id: 'ghost', name: 'Ghost', placeId: 'elsewhere' },
       ],
+      details: [
+        {
+          id: 'portrait',
+          name: 'Portrait frame',
+          aliases: ['portrait'],
+          placeId: 'entry',
+          description: 'A brass frame hangs above the hall table.',
+        },
+        {
+          id: 'cabinet',
+          name: 'Locked cabinet',
+          aliases: ['cabinet'],
+          placeId: 'study',
+          description: 'The cabinet is locked with an old silver latch.',
+        },
+      ],
     },
   };
 }
@@ -1570,6 +1586,21 @@ describe('play with content-pack names', () => {
     expect(look).toBe('You are at the front hall. The old guard is here. You can see the round pebble. '
       + 'Ways out: the way to the quiet study, the locked way.');
     expect(JSON.stringify(discoveredTargets(world, startPlay(world)))).not.toMatch(/garden|finish/);
+  });
+
+  it('exposes authored scene details only at their Place', () => {
+    const world = namedWorld();
+    const start = startPlay(world);
+
+    expect(playCommand(world, start, 'inspect the portrait').message)
+      .toBe('A brass frame hangs above the hall table.');
+    expect(playCommand(world, start, 'look at cabinet')).toEqual({
+      state: start,
+      message: 'That name is not one you have discovered.',
+    });
+    const study = playCommand(world, start, 'go study').state;
+    expect(playCommand(world, study, 'look at cabinet').message)
+      .toBe('The cabinet is locked with an old silver latch.');
   });
 
   it('wins with pack names and aliases, naming the way once it opens', () => {
@@ -1892,6 +1923,7 @@ describe('play with content-pack names', () => {
       ...selected.pack.items,
       ...selected.pack.clues,
       ...selected.pack.characters,
+      ...selected.pack.places.flatMap(({ details = [] }) => details),
     ].map(({ name }) => name));
     for (const target of discoveredTargets(world, startPlay(world))
       .filter(({ kind }) => kind !== 'exit')) {
