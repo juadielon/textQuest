@@ -26,11 +26,14 @@ facts. Ask for them when they affect the work.
   to focus on.
 - Do not mix unrelated changes.
 
-## Keep one adventure format
+## Keep adventure formats explicit
 
-Released share-word lists, content and generation rules belong to the one
-supported adventure format. Do not add version fields or branches, or retain
-compatibility code for old share words or saves.
+The game currently supports generated prototype Adventures and fixed authored
+Adventures. A change must make the selected format clear at the save and share
+boundary and test replay for both formats it affects. Do not silently
+reinterpret an existing share word or save. Add another format only when an
+accepted design or ADR records why it is needed and how compatibility is
+handled.
 
 ## Commit messages
 

@@ -125,12 +125,12 @@ Seeded item and clue placement
 using the final matching wording prepared in
 [pull request #63](https://github.com/juadielon/textQuest/pull/63).
 Its complete content, word lists and representative worlds are pinned
-separately. Tests sweep 300 seeds at every length, with at least 80%
-distinct worlds in each genre/plot/length group. Short and medium worlds are
-checked with and without optional steps; long worlds use the bounded required-
-step route because full optional-route search is combinatorial. Places, routes
-and prose are still authored, not
-unique for every seed. The browser uses the released authored names and prose.
+separately. Representative legacy seeds at every genre and length remain
+covered for deterministic regeneration, share round trips and winnability.
+Short and medium worlds are checked with and without optional steps; long
+worlds use the bounded required-step route because full optional-route search
+is combinatorial. Places, routes and prose are still authored, not unique for
+every seed. The browser uses the released authored names and prose.
 Saves keep an ID or content-name replay mode for every command.
 Released generated worlds only add progress. World rules and checks for
 mutually exclusive choices and early win or failure endings
@@ -175,6 +175,14 @@ short, medium and long cosy mysteries. Longer runs converge independent
 delivery, recipient, route and print records before the player files the
 correction. Proof validation also keeps every named Ending entity reachable
 and attached to an established Story fact.
+
+Together, these five Scenario bundles provide 15 complete fixed cosy-mystery
+Adventures. Genre selection includes a random option, and a random new start
+avoids the immediately previous fixed Adventure. Every fixed run has catalogue,
+proof, winnability, share, save replay and story-view tests. The pool still
+needs one independent blind playtest for each Scenario bundle; the records
+and acceptance steps are in
+[`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
 
 ### 5. Commands and recovery
 

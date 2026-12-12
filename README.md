@@ -65,7 +65,9 @@ keeps the fallback heading "Your adventure".
 Each adventure has a **Share word** and an **Adventure link**. Give either to
 someone else and they can start the same adventure from the beginning. They
 will get the same genre, length, places and puzzles, but not your progress.
-Share words and saves use one adventure format.
+The game can open the fixed-catalogue format and the existing generated
+prototype format. Saves retain the format details needed to replay the
+selected Adventure.
 
 To open a word, enter it under **Open a shared adventure** on the start
 screen. Capitals, spaces and hyphens are fine. To share a link, select
@@ -134,10 +136,10 @@ choose where some items and clues appear. Your chosen length selects the plan
 size: 8 places and 4 required puzzle steps for a short adventure, 16 places
 and 8 steps for a medium one, or 24 places and 12 steps for a long one.
 
-There are 65,280 possible share words. They do not all make unique
-adventures: item and clue locations vary, but stories and layouts can still
-repeat. A share word records the seed and length so it can recreate the same
-starting adventure.
+The generated prototype stream has 65,280 possible share words. They do not
+all make unique adventures: item and clue locations vary, but stories and
+layouts can still repeat. A generated share word records the seed and length
+so it can recreate the same starting adventure.
 
 Fixed Adventures use a separate, direct catalogue identity. The Silver Teapot
 share words are `silverteapotshort`, `silverteapotmedium` and
@@ -170,12 +172,11 @@ fixed identity.
 
 Fixed saves retain the catalogue ID alongside the selected genre and length.
 Existing generated saves remain readable, while new fixed saves replay the
-same pinned catalogue entry and command history. Fixed content is collected
-by `src/fixed-adventures.ts`, with the hidden-motive family authored in
-`src/content/hidden-motive-adventures.ts`. Proof validation rejects a winning
-route that does not establish its Objective and Ending claims. It also rejects
-Ending prose that differs from the proof-linked parts and Ending names that are
-not reachable and backed by a Story fact.
+same pinned catalogue entry and command history. Fixed content is collected by
+`src/fixed-adventures.ts` and the Scenario bundle modules under `src/`. Proof
+validation rejects a winning route that does not establish its Objective and
+Ending claims. It also rejects Ending prose that differs from the proof-linked
+parts and Ending names that are not reachable and backed by a Story fact.
 
 The project is written in TypeScript. Vite turns it into the HTML, CSS and
 JavaScript files used by the browser. The written content is in

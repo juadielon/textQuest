@@ -38,10 +38,12 @@ playthrough by the author.
 
 Each row needs one completed record with the evidence above. A medium or long
 run may replace the suggested short run when the tester chooses it before
-reading the expected route.
+reading the expected route. Add completed records below the table and replace
+the row status only after the evidence is linked.
 
 ## Acceptance decision
 
-The only remaining acceptance check for the 15-Adventure pool is five
-independent blind playtest records, one for each Scenario bundle. Issue #132
-must stay open until all five records pass or any linked fixes are resolved.
+The code and automated checks for the 15-Adventure pool are complete. The
+remaining acceptance check is five independent blind playtest records, one
+for each Scenario bundle. Issue #132 must stay open until all five records
+pass or any linked fixes are resolved.
