@@ -147,6 +147,13 @@ catalogue entry owns the complete world and story, a causal Adventure proof,
 and a direct share identity. Selection validates that every winning route
 establishes the Story facts claimed by its Objective and Ending.
 
+The disrupted-event Scenario bundle from
+[issue #126](https://github.com/juadielon/textQuest/issues/126) adds complete
+short, medium and long Jam-and-Jingles Adventures. They explain the cake
+trolley accident, prove why the bandstand crank moved and require explicit
+repair and restoration actions. The longer runs add programme, timing and
+Character-coordination threads rather than extra unconnected travel.
+
 ### 5. Commands and recovery
 
 **Status:** In progress — pure typed command parser
