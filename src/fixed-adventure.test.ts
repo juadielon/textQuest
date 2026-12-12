@@ -11,7 +11,6 @@ import { resolveProse, storyView } from './content/story';
 import { replayCommands } from './engine/play';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
-import { adventurePack, generateAdventureWorld } from './generate-world';
 import { worldNamesFrom } from './content/world-names';
 import {
   fixedSettingsMatching,
@@ -309,6 +308,17 @@ const brambleBellLongCommands = [
 ] as const;
 
 describe('fixed Adventures', () => {
+  it('does not generate an Adventure when the catalogue identity is missing', () => {
+    const target = document.createElement('main');
+    const legacySettings = {
+      seed: 0,
+      length: 'short',
+      genre: 'light-fantasy',
+    } as unknown as Parameters<typeof renderPlayScreen>[1];
+
+    expect(renderPlayScreen(target, legacySettings)).toBe(false);
+  });
+
   it('chooses the disrupted-event short Adventure from the fixed pool', () => {
     expect(fixedSettingsMatching('cosy-mystery', 'short')[1]).toMatchObject({
       catalogueId: 'disrupted-event-short',
@@ -318,9 +328,9 @@ describe('fixed Adventures', () => {
   });
 
   it.each([
-    ['disruptedeventshort', 'short', 'disrupted-event-short', 8, 4],
-    ['disruptedeventmedium', 'medium', 'disrupted-event-medium', 16, 8],
-    ['disruptedeventlong', 'long', 'disrupted-event-long', 24, 12],
+    ['disruptedevent-short', 'short', 'disrupted-event-short', 8, 4],
+    ['disruptedevent-medium', 'medium', 'disrupted-event-medium', 16, 8],
+    ['disruptedevent-long', 'long', 'disrupted-event-long', 24, 12],
   ] as const)(
     'selects and validates the %s disrupted-event Adventure',
     (shareWord, length, catalogueId, placeCount, stepCount) => {
@@ -530,9 +540,9 @@ describe('fixed Adventures', () => {
   });
 
   it.each([
-    ['short', 'silverteapotshort'],
-    ['medium', 'silverteapotmedium'],
-    ['long', 'silverteapotlong'],
+    ['short', 'silverteapot-short'],
+    ['medium', 'silverteapot-medium'],
+    ['long', 'silverteapot-long'],
   ] as const)('round-trips the fixed %s Adventure through its share word and link', (
     length,
     expectedWord,
@@ -553,7 +563,7 @@ describe('fixed Adventures', () => {
 
   it.each([
     {
-      shareWord: 'disruptedeventshort',
+      shareWord: 'disruptedevent-short',
       commands: [
         'go bandstand',
         'take jammy note',
@@ -570,7 +580,7 @@ describe('fixed Adventures', () => {
       ],
     },
     {
-      shareWord: 'disruptedeventmedium',
+      shareWord: 'disruptedevent-medium',
       commands: [
         'go bandstand',
         'take flour token',
@@ -599,7 +609,7 @@ describe('fixed Adventures', () => {
       ],
     },
     {
-      shareWord: 'disruptedeventlong',
+      shareWord: 'disruptedevent-long',
       commands: [
         'take flour token',
         'go bakehouse',
@@ -711,8 +721,7 @@ describe('fixed Adventures', () => {
       'cosy-mystery',
     );
     const commands = routes[length];
-    const world = generateAdventureWorld(settings);
-    const pack = adventurePack(settings);
+    const { world, pack } = selectFixedAdventure(settings);
     const named = { ...world, names: worldNamesFrom(pack, world) };
     const state = replayCommands(named, commands, commands.map(() => 'content'));
     const story = storyView(pack, settings, state);
@@ -739,8 +748,7 @@ describe('fixed Adventures', () => {
         commands.map(() => 'content'),
       );
       const resumed = importSaveFile(exportSaveFile(save));
-      const world = generateAdventureWorld(resumed.settings);
-      const pack = adventurePack(resumed.settings);
+      const { world, pack } = selectFixedAdventure(resumed.settings);
       const named = { ...world, names: worldNamesFrom(pack, world) };
       const state = replayCommands(named, resumed.commands, resumed.commandModes);
 

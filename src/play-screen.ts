@@ -5,14 +5,8 @@ import { normaliseName, parseCommand } from './engine/commands';
 import {
   discoveredTargets, playCommand, startPlay, type CommandReplayMode, type PlayState, type PlayWorld,
 } from './engine/play';
-import type { EntityReference, PlotStructure, Prose } from './content/format';
+import type { ContentPack, EntityReference, PlotStructure, Prose } from './content/format';
 import { aliasesFor, worldNamesFrom } from './content/world-names';
-import {
-  adventurePack,
-  adventurePlot,
-  generateAdventureWorld,
-} from './generate-world';
-import { storyView } from './content/story';
 import { genreLabels } from './start-screen-model';
 import { findWinningCommands, solutionModeEnabled } from './solution';
 import { selectFixedAdventure } from './fixed-adventures';
@@ -74,7 +68,7 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
 }
 
 /**
- * Generates the world for `settings` and replaces the contents of `target`
+ * Selects the fixed world for `settings` and replaces the contents of `target`
  * with a playable screen: the current place, a response log, a command box,
  * inventory and found clues. Typed commands run through the play module,
  * including help, hint and undo. The ending shows once the goal is reached.
@@ -87,7 +81,7 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
  * Starting discoveries keep the title stable during play and saved replay.
  * Player and world text is only ever inserted with `textContent`. New
  * responses are announced through a polite live region. If the world can't
- * be generated or started because of a validation `RangeError`, a plain
+ * be selected or started because of a validation `RangeError`, a plain
  * message is shown instead of the game. Unexpected errors are rethrown.
  * Control characters are rejected before play so recorded commands remain saveable.
  * Rejected input shows a visible, live-announced error without entering the log.
@@ -103,17 +97,16 @@ export function renderPlayScreen(
   const title = element('h1', 'play-title', playScreenTitle);
   title.tabIndex = -1;
   let world: PlayWorld;
-  let pack: ReturnType<typeof adventurePack>;
+  let pack: ContentPack;
   let plot: PlotStructure;
   let objectiveText: string;
   let state: PlayState;
   try {
-    const fixed = settings.catalogueId ? selectFixedAdventure(settings) : undefined;
-    const generated = fixed?.world ?? generateAdventureWorld(settings);
-    pack = fixed?.pack ?? adventurePack(settings);
-    world = { ...generated, names: worldNamesFrom(pack, generated) };
-    plot = fixed?.plot ?? adventurePlot(settings, pack);
-    objectiveText = fixed?.proof.objective.text ?? storyView(pack, settings).objective;
+    const fixed = selectFixedAdventure(settings);
+    pack = fixed.pack;
+    world = { ...fixed.world, names: worldNamesFrom(pack, fixed.world) };
+    plot = fixed.plot;
+    objectiveText = fixed.proof.objective.text;
     state = startPlay(world);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
@@ -481,7 +474,7 @@ function fillDetails(
 }
 
 function renderProse(
-  prose: Prose, pack: ReturnType<typeof adventurePack>, world: PlayWorld,
+  prose: Prose, pack: ContentPack, world: PlayWorld,
   state: PlayState, targets: readonly CommandTarget[], knownPlaces: ReadonlySet<string>,
   hideNames = true,
 ): string {
@@ -491,7 +484,7 @@ function renderProse(
 }
 
 function hideUndiscoveredNames(
-  text: string, pack: ReturnType<typeof adventurePack>, world: PlayWorld, state: PlayState,
+  text: string, pack: ContentPack, world: PlayWorld, state: PlayState,
   targets: readonly CommandTarget[], knownPlaces: ReadonlySet<string>,
 ): string {
   const discovered = new Set(targets.map(({ kind, id }) => `${kind}:${id}`));
@@ -562,7 +555,7 @@ function hideUndiscoveredNames(
 }
 
 function entityName(
-  reference: EntityReference, pack: ReturnType<typeof adventurePack>, world: PlayWorld,
+  reference: EntityReference, pack: ContentPack, world: PlayWorld,
   state: PlayState, targets: readonly CommandTarget[], knownPlaces: ReadonlySet<string>,
 ): string {
   const targetKind = reference.kind === 'character' ? 'person' : reference.kind;
@@ -594,7 +587,7 @@ function entityName(
 }
 
 function endingFor(
-  pack: ReturnType<typeof adventurePack>, plot: PlotStructure, state: PlayState,
+  pack: ContentPack, plot: PlotStructure, state: PlayState,
 ): (typeof pack.endings)[number] | undefined {
   let selected: (typeof pack.endings)[number] | undefined;
   for (const id of plot.endingIds) {

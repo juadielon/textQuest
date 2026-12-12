@@ -126,11 +126,11 @@ describe('false-accusation Adventures', () => {
     expect(selected.id).toBe('false-accusation-short');
     expect(selected.world.places).toHaveLength(8);
     expect(selected.world.solution.steps).toHaveLength(4);
-    expect(encodeShareWord(settings)).toBe('falseaccusationshort');
+    expect(encodeShareWord(settings)).toBe('falseaccusation-short');
     expect(new URL(createAdventureLink(
       settings,
       'https://example.com/game/?old=true',
-    )).searchParams.get('adventure')).toBe('falseaccusationshort');
+    )).searchParams.get('adventure')).toBe('falseaccusation-short');
     expect(resumed.settings).toEqual(settings);
     expect(renderPlayScreen(target, resumed.settings, {
       commands: resumed.commands,
@@ -155,11 +155,11 @@ describe('false-accusation Adventures', () => {
     expect(selected.id).toBe('false-accusation-medium');
     expect(selected.world.places).toHaveLength(16);
     expect(selected.world.solution.steps).toHaveLength(8);
-    expect(encodeShareWord(settings)).toBe('falseaccusationmedium');
+    expect(encodeShareWord(settings)).toBe('falseaccusation-medium');
     expect(new URL(createAdventureLink(
       settings,
       'https://example.com/game/?old=true',
-    )).searchParams.get('adventure')).toBe('falseaccusationmedium');
+    )).searchParams.get('adventure')).toBe('falseaccusation-medium');
     expect(resumed.settings).toEqual(settings);
     expect(renderPlayScreen(target, resumed.settings, {
       commands: resumed.commands,
@@ -184,11 +184,11 @@ describe('false-accusation Adventures', () => {
     expect(selected.id).toBe('false-accusation-long');
     expect(selected.world.places).toHaveLength(24);
     expect(selected.world.solution.steps).toHaveLength(12);
-    expect(encodeShareWord(settings)).toBe('falseaccusationlong');
+    expect(encodeShareWord(settings)).toBe('falseaccusation-long');
     expect(new URL(createAdventureLink(
       settings,
       'https://example.com/game/?old=true',
-    )).searchParams.get('adventure')).toBe('falseaccusationlong');
+    )).searchParams.get('adventure')).toBe('falseaccusation-long');
     expect(resumed.settings).toEqual(settings);
     expect(renderPlayScreen(target, resumed.settings, {
       commands: resumed.commands,

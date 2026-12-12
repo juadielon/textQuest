@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AdventureWorld } from './adventure-world';
 import type { PlayWorld } from './engine/play';
-import { createAdventureSettings } from './adventure-settings';
-import { generateAdventureWorld } from './generate-world';
+import { parseShareWord } from './adventure-settings';
+import { selectFixedAdventure } from './fixed-adventures';
 import { replayCommands } from './engine/play';
 import {
   findWinningCommands, SOLUTION_SEARCH_LIMIT, solutionModeEnabled,
@@ -94,17 +94,15 @@ describe('solution mode', () => {
     expect(SOLUTION_SEARCH_LIMIT).toBe(100_000);
   });
 
-  it('finds a short generated route', () => {
-    const settings = createAdventureSettings(7, 'short');
-    const world = generateAdventureWorld(settings);
+  it('finds a fixed short route', () => {
+    const world = selectFixedAdventure(parseShareWord('silverteapot-short')).world;
     const route = findWinningCommands(world);
     expect(route.length).toBeGreaterThan(0);
     expect(replayCommands(world, route).goalReached).toBe(true);
   });
 
-  it.each(['medium', 'long'] as const)('finds a generated route: %s', (length) => {
-    const settings = createAdventureSettings(7, length);
-    const world = generateAdventureWorld(settings);
+  it.each(['medium', 'long'] as const)('finds a fixed route: %s', (length) => {
+    const world = selectFixedAdventure(parseShareWord(`silverteapot-${length}`)).world;
     const route = findWinningCommands(world);
     expect(route.length).toBeGreaterThan(0);
     expect(replayCommands(world, route).goalReached).toBe(true);

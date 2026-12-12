@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   adventureGenres,
   adventureLengths,
-  createAdventureSettings,
   parseShareWord,
   ShareWordError,
 } from './adventure-settings';
@@ -55,10 +54,10 @@ describe('isAdventureLength', () => {
 
 describe('summariseAdventure', () => {
   it('gives the share word and readable genre and length', () => {
-    const settings = createAdventureSettings(0, 'short');
+    const settings = parseShareWord('silverteapot-short');
 
     expect(summariseAdventure(settings)).toEqual({
-      shareWord: 'sunlitsaucer',
+      shareWord: 'silverteapot-short',
       genreLabel: genreLabels[settings.genre],
       lengthLabel: 'Short',
     });
@@ -67,14 +66,14 @@ describe('summariseAdventure', () => {
 
 describe('readShareWord', () => {
   it('reads a valid word typed with capitals and spaces', () => {
-    const result = readShareWord('  Sunlit Saucer ');
+    const result = readShareWord('  Silver Teapot Short ');
 
-    const settings = parseShareWord('sunlitsaucer');
+    const settings = parseShareWord('silverteapot-short');
     expect(result).toEqual({ ok: true, settings, summary: summariseAdventure(settings) });
   });
 
   it('gives the same settings back for a new adventure share word', () => {
-    const settings = createAdventureSettings(1234, 'long');
+    const settings = parseShareWord('silverteapot-long');
     const { shareWord } = summariseAdventure(settings);
 
     expect(readShareWord(shareWord)).toEqual({ ok: true, settings, summary: summariseAdventure(settings) });

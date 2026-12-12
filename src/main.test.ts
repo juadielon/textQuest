@@ -2,19 +2,33 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as adventureSettings from './adventure-settings';
 import { discoveredTargets, replayCommands, startPlay } from './engine/play';
-import { adventurePack, generateAdventureWorld } from './generate-world';
 import { worldNamesFrom } from './content/world-names';
 import { describePlay, playScreenTitle, renderPlayScreen, unplayableMessage } from './play-screen';
 import { createSave, createSaveStore, PLAYED_KEY_PREFIX, SAVE_KEY_PREFIX } from './saves';
 import { formatSaveTime, SAVE_LOCK_NAME } from './saves-screen';
 import { summariseAdventure } from './start-screen-model';
 import { findWinningCommands } from './solution';
-import { fixedSettingsFor, fixedSettingsMatching } from './fixed-adventures';
+import { selectFixedAdventure } from './fixed-adventures';
 
 let app: HTMLElement;
-const settings = Array.from({ length: 100 }, (_, seed) =>
-  adventureSettings.createAdventureSettings(seed, 'short'))
-  .find((value) => value.genre === 'light-fantasy')!;
+const settings = adventureSettings.parseShareWord('silverteapot-short');
+const fixedWords = [
+  'silverteapot-short',
+  'silverteapot-medium',
+  'silverteapot-long',
+  'disruptedevent-short',
+  'disruptedevent-medium',
+  'disruptedevent-long',
+  'falseaccusation-short',
+  'falseaccusation-medium',
+  'falseaccusation-long',
+  'bramblebell-short',
+  'bramblebell-medium',
+  'bramblebell-long',
+  'alteredledger-short',
+  'alteredledger-medium',
+  'alteredledger-long',
+] as const;
 
 beforeEach(async () => {
   vi.resetModules();
@@ -52,8 +66,11 @@ function shownDetails(): Record<string, string> {
 }
 
 function expectPlay(settings: adventureSettings.AdventureSettings): void {
-  const world = generateAdventureWorld(settings);
-  const named = { ...world, names: worldNamesFrom(adventurePack(settings), world) };
+  const selected = selectFixedAdventure(settings);
+  const named = {
+    ...selected.world,
+    names: worldNamesFrom(selected.pack, selected.world),
+  };
   const view = describePlay(named, startPlay(named));
   expect(get('.play-place-name').textContent).toBe(view.placeName);
   expect(get('.play-place p:nth-of-type(4)').textContent).toBe(view.placeText);
@@ -82,73 +99,47 @@ it('mounts the start screen and focuses its heading', () => {
   expect(document.activeElement).toBe(get('h1'));
 });
 
-it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'science-fiction'])(
-  'starts a playable %s adventure from a fresh random seed', async (genre) => {
-    const matchingSeeds = Array.from(
-      { length: adventureSettings.seedCountFor() },
-      (_, seed) => adventureSettings.createAdventureSettings(seed, 'short'),
-    ).filter((value) => value.genre === genre);
-    const newSettings = fixedSettingsFor(genre, 'short') ?? matchingSeeds[0];
-    const fixedCount = fixedSettingsMatching(genre, 'short').length;
-    const genreIndex = adventureSettings.adventureGenres.indexOf(genre);
-    const random = vi.spyOn(globalThis.crypto, 'getRandomValues')
-      .mockImplementationOnce((array) => {
-        if (!(array instanceof Uint32Array)) throw new Error('Expected a seed buffer');
-        array[0] = genreIndex;
-        return array;
-      })
-      .mockImplementationOnce((array) => {
-        if (!(array instanceof Uint32Array)) throw new Error('Expected a seed buffer');
-        array[0] = 0;
-        return array;
-      });
-    const module = await import('./adventure-settings');
-    const create = vi.spyOn(module, 'createNewAdventureSettings');
-    get<HTMLInputElement>('#length-short').checked = true;
+it('starts a playable fixed Adventure from random genre', async () => {
+  vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementationOnce((array) => {
+    if (!(array instanceof Uint32Array)) throw new Error('Expected a random buffer');
+    array[0] = 0;
+    return array;
+  });
+  const module = await import('./adventure-settings');
+  const create = vi.spyOn(module, 'createNewAdventureSettings');
+  get<HTMLInputElement>('#length-short').checked = true;
 
-    get<HTMLFormElement>('#new-adventure').requestSubmit();
+  get<HTMLFormElement>('#new-adventure').requestSubmit();
 
-    expect(random).toHaveBeenCalledTimes(fixedCount === 1 ? 1 : 2);
-    expect(create).toHaveBeenCalledExactlyOnceWith('short', undefined);
-    expectPlay(newSettings);
-    const title = get('h1').textContent;
-    const word = shownDetails()['Share word'];
-    get<HTMLButtonElement>('header button').click();
-    openAdventure(word);
-    expectPlay(newSettings);
-    expect(get('h1').textContent).toBe(title);
-  },
-);
+  expect(create).toHaveBeenCalledExactlyOnceWith('short', undefined);
+  expectPlay(settings);
+});
 
-it.each<adventureSettings.AdventureGenre>(['light-fantasy', 'cosy-mystery', 'science-fiction'])(
-  'starts a selected %s adventure', async (genre) => {
-    const matchingSeeds = Array.from({ length: 100 }, (_, seed) =>
-      adventureSettings.createAdventureSettings(seed, 'short'))
-      .filter((value) => value.genre === genre);
-    const newSettings = fixedSettingsFor(genre, 'short') ?? matchingSeeds[0];
-    const fixedCount = fixedSettingsMatching(genre, 'short').length;
-    const random = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementationOnce((array) => {
-      if (!(array instanceof Uint32Array)) throw new Error('Expected a seed buffer');
-      array[0] = 0;
-      return array;
-    });
-    const module = await import('./adventure-settings');
-    const create = vi.spyOn(module, 'createNewAdventureSettings');
-    get<HTMLInputElement>('#length-short').checked = true;
-    get<HTMLInputElement>(`#genre-${genre}`).checked = true;
+it('starts a selected cosy mystery from the fixed pool', async () => {
+  vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementationOnce((array) => {
+    if (!(array instanceof Uint32Array)) throw new Error('Expected a random buffer');
+    array[0] = 0;
+    return array;
+  });
+  const module = await import('./adventure-settings');
+  const create = vi.spyOn(module, 'createNewAdventureSettings');
+  get<HTMLInputElement>('#length-short').checked = true;
+  get<HTMLInputElement>('#genre-cosy-mystery').checked = true;
 
-    get<HTMLFormElement>('#new-adventure').requestSubmit();
+  get<HTMLFormElement>('#new-adventure').requestSubmit();
 
-    expect(random).toHaveBeenCalledTimes(fixedCount === 1 ? 0 : 1);
-    expect(create).toHaveBeenCalledExactlyOnceWith('short', undefined, genre);
-    expectPlay(newSettings);
-  },
-);
+  expect(create).toHaveBeenCalledExactlyOnceWith(
+    'short',
+    undefined,
+    'cosy-mystery',
+  );
+  expectPlay(settings);
+});
 
 it('avoids the previous fixed Adventure for random starts but not shares', () => {
-  const values = [1, 0, 1];
+  const values = [0, 0, 0];
   vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((array) => {
-    if (!(array instanceof Uint32Array)) throw new Error('Expected a seed buffer');
+    if (!(array instanceof Uint32Array)) throw new Error('Expected a random buffer');
     array[0] = values.shift() ?? 0;
     return array;
   });
@@ -156,51 +147,36 @@ it('avoids the previous fixed Adventure for random starts but not shares', () =>
 
   get<HTMLFormElement>('#new-adventure').requestSubmit();
   expect(shownDetails()).toMatchObject({
-    'Share word': 'silverteapotshort',
+    'Share word': 'silverteapot-short',
     Genre: 'Cosy mystery',
   });
 
   get<HTMLButtonElement>('header button').click();
   get<HTMLInputElement>('#length-short').checked = true;
   get<HTMLFormElement>('#new-adventure').requestSubmit();
-  expect(shownDetails()['Share word']).not.toBe('silverteapotshort');
+  expect(shownDetails()['Share word']).not.toBe('silverteapot-short');
 
   get<HTMLButtonElement>('header button').click();
-  openAdventure('silverteapotshort');
+  openAdventure('silverteapot-short');
   expect(shownDetails()).toMatchObject({
-    'Share word': 'silverteapotshort',
+    'Share word': 'silverteapot-short',
     Genre: 'Cosy mystery',
   });
 });
 
-it.each([
-  ['light-fantasy', 0,
-    'A flood is coming. someone asks you to restore the valley warning stations in order.',
-    'Objective: Restore each valley warning station and light the beacon.',
-    'Look for an item that belongs near here.',
-    'Your work gives the valley a warning before the flood. Boats reach shelter in time.'],
-  ['cosy-mystery', 1,
-    'The Silver Teapot has vanished before the fete. Mrs Finch the organiser asks you to follow its trail, one clue at a time.',
-    'Objective: Find who borrowed the Silver Teapot and return it before judging.',
-    'Look for something useful nearby or a way you have discovered.',
-    'The trail ends with a well-meaning borrower. The Silver Teapot is back on Village green before the judging.'],
-  ['science-fiction', 2,
-    'someone has heard a faint call from the late supply ship. Follow two lines of repairs and bring them together to guide it home.',
-    'Objective: Repair the station, trace the ship and guide it home.',
-    'Look for an item that belongs near here.',
-    'The supply ship docks safely. Pip the signaller finally takes off their headset.'],
-] as const)(
-  'proves the complete browser story loop for %s',
-  (genre, seed, introduction, objective, stageTwoHint, endingText) => {
-    const shared = adventureSettings.createAdventureSettings(seed, 'short');
-    expect(shared.genre).toBe(genre);
+it('proves the complete fixed browser story loop', () => {
+    const shared = settings;
     openAdventure(adventureSettings.encodeShareWord(shared));
 
-    expect(get('.play-introduction').textContent).toBe(introduction);
-    expect(get('.play-objective').textContent).toBe(objective);
+    expect(get('.play-introduction').textContent).toBe(
+      'The Silver Teapot has vanished before the village fete. Mrs Finch asks you to prove who borrowed it, find why, recover it and return it before the judging begins.',
+    );
+    expect(get('.play-objective').textContent).toBe(
+      'Objective: Prove who borrowed the Silver Teapot and why, find it and return it.',
+    );
 
-    const world = generateAdventureWorld(shared);
-    const pack = adventurePack(shared.genre);
+    const selected = selectFixedAdventure(shared);
+    const { pack, world } = selected;
     const named = { ...world, names: worldNamesFrom(pack, world) };
     const person = discoveredTargets(named, startPlay(named))
       .find((target) => target.kind === 'person');
@@ -241,7 +217,9 @@ it.each([
       hintResponses.push(get('.play-log').lastElementChild?.lastElementChild?.textContent ?? '');
     }
     expect(hintResponses[0]).toBe('Pause and look at the situation before choosing an action.');
-    expect(hintResponses[1]).toBe(stageTwoHint);
+    expect(hintResponses[1]).toBe(
+      'Look for something useful nearby or a way you have discovered.',
+    );
     expect(hintResponses[2]).not.toBe('');
     expect(hintResponses.join(' ')).not.toMatch(/river guest|silver teapot|supply ship|hidden|secret/i);
     expect(get('.play-sidebar > p:last-child').textContent).toBe('Turns taken: 0');
@@ -265,21 +243,19 @@ it.each([
     }
     const endingPanel = get<HTMLElement>('.play-ending');
     expect(endingPanel.hidden).toBe(false);
-    expect(get('.play-authored-ending').textContent).toBe(endingText);
+    expect(get('.play-authored-ending').textContent).toBe(
+      'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the fete stand. Mrs Finch opens the judging, while Mabel earns a scone for being honest.',
+    );
 
     get<HTMLInputElement>('#play-command').value = 'undo';
     get<HTMLFormElement>('.play-command').requestSubmit();
     expect(endingPanel.hidden).toBe(true);
-  },
-  15_000,
-);
+}, 15_000);
 
-it('opens all shared genres directly in play, accepting capitals and hyphens', () => {
-  for (const genre of adventureSettings.adventureGenres) {
-    const sharedSettings = Array.from({ length: 100 }, (_, seed) =>
-      adventureSettings.createAdventureSettings(seed, 'short'))
-      .find((value) => value.genre === genre)!;
-    openAdventure(` ${adventureSettings.encodeShareWord(sharedSettings).toUpperCase()}- `);
+it('opens every fixed Adventure directly in play, accepting capitals and hyphens', () => {
+  for (const word of fixedWords) {
+    const sharedSettings = adventureSettings.parseShareWord(word);
+    openAdventure(` ${word.toUpperCase()} `);
 
     expectPlay(sharedSettings);
     get<HTMLButtonElement>('header button').click();
@@ -298,10 +274,10 @@ it('keeps invalid share words on the start screen without creating markup', () =
 it('returns to start with heading focus and restarts the share word without progress', () => {
   const word = adventureSettings.encodeShareWord(settings);
   openAdventure(word);
-  const generated = generateAdventureWorld(settings);
+  const selected = selectFixedAdventure(settings);
   const world = {
-    ...generated,
-    names: worldNamesFrom(adventurePack(settings.genre), generated),
+    ...selected.world,
+    names: worldNamesFrom(selected.pack, selected.world),
   };
   const state = startPlay(world);
   const exit = world.exits.find((value) => value.fromPlaceId === state.placeId && !value.locked)!;
@@ -323,10 +299,13 @@ it('returns to start with heading focus and restarts the share word without prog
   expect(get('.play-sidebar > p:last-child').textContent).toBe('Turns taken: 0');
 });
 
-it('shows a generation error and still lets the player return to start', async () => {
-  const generator = await import('./generate-world');
-  vi.spyOn(generator, 'generateAdventureWorld').mockImplementationOnce(() => {
-    throw new RangeError('The genre does not match this seed.');
+it('shows a catalogue error and still lets the player return to start', async () => {
+  const catalogue = await import('./fixed-adventures');
+  const selected = catalogue.selectFixedAdventure(settings);
+  vi.spyOn(catalogue, 'selectFixedAdventure').mockImplementationOnce(() => {
+    return selected;
+  }).mockImplementationOnce(() => {
+    throw new RangeError('The fixed Adventure is invalid.');
   });
   openAdventure(adventureSettings.encodeShareWord(settings));
 
@@ -347,18 +326,15 @@ it('saves, exports, imports and resumes from a share link without sharing progre
   let queue: Promise<unknown> = Promise.resolve();
   const request = vi.fn((_name: string, task: () => unknown) => (queue = queue.then(task)));
   Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
-  // A short world keeps this test quick, as it is generated several times.
-  const short = Array.from({ length: 100 }, (_, seed) =>
-    adventureSettings.createAdventureSettings(seed, 'short'))
-    .find((value) => value.genre === 'light-fantasy')!;
+  const short = adventureSettings.parseShareWord('silverteapot-short');
   const word = adventureSettings.encodeShareWord(short);
   await openLink(word, '/textQuest/?unrelated=private#progress');
   expectPlay(short);
   expect(get<HTMLInputElement>('#save-name').value).toBe(word);
-  const generated = generateAdventureWorld(short);
+  const selected = selectFixedAdventure(short);
   const world = {
-    ...generated,
-    names: worldNamesFrom(adventurePack(short.genre), generated),
+    ...selected.world,
+    names: worldNamesFrom(selected.pack, selected.world),
   };
   const exit = world.exits.find((value) => value.fromPlaceId === world.startPlaceId && !value.locked)!;
   const name = discoveredTargets(world, startPlay(world)).find((value) => value.id === exit.id)!.name;
@@ -463,12 +439,14 @@ it('keeps failed ID-name character talk separate from content-name talk in saves
     configurable: true,
     value: { request: (_name: string, task: () => void) => (queue = queue.then(task)) },
   });
-  const mixedSettings = adventureSettings.createAdventureSettings(0, 'short');
-  const generated = generateAdventureWorld(mixedSettings);
-  const pack = adventurePack(mixedSettings.genre);
-  const person = pack.characters.find(({ placeId }) => placeId === generated.startPlaceId)!;
+  const mixedSettings = adventureSettings.parseShareWord('silverteapot-short');
+  const selected = selectFixedAdventure(mixedSettings);
+  const person = selected.pack.characters.find(
+    ({ placeId }) => placeId === selected.world.startPlaceId,
+  )!;
   const talk = `talk to ${person.name}`;
   const motive = person.motive.map((part) => typeof part === 'string' ? part : '').join('');
+  const visibleMotive = motive.replace('the teapot', 'the item');
   const store = createSaveStore(localStorage);
   const oldSave = createSave(
     'Mixed trip', mixedSettings, [talk], new Date('2026-10-01T09:00:00.000Z'), ['id'],
@@ -487,7 +465,7 @@ it('keeps failed ID-name character talk separate from content-name talk in saves
   get<HTMLFormElement>('.play-command').requestSubmit();
   expect(responses()).toHaveLength(2);
   expect(responses()[0]).not.toContain(motive);
-  expect(responses()[1]).toContain(motive);
+  expect(responses()[1]).toContain(visibleMotive);
 
   get<HTMLFormElement>('.save-form').requestSubmit();
   await queue;
@@ -498,7 +476,7 @@ it('keeps failed ID-name character talk separate from content-name talk in saves
   get<HTMLButtonElement>('button[aria-label="Resume: Mixed trip"]').click();
   expect(responses()).toHaveLength(2);
   expect(responses()[0]).not.toContain(motive);
-  expect(responses()[1]).toContain(motive);
+  expect(responses()[1]).toContain(visibleMotive);
 });
 
 it('shows solution controls and suppresses save controls only with the explicit flag', () => {
@@ -551,9 +529,12 @@ it('offers save controls in ordinary player mode', () => {
 });
 
 it('offers no save form when the world cannot be played', async () => {
-  const generator = await import('./generate-world');
-  vi.spyOn(generator, 'generateAdventureWorld').mockImplementationOnce(() => {
-    throw new RangeError('The world cannot be generated.');
+  const catalogue = await import('./fixed-adventures');
+  const selected = catalogue.selectFixedAdventure(settings);
+  vi.spyOn(catalogue, 'selectFixedAdventure').mockImplementationOnce(() => {
+    return selected;
+  }).mockImplementationOnce(() => {
+    throw new RangeError('The world cannot be selected.');
   });
   openAdventure(adventureSettings.encodeShareWord(settings));
 
@@ -590,7 +571,7 @@ it.each(['changed', 'deleted', 'rejected'])('keeps pending-save %s failures visi
   else run();
   await vi.waitFor(() => expect(back.disabled).toBe(false));
 
-  expect(get('h1').textContent).toBe('Restore the warning chain');
+  expect(get('h1').textContent).toBe('Cosy mystery adventure');
   expect(form.isConnected).toBe(true);
   expect(get('#save-status').textContent).toContain(failure === 'rejected' ? 'could not lock' : failure);
   expect([...app.querySelectorAll('.play-typed')].map((node) => node.textContent))
@@ -1193,7 +1174,7 @@ it.each(['start', 'saves', 'another play'])(
         .toContain('Last played time could not be recorded');
       expect(otherStatus.textContent).toBe(previousMessage);
       expect(app.querySelector('h1')?.textContent).toBe(
-        destination === 'start' ? 'textQuest' : destination === 'saves' ? 'Your saves' : 'Restore the warning chain',
+        destination === 'start' ? 'textQuest' : destination === 'saves' ? 'Your saves' : 'Cosy mystery adventure',
       );
     } finally {
       write.mockRestore();
@@ -1273,7 +1254,7 @@ it('keeps playing when the browser cannot record Last played', () => {
     get<HTMLInputElement>('#play-command').value = 'look';
     get<HTMLFormElement>('.play-command').requestSubmit();
 
-    expect(get('h1').textContent).toBe('Restore the warning chain');
+    expect(get('h1').textContent).toBe('Cosy mystery adventure');
     expect([...app.querySelectorAll('.play-typed')].map((node) => node.textContent)).toEqual(['> look']);
     expect(localStorage.getItem(PLAYED_KEY_PREFIX + id)).toBeNull();
     expect(store.load(id)).toEqual(saved);
@@ -1292,7 +1273,7 @@ it('keeps playing without Web Locks and announces that Last played is unavailabl
   get<HTMLInputElement>('#play-command').value = 'look';
   get<HTMLFormElement>('.play-command').requestSubmit();
 
-  expect(get('h1').textContent).toBe('Restore the warning chain');
+  expect(get('h1').textContent).toBe('Cosy mystery adventure');
   expect([...app.querySelectorAll('.play-typed')].map((node) => node.textContent)).toEqual(['> look']);
   expect(localStorage.getItem(PLAYED_KEY_PREFIX + id)).toBeNull();
   expect(store.load(id)).toEqual(saved);
@@ -1371,20 +1352,16 @@ it('announces a rejected play-time lock without stopping play', async () => {
   expect(store.list()[0]).not.toHaveProperty('lastPlayedAt');
 });
 
-it('opens links in fresh play for all genres and lengths', async () => {
-  for (const genre of adventureSettings.adventureGenres) {
-    for (const length of adventureSettings.adventureLengths) {
-      const shared = Array.from({ length: 100 }, (_, seed) =>
-        adventureSettings.createAdventureSettings(seed, length))
-        .find((value) => value.genre === genre)!;
-      await openLink(` ${adventureSettings.encodeShareWord(shared).toUpperCase()}- `);
-      expectPlay(shared);
-      expect(get('.play-log').children).toHaveLength(0);
-      expect(get('.play-sidebar > p:last-child').textContent).toBe('Turns taken: 0');
-      const link = new URL(get<HTMLInputElement>('#adventure-link').value);
-      expect(link.pathname).toBe('/textQuest/');
-      expect(link.searchParams.get('adventure')).toBe(adventureSettings.encodeShareWord(shared));
-    }
+it('opens links in fresh play for all fixed Adventures', async () => {
+  for (const word of fixedWords) {
+    const shared = adventureSettings.parseShareWord(word);
+    await openLink(` ${word.toUpperCase()} `);
+    expectPlay(shared);
+    expect(get('.play-log').children).toHaveLength(0);
+    expect(get('.play-sidebar > p:last-child').textContent).toBe('Turns taken: 0');
+    const link = new URL(get<HTMLInputElement>('#adventure-link').value);
+    expect(link.pathname).toBe('/textQuest/');
+    expect(link.searchParams.get('adventure')).toBe(word);
   }
 });
 
@@ -1474,7 +1451,7 @@ it('clears the incoming adventure on return to start so reloading does not resta
 });
 
 it('opens a link without reading or overwriting an existing save', async () => {
-  const savedSettings = adventureSettings.createAdventureSettings(settings.seed, 'short');
+  const savedSettings = settings;
   const saved = createSave('Existing trip', savedSettings, ['look'], new Date('2026-10-01T09:00:00.000Z'));
   const store = createSaveStore(localStorage);
   const id = store.add(saved);
@@ -1492,7 +1469,7 @@ it('keeps a changed save when deleting it after opening a share link', async () 
   let queue: Promise<unknown> = Promise.resolve();
   const request = vi.fn((_name: string, task: () => unknown) => (queue = queue.then(task)));
   Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
-  const oldSettings = adventureSettings.createAdventureSettings(settings.seed, 'short');
+  const oldSettings = settings;
   const old = createSave('Old trip', oldSettings, ['look'], new Date('2026-10-01T09:00:00.000Z'));
   const store = createSaveStore(localStorage);
   const id = store.add(old);

@@ -1,9 +1,7 @@
 import type { AdventureSettings } from '../adventure-settings';
 import type { Conditions } from '../adventure-world';
 import type { PlayState } from '../engine/play';
-import { adventurePlot } from '../generate-world';
 import type { ContentPack, ContentEnding, PlotStructure, Prose } from './format';
-import type { ContentPackWithWording } from './place-wording';
 import { selectFixedAdventure } from '../fixed-adventures';
 
 /** The story information the play screen can show for an adventure. */
@@ -35,7 +33,7 @@ export interface StoryState {
  * @returns Newly completed puzzle text in pack order.
  */
 export function puzzleCompletions(
-  pack: ContentPack | ContentPackWithWording,
+  pack: ContentPack,
   before: StoryState,
   after: StoryState,
 ): readonly string[] {
@@ -52,7 +50,7 @@ export function puzzleCompletions(
  * @param prose - Literal text and entity references.
  * @throws RangeError if a reference names an entity absent from the pack.
  */
-export function resolveProse(pack: ContentPack | ContentPackWithWording, prose: Prose): string {
+export function resolveProse(pack: ContentPack, prose: Prose): string {
   const nameOf = (kind: 'place' | 'character' | 'item' | 'clue', id: string): string => {
     const entries = kind === 'place' ? pack.places
       : kind === 'character' ? pack.characters
@@ -73,46 +71,24 @@ export function resolveProse(pack: ContentPack | ContentPackWithWording, prose: 
  * @throws RangeError if the settings or story references are invalid.
  */
 export function storyView(
-  pack: ContentPack | ContentPackWithWording,
+  pack: ContentPack,
   settings: AdventureSettings,
   state?: PlayState | StoryState,
 ): StoryView {
-  const fixed = settings.catalogueId ? selectFixedAdventure(settings) : undefined;
-  const plot = adventurePlot(settings, pack);
+  const fixed = selectFixedAdventure(settings);
+  if (JSON.stringify(pack) !== JSON.stringify(fixed.pack)) {
+    throw new RangeError('The content pack does not match this fixed Adventure.');
+  }
+  const plot = fixed.plot;
   const ending = state && 'goalReached' in state && state.goalReached
     ? matchingEnding(pack, plot, state)
     : undefined;
   return {
     title: plot.name,
     introduction: resolveProse(pack, plot.introduction),
-    objective: fixed?.proof.objective.text ?? objectiveFor(plot.id),
+    objective: fixed.proof.objective.text,
     ...(ending ? { ending: resolveProse(pack, ending.text) } : {}),
   };
-}
-
-function objectiveFor(plotId: string): string {
-  switch (plotId) {
-    case 'teapot-trail':
-      return 'Find who borrowed the Silver Teapot and return it before judging.';
-    case 'every-side':
-      return 'Compare every account and identify why the teapot moved.';
-    case 'two-threads':
-      return 'Join the teapot clues with the muddled delivery and explain both.';
-    case 'warning-chain':
-      return 'Restore each valley warning station and light the beacon.';
-    case 'missing-keeper':
-      return 'Find the keeper by matching both evidence trails.';
-    case 'renew-pact':
-      return 'Gather proof of goodwill and renew the valley pact.';
-    case 'overdue-ship':
-      return 'Repair the station, trace the ship and guide it home.';
-    case 'quiet-station':
-      return 'Restore each station system and wake the crew safely.';
-    case 'station-charter':
-      return 'Prove the crew keeps the charter and restore the station.';
-    default:
-      return 'Complete the required clues and reach the agreed goal.';
-  }
 }
 
 /**
@@ -124,7 +100,7 @@ function objectiveFor(plotId: string): string {
  * @returns The matching ending, or undefined if none matches.
  */
 export function matchingEnding(
-  pack: ContentPack | ContentPackWithWording,
+  pack: ContentPack,
   plot: PlotStructure,
   state: StoryState,
 ): ContentEnding | undefined {

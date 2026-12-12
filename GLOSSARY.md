@@ -10,6 +10,15 @@ characters and discoveries.
 A complete playable story run with settings, a world, a length, a player objective
 and an ending.
 
+**Fixed Adventure**:
+One complete authored **Adventure** selected from a stable catalogue. Its
+Scenario, world, proof, story and identity do not change at runtime.
+
+**Share word**:
+The readable, lower-case, hyphenated identity for one **Fixed Adventure**, such
+as `silverteapot-short`. Input may vary in case, spaces and hyphens, but output
+always uses the canonical form.
+
 **Scenario bundle**:
 The authored coherence boundary for one complete story. It owns the Story purpose,
 Objective, Places, Characters, Clues, required actions, Story facts and Ending.
@@ -61,7 +70,8 @@ Optional player-requested help based on the player's discovered state. It must
 not reveal hidden solutions.
 
 **Random genre selection**:
-The supported genre chosen at random when a player starts a new Adventure.
-The selection avoids the immediately previous fixed Adventure when another
+The available fixed Adventure chosen at random when a player starts a new
+Adventure. It currently selects from cosy mysteries because light fantasy and
+science fiction are deferred. The selection avoids the immediately previous fixed Adventure when another
 run is available.
 _Avoid_: Surprise me

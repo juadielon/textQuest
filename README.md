@@ -7,20 +7,20 @@ solve puzzles. The game is still in development.
 Adventures are built from written content and game rules. They do not use AI
 to generate the story while you play.
 
-Choosing a cosy mystery starts a complete fixed Adventure from one of five
-scenario bundles. The **Silver Teapot**, disrupted-event, false-accusation,
-hidden-motive **Bramble Bell** and altered-record **Borrowed Honey Ledger**
-bundles each have separate short, medium and long mysteries. Each run has
-authored Places, Clues, Characters, tasks and an Ending. Nothing moves or
-changes inside a selected run. Other genre combinations continue to use the
-existing deterministic generator.
+Choosing a cosy mystery starts one of 15 complete fixed Adventures. The
+**Silver Teapot**, disrupted-event, false-accusation, hidden-motive
+**Bramble Bell** and altered-record **Borrowed Honey Ledger** Scenario bundles
+each have separate short, medium and long mysteries. Each run has authored
+Places, Clues, Characters, tasks and an Ending. Nothing moves or changes
+inside a selected run.
 
 ## Playing
 
-1. Choose a short, medium or long adventure. Select light fantasy, cosy mystery,
-   science fiction or **Random genre**, then select **Start new adventure**. A
-   random new start avoids the immediately previous fixed Adventure when
-   another run is available.
+1. Choose a short, medium or long Adventure. Cosy mystery is available now.
+   Light fantasy and science fiction are shown as deferred and cannot be
+   selected. Select **Cosy mystery** or **Random genre**, then select
+   **Start new adventure**. A random new start avoids the immediately previous
+   fixed Adventure when another run is available.
 2. Type a command in **What do you do?** and press Enter. Try `look` to see
    where you are, `go` followed by a place's name to move, or `take`
    followed by an item's name to pick it up. Type `use` followed by an item
@@ -47,8 +47,8 @@ and recovery checkpoints are still planned.
 The 15-run cosy-mystery pool still needs one independent blind playtest per
 Scenario bundle. The checklist and required record evidence are in
 [`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
-Hand-built worlds support mutually exclusive choices and winning endings,
-but released generators do not expose them.
+Hand-built worlds support mutually exclusive choices and winning endings.
+The current fixed pool does not use those choices yet.
 Failure endings remain blocked until checkpoint recovery is available. There
 is no turn-based combat.
 
@@ -65,9 +65,10 @@ keeps the fallback heading "Your adventure".
 Each adventure has a **Share word** and an **Adventure link**. Give either to
 someone else and they can start the same adventure from the beginning. They
 will get the same genre, length, places and puzzles, but not your progress.
-The game can open the fixed-catalogue format and the existing generated
-prototype format. Saves retain the format details needed to replay the
-selected Adventure.
+The fixed catalogue is the only supported format. Canonical words are
+lower-case and hyphenated, such as `silverteapot-short` and
+`bramblebell-long`. Parser input may use capitals, spaces or hyphens. Old seed
+words and save files are not supported.
 
 To open a word, enter it under **Open a shared adventure** on the start
 screen. Capitals, spaces and hyphens are fine. To share a link, select
@@ -93,7 +94,8 @@ Progress is not saved automatically. Before leaving or reloading:
    opening its share word starts again rather than resuming it.
 
 Saves stay in that browser for that site; they are not uploaded to an
-account. Clearing browser data can remove them. Use **Export** in
+account. The save's fixed catalogue identity must still exist when it is
+loaded. Seed-only development saves are not accepted. Clearing browser data can remove them. Use **Export** in
 **Your saves** to download a `.json` file as a backup, and **Import save** to
 add it to another browser. Importing creates a new save without replacing
 existing ones. A save file contains your commands and progress, so share it
@@ -124,33 +126,20 @@ not stop play. Without Web Locks, play times are not recorded.
 
 ## How it works
 
-For a new Adventure, the selected genre goes to the fixed catalogue when that
-genre and length have a released entry. **Random genre** selects from all
-supported genres and avoids an immediately repeated fixed Adventure when
-another run is available. Opening a share word or link uses its exact encoded
-run instead of repeat avoidance.
+For a new Adventure, the selected length chooses from the fixed catalogue.
+**Cosy mystery** and **Random genre** select among the same currently available
+fixed runs. The selection avoids an immediately repeated Adventure when another
+run is available. Opening a share word or link uses that exact catalogue entry
+instead of repeat avoidance. Light fantasy and science fiction are deferred
+until complete fixed Adventures exist for them.
 
-When a genre and length have no fixed entry, the existing generator still
-picks a random number called a seed. The seed selects the story plot and helps
-choose where some items and clues appear. Your chosen length selects the plan
-size: 8 places and 4 required puzzle steps for a short adventure, 16 places
-and 8 steps for a medium one, or 24 places and 12 steps for a long one.
-
-The generated prototype stream has 65,280 possible share words. They do not
-all make unique adventures: item and clue locations vary, but stories and
-layouts can still repeat. A generated share word records the seed and length
-so it can recreate the same starting adventure.
-
-Fixed Adventures use a separate, direct catalogue identity. The Silver Teapot
-share words are `silverteapotshort`, `silverteapotmedium` and
-`silverteapotlong`. The disrupted-event words are `disruptedeventshort`,
-`disruptedeventmedium` and `disruptedeventlong`. The false-accusation share
-words are `falseaccusationshort`, `falseaccusationmedium` and
-`falseaccusationlong`. The hidden-motive share words are `bramblebellshort`,
-`bramblebellmedium` and `bramblebelllong`. The altered-record words are
-`alteredledgershort`, `alteredledgermedium` and `alteredledgerlong`. Each word
-always opens that exact authored run. This new fixed format is not a prototype
-seed word.
+A fixed identity combines its Scenario-bundle name and length. The Silver
+Teapot words are `silverteapot-short`, `silverteapot-medium` and
+`silverteapot-long`. The other families are `disruptedevent-*`,
+`falseaccusation-*`, `bramblebell-*` and `alteredledger-*`, followed by
+`short`, `medium` or `long`. Each word opens one complete authored run. A
+Scenario that later needs more than one run at a length can add a small
+explicit suffix.
 
 The game tracks your commands, location and discoveries. A save holds the
 starting details and the commands you entered. When you resume, the game
@@ -160,28 +149,23 @@ so histories keep their original meaning.
 
 The world rules support mutually exclusive choices and early endings.
 The play engine supports these choices and winning endings
-in hand-built worlds; no released generator creates them. Choices appear only
+in hand-built worlds. Choices appear only
 when they are available, can be undone, and do not reveal hidden outcomes or
 puzzle answers. Hints stay general because route hints do not yet model
 choices. Worlds with failure endings are refused until checkpoint recovery
 is available. See the roadmap for the related work and current limitations.
-The generated prototype stream keeps its seed word format. Fixed Adventures
-use a separate pinned catalogue format, so a seed word is never reinterpreted
-as a fixed run. Prototype share compatibility was not the basis for the new
-fixed identity.
-
-Fixed saves retain the catalogue ID alongside the selected genre and length.
-Existing generated saves remain readable, while new fixed saves replay the
-same pinned catalogue entry and command history. Fixed content is collected by
+Saves retain the catalogue ID alongside the selected genre and length. A save
+replays the same pinned catalogue entry and command history. Old development
+seeds, share words and saves have no compatibility path. Fixed content is collected by
 `src/fixed-adventures.ts` and the Scenario bundle modules under `src/`. Proof
 validation rejects a winning route that does not establish its Objective and
 Ending claims. It also rejects Ending prose that differs from the proof-linked
 parts and Ending names that are not reachable and backed by a Story fact.
 
 The project is written in TypeScript. Vite turns it into the HTML, CSS and
-JavaScript files used by the browser. The written content is in
-`src/content/`, adventure generation is in `src/generate-world.ts`, and
-command handling and play are in `src/engine/`. The browser screens and save
+JavaScript files used by the browser. Fixed content is collected in
+`src/fixed-adventures.ts` and the Scenario modules under `src/`.
+Command handling and play are in `src/engine/`. The browser screens and save
 storage are also in `src/`. Docker supplies the development and build tools;
 an optional production container serves the finished files with nginx.
 
@@ -212,7 +196,7 @@ Node.js, npm or the project dependencies on your computer.
 
 ### Run in solution mode
 
-Solution mode enables Reset, Next and Run controls for the generated
+Solution mode enables Reset, Next and Run controls for the fixed Adventure's
 winning route. It is opt-in for builds made with `VITE_SOLUTION_MODE=1`
 and remains disabled in normal development and production builds.
 If dependencies are not installed yet, install them in Docker:
@@ -289,7 +273,7 @@ By default, the same build can be hosted at the root of a site or in a folder
 such as `https://example.com/textQuest/`. Serve `index.html` at that address
 and keep `assets/` beside it. Shared links use the same page, so no special
 redirect is needed. The host must serve the page even when its address
-includes something like `?adventure=sunlitsaucer`.
+includes something like `?adventure=silverteapot-short`.
 
 To build specifically for a folder, pass its path with a leading and
 trailing slash:

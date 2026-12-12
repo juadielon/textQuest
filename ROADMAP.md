@@ -56,24 +56,22 @@ creator's personal progress stays in their own save.
 
 **Depends on:** Milestone 2.
 
-The first step provides adventure settings (seed, length and genre) and
-two-word share words such as `silverlantern`, with unit tests. The start
-screen ([issue #41](https://github.com/juadielon/textQuest/issues/41)) opens
-play for new adventures or share words, and play shows the share word
+The first step introduced Adventure settings and share words. Issue #135
+simplifies that system to one fixed catalogue identity per complete Adventure.
+Canonical words are readable and hyphenated, such as `silverteapot-short`.
+They accept case, space and hyphen variations on input. The start screen
+([issue #41](https://github.com/juadielon/textQuest/issues/41)) opens play for
+new Adventures or share words, and play shows the word
 ([issue #54](https://github.com/juadielon/textQuest/issues/54)).
 Play also shows the selected plot's readable title beside the share word
 ([issue #81](https://github.com/juadielon/textQuest/issues/81)).
 Names containing a hidden name or alias use a generic genre title instead.
-Titles can repeat, so only the share word identifies the exact starting adventure.
-The settings generate
-repeatable engine worlds ([issue #31](https://github.com/juadielon/textQuest/issues/31)),
-implemented in [pull request #35](https://github.com/juadielon/textQuest/pull/35).
-[Issue #40](https://github.com/juadielon/textQuest/issues/40) extends this to the
-cosy mystery and science fiction genres.
-New adventures now use deterministic seeded placement
-([issue #51](https://github.com/juadielon/textQuest/issues/51)).
-Share words recreate the same starting world.
-Exhaustive share-word round-trip tests and browser saving and resuming are implemented.
+Titles can repeat, so only the share word identifies the exact starting
+Adventure. New Adventures come directly from the fixed catalogue rather than
+from seed-based generation. Light fantasy and science fiction are shown as
+deferred until fixed content exists. The 65,280 seed-derived share-word space,
+seeded placement and old save branches are removed by issue #135.
+Fixed share, link and save replay tests cover the supported path.
 Shareable links ([issue #80](https://github.com/juadielon/textQuest/issues/80))
 now open the exact starting adventure without player progress.
 They keep the hosting sub-path and report invalid or unsupported words through
@@ -98,42 +96,14 @@ make choices that change routes or endings.
 
 The first step provides plain data and a pure route search, checked
 against hand-built worlds. Puzzle solutions are separate from discoverable
-data. The light fantasy pack is implemented
-in [pull request #30](https://github.com/juadielon/textQuest/pull/30).
-The pack includes three plot dependency graphs, four puzzle
-families, short/medium/long selections, optional route choices and endings.
-Unit tests check the authored plans against the world model and winnability
-checker. Deterministic light fantasy world generation is implemented for
-[issue #31](https://github.com/juadielon/textQuest/issues/31) in
-[pull request #35](https://github.com/juadielon/textQuest/pull/35). The seed chooses a plot, and length selects
-its fixed 8/16/24-place and 4/8/12-required-step plan. Tests cover all nine
-plot/length combinations, optional routes, winnability and repeatability.
-The world contains engine rules, not rendered story text or player progress.
-These engine worlds can be played in the browser with the matching pack's
-names and story text; the browser resolves prose references only after an
-entity is discovered.
-The science fiction pack ([issue #33](https://github.com/juadielon/textQuest/issues/33))
-and the cosy mystery pack
-([issue #32](https://github.com/juadielon/textQuest/issues/32)) follow the same
-format and checks. The generator builds worlds from both
-([issue #40](https://github.com/juadielon/textQuest/issues/40)), with the same
-tests and pinned worlds for each genre. Commands run through the play module.
-The browser screen shows matching pack names and story text, resolving
-references only after the player discovers the entity.
-Seeded item and clue placement
-([issue #51](https://github.com/juadielon/textQuest/issues/51)) is now playable
-using the final matching wording prepared in
-[pull request #63](https://github.com/juadielon/textQuest/pull/63).
-Its complete content, word lists and representative worlds are pinned
-separately. Representative legacy seeds at every genre and length remain
-covered for deterministic regeneration, share round trips and winnability.
-Short and medium worlds are checked with and without optional steps; long
-worlds use the bounded required-step route because full optional-route search
-is combinatorial. Places, routes and prose are still authored, not unique for
-every seed. The browser uses the released authored names and prose.
-Saves keep an ID or content-name replay mode for every command.
-Released generated worlds only add progress. World rules and checks for
-mutually exclusive choices and early win or failure endings
+data. Earlier generated packs and placement work remain part of project history, but
+they are not a live product path. The current release pool is fixed authored
+content: every selected world is complete before play starts, and item and Clue
+placement cannot vary at runtime. The browser resolves names and story text
+from that selected pack after an entity is discovered. Saves keep an ID or
+content-name replay mode for every command.
+
+World rules and checks for mutually exclusive choices and early win or failure endings
 are prepared ([issue #79](https://github.com/juadielon/textQuest/issues/79)),
 building on [pull request #89](https://github.com/juadielon/textQuest/pull/89).
 Play supports choices and winning endings in those worlds, but no adventure
@@ -221,9 +191,9 @@ or import save files. Invalid files and storage errors are reported clearly.
 
 **Depends on:** Milestones 3 and 5.
 
-A save stores the settings, typed commands and one ID/content replay mode per
+A save stores the fixed settings, typed commands and one ID/content replay mode per
 command. Saves retain mixed histories, including failed commands. Replaying
-commands into regenerated worlds is covered by unit tests. Players save during
+commands into the selected fixed world is covered by unit tests. Players save during
 play, see their saves listed and resume one by replaying its commands. Delete
 asks first, and unreadable saves are listed and kept. Export downloads a JSON
 file. Import validates files and adds a new save without overwriting others;
@@ -243,9 +213,9 @@ names and prose are implemented for
 A start screen for new adventures and share words
 ([issue #41](https://github.com/juadielon/textQuest/issues/41)) is implemented
 in [pull request #46](https://github.com/juadielon/textQuest/pull/46).
-Players can choose any supported genre or random genre. Random new starts
-avoid the immediately previous fixed Adventure when another run is available,
-while shares open their exact encoded run
+Players can choose cosy mystery or random genre. Fantasy and science fiction
+are visibly deferred. Random new starts avoid the immediately previous fixed
+Adventure when another run is available, while shares open their exact entry
 ([issue #128](https://github.com/juadielon/textQuest/issues/128)).
 The play screen is implemented in
 [pull request #52](https://github.com/juadielon/textQuest/pull/52).
@@ -301,7 +271,7 @@ on five human blind playtests, one for each Scenario bundle. The checklist is in
 - LLM use while playing.
 - Accounts, cloud saves or a game server.
 - Turn-based combat, health bars or character levelling.
-- A promise that every generated story uses wholly original wording.
+- Runtime story generation.
 - Automatic deployment.
 
 ## Keeping this roadmap current

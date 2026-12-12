@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAdventureSettings, encodeShareWord, parseShareWord, type RandomValueSource } from './adventure-settings';
+import { encodeShareWord, parseShareWord, type RandomValueSource } from './adventure-settings';
 import { gameTitle, renderStartScreen } from './start-screen';
 import { emptyShareWordMessage } from './start-screen-model';
 
-// Always gives seed 0, so new adventures are predictable in tests.
+// Always picks the first catalogue entry, so new adventures are predictable in tests.
 const zeroSource: RandomValueSource = {
   getRandomValues(array) {
     array.fill(0);
@@ -48,13 +48,19 @@ describe('renderStartScreen', () => {
     expect(get('h1').getAttribute('tabindex')).toBe('-1');
   });
 
-  it('lets the player choose a genre or use random genre', () => {
+  it('shows deferred genres as disabled and keeps fixed Adventures selectable', () => {
     expect(get<HTMLInputElement>('#genre-light-fantasy').checked).toBe(false);
+    expect(get<HTMLInputElement>('#genre-light-fantasy').disabled).toBe(true);
     expect(get<HTMLInputElement>('#genre-cosy-mystery').checked).toBe(false);
     expect(get<HTMLInputElement>('#genre-science-fiction').checked).toBe(false);
+    expect(get<HTMLInputElement>('#genre-science-fiction').disabled).toBe(true);
     expect(get<HTMLInputElement>('#genre-random').checked).toBe(true);
     expect(app.querySelector('label[for="genre-random"]')?.textContent)
       .toBe('Random genre');
+    expect(app.querySelector('label[for="genre-light-fantasy"]')?.textContent)
+      .toContain('Deferred');
+    expect(app.querySelector('label[for="genre-science-fiction"]')?.textContent)
+      .toContain('Deferred');
 
     get<HTMLInputElement>('#genre-cosy-mystery').checked = true;
     get<HTMLFormElement>('#new-adventure').requestSubmit();
@@ -86,16 +92,12 @@ describe('renderStartScreen', () => {
     expect(onStart.mock.calls[0][0].catalogueId).not.toBe('silver-teapot-short');
   });
 
-  it.each([
-    ['light-fantasy', '#genre-light-fantasy'],
-    ['cosy-mystery', '#genre-cosy-mystery'],
-    ['science-fiction', '#genre-science-fiction'],
-  ] as const)('starts %s when selected', (genre, selector) => {
-    get<HTMLInputElement>(selector).checked = true;
+  it('starts a fixed cosy mystery when selected', () => {
+    get<HTMLInputElement>('#genre-cosy-mystery').checked = true;
     get<HTMLFormElement>('#new-adventure').requestSubmit();
 
     expect(onStart).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ genre, length: 'medium' }),
+      expect.objectContaining({ genre: 'cosy-mystery', length: 'medium' }),
     );
   });
 
@@ -129,8 +131,9 @@ describe('renderStartScreen', () => {
     get<HTMLInputElement>(`#length-${length}`).checked = true;
     get<HTMLFormElement>('#new-adventure').requestSubmit();
 
-    expect(onStart).toHaveBeenCalledExactlyOnceWith(createAdventureSettings(0, length));
-    expect(app.textContent).not.toContain('coming soon');
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(
+      parseShareWord(`silverteapot-${length}`),
+    );
   });
 
   it('announces share-word errors to screen readers', () => {
@@ -167,11 +170,11 @@ describe('renderStartScreen', () => {
 
   it('clears the error once a valid word is opened', () => {
     openShareWord('nope');
-    openShareWord('sunlitsaucer');
+    openShareWord('silverteapot-short');
 
     expect(get('#share-word-error').textContent).toBe('');
     expect(get('#share-word').hasAttribute('aria-invalid')).toBe(false);
-    expect(onStart).toHaveBeenCalledExactlyOnceWith(parseShareWord('sunlitsaucer'));
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(parseShareWord('silverteapot-short'));
   });
 
   it('never turns typed text into HTML', () => {
@@ -187,7 +190,7 @@ describe('renderStartScreen', () => {
 
     expect(get('#share-word-error').textContent).toBe('');
     expect(get('#share-word').hasAttribute('aria-invalid')).toBe(false);
-    expect(onStart).toHaveBeenCalledExactlyOnceWith(createAdventureSettings(0, 'medium'));
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(parseShareWord('silverteapot-medium'));
   });
 
   it('shows a saves button only when there is somewhere to open', () => {
@@ -203,8 +206,8 @@ describe('renderStartScreen', () => {
   });
 
   it('opens an incoming share word through the same callback as a typed word', () => {
-    renderStartScreen(app, { onStart, shareWord: ' Sunlit-Saucer ' });
-    expect(onStart).toHaveBeenCalledExactlyOnceWith(parseShareWord('sunlitsaucer'));
+    renderStartScreen(app, { onStart, shareWord: ' Silver Teapot Short ' });
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(parseShareWord('silverteapot-short'));
   });
 
   it('focuses an invalid incoming word and lets the player correct it', () => {
@@ -213,7 +216,7 @@ describe('renderStartScreen', () => {
     expect(get<HTMLInputElement>('#share-word').value).toBe('nope');
     expect(get('#share-word-error').textContent).toContain('not one textQuest knows');
     expect(document.activeElement).toBe(get('#share-word'));
-    openShareWord('sunlitsaucer');
-    expect(onStart).toHaveBeenCalledExactlyOnceWith(parseShareWord('sunlitsaucer'));
+    openShareWord('silverteapot-short');
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(parseShareWord('silverteapot-short'));
   });
 });

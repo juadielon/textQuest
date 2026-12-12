@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  adventureLengths, createAdventureSettings, encodeShareWord, parseShareWord, type RandomValueSource,
+  encodeShareWord, parseShareWord, type RandomValueSource,
 } from './adventure-settings';
 import type { AdventureWorld } from './adventure-world';
-import { adventurePack, generateAdventureWorld } from './generate-world';
-import { playCommand, replayCommands, type CommandReplayMode } from './engine/play';
+import { selectFixedAdventure } from './fixed-adventures';
+import { replayCommands, type CommandReplayMode } from './engine/play';
 import { worldNamesFrom } from './content/world-names';
 import {
   MAX_COMMAND_LENGTH,
@@ -23,7 +23,7 @@ import {
   type StorageLike,
 } from './saves';
 
-const settings = createAdventureSettings(1234, 'medium');
+const settings = parseShareWord('silverteapot-medium');
 const createdTime = new Date('2026-10-12T04:00:00.000Z');
 
 function sampleSave(name = 'Lighthouse trip', commands: string[] = ['look', 'go north']) {
@@ -213,7 +213,9 @@ describe('saves', () => {
     expect(Object.keys(imported).sort()).toEqual(
       ['commandModes', 'commands', 'createdAt', 'name', 'settings', 'updatedAt'],
     );
-    expect(Object.keys(imported.settings).sort()).toEqual(['genre', 'length', 'seed']);
+    expect(Object.keys(imported.settings).sort()).toEqual(
+      ['catalogueId', 'genre', 'length'],
+    );
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });
@@ -226,10 +228,14 @@ describe('importing untrusted save files', () => {
     ['a number', '42'],
     ['an array', '[]'],
     ['no settings', JSON.stringify({ ...good(), settings: null })],
-    ['a seed out of range', JSON.stringify({ ...good(), settings: { ...settings, seed: 999_999 } })],
-    ['a seed that is text', JSON.stringify({ ...good(), settings: { ...settings, seed: '1234' } })],
+    ['a missing catalogue ID', JSON.stringify({
+      ...good(), settings: { ...settings, catalogueId: undefined },
+    })],
+    ['an unknown catalogue ID', JSON.stringify({
+      ...good(), settings: { ...settings, catalogueId: 'not-a-fixed-adventure' },
+    })],
     ['an unknown length', JSON.stringify({ ...good(), settings: { ...settings, length: 'epic' } })],
-    ['a genre that does not match the seed', JSON.stringify({
+    ['a genre that does not match the catalogue entry', JSON.stringify({
       ...good(),
       settings: { ...settings, genre: settings.genre === 'cosy-mystery' ? 'light-fantasy' : 'cosy-mystery' },
     })],
@@ -288,28 +294,20 @@ describe('save store', () => {
   }
 
   it('preserves failed and mixed-name commands', () => {
-      const settings = createAdventureSettings(0, 'long');
-      const pack = adventurePack(settings.genre);
-      const generated = generateAdventureWorld(settings);
-      const world = { ...generated, names: worldNamesFrom(pack, generated) };
-      expect(settings.genre).toBe('light-fantasy');
-      expect(world.places.some(({ id }) => id === 'coal-shed')).toBe(true);
-
-      const route = commandsToPlace(world, 'coal-shed');
-      const routeModes: CommandReplayMode[] = route.map(() => 'id');
-      const atShed = replayCommands(world, route, routeModes);
-      expect(atShed.placeId).toBe('coal-shed');
-      expect(playCommand(world, atShed, 'go hill path').state.placeId).toBe('coal-shed');
-      expect(playCommand({ ...world, names: undefined }, atShed, 'go heather path').state.placeId)
-        .toBe('coal-shed');
-      expect(playCommand(world, atShed, 'go heather path').state.placeId).toBe('hill-path');
-      expect(playCommand({ ...world, names: undefined }, atShed, 'go hill path').state.placeId)
-        .toBe('hill-path');
-
-      const commands = [...route, 'go heather path', 'go heather path'];
-      const modes: CommandReplayMode[] = [...routeModes, 'id', 'content'];
+      const selected = selectFixedAdventure(settings);
+      const world = {
+        ...selected.world,
+        names: worldNamesFrom(selected.pack, selected.world),
+      };
+      const route = commandsToPlace(world, 'library');
+      const commands = [...route, 'go tea room', 'go unknown place'];
+      const modes: CommandReplayMode[] = [
+        ...route.map((): CommandReplayMode => 'id'),
+        'content',
+        'id',
+      ];
       const expected = replayCommands(world, commands, modes);
-      expect(expected.placeId).toBe('hill-path');
+      expect(expected.placeId).toBe('tea-room');
 
       const save = createSave('Mixed commands', settings, commands, createdTime, modes);
       const restored = importSaveFile(exportSaveFile(save));
@@ -320,8 +318,13 @@ describe('save store', () => {
 
   it('stores saves and imports copies without changing existing saves', () => {
     const { storage, store } = setUp();
-    for (const seed of [0, 1, 17000]) for (const length of adventureLengths) {
-      const settings = createAdventureSettings(seed, length);
+    const words = [
+      'silverteapot-short',
+      'disruptedevent-medium',
+      'alteredledger-long',
+    ];
+    for (const word of words) {
+      const settings = parseShareWord(word);
       const save = createSave('Shared trip', settings, ['look', 'take unknown item', 'undo'], createdTime);
       const id = store.add(save);
       const file = store.exportSave(id);
@@ -333,13 +336,14 @@ describe('save store', () => {
       for (const [key, text] of before) expect(storage.items.get(key)).toBe(text);
       const restored = store.load(copy);
       expect(parseShareWord(encodeShareWord(restored.settings))).toEqual(settings);
+      const selected = selectFixedAdventure(settings);
       expect(replayCommands(
-        generateAdventureWorld(restored.settings), restored.commands, restored.commandModes,
+        selected.world, restored.commands, restored.commandModes,
       )).toEqual(replayCommands(
-        generateAdventureWorld(settings), save.commands, save.commandModes,
+        selected.world, save.commands, save.commandModes,
       ));
     }
-    expect(store.list()).toHaveLength(18);
+    expect(store.list()).toHaveLength(words.length * 2);
   });
 
   it('saves, lists, loads and deletes several adventures', () => {

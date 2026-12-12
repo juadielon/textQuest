@@ -21,7 +21,7 @@ export function solutionModeEnabled(): boolean {
 /**
  * Finds a deterministic command route to the goal in a playable world.
  *
- * @param world - The generated world to solve.
+ * @param world - The fixed world to solve.
  * @returns Oldest-first commands that reach the goal, or an empty list if no route is found.
  * @remarks
  * This is a development route finder. It uses the real parser and play module,

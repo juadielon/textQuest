@@ -171,9 +171,8 @@ function worldFor(pack: ContentPack): AdventureWorld {
 
 const alteredLedgerShort: FixedAdventure = {
   id: 'altered-ledger-short',
-  shareWord: 'alteredledgershort',
+  shareWord: 'alteredledger-short',
   settings: {
-    seed: 0,
     length: 'short',
     genre: 'cosy-mystery',
     catalogueId: 'altered-ledger-short',
@@ -462,9 +461,8 @@ const alteredLedgerMediumPack = {
 
 const alteredLedgerMedium: FixedAdventure = {
   id: 'altered-ledger-medium',
-  shareWord: 'alteredledgermedium',
+  shareWord: 'alteredledger-medium',
   settings: {
-    seed: 0,
     length: 'medium',
     genre: 'cosy-mystery',
     catalogueId: 'altered-ledger-medium',
@@ -858,9 +856,8 @@ const alteredLedgerLongPack = {
 
 const alteredLedgerLong: FixedAdventure = {
   id: 'altered-ledger-long',
-  shareWord: 'alteredledgerlong',
+  shareWord: 'alteredledger-long',
   settings: {
-    seed: 0,
     length: 'long',
     genre: 'cosy-mystery',
     catalogueId: 'altered-ledger-long',

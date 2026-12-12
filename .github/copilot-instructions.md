@@ -10,9 +10,9 @@
 - Give every new or changed export, class and public method a short TSDoc
   comment in Australian English, and add brief comments to non-obvious
   internal functions. Keep all comments in step with the code.
-- Keep shared adventures deterministic across their supported generator and
-  content versions. Do not silently change old shared codes or overwrite
-  existing player saves.
+- Keep fixed Adventures deterministic. Do not silently change a pinned
+  catalogue identity, authored content or an existing player save. Old
+  development seeds and saves do not require compatibility.
 
 ## Docker, testing and checks
 - Run project tools, install dependencies, build and test only inside Docker.
