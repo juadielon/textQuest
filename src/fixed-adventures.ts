@@ -1,10 +1,15 @@
 import type { AdventureGenre, AdventureLength, AdventureSettings } from './adventure-settings';
 import type { AdventureWorld } from './adventure-world';
 import type { ContentPack, PlotStructure } from './content/format';
+import { hiddenMotiveAdventures } from './content/hidden-motive-adventures';
 import { checkWinnability, validateWorld } from './winnability';
 
 /** A stable machine ID for one complete fixed Adventure. */
-export type FixedAdventureId = 'silver-teapot-short';
+export type FixedAdventureId =
+  | 'silver-teapot-short'
+  | 'bramble-bell-short'
+  | 'bramble-bell-medium'
+  | 'bramble-bell-long';
 
 /** A Story fact supported by one explicit player-completed step. */
 export interface AdventureStoryFact {
@@ -216,21 +221,29 @@ const silverTeapot: FixedAdventure = {
   },
 };
 
-const catalogue: readonly FixedAdventure[] = [silverTeapot];
+const catalogue: readonly FixedAdventure[] = [silverTeapot, ...hiddenMotiveAdventures];
+const validatedCatalogueIds = new Set<FixedAdventureId>();
 
 /**
  * Selects the fixed short Adventure for a genre and length, if one is released.
  *
  * @param genre - The player-selected genre.
  * @param length - The player-selected length.
+ * @param selectionIndex - The catalogue position chosen for a new run.
  * @returns Settings for the matching catalogue entry, or undefined.
+ * @throws RangeError if the catalogue position is invalid.
  */
 export function fixedSettingsFor(
   genre: AdventureGenre,
   length: AdventureLength,
+  selectionIndex = 0,
 ): AdventureSettings | undefined {
-  const entry = catalogue.find(({ settings }) =>
+  if (!Number.isInteger(selectionIndex) || selectionIndex < 0) {
+    throw new RangeError('Choose a valid fixed Adventure position.');
+  }
+  const matches = catalogue.filter(({ settings }) =>
     settings.genre === genre && settings.length === length);
+  const entry = matches[selectionIndex % matches.length];
   return entry ? { ...entry.settings } : undefined;
 }
 
@@ -246,7 +259,10 @@ export function selectFixedAdventure(settings: AdventureSettings): FixedAdventur
   if (!entry || entry.settings.genre !== settings.genre || entry.settings.length !== settings.length) {
     throw new RangeError('That fixed Adventure is not in the catalogue.');
   }
-  validateFixedAdventure(entry);
+  if (!validatedCatalogueIds.has(entry.id)) {
+    validateFixedAdventure(entry);
+    validatedCatalogueIds.add(entry.id);
+  }
   return structuredClone(entry);
 }
 

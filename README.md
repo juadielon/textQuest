@@ -7,10 +7,13 @@ solve puzzles. The game is still in development.
 Adventures are built from written content and game rules. They do not use AI
 to generate the story while you play.
 
-Choosing a **Short** cosy mystery currently starts **The Silver Teapot
-Mystery**, a complete fixed Adventure. Its Places, Clues, Characters, tasks
-and Ending do not move or change inside a selected run. Other genre and
-length combinations continue to use the existing deterministic generator.
+Choosing a cosy mystery now selects a complete fixed Adventure. Short play can
+start **The Silver Teapot Mystery** or **The Bramble Hall Handbell**.
+Medium and long cosy mysteries use separate, deeper versions of the
+**Bramble Bell** hidden-motive story. Their Places, Clues, Characters, tasks
+and Ending do not move or change inside a selected run. Light-fantasy and
+science-fiction Adventures continue to use the existing deterministic
+generator.
 
 ## Playing
 
@@ -126,9 +129,10 @@ adventures: item and clue locations vary, but stories and layouts can still
 repeat. A share word records the seed and length so it can recreate the same
 starting adventure.
 
-Fixed Adventures use a separate, direct catalogue identity. The Silver Teapot
-short share word is `silverteapotshort`; it always opens that exact authored
-run. This new fixed format is not a prototype seed word.
+Fixed Adventures use a separate, direct catalogue identity. The short share
+words `silverteapotshort` and `bramblebellshort` each open their exact
+authored run. `bramblebellmedium` and `bramblebelllong` open the two deeper
+hidden-motive runs. This new fixed format is not a prototype seed word.
 
 The game tracks your commands, location and discoveries. A save holds the
 starting details and the commands you entered. When you resume, the game
@@ -150,9 +154,10 @@ fixed identity.
 
 Fixed saves retain the catalogue ID alongside the selected genre and length.
 Existing generated saves remain readable, while new fixed saves replay the
-same pinned catalogue entry and command history. Fixed content is selected as
-one complete unit from `src/fixed-adventures.ts`; proof validation rejects a
-winning route that does not establish its Objective and Ending claims.
+same pinned catalogue entry and command history. Fixed content is collected
+by `src/fixed-adventures.ts`, with the hidden-motive family authored in
+`src/content/hidden-motive-adventures.ts`. Proof validation rejects a winning
+route that does not establish its Objective and Ending claims.
 
 The project is written in TypeScript. Vite turns it into the HTML, CSS and
 JavaScript files used by the browser. The written content is in

@@ -147,6 +147,12 @@ catalogue entry owns the complete world and story, a causal Adventure proof,
 and a direct share identity. Selection validates that every winning route
 establishes the Story facts claimed by its Objective and Ending.
 
+The hidden-motive Bramble Bell Scenario bundle is implemented for
+[issue #130](https://github.com/juadielon/textQuest/issues/130). It adds
+complete short, medium and long runs. The medium and long plans test separate
+motive threads before the evidence converges on the responsible Character,
+the reason for the action and an explicit final player action.
+
 ### 5. Commands and recovery
 
 **Status:** In progress — pure typed command parser

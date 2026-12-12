@@ -71,6 +71,16 @@ describe('adventure settings', () => {
     expect(adventureGenres).toContain(settings.genre);
   });
 
+  it('can select the hidden-motive bundle as a new fixed cosy mystery', () => {
+    const short = createNewAdventureSettings('short', fixedSource([1]), 'cosy-mystery');
+    const medium = createNewAdventureSettings('medium', fixedSource([0]), 'cosy-mystery');
+    const long = createNewAdventureSettings('long', fixedSource([0]), 'cosy-mystery');
+
+    expect(short.catalogueId).toBe('bramble-bell-short');
+    expect(medium.catalogueId).toBe('bramble-bell-medium');
+    expect(long.catalogueId).toBe('bramble-bell-long');
+  });
+
   it('uses a given random source and stays in seed range', () => {
     expect(createSeed(fixedSource([21761]))).toBe(1);
     expect(createSeed(fixedSource([0xffffffff, 3]))).toBe(3);
