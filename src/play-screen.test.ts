@@ -387,6 +387,8 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector('label')?.textContent).toBe('What do you do?');
     expect(target.querySelector<HTMLLabelElement>('label')?.htmlFor).toBe('play-command');
     expect(target.querySelector('.play-log')?.children).toHaveLength(0);
+    expect(target.querySelector('.play-history-empty')?.textContent)
+      .toContain('Your commands and the story’s responses');
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(true);
   });
 
@@ -401,6 +403,7 @@ describe('renderPlayScreen', () => {
       .toMatch(/brass key/);
     expect(text(target, '.play-sidebar ul')[0]).toBe('brass key');
     expect(target.querySelector('.play-story')?.textContent).toBe('Try brass key.');
+    expect(target.querySelector<HTMLElement>('.play-history-empty')?.hidden).toBe(true);
     expect(target.querySelector('.play-sidebar > p')?.textContent).toBe('Turns taken: 1');
     expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('');
   });
@@ -430,8 +433,8 @@ describe('renderPlayScreen', () => {
     type(target, 'hint');
 
     const responses = text(target, '.play-entry p:not(.play-typed)');
-    expect(responses.at(-3)).toBe('Pause and look at the situation before choosing an action.');
-    expect(responses.at(-2)).toBe('Look for an item that belongs near here.');
+    expect(responses.at(-3)).toContain('Case progress: 0 of 4 facts proved.');
+    expect(responses.at(-2)).toContain('Look for useful evidence or a carried item');
     expect(responses.at(-1)).toBe('Try taking the brass key.');
     expect(responses.join(' ')).not.toContain('hidden gem');
   });
@@ -449,7 +452,8 @@ describe('renderPlayScreen', () => {
     expect(document.activeElement).toBe(input);
     expect(announcer.children).toHaveLength(1);
     expect(announcer.firstChild).not.toBe(first);
-    expect(announcer.textContent).toBe('Look for an item that belongs near here.');
+    expect(announcer.textContent)
+      .toContain('Look for useful evidence or a carried item');
   });
 
   it('shows the ending when the goal is reached and hides it again after undo', () => {
@@ -466,9 +470,116 @@ describe('renderPlayScreen', () => {
     expect(ending.textContent).toContain('A good ending.');
     expect(ending.textContent).not.toContain('Never shown.');
     expect(target.querySelector('.play-place-name')?.textContent).toBe('old tower');
+    expect(target.querySelector('.play-log')?.textContent).toContain('The way is open.');
+    expect(target.querySelector('.play-log')?.textContent).toContain('A good ending.');
 
     type(target, 'undo');
     expect(ending.hidden).toBe(true);
+  });
+
+  it('shows case progress from completed Story facts and keeps pending claims hidden', () => {
+    const selected = selectFixedAdventure(settingsFor());
+    vi.mocked(selectFixedAdventure).mockReturnValueOnce({
+      ...selected,
+      pack: tinyPack,
+      plot: tinyPack.plots[0],
+      world: tinyWorld,
+      proof: {
+        ...selected.proof,
+        facts: [{
+          id: 'path-open',
+          claim: 'The secret path is now open.',
+          sourceStepId: 'open-path',
+        }],
+      },
+    });
+    const target = document.createElement('main');
+    document.body.append(target);
+
+    renderPlayScreen(target, settingsFor());
+
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .toContain('0 of 1 facts proved');
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .not.toContain('secret path');
+    type(target, 'take brass key');
+    type(target, 'use brass key');
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .toContain('1 of 1 facts proved');
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .toContain('The secret path is now open.');
+  });
+
+  it('keeps public Story-purpose names while hiding undiscovered entities', () => {
+    const selected = selectFixedAdventure(settingsFor());
+    mockFixedAdventure(tinyWorld, {
+      ...tinyPack,
+      plots: [{
+        ...tinyPack.plots[0],
+        introduction: ['Find the quiet gem before opening the tower.'],
+      }],
+      items: tinyPack.items.map((item) =>
+        item.id === 'hidden-gem' ? { ...item, name: 'Quiet gem' } : item),
+      puzzles: tinyPack.puzzles.map((puzzle) =>
+        puzzle.id === 'open-path'
+          ? { ...puzzle, completion: ['The quiet gem loan is confirmed.'] }
+          : puzzle),
+    });
+    const target = document.createElement('main');
+    document.body.append(target);
+
+    renderPlayScreen(target, settingsFor());
+    type(target, 'take brass key');
+    type(target, 'use brass key');
+
+    expect(target.querySelector('.play-log')?.textContent)
+      .toContain('The quiet gem loan is confirmed.');
+    expect(target.querySelector('.play-log')?.textContent)
+      .not.toMatch(/something loan|missing something/i);
+  });
+
+  it('adds the current authored prompt to unknown-command recovery', () => {
+    const target = renderTiny();
+
+    type(target, 'take brass key');
+    type(target, 'nonsense action');
+
+    expect(target.querySelector('.play-log')?.textContent)
+      .toContain('Try now: Try brass key.');
+  });
+
+  it('shows meaningful pending case questions', () => {
+    const selected = selectFixedAdventure(settingsFor());
+    vi.mocked(selectFixedAdventure).mockReturnValueOnce({
+      ...selected,
+      pack: tinyPack,
+      plot: tinyPack.plots[0],
+      world: tinyWorld,
+      proof: {
+        ...selected.proof,
+        facts: [{
+          id: 'path-open',
+          claim: 'The path opens.',
+          sourceStepId: 'open-path',
+        }],
+      },
+    });
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .toContain('Can I try brass key?');
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .not.toContain('Case point');
+  });
+
+  it('separates current location, history and Ending in the rendered screen', () => {
+    const target = renderTiny();
+
+    expect(target.querySelector('.play-place')?.getAttribute('aria-labelledby'))
+      .toBe('play-current-location-heading');
+    expect(target.querySelector('.play-history')?.textContent).toContain('What happened so far');
+    expect(target.querySelector('.play-ending')?.textContent).toContain('Ending');
   });
 
   it('says "1 turn" for a one-move win', () => {
@@ -587,7 +698,9 @@ describe('renderPlayScreen', () => {
     expect(title.textContent).toBe('Tiny adventure');
     expect(title.tabIndex).toBe(-1);
     expect(target.querySelectorAll('h1')).toHaveLength(1);
-    expect(text(target, 'h2')).toEqual(['gate', 'The end', 'Inventory', 'Clues found']);
+    expect(text(target, 'h2')).toEqual([
+      'Current location', 'Ending', 'What happened so far', 'Inventory', 'Clues found', 'Case progress',
+    ]);
   });
 
   it('shows a playable fixed world', () => {
@@ -677,6 +790,25 @@ describe('renderPlayScreen', () => {
     renderPlayScreen(target, settingsFor());
 
     expect(target.querySelector('.play-introduction')?.textContent).toBe('We gather in the hall.');
+  });
+
+  it('keeps hidden item aliases grammatical inside authored object descriptions', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      places: tinyPack.places.map((place) =>
+        place.id === 'gate'
+          ? { ...place, description: ['The empty gem stand makes everyone whisper.'] }
+          : place),
+    };
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+
+    renderPlayScreen(target, settingsFor());
+
+    expect(target.querySelector('.play-description')?.textContent)
+      .toBe('The empty stand makes everyone whisper.');
+    expect(target.querySelector('.play-description')?.textContent)
+      .not.toMatch(/an item|the item|something stand/i);
   });
 
   it('keeps an exposed place name in prose after leaving, replaying and undoing', () => {
@@ -827,7 +959,7 @@ describe('renderPlayScreen', () => {
       .toContain('The lamp went out');
     type(target, 'talk to old keeper about sandwiches');
     expect(target.querySelector('.play-log')?.textContent)
-      .toContain('does not recognise that topic');
+      .toContain('Try asking about The lost lamp');
   });
 
   it('replays progressive hints and restores state through undo', () => {

@@ -207,7 +207,7 @@ it('proves the complete fixed browser story loop', () => {
       get<HTMLInputElement>('#play-command').value = `talk to ${alias} about unknown topic`;
       get<HTMLFormElement>('.play-command').requestSubmit();
       expect(get('.play-log').lastElementChild?.lastElementChild?.textContent)
-        .toContain('does not recognise that topic');
+        .toContain('Try asking about The empty stand');
     }
 
     const hintResponses: string[] = [];
@@ -216,9 +216,10 @@ it('proves the complete fixed browser story loop', () => {
       get<HTMLFormElement>('.play-command').requestSubmit();
       hintResponses.push(get('.play-log').lastElementChild?.lastElementChild?.textContent ?? '');
     }
-    expect(hintResponses[0]).toBe('Pause and look at the situation before choosing an action.');
+    expect(hintResponses[0])
+      .toBe('Case progress: 0 of 4 facts proved. 4 facts remain to establish.');
     expect(hintResponses[1]).toBe(
-      'Look for something useful nearby or a way you have discovered.',
+      'Case progress: 0 of 4 facts proved. Look for useful evidence or a carried item that can establish the next fact.',
     );
     expect(hintResponses[2]).not.toBe('');
     expect(hintResponses.join(' ')).not.toMatch(/river guest|silver teapot|supply ship|hidden|secret/i);
@@ -231,7 +232,7 @@ it('proves the complete fixed browser story loop', () => {
     get<HTMLInputElement>('#play-command').value = 'unrecognised command';
     get<HTMLFormElement>('.play-command').requestSubmit();
     expect(get('.play-log').lastElementChild?.lastElementChild?.textContent)
-      .toBe('That command is not supported. Type help for commands.');
+      .toBe('That command is not supported. Type help for commands. Try: talk to Mrs Finch.');
     expect(get('.play-place-name').textContent).toBe(beforeInvalid.place);
     expect(get('.play-sidebar > p:last-child').textContent).toBe(beforeInvalid.turns);
 
@@ -446,7 +447,7 @@ it('keeps failed ID-name character talk separate from content-name talk in saves
   )!;
   const talk = `talk to ${person.name}`;
   const motive = person.motive.map((part) => typeof part === 'string' ? part : '').join('');
-  const visibleMotive = motive.replace('the teapot', 'the item');
+  const visibleMotive = motive;
   const store = createSaveStore(localStorage);
   const oldSave = createSave(
     'Mixed trip', mixedSettings, [talk], new Date('2026-10-01T09:00:00.000Z'), ['id'],
@@ -571,7 +572,7 @@ it.each(['changed', 'deleted', 'rejected'])('keeps pending-save %s failures visi
   else run();
   await vi.waitFor(() => expect(back.disabled).toBe(false));
 
-  expect(get('h1').textContent).toBe('Cosy mystery adventure');
+  expect(get('h1').textContent).toBe('The Silver Teapot Mystery');
   expect(form.isConnected).toBe(true);
   expect(get('#save-status').textContent).toContain(failure === 'rejected' ? 'could not lock' : failure);
   expect([...app.querySelectorAll('.play-typed')].map((node) => node.textContent))
@@ -1174,7 +1175,8 @@ it.each(['start', 'saves', 'another play'])(
         .toContain('Last played time could not be recorded');
       expect(otherStatus.textContent).toBe(previousMessage);
       expect(app.querySelector('h1')?.textContent).toBe(
-        destination === 'start' ? 'textQuest' : destination === 'saves' ? 'Your saves' : 'Cosy mystery adventure',
+        destination === 'start' ? 'textQuest'
+          : destination === 'saves' ? 'Your saves' : 'The Silver Teapot Mystery',
       );
     } finally {
       write.mockRestore();
@@ -1254,7 +1256,7 @@ it('keeps playing when the browser cannot record Last played', () => {
     get<HTMLInputElement>('#play-command').value = 'look';
     get<HTMLFormElement>('.play-command').requestSubmit();
 
-    expect(get('h1').textContent).toBe('Cosy mystery adventure');
+    expect(get('h1').textContent).toBe('The Silver Teapot Mystery');
     expect([...app.querySelectorAll('.play-typed')].map((node) => node.textContent)).toEqual(['> look']);
     expect(localStorage.getItem(PLAYED_KEY_PREFIX + id)).toBeNull();
     expect(store.load(id)).toEqual(saved);
@@ -1273,7 +1275,7 @@ it('keeps playing without Web Locks and announces that Last played is unavailabl
   get<HTMLInputElement>('#play-command').value = 'look';
   get<HTMLFormElement>('.play-command').requestSubmit();
 
-  expect(get('h1').textContent).toBe('Cosy mystery adventure');
+  expect(get('h1').textContent).toBe('The Silver Teapot Mystery');
   expect([...app.querySelectorAll('.play-typed')].map((node) => node.textContent)).toEqual(['> look']);
   expect(localStorage.getItem(PLAYED_KEY_PREFIX + id)).toBeNull();
   expect(store.load(id)).toEqual(saved);

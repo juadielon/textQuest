@@ -699,6 +699,106 @@ describe('fixed Adventures', () => {
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   });
 
+  it.each(['silverteapot-short', 'bramblebell-short'])(
+    'keeps public Story-purpose names in the rendered %s',
+    (shareWord) => {
+      const target = document.createElement('main');
+      renderPlayScreen(target, parseShareWord(shareWord));
+      const { pack, proof, plot } = selectFixedAdventure(parseShareWord(shareWord));
+      const publicText = [
+        proof.storyPurpose.text,
+        plot.introduction.filter((part) => typeof part === 'string').join(''),
+      ].join(' ');
+
+      for (const item of pack.items) {
+        if (publicText.toLowerCase().includes(item.name.toLowerCase())) {
+          const rendered = target.textContent ?? '';
+          expect(rendered).not.toMatch(new RegExp(`missing something|something loan`, 'i'));
+        }
+      }
+      expect(target.textContent).not.toMatch(/missing something|something loan|something’s loose spout/i);
+      expect(target.querySelector('.play-case-progress')?.textContent)
+        .not.toMatch(/signed something|somewhere something|some evidence/i);
+    },
+  );
+
+  it.each([
+    {
+      shareWord: 'silverteapot-short',
+      commands: [
+        'go to Lending library',
+        'pick up Signed borrowing card',
+        'go Village green',
+        'go Primrose tea room',
+        'look at Mabel’s tea order',
+        'ask Mabel about the teapot',
+        'compare Signed borrowing card with Mabel’s tea order',
+        'go Village green',
+        'go Lending library',
+        'go Post office',
+        'take Repair ticket',
+        'go Bramble antique shop',
+        'use Repair ticket',
+        'take Potting-shed key',
+        'go Allotment potting shed',
+        'use Potting-shed key with Cupboard note',
+        'go Garden path',
+        'go Fete tent',
+        'return Silver Teapot to stand',
+      ],
+    },
+    {
+      shareWord: 'bramblebell-short',
+      commands: [
+        'go Committee room',
+        'pick up Motive notes',
+        'compare Motive notes with the three records',
+        'go Village hall',
+        'go Loading yard',
+        'take Parcel card',
+        'compare Parcel card with Wheel tracks',
+        'go Clock shop',
+        'talk to Kit about repair',
+        'take Work ticket',
+        'use Work ticket with Safety report',
+        'go Loading yard',
+        'go Village hall',
+        'go Tea platform',
+        'ring Repaired handbell',
+      ],
+    },
+  ])('replays the $shareWord route with natural commands', ({ shareWord, commands }) => {
+    const target = document.createElement('main');
+
+    renderPlayScreen(target, parseShareWord(shareWord), {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+    expect(target.querySelector('.play-case-progress')?.textContent).toContain('4 of 4 facts proved');
+    expect(target.querySelector('.play-log')?.textContent).toContain(
+      target.querySelector('.play-authored-ending')?.textContent,
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(/\ban item\b|the item/i);
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /missing something|something loan|something’s loose spout/i,
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /the [Mm]abel’s|the [Pp]ells[’']s/,
+    );
+    expect(target.querySelector('.play-log')?.textContent).not.toMatch(
+      /silver Teapot/,
+    );
+    if (shareWord === 'silverteapot-short') {
+      expect(target.querySelector('.play-log')?.textContent)
+        .toContain('Mabel signed for the Silver Teapot.');
+    } else {
+      expect(target.querySelector('.play-log')?.textContent)
+        .toContain('the repaired handbell');
+    }
+  });
+
   it.each([
     [
       'medium',
