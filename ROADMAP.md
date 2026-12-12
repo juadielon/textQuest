@@ -157,6 +157,13 @@ trolley accident, prove why the bandstand crank moved and require explicit
 repair and restoration actions. The longer runs add programme, timing and
 Character-coordination threads rather than extra unconnected travel.
 
+[Issue #127](https://github.com/juadielon/textQuest/issues/127) adds the
+Marmalade Spoon false-accusation Scenario bundle. Its short, medium and long
+Adventures have separately authored routes: a compact proof, two converging
+evidence threads, and three converging threads. All clear Ada only after the
+player explicitly tests Mr Bramble's accusation, recovers the spoon and makes
+the fair ruling.
+
 ### 5. Commands and recovery
 
 **Status:** In progress — pure typed command parser
