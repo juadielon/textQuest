@@ -375,6 +375,25 @@ function stateListNames(
   return listOf(ids.map((id) => stateThe(world, progress, kind, id, targets)));
 }
 
+function stateClueNames(
+  world: PlayWorld, progress: Progress, ids: readonly string[],
+  targets: readonly CommandTarget[] = stateTargets(world, progress),
+): string {
+  return listOf(ids.map((id) => {
+    const name = stateNameOf(world, progress, 'clue', id, targets);
+    return world.names ? name : withThe(name);
+  }));
+}
+
+function describeNewClues(
+  world: PlayWorld, progress: Progress, ids: readonly string[],
+  targets: readonly CommandTarget[] = stateTargets(world, progress),
+): string {
+  return `New ${ids.length === 1 ? 'Clue' : 'Clues'} recorded in Clues found: ${
+    stateClueNames(world, progress, ids, targets)
+  }.`;
+}
+
 function exitName(
   world: PlayWorld, progress: Progress, exit: Exit, targets?: readonly CommandTarget[],
 ): string {
@@ -449,9 +468,7 @@ function describeEffect(
     case 'give-item':
       return [`You now have ${stateThe(world, progress, 'item', effect.itemId, targets)}.`];
     case 'reveal-clue':
-      return [`Evidence added to Clues found: ${stateThe(
-        world, progress, 'clue', effect.clueId, targets,
-      )}.`];
+      return [describeNewClues(world, progress, [effect.clueId], targets)];
     case 'end-adventure':
       return [];
   }
@@ -467,6 +484,8 @@ function completeStep(
   progress.stepsDone.add(step.id);
   const messages: string[] = [];
   for (const effect of step.effects) {
+    const wasRevealed = effect.kind === 'reveal-clue'
+      && progress.cluesRevealed.has(effect.clueId);
     switch (effect.kind) {
       case 'unlock-exit':
         progress.unlockedExits.add(effect.exitId);
@@ -480,7 +499,7 @@ function completeStep(
       case 'end-adventure':
         break;
     }
-    if (includeMessages) {
+    if (includeMessages && !wasRevealed) {
       messages.push(...describeEffect(world, progress, effect, undefined, hideRemoteName));
     }
   }
@@ -525,23 +544,37 @@ function choicesHere(world: PlayWorld, progress: Progress): { id: string; step: 
 // Steps that need items wait for the player to use one of those items.
 function settle(world: PlayWorld, progress: Progress, includeMessages = true): string[] {
   const messages: string[] = [];
-  const completed: PuzzleStep[] = [];
+  const completed: { readonly step: PuzzleStep; readonly newClues: ReadonlySet<string> }[] = [];
   const automatic = world.solution.steps.filter((step) => step.placeId === progress.placeId
     && !isDecision(step) && !needsItems(step));
   for (let step = automatic.find((entry) => !progress.stepsDone.has(entry.id)
     && meets(progress, entry.conditions)); step;
     step = automatic.find((entry) => !progress.stepsDone.has(entry.id)
       && meets(progress, entry.conditions))) {
+    // A later automatic step can repeat an earlier clue effect, so keep this step's real reveals.
+    const knownClues = new Set(progress.cluesRevealed);
     completeStep(world, progress, step, false);
     if (includeMessages) {
-      completed.push(step);
+      completed.push({
+        step,
+        newClues: new Set(step.effects.flatMap((effect) =>
+          effect.kind === 'reveal-clue' && !knownClues.has(effect.clueId)
+            ? [effect.clueId] : [])),
+      });
     }
   }
   if (completed.length) {
     const targets = stateTargets(world, progress);
-    for (const step of completed) {
-      messages.push('Something changes here.',
-        ...step.effects.flatMap((effect) => describeEffect(world, progress, effect, targets)));
+    for (const { step, newClues } of completed) {
+      const describedClues = new Set<string>();
+      const effects = step.effects.flatMap((effect) => {
+        if (effect.kind === 'reveal-clue') {
+          if (!newClues.has(effect.clueId) || describedClues.has(effect.clueId)) return [];
+          describedClues.add(effect.clueId);
+        }
+        return describeEffect(world, progress, effect, targets);
+      });
+      messages.push('Something changes here.', ...effects);
     }
   }
   return messages;
@@ -609,7 +642,9 @@ export function discoveredTargets(world: PlayWorld, state: PlayState): CommandTa
   return stateTargets(world, progress);
 }
 
-function describePlace(world: PlayWorld, progress: Progress): string {
+function describePlace(
+  world: PlayWorld, progress: Progress, newClues: readonly string[] = [],
+): string {
   const targets = stateTargets(world, progress);
   const parts = [`You are at ${stateThe(world, progress, 'place', progress.placeId, targets)}.`];
   const people = peopleHere(world, progress).map((id) =>
@@ -619,11 +654,17 @@ function describePlace(world: PlayWorld, progress: Progress): string {
   if (items.length) {
     parts.push(`You can see ${listOf(items.map((id) => stateThe(world, progress, 'item', id, targets)))}.`);
   }
-  const clues = world.clues.filter((clue) => clue.placeId === progress.placeId).map(({ id }) => id);
-  if (clues.length) {
-    const names = listOf(clues.map((id) =>
-      stateThe(world, progress, 'clue', id, targets)));
-    parts.push(`Evidence recorded: ${names}. Check Clues found.`);
+  const cluesHere = world.clues
+    .filter((clue) => clue.placeId === progress.placeId)
+    .map(({ id }) => id);
+  const newlyFound = new Set(newClues);
+  const alreadyFound = cluesHere.filter((id) => !newlyFound.has(id));
+  if (newClues.length) {
+    parts.push(describeNewClues(world, progress, newClues, targets));
+  }
+  if (alreadyFound.length) {
+    const names = stateClueNames(world, progress, alreadyFound, targets);
+    parts.push(`${names} ${alreadyFound.length === 1 ? 'is' : 'are'} already recorded in Clues found.`);
   }
   const choices = targets.filter(({ kind }) => kind === 'choice');
   if (choices.length) {
@@ -726,13 +767,7 @@ interface Change {
 }
 
 function describeArrival(world: PlayWorld, progress: Progress, found: readonly string[]): string {
-  const parts = [describePlace(world, progress)];
-  if (found.length) {
-    parts.push(`Evidence added to Clues found: ${stateListNames(
-      world, progress, 'clue', found,
-    )}.`);
-  }
-  return parts.join(' ');
+  return describePlace(world, progress, found);
 }
 
 function move(
@@ -1169,10 +1204,23 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
 /**
  * Parses typed input against the player's discovered names, then runs it.
  * Parser problems come back as the message, with the state unchanged.
+ *
+ * @param world - The world whose discovered names parse the command.
+ * @param state - The player's state before the command.
+ * @param input - The typed command to parse.
+ * @param responseWorld - An optional world whose authored names format a successful response.
+ * It must contain the same world IDs as `world`.
  */
-export function playCommand(world: PlayWorld, state: PlayState, input: string): PlayTurn {
+export function playCommand(
+  world: PlayWorld,
+  state: PlayState,
+  input: string,
+  responseWorld: PlayWorld = world,
+): PlayTurn {
   const result = parseCommand(input, discoveredTargets(world, state));
-  return result.ok ? runAction(world, state, result.action) : { state, message: result.message };
+  return result.ok
+    ? runAction(responseWorld, state, result.action)
+    : { state, message: result.message };
 }
 
 /**

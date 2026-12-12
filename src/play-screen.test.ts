@@ -727,6 +727,89 @@ describe('renderPlayScreen', () => {
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   });
+
+  it('announces authored clue discoveries live and preserves them through undo and replay', () => {
+    const settings = parseShareWord('disruptedevent-short');
+    const commands = ['go bandstand', 'take jammy note', 'go bakehouse'];
+    const target = document.createElement('main');
+    document.body.append(target);
+    renderPlayScreen(target, settings);
+
+    for (const command of commands) type(target, command);
+    const response = target.querySelector('.play-entry:last-child p:not(.play-typed)')!;
+    expect(response.textContent).toContain(
+      'New Clue recorded in Clues found: Flour print match.',
+    );
+    expect(target.querySelector('#play-response')?.textContent).toContain(
+      'New Clue recorded in Clues found: Flour print match.',
+    );
+    expect(target.querySelector('.play-sidebar')?.textContent).toContain('Flour print match');
+
+    type(target, 'undo');
+    expect(target.querySelector('.play-sidebar')?.textContent).not.toContain('Flour print match');
+    expect(target.querySelector('#play-response')?.textContent).toBe('You undo your last turn.');
+
+    const replayed = document.createElement('main');
+    renderPlayScreen(replayed, settings, {
+      commands,
+      commandModes: commands.map(() => 'id'),
+    });
+    const replayResponse = replayed.querySelector('.play-entry:last-child p:not(.play-typed)');
+    expect(replayResponse?.textContent).toContain(
+      'New Clue recorded in Clues found: Flour print match.',
+    );
+    expect(replayResponse?.textContent).not.toContain('flour sample');
+    expect(replayed.querySelector('#play-response')?.textContent).toBe('');
+
+    const undoneReplay = document.createElement('main');
+    renderPlayScreen(undoneReplay, settings, {
+      commands: [...commands, 'undo'],
+      commandModes: [...commands.map(() => 'id' as const), 'content'],
+    });
+    const replayEntries = undoneReplay.querySelectorAll('.play-entry p:not(.play-typed)');
+    expect(replayEntries[replayEntries.length - 2]?.textContent).toContain(
+      'New Clue recorded in Clues found: Flour print match.',
+    );
+    expect(replayEntries[replayEntries.length - 1]?.textContent).toBe(
+      'You undo your last turn.',
+    );
+    expect(undoneReplay.querySelector('.play-sidebar')?.textContent)
+      .not.toContain('Flour print match');
+    expect(undoneReplay.querySelector('#play-response')?.textContent).toBe('');
+  });
+
+  it('announces a clue revealed by an item use without exposing another hidden name', () => {
+    const world: AdventureWorld = {
+      ...tinyWorld,
+      solution: {
+        ...tinyWorld.solution,
+        steps: [{
+          ...tinyWorld.solution.steps[0],
+          effects: [
+            ...tinyWorld.solution.steps[0].effects,
+            { kind: 'reveal-clue', clueId: 'hidden-note' },
+          ],
+        }],
+      },
+    };
+    mockFixedAdventure(world);
+    const target = document.createElement('main');
+    document.body.append(target);
+    renderPlayScreen(target, settingsFor());
+
+    type(target, 'take brass key');
+    type(target, 'use brass key');
+
+    const response = target.querySelector('.play-entry:last-child p:not(.play-typed)');
+    expect(response?.textContent).toContain(
+      'New Clue recorded in Clues found: hidden note.',
+    );
+    expect(response?.textContent).not.toContain('quiet gem');
+    expect(target.querySelector('#play-response')?.textContent).toContain(
+      'New Clue recorded in Clues found: hidden note.',
+    );
+  });
+
   it('starts with one focusable h1 above h2 section headings', () => {
     const target = renderTiny();
 

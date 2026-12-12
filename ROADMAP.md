@@ -247,7 +247,9 @@ coherent. All three supported genres use the same authored conversation format.
 Puzzle completions and the authored Ending are appended to the response log.
 Current location, history and Ending are separate labelled sections. Clues are
 described as recorded evidence, not takeable room objects, and the sidebar
-shows completed Story facts without exposing pending claims.
+shows completed Story facts without exposing pending claims. Newly found Clues
+are announced in the command response with their authored names, including
+after save replay, while revisits do not announce them again.
 Invalid settings or worlds show the accessible unplayable message; unexpected
 errors while opening play are rethrown
 ([issue #74](https://github.com/juadielon/textQuest/issues/74)).
