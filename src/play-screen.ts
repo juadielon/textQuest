@@ -653,6 +653,11 @@ function questionFromPrompt(prompt: string): string {
     .replace(/\bsome evidence\b/gi, 'the evidence')
     .replace(/\bsomething\b/gi, 'the needed item')
     .replace(/[.!?]+$/, '');
+  const instructed = /^(.*?)\s+To do that,\s*type:\s*(.+)$/i.exec(plain);
+  if (instructed) {
+    const goal = instructed[1].replace(/[.!?]+$/, '');
+    return `Type “${instructed[2].trim()}” to ${goal.charAt(0).toLowerCase()}${goal.slice(1)}.`;
+  }
   return `Can I ${plain.charAt(0).toLowerCase()}${plain.slice(1)}?`;
 }
 
@@ -667,7 +672,13 @@ function actionRecovery(
   });
   const targets = discoveredTargets(world, state);
   if (current) {
-    return `Try now: ${renderProse(current.prompt, pack, world, state, targets, knownPlaces)}`;
+    const prompt = renderProse(current.prompt, pack, world, state, targets, knownPlaces);
+    const explicit = /To do that,\s*type:\s*([^.!?]+)/i.exec(prompt)?.[1]?.trim();
+    if (explicit) {
+      const goal = prompt.replace(/\s+To do that,\s*type:\s*[^.!?]+[.!?]?$/i, '');
+      return naturalRecovery(goal, explicit, targets);
+    }
+    return `Try now: ${prompt}`;
   }
   const person = targets.find(({ kind }) => kind === 'person');
   if (person) return `Try: talk to ${person.name}.`;
@@ -676,6 +687,19 @@ function actionRecovery(
   const place = discoveredTargets(commandWorld, state)
     .find(({ kind, id }) => kind === 'place' && id !== state.placeId);
   return place ? `Try: go ${place.name}.` : 'Try: look around or type help.';
+}
+
+function naturalRecovery(goal: string, explicit: string, targets: readonly CommandTarget[]): string {
+  const returned = /^Return (.+?) to (its|the) (.+)[.!?]?$/i.exec(goal);
+  if (returned) {
+    const itemName = returned[1].replace(/^the\s+/i, '').toLowerCase();
+    const heldItem = targets.find(({ kind, name }) =>
+      kind === 'item' && name.toLowerCase().replace(/^the\s+/i, '') === itemName);
+    if (heldItem) {
+      return `Try: use ${heldItem.name} to return it to ${returned[2].toLowerCase()} ${returned[3]}.`;
+    }
+  }
+  return `Try: ${explicit}.`;
 }
 
 function entityName(

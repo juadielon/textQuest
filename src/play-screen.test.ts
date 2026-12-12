@@ -547,6 +547,44 @@ describe('renderPlayScreen', () => {
       .toContain('Try now: Try brass key.');
   });
 
+  it('turns a ready return prompt into natural one-line recovery', () => {
+    const selected = selectFixedAdventure(settingsFor());
+    const returnPack: ContentPack = {
+      ...tinyPack,
+      puzzles: tinyPack.puzzles.map((puzzle) =>
+        puzzle.id === 'open-path' ? {
+          ...puzzle,
+          prompt: ['Return the brass key to its stand. To do that, type: use brass key.'],
+        } : puzzle),
+    };
+    vi.mocked(selectFixedAdventure).mockReturnValueOnce({
+      ...selected,
+      pack: returnPack,
+      plot: returnPack.plots[0],
+      world: tinyWorld,
+      proof: {
+        ...selected.proof,
+        facts: [{
+          id: 'key-returned',
+          claim: 'The brass key was returned.',
+          sourceStepId: 'open-path',
+        }],
+      },
+    });
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+    type(target, 'take brass key');
+
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .toContain('Type “use brass key” to return the brass key to its stand.');
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .not.toMatch(/\?\s*To do that/i);
+
+    type(target, 'dance');
+    expect(target.querySelector('.play-log')?.textContent)
+      .toContain('Try: use brass key to return it to its stand.');
+  });
+
   it('shows meaningful pending case questions', () => {
     const selected = selectFixedAdventure(settingsFor());
     vi.mocked(selectFixedAdventure).mockReturnValueOnce({
