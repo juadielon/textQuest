@@ -9,6 +9,10 @@ import {
 import { createAdventureLink } from './share-links';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
+import { adventurePack, generateAdventureWorld } from './generate-world';
+import { worldNamesFrom } from './content/world-names';
+import { storyView } from './content/story';
+import { replayCommands } from './engine/play';
 import {
   selectFixedAdventure,
   validateFixedAdventure,
@@ -325,14 +329,14 @@ describe('fixed Adventures', () => {
       commands.map(() => 'content'),
     );
     const resumed = importSaveFile(exportSaveFile(save));
-    const target = document.createElement('main');
+    const world = generateAdventureWorld(resumed.settings);
+    const pack = adventurePack(resumed.settings);
+    const named = { ...world, names: worldNamesFrom(pack, world) };
+    const state = replayCommands(named, resumed.commands, resumed.commandModes);
 
     expect(resumed.settings).toEqual(settings);
-    expect(renderPlayScreen(target, resumed.settings, {
-      commands: resumed.commands,
-      commandModes: resumed.commandModes,
-    })).toBe(true);
-    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+    expect(state.goalReached).toBe(true);
+    expect(storyView(pack, resumed.settings, state).ending?.toLowerCase()).toContain('teapot');
     },
     15_000,
   );
