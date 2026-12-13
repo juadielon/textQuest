@@ -53,8 +53,8 @@ export function worldNamesFrom(
         placeId,
         aliases: [...aliasesFor(name), ...aliases],
         ...conversations?.length ? {
-          conversations: conversations.map(({ id: topicId, label, aliases }) =>
-            ({ id: topicId, label, aliases })),
+          conversations: conversations.map(({ id: topicId, label, aliases, choiceStepId }) =>
+            ({ id: topicId, label, aliases, ...(choiceStepId ? { choiceStepId } : {}) })),
         } : {},
       })),
     ...(details.length ? { details } : {}),

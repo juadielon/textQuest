@@ -49,7 +49,10 @@ export interface AdventureProof {
   readonly facts: readonly AdventureStoryFact[];
   readonly storyPurpose: AdventureClaim;
   readonly objective: AdventureClaim;
+  /** Proof for the plot's first Ending. */
   readonly ending: AdventureEndingProof;
+  /** Proofs for any later condition-selected Ending variants. */
+  readonly endingVariants?: readonly AdventureEndingProof[];
 }
 
 /** One complete fixed Adventure from the authored catalogue. */
@@ -980,6 +983,28 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
     throw new RangeError('The fixed Adventure is not winnable.');
   }
 
+  const stepsById = new Map(adventure.world.solution.steps.map((step) => [step.id, step]));
+  const conversationChoiceSteps = new Set<string>();
+  for (const character of adventure.pack.characters) {
+    for (const topic of character.conversations ?? []) {
+      if (topic.choiceStepId === undefined) continue;
+      const step = stepsById.get(topic.choiceStepId);
+      if (!step?.choiceId || step.placeId !== character.placeId) {
+        throw new RangeError(
+          `The Conversation topic "${topic.id}" does not select a local mutually exclusive step.`,
+        );
+      }
+      conversationChoiceSteps.add(step.id);
+    }
+    for (const testimony of character.testimony ?? []) {
+      if (!conversationChoiceSteps.has(testimony.sourceStepId)) {
+        throw new RangeError(
+          `The testimony for "${character.id}" does not come from a disclosed Conversation choice.`,
+        );
+      }
+    }
+  }
+
   const facts = new Map(adventure.proof.facts.map((fact) => [fact.id, fact]));
   if (facts.size !== adventure.proof.facts.length) {
     throw new RangeError('The Adventure proof has a repeated Story fact ID.');
@@ -1030,55 +1055,57 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
     }
   }
 
-  if (adventure.plot.endingIds.length !== 1
-    || adventure.proof.ending.endingId !== adventure.plot.endingIds[0]) {
-    throw new RangeError('The Ending proof must link the selected plot Ending.');
+  const endingProofs = [adventure.proof.ending, ...(adventure.proof.endingVariants ?? [])];
+  if (endingProofs.length !== adventure.plot.endingIds.length
+    || endingProofs.some(({ endingId }) => !adventure.plot.endingIds.includes(endingId))
+    || new Set(endingProofs.map(({ endingId }) => endingId)).size !== endingProofs.length) {
+    throw new RangeError('Every plot Ending needs one distinct linked proof.');
   }
-  const ending = adventure.pack.endings.find(
-    ({ id }) => id === adventure.proof.ending.endingId,
-  );
-  if (!ending) {
-    throw new RangeError('The Ending proof refers to unknown authored text.');
-  }
-  const endingLinkedFactIds = new Set<string>();
-  for (let index = 0; index < ending.text.length; index += 1) {
-    const part = ending.text[index];
-    const proofPart = adventure.proof.ending.parts[index];
-    const factIds = proofPart?.factIds ?? [];
-    const provedEntities = new Set(factIds.flatMap((factId) => {
-      const fact = facts.get(factId);
-      if (!fact) {
-        throw new RangeError(`A Story claim refers to the unknown fact "${factId}".`);
+  for (const endingProof of endingProofs) {
+    const ending = adventure.pack.endings.find(({ id }) => id === endingProof.endingId);
+    if (!ending) {
+      throw new RangeError('The Ending proof refers to unknown authored text.');
+    }
+    const endingLinkedFactIds = new Set<string>();
+    for (let index = 0; index < ending.text.length; index += 1) {
+      const part = ending.text[index];
+      const proofPart = endingProof.parts[index];
+      const factIds = proofPart?.factIds ?? [];
+      const provedEntities = new Set(factIds.flatMap((factId) => {
+        const fact = facts.get(factId);
+        if (!fact) {
+          throw new RangeError(`A Story claim refers to the unknown fact "${factId}".`);
+        }
+        endingLinkedFactIds.add(factId);
+        return [
+          ...(fact.entityRefs ?? []).map(entityReferenceKey),
+          ...entityReferencesNamedIn(adventure, fact.claim).map(entityReferenceKey),
+        ];
+      }));
+      const namedEntities = typeof part === 'string'
+        ? entityReferencesNamedIn(adventure, part)
+        : [part];
+      for (const reference of namedEntities) {
+        if (!provedEntities.has(entityReferenceKey(reference))) {
+          throw new RangeError(
+            `The Ending names the ${reference.kind} "${reference.id}" without a supporting Story fact.`,
+          );
+        }
       }
-      endingLinkedFactIds.add(factId);
-      return [
-        ...(fact.entityRefs ?? []).map(entityReferenceKey),
-        ...entityReferencesNamedIn(adventure, fact.claim).map(entityReferenceKey),
-      ];
-    }));
-    const namedEntities = typeof part === 'string'
-      ? entityReferencesNamedIn(adventure, part)
-      : [part];
-    for (const reference of namedEntities) {
-      if (!provedEntities.has(entityReferenceKey(reference))) {
-        throw new RangeError(
-          `The Ending names the ${reference.kind} "${reference.id}" without a supporting Story fact.`,
-        );
+      if (proofPart && !factIds.length) {
+        throw new RangeError('Every displayed Ending part must link to a Story fact.');
+      }
+      if (proofPart && !sameProsePart(proofPart.prose, part)) {
+        throw new RangeError('The displayed Ending is not backed by a linked proof claim.');
       }
     }
-    if (proofPart && !factIds.length) {
-      throw new RangeError('Every displayed Ending part must link to a Story fact.');
-    }
-    if (proofPart && !sameProsePart(proofPart.prose, part)) {
+    if (endingProof.parts.length !== ending.text.length) {
       throw new RangeError('The displayed Ending is not backed by a linked proof claim.');
     }
-  }
-  if (adventure.proof.ending.parts.length !== ending.text.length) {
-    throw new RangeError('The displayed Ending is not backed by a linked proof claim.');
-  }
-  for (const fact of adventure.proof.facts) {
-    if (!endingLinkedFactIds.has(fact.id)) {
-      throw new RangeError(`The Ending must require the Story fact "${fact.id}".`);
+    for (const fact of adventure.proof.facts) {
+      if (!endingLinkedFactIds.has(fact.id)) {
+        throw new RangeError(`The Ending must require the Story fact "${fact.id}".`);
+      }
     }
   }
 }

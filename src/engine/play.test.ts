@@ -6,7 +6,7 @@ import { selectFixedAdventure } from '../fixed-adventures';
 import { checkWinnability } from '../winnability';
 import { commandHelp } from './commands';
 import {
-  discoveredTargets, playCommand, replayCommands, runAction, startPlay,
+  availableConversationTopics, discoveredTargets, playCommand, replayCommands, runAction, startPlay,
 } from './play';
 import type { PlayState, PlayWorld } from './play';
 
@@ -1825,6 +1825,75 @@ describe('play with content-pack names', () => {
     expect(replayed).toMatchObject({
       turns: 0,
       conversation: { personId: 'guard', topicIdsUsed: ['locked-door'] },
+    });
+  });
+
+  it('records consequential Conversation topics as undoable mutually exclusive choices', () => {
+    const world: PlayWorld = {
+      startPlaceId: 'hall',
+      places: [{ id: 'hall' }],
+      exits: [],
+      items: [],
+      clues: [],
+      names: {
+        places: [{ id: 'hall', name: 'Hall' }],
+        items: [],
+        clues: [],
+        people: [{
+          id: 'mina',
+          name: 'Mina Wren',
+          placeId: 'hall',
+          conversations: [
+            { id: 'trust', label: 'Trust the explanation', choiceStepId: 'trust-clara' },
+            { id: 'check', label: 'Check the records first', choiceStepId: 'check-clara' },
+          ],
+        }],
+      },
+      solution: {
+        steps: [
+          {
+            id: 'trust-clara', placeId: 'hall', conditions: {},
+            effects: [], choiceId: 'clara-trust',
+          },
+          {
+            id: 'check-clara', placeId: 'hall', conditions: {},
+            effects: [], choiceId: 'clara-trust',
+          },
+        ],
+        goal: { placeId: 'hall', conditions: { choicesMade: ['clara-trust'] } },
+      },
+    };
+    const start = startPlay(world);
+    const opened = playCommand(world, start, 'talk to Mina Wren');
+    const selected = playCommand(
+      world, opened.state, 'talk to Mina Wren about Trust the explanation',
+    );
+    const closed = playCommand(
+      world, selected.state, 'talk to Mina Wren about Check the records first',
+    );
+
+    expect(availableConversationTopics(world, opened.state, 'mina').map(({ id }) => id))
+      .toEqual(['trust', 'check']);
+    expect(discoveredTargets(world, opened.state).filter(({ kind }) => kind === 'choice'))
+      .toEqual([]);
+    expect(selected.state).toMatchObject({
+      turns: 1,
+      goalReached: true,
+      stepsDone: ['trust-clara'],
+      conversation: { personId: 'mina', topicIdsUsed: ['trust'] },
+    });
+    expect(closed.state).toBe(selected.state);
+    expect(playCommand(world, selected.state, 'undo').state).toBe(opened.state);
+    const hintStageTwo = playCommand(world, opened.state, 'hint').state;
+    const hintStageThree = playCommand(world, playCommand(world, hintStageTwo, 'hint').state, 'hint');
+    expect(hintStageThree.message).toBe('Try talking to Mina Wren about Trust the explanation.');
+    expect(replayCommands(world, [
+      'talk to Mina Wren',
+      'talk to Mina Wren about Trust the explanation',
+    ], ['content', 'content'])).toMatchObject({
+      turns: 1,
+      goalReached: true,
+      stepsDone: ['trust-clara'],
     });
   });
 

@@ -5,6 +5,7 @@ import type { PlayWorld } from './engine/play';
 import { parseShareWord } from './adventure-settings';
 import { selectFixedAdventure } from './fixed-adventures';
 import { replayCommands } from './engine/play';
+import { worldNamesFrom } from './content/world-names';
 import {
   findWinningCommands, SOLUTION_SEARCH_LIMIT, solutionModeEnabled,
 } from './solution';
@@ -98,6 +99,23 @@ describe('solution mode', () => {
     const world = selectFixedAdventure(parseShareWord('silverteapot-short')).world;
     const route = findWinningCommands(world);
     expect(route.length).toBeGreaterThan(0);
+    expect(replayCommands(world, route).goalReached).toBe(true);
+  });
+
+  it('finds Borrowed Honey consequences through their Conversation topics', () => {
+    const selected = selectFixedAdventure(parseShareWord('alteredledger-short'));
+    const world: PlayWorld = {
+      ...selected.world,
+      names: worldNamesFrom(selected.pack, selected.world),
+    };
+    const route = findWinningCommands(world);
+
+    expect(route).toEqual(expect.arrayContaining([
+      expect.stringMatching(/^talk to Mina Wren about /),
+      expect.stringMatching(/^talk to Clara Cobb about /),
+      expect.stringMatching(/^talk to Nell Mallow about /),
+    ]));
+    expect(route.every((command) => !/^choose choice \d+$/i.test(command))).toBe(true);
     expect(replayCommands(world, route).goalReached).toBe(true);
   });
 

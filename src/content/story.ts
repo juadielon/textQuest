@@ -107,14 +107,21 @@ export function matchingEnding(
   let match: ContentEnding | undefined;
   for (const id of plot.endingIds) {
     const ending = pack.endings.find((candidate) => candidate.id === id);
-    if (ending && meetsConditions(ending.conditions, state)) match = ending;
+    if (ending && meetsConditions(pack, ending.conditions, state)) match = ending;
   }
   return match;
 }
 
-function meetsConditions(conditions: Conditions, state: StoryState): boolean {
+function meetsConditions(
+  pack: ContentPack, conditions: Conditions, state: StoryState,
+): boolean {
+  const choicesMade = conditions.choicesMade?.length
+    ? new Set(pack.solution.steps.flatMap(({ id, choiceId }) =>
+      state.stepsDone.includes(id) && choiceId !== undefined ? [choiceId] : []))
+    : undefined;
   return (conditions.itemsHeld ?? []).every((id) => state.itemsHeld.includes(id))
     && (conditions.placesVisited ?? []).every((id) => state.placesVisited.includes(id))
     && (conditions.stepsDone ?? []).every((id) => state.stepsDone.includes(id))
-    && (conditions.cluesRevealed ?? []).every((id) => state.cluesRevealed.includes(id));
+    && (conditions.cluesRevealed ?? []).every((id) => state.cluesRevealed.includes(id))
+    && (conditions.choicesMade ?? []).every((id) => choicesMade?.has(id));
 }

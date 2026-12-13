@@ -48,6 +48,8 @@ export interface Conditions {
   readonly stepsDone?: readonly string[];
   /** Clues the player must have found. */
   readonly cluesRevealed?: readonly string[];
+  /** Mutually exclusive choice groups that the player must have answered. */
+  readonly choicesMade?: readonly string[];
 }
 
 /**

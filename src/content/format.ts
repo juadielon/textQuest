@@ -10,6 +10,12 @@ export type EntityReference = {
 /** Literal prose interleaved with entity names; not executable interpolation. */
 export type Prose = readonly (string | EntityReference)[];
 
+/** Authored prose shown after its normal PlayState conditions match. */
+export interface ConditionalProse {
+  readonly conditions: Conditions;
+  readonly text: Prose;
+}
+
 /** A visible detail the player can examine while at its authored Place. */
 export interface ContentSceneDetail {
   readonly id: string;
@@ -22,6 +28,8 @@ export interface ContentSceneDetail {
 export interface ContentPlace extends Place {
   readonly name: string;
   readonly description: Prose;
+  /** Later descriptions replace the opening prose after the matching progress. */
+  readonly descriptionVariants?: readonly ConditionalProse[];
   /** Meaningful details explicitly authored as examinable parts of this Place. */
   readonly details?: readonly ContentSceneDetail[];
 }
@@ -32,6 +40,16 @@ export interface ConversationTopic {
   readonly label: string;
   readonly aliases: readonly string[];
   readonly response: Prose;
+  /** Later responses replace the base response after the matching progress. */
+  readonly responseVariants?: readonly ConditionalProse[];
+  /** The mutually exclusive world step completed when this topic is selected. */
+  readonly choiceStepId?: string;
+}
+
+/** A neutral summary of testimony disclosed by one completed step. */
+export interface CharacterTestimony {
+  readonly sourceStepId: string;
+  readonly summary: Prose;
 }
 
 /** A named character and the reason they take part in the story. */
@@ -44,6 +62,8 @@ export interface ContentCharacter {
   readonly description: Prose;
   readonly motive: Prose;
   readonly conversations?: readonly ConversationTopic[];
+  /** Only completed source steps may contribute summaries to People involved. */
+  readonly testimony?: readonly CharacterTestimony[];
 }
 
 /** An item, either placed initially or awarded by a step. */

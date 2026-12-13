@@ -3,9 +3,12 @@ import type { AdventureWorld, Conditions } from './adventure-world';
 import type { CommandTarget } from './engine/commands';
 import { commandKeywords, normaliseName, parseCommand } from './engine/commands';
 import {
-  discoveredTargets, playCommand, startPlay, type CommandReplayMode, type PlayState, type PlayWorld,
+  availableConversationTopics, discoveredTargets, playCommand, startPlay,
+  type CommandReplayMode, type PlayState, type PlayWorld,
 } from './engine/play';
-import type { ContentPack, EntityReference, PlotStructure, Prose } from './content/format';
+import type {
+  ConditionalProse, ContentPack, EntityReference, PlotStructure, Prose,
+} from './content/format';
 import { aliasesFor, worldNamesFrom } from './content/world-names';
 import { genreLabels } from './start-screen-model';
 import { findWinningCommands, solutionModeEnabled } from './solution';
@@ -180,10 +183,12 @@ export function renderPlayScreen(
   const map = element('section', 'play-map');
   map.setAttribute('aria-label', 'Visited Places map');
   const caseProgress = element('section', 'play-case-progress');
+  const peopleInvolved = element('ul', 'play-people-involved');
   const turns = element('p');
   const sidebar = element('aside', 'play-sidebar',
     element('h2', undefined, 'Things carried'), inventory,
-    element('h2', undefined, 'Evidence found'), clues, caseProgress, turns);
+    element('h2', undefined, 'Evidence found'), clues, caseProgress,
+    element('h2', undefined, 'People involved'), peopleInvolved, turns);
   sidebar.setAttribute('aria-label', 'Your progress');
   const automaticOptionalSteps = new Set(pack.optionalDiscoveries.flatMap(({ id }) => {
     const step = world.solution.steps.find((entry) => entry.id === id);
@@ -221,7 +226,9 @@ export function renderPlayScreen(
     objective.textContent = `Objective: ${objectiveText}`;
     const authoredPlace = pack.places.find(({ id }) => id === state.placeId);
     description.textContent = authoredPlace
-      ? renderProse(authoredPlace.description, pack, world, state, targets, knownPlaces) : '';
+      ? renderProse(proseForState(
+        authoredPlace.description, authoredPlace.descriptionVariants, pack, state,
+      ), pack, world, state, targets, knownPlaces) : '';
     description.hidden = !authoredPlace;
     placeText.textContent = playerLanguage(view.placeText);
     const presentPeople = pack.characters.filter(({ placeId }) =>
@@ -233,9 +240,13 @@ export function renderPlayScreen(
           person.description, pack, world, state, targets, knownPlaces)));
       const conversation = state.conversation?.personId === person.id
         ? state.conversation : undefined;
-      const availableTopics = conversation
-        ? person.conversations?.filter(({ id }) => !conversation.topicIdsUsed.includes(id)) ?? []
-        : [];
+      const availableTopicIds = new Set(
+        conversation
+          ? availableConversationTopics(world, state, person.id).map(({ id }) => id)
+          : [],
+      );
+      const availableTopics = person.conversations?.filter(({ id }) =>
+        availableTopicIds.has(id)) ?? [];
       if (availableTopics.length) {
         const topics = element('div', 'play-conversation-topics');
         for (const topic of availableTopics) {
@@ -317,6 +328,13 @@ export function renderPlayScreen(
       ...(caseRows.length ? [caseList] : [element('p', undefined, 'No open questions remain.')]),
       ...(provedFacts.length ? [element('h3', undefined, 'Facts established'), factsList] : []),
     );
+    fillDetails(peopleInvolved, pack.characters.flatMap((person) =>
+      (person.testimony ?? []).flatMap((entry) =>
+        state.stepsDone.includes(entry.sourceStepId) ? [{
+          name: person.name,
+          text: renderProse(entry.summary, pack, world, state, targets, knownPlaces),
+        }] : [])),
+    'No testimony has been disclosed yet.');
     turns.textContent = `Turns taken: ${view.turns}`;
     ending.hidden = !view.ended;
     endingText.textContent = `You reached your goal in ${view.turns} `
@@ -358,12 +376,12 @@ export function renderPlayScreen(
     const person = personId ? pack.characters.find(({ id }) => id === personId) : undefined;
     const topic = parsed.ok && parsed.action.kind === 'talk' && 'topic' in parsed.action
       ? parsed.action.topic : undefined;
-    const usedTopicIds = previousState.conversation
-      && previousState.conversation.personId === personId
-      ? previousState.conversation.topicIdsUsed : [];
+    const availableTopicIds = personId
+      ? new Set(availableConversationTopics(world, previousState, personId).map(({ id }) => id))
+      : new Set<string>();
     const conversation = person && topic
       ? person.conversations?.find((entry) =>
-        !usedTopicIds.includes(entry.id)
+        availableTopicIds.has(entry.id)
         && [entry.label, ...(entry.aliases ?? [])].some((label) =>
           normaliseName(label) === normaliseName(topic)))
       : undefined;
@@ -379,7 +397,9 @@ export function renderPlayScreen(
             person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
           )} `
           : ''}${turn.message} ${renderProse(
-            conversation.response, pack, world, state, discoveredTargets(world, state), knownPlaces,
+            proseForState(
+              conversation.response, conversation.responseVariants, pack, state,
+            ), pack, world, state, discoveredTargets(world, state), knownPlaces,
           )}`
         : topic
           ? turn.message
@@ -740,6 +760,29 @@ function fillDetails(
 
 function playerLanguage(text: string): string {
   return text.replace(/Clues found/g, 'Evidence found');
+}
+
+function proseForState(
+  prose: Prose,
+  variants: readonly ConditionalProse[] | undefined,
+  pack: ContentPack,
+  state: PlayState,
+): Prose {
+  let selected = prose;
+  for (const variant of variants ?? []) {
+    const choicesMade = variant.conditions.choicesMade?.length
+      ? new Set(pack.solution.steps.flatMap(({ id, choiceId }) =>
+        state.stepsDone.includes(id) && choiceId !== undefined ? [choiceId] : []))
+      : undefined;
+    if ((variant.conditions.itemsHeld ?? []).every((id) => state.itemsHeld.includes(id))
+      && (variant.conditions.placesVisited ?? []).every((id) => state.placesVisited.includes(id))
+      && (variant.conditions.stepsDone ?? []).every((id) => state.stepsDone.includes(id))
+      && (variant.conditions.cluesRevealed ?? []).every((id) => state.cluesRevealed.includes(id))
+      && (variant.conditions.choicesMade ?? []).every((id) => choicesMade?.has(id))) {
+      selected = variant.text;
+    }
+  }
+  return selected;
 }
 
 function responseExplainsFact(response: string, claim: string, pack: ContentPack): boolean {

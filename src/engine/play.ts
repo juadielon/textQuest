@@ -70,6 +70,8 @@ export interface NamedConversationTopic {
   readonly id: string;
   readonly label: string;
   readonly aliases?: readonly string[];
+  /** The mutually exclusive world step selected by this topic. */
+  readonly choiceStepId?: string;
 }
 
 /**
@@ -138,6 +140,11 @@ interface Target {
 }
 
 const idName = (id: string) => id.replace(/[-_]+/g, ' ').trim() || id;
+
+function conversationChoiceStepIds(world: PlayWorld): ReadonlySet<string> {
+  return new Set(world.names?.people.flatMap(({ conversations = [] }) =>
+    conversations.flatMap(({ choiceStepId }) => choiceStepId ? [choiceStepId] : [])) ?? []);
+}
 
 function baseTargets(world: PlayWorld): CommandTarget[] {
   const { names } = world;
@@ -352,13 +359,16 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
   const names = namedTargets(world);
   const target = (kind: Target['kind']) => (id: string): CommandTarget =>
     names.find((entry) => entry.kind === kind && entry.id === id)!;
-  const choices = choicesHere(world, progress).map(({ id, step }): CommandTarget => {
-    const label = world.choiceNames?.find((entry) => entry.id === step.id);
-    return {
-      id, kind: 'choice', name: label?.name ?? idName(id),
-      ...label?.aliases?.length ? { aliases: label.aliases } : {},
-    };
-  });
+  const conversationChoices = conversationChoiceStepIds(world);
+  const choices = choicesHere(world, progress)
+    .filter(({ step }) => !conversationChoices.has(step.id))
+    .map(({ id, step }): CommandTarget => {
+      const label = world.choiceNames?.find((entry) => entry.id === step.id);
+      return {
+        id, kind: 'choice', name: label?.name ?? idName(id),
+        ...label?.aliases?.length ? { aliases: label.aliases } : {},
+      };
+    });
   const targets = [
     ...inWorldOrder(world.places, places).map(target('place')),
     ...world.names
@@ -431,11 +441,16 @@ function exitName(
     ?? (world.names ? rawExitName(world, progress, exit) : nameOf(world, 'exit', exit.id));
 }
 
-function meets(progress: Progress, conditions: Conditions): boolean {
+function meets(world: PlayWorld, progress: Progress, conditions: Conditions): boolean {
+  const choicesMade = conditions.choicesMade?.length
+    ? new Set(world.solution.steps.flatMap(({ id, choiceId }) =>
+      progress.stepsDone.has(id) && choiceId !== undefined ? [choiceId] : []))
+    : undefined;
   return (conditions.itemsHeld ?? []).every((id) => progress.itemsHeld.has(id))
     && (conditions.placesVisited ?? []).every((id) => progress.placesVisited.has(id))
     && (conditions.stepsDone ?? []).every((id) => progress.stepsDone.has(id))
-    && (conditions.cluesRevealed ?? []).every((id) => progress.cluesRevealed.has(id));
+    && (conditions.cluesRevealed ?? []).every((id) => progress.cluesRevealed.has(id))
+    && (conditions.choicesMade ?? []).every((id) => choicesMade?.has(id));
 }
 
 const needsItems = (step: PuzzleStep) => (step.conditions.itemsHeld ?? []).length > 0;
@@ -469,7 +484,7 @@ function stateFrom(world: PlayWorld, progress: Progress) {
 
 function goalMet(world: PlayWorld, progress: Progress): boolean {
   const goal = world.solution.goal;
-  return progress.placeId === goal.placeId && meets(progress, goal.conditions);
+  return progress.placeId === goal.placeId && meets(world, progress, goal.conditions);
 }
 
 // Arriving shows the place's clues, as the winnability checker does.
@@ -547,13 +562,13 @@ function stepsReadyHere(world: PlayWorld, progress: Progress): PuzzleStep[] {
     if (progress.stepsDone.has(step.id) && step.choiceId !== undefined) closedChoices.add(step.choiceId);
   }
   return world.solution.steps.filter((step) => step.placeId === progress.placeId
-    && !progress.stepsDone.has(step.id) && meets(progress, step.conditions)
+    && !progress.stepsDone.has(step.id) && meets(world, progress, step.conditions)
     && (step.choiceId === undefined || !closedChoices.has(step.choiceId)));
 }
 
 const actionsReadyHere = (world: PlayWorld, progress: Progress) =>
   world.solution.steps.filter((step) => step.placeId === progress.placeId
-    && !progress.stepsDone.has(step.id) && !isDecision(step) && meets(progress, step.conditions));
+    && !progress.stepsDone.has(step.id) && !isDecision(step) && meets(world, progress, step.conditions));
 
 // Only winning endings can be played until checkpoint recovery exists.
 function winningEndingReached(world: PlayWorld, progress: Progress): boolean {
@@ -578,9 +593,9 @@ function settle(world: PlayWorld, progress: Progress, includeMessages = true): s
   const automatic = world.solution.steps.filter((step) => step.placeId === progress.placeId
     && !isDecision(step) && !needsItems(step));
   for (let step = automatic.find((entry) => !progress.stepsDone.has(entry.id)
-    && meets(progress, entry.conditions)); step;
+    && meets(world, progress, entry.conditions)); step;
     step = automatic.find((entry) => !progress.stepsDone.has(entry.id)
-      && meets(progress, entry.conditions))) {
+      && meets(world, progress, entry.conditions))) {
     // A later automatic step can repeat an earlier clue effect, so keep this step's real reveals.
     const knownClues = new Set(progress.cluesRevealed);
     completeStep(world, progress, step, false);
@@ -774,6 +789,29 @@ function isPresent(world: PlayWorld, progress: Progress, { kind, id }: Target): 
   }
 }
 
+function availableTopicsFor(
+  world: PlayWorld, state: PlayState, progress: Progress, personId: string,
+): NamedConversationTopic[] {
+  const conversations = world.names?.people.find((person) => person.id === personId)
+    ?.conversations ?? [];
+  const topicIdsUsed = state.conversation?.personId === personId
+    ? state.conversation.topicIdsUsed : [];
+  const readyChoiceSteps = new Set(choicesHere(world, progress).map(({ step }) => step.id));
+  return conversations.filter((topic) =>
+    !topicIdsUsed.includes(topic.id)
+    && (topic.choiceStepId === undefined || readyChoiceSteps.has(topic.choiceStepId)));
+}
+
+/**
+ * Returns a present Character's unselected topics, including only open
+ * Conversation choices and pure topics. It never mutates PlayState.
+ */
+export function availableConversationTopics(
+  world: PlayWorld, state: PlayState, personId: string,
+): readonly NamedConversationTopic[] {
+  return availableTopicsFor(world, state, progressFrom(state), personId);
+}
+
 function talk(
   world: PlayWorld,
   state: PlayState,
@@ -788,7 +826,6 @@ function talk(
   if (!people.includes(id)) return reply('They are not here.');
   const targets = stateTargets(world, progress);
   const personName = stateNameOf(world, progress, 'person', id, targets);
-  const conversations = world.names?.people.find((person) => person.id === id)?.conversations ?? [];
   const activeConversation = state.conversation?.personId === id
     ? state.conversation : undefined;
   const topicIdsUsed = activeConversation?.topicIdsUsed ?? [];
@@ -802,28 +839,60 @@ function talk(
       message: `${capitalise(personName.replace(/^The\s/, 'the '))} greets you.`,
     };
   }
+  const conversations = availableTopicsFor(world, state, progress, id);
   const conversation = conversations.find((entry) =>
-    !topicIdsUsed.includes(entry.id)
-    && [entry.label, ...(entry.aliases ?? [])].some((label) =>
+    [entry.label, ...(entry.aliases ?? [])].some((label) =>
       normaliseName(label) === normaliseName(topic)));
-  const topics = conversations
-    .filter(({ id }) => !topicIdsUsed.includes(id))
-    .map(({ label }) => label);
+  const topics = conversations.map(({ label }) => label);
   if (!conversation) {
     return reply(`${capitalise(personName.replace(/^The\s/, 'the '))} does not know about that. ${
       topics.length ? `Try asking about ${listOf(topics)}.` : 'Try another question or type help.'
     }`);
   }
+  const nextConversation = {
+    personId: id,
+    topicIdsUsed: [...topicIdsUsed, conversation.id],
+  };
+  const conversationOpening = activeConversation ? undefined
+    : `${capitalise(personName.replace(/^The\s/, 'the '))} greets you.`;
+  if (conversation.choiceStepId !== undefined) {
+    const choice = choicesHere(world, progress).find(({ step }) =>
+      step.id === conversation.choiceStepId);
+    if (!choice) {
+      return reply(`${capitalise(personName.replace(/^The\s/, 'the '))} has moved on from that.`);
+    }
+    const changed = completeStep(world, progress, choice.step, true, true);
+    const endedWell = winningEndingReached(world, progress);
+    const settled = endedWell ? [] : settle(world, progress);
+    const goalReached = endedWell || goalMet(world, progress);
+    const messages = [
+      `${capitalise(personName.replace(/^The\s/, 'the '))} discusses that topic.`,
+      ...changed,
+      ...settled,
+    ];
+    if (endedWell) messages.push('Your adventure ends here, and you have won. Well done!');
+    else if (goalReached) messages.push('You have reached your goal. Well done!');
+    return {
+      state: {
+        ...stateFrom(world, progress),
+        turns: state.turns + 1,
+        goalReached,
+        previous: state,
+        hintStage: 0,
+        conversation: nextConversation,
+      },
+      message: messages.join(' '),
+      ...(conversationOpening ? { conversationOpening } : {}),
+    };
+  }
   return {
     state: {
       ...state,
-      conversation: { personId: id, topicIdsUsed: [...topicIdsUsed, conversation.id] },
+      conversation: nextConversation,
       previous: state,
     },
     message: `${capitalise(personName.replace(/^The\s/, 'the '))} discusses that topic.`,
-    ...(activeConversation ? {} : {
-      conversationOpening: `${capitalise(personName.replace(/^The\s/, 'the '))} greets you.`,
-    }),
+    ...(conversationOpening ? { conversationOpening } : {}),
   };
 }
 
@@ -1036,6 +1105,14 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
     const winningChoice = choices.find((choice) =>
       choiceHasWinningContinuation(world, progress, choice));
     if (winningChoice) {
+      const conversationChoice = world.names?.people.flatMap((person) =>
+        (person.conversations ?? []).flatMap((topic) =>
+          topic.choiceStepId === winningChoice.step.id ? [{ person, topic }] : []))[0];
+      if (conversationChoice) {
+        return `Try talking to ${conversationChoice.person.name} about ${
+          conversationChoice.topic.label
+        }.`;
+      }
       const name = stateNameOf(world, progress, 'choice', winningChoice.id);
       return `Try choosing ${name}.`;
     }
