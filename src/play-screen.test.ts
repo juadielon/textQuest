@@ -1345,6 +1345,7 @@ describe('renderPlayScreen', () => {
     );
   });
   it.each([
+    {
       length: 'short',
       approach: 'Keep to the records first',
       handling: 'Ask Mabel for the bare facts',
