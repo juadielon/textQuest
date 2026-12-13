@@ -894,6 +894,15 @@ describe('fixed Adventures', () => {
     }
   });
 
+  it('rejects a Story fact without an authored open question', () => {
+    const selected = selectFixedAdventure(parseShareWord('silverteapot-short'));
+    const facts = selected.proof.facts.map((fact, index) =>
+      index === 0 ? { ...fact, question: '' } : fact);
+    expect(() => validateFixedAdventure({
+      ...selected, proof: { ...selected.proof, facts },
+    })).toThrow('The Story fact "mabel-borrowed" needs an open question.');
+  });
+
   it('rejects a winnable route that does not prove every Story claim', () => {
     const selected = selectFixedAdventure(createNewAdventureSettings(
       'short',

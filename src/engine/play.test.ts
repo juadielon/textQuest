@@ -1884,6 +1884,22 @@ describe('play with content-pack names', () => {
     expect(revisit.message).not.toContain('New Clue recorded in Clues found');
   });
 
+  it('does not announce a previously seen clue as new after undo', () => {
+    const selected = selectFixedAdventure(parseShareWord('disruptedevent-short'));
+    const world: PlayWorld = {
+      ...selected.world,
+      names: worldNamesFrom(selected.pack, selected.world),
+      previouslySeenClues: new Set(['flour-sample']),
+    };
+    let state = startPlay(world);
+    state = playCommand(world, state, 'go bandstand').state;
+    state = playCommand(world, state, 'take jammy repair note').state;
+    const arrival = playCommand(world, state, 'go bakehouse');
+    expect(arrival.state.cluesRevealed).toContain('flour-sample');
+    expect(arrival.message).toContain('Flour print match is recorded in Clues found.');
+    expect(arrival.message).not.toContain('New Clue recorded');
+  });
+
   it('does not announce a clue effect as new when arrival already found it', () => {
     const base = sampleWorld();
     const world: AdventureWorld = {
@@ -1897,6 +1913,20 @@ describe('play with content-pack names', () => {
     expect(arrival.message).toContain(
       'New Clues recorded in Clues found: the note and the answer.',
     );
+  });
+
+  it('distinguishes fresh and previously seen clues found together', () => {
+    const base = sampleWorld();
+    const world: PlayWorld = {
+      ...base,
+      clues: base.clues.map((clue) =>
+        clue.id === 'answer' ? { ...clue, placeId: 'study' } : clue),
+      previouslySeenClues: new Set(['note']),
+    };
+    const arrival = playCommand(world, startPlay(world), 'go study');
+    expect(arrival.message).toContain('New Clue recorded in Clues found: the answer.');
+    expect(arrival.message).toContain('the note is recorded in Clues found.');
+    expect(arrival.state.cluesRevealed).toEqual(expect.arrayContaining(['note', 'answer']));
   });
 
   it('announces a repeated automatic clue effect only once', () => {

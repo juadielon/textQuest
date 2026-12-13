@@ -184,8 +184,9 @@ rules. It can show and accept content-pack names and aliases, and lets the
 player talk to people at their place. Hint stages now state what the next
 case fact still needs, point to useful discovered evidence or a Place, then
 name one valid action. Asking again cycles those useful stages. Hints stay
-optional, free, undo-safe and spoiler-free. The play screen shows completed
-Story facts in a compact case tracker. Checkpoint recovery is tracked in
+optional, free, undo-safe and spoiler-free. The play screen presents open
+questions linked to required Story facts and shows those facts as they are
+proved. Checkpoint recovery is tracked in
 [issue #82](https://github.com/juadielon/textQuest/issues/82).
 
 ### 6. Saves
@@ -250,9 +251,10 @@ topics use a safe in-world fallback. Conversation responses stay in the response
 log and do not create found-clue entries; undo and replay keep their state
 coherent. All three supported genres use the same authored conversation format.
 Puzzle completions and the authored Ending are appended to the response log.
-Current location, history and Ending are separate labelled sections. Clues are
-described as recorded evidence, not takeable room objects, and the sidebar
-shows completed Story facts without exposing pending claims. Newly found Clues
+The current location, history and command form share one workspace, with a
+separately labelled Ending. The sidebar separates things carried from recorded
+evidence and shows authored open questions without exposing pending claims.
+Newly found Clues
 are announced in the command response with their authored names, including
 after save replay, while revisits do not announce them again.
 The Visited Places map shows all visited Places and open routes between them,

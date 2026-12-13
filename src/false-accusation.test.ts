@@ -181,6 +181,26 @@ describe('false-accusation Adventures', () => {
     );
   });
 
+  it.each([
+    ['falseaccusationshort', shortCommands.slice(0, 5),
+      'Kit saw an object slide towards the folding table after Ada had already left the lane.',
+      'jam cloth'],
+    ['falseaccusationlong', longCommands.slice(0, 33),
+      'The measured hinge matches the later angle and shows how a round spoon could roll.',
+      'rail gap'],
+  ])('explains a new Clue without revealing a hidden name in %s', (word, commands, explanation, hidden) => {
+    const target = document.createElement('main');
+    renderPlayScreen(target, parseShareWord(word), {
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+
+    const response = target.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent;
+    expect(response).toContain(explanation);
+    expect(response?.toLowerCase()).not.toContain(hidden);
+    expect(response).not.toMatch(/\bsomething\b|\bsome evidence\b/i);
+  });
+
   it('converges two evidence threads in the fixed medium route', () => {
     const settings = parseShareWord('falseaccusationmedium');
     const selected = selectFixedAdventure(settings);
