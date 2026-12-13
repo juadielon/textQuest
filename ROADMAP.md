@@ -319,7 +319,9 @@ choice groups, and checks Conversation controls, side panels, the visited-Place
 map, Ending tone, save/resume and undo against the same replayed state. Exact
 browser checks cover the current desktop flow, but a real screen reader has not
 yet been used. Generated development stories, shares and saves remain
-unsupported product paths and are not part of release compatibility.
+unsupported product paths and are not part of release compatibility, as
+recorded by the accepted fixed-catalogue decision in
+[`docs/adr/0001-fixed-authored-adventure-catalogue.md`](docs/adr/0001-fixed-authored-adventure-catalogue.md).
 Release acceptance for
 [issue #132](https://github.com/juadielon/textQuest/issues/132) remains blocked
 on five human blind playtests, one for each Scenario bundle. The checklist is in

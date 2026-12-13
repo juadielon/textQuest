@@ -33,13 +33,24 @@ function topicLabels(target: HTMLElement): readonly string[] {
 
 function progressCopy(target: HTMLElement) {
   return {
+    place: target.querySelector('.play-place-name')?.textContent,
+    description: target.querySelector('.play-description')?.textContent,
     carried: target.querySelector('.play-sidebar > ul')?.textContent,
     clues: target.querySelector('.play-sidebar > ul:nth-of-type(2)')?.textContent,
     questions: target.querySelector('.play-case-progress')?.textContent,
     testimony: target.querySelector('.play-people-involved')?.textContent,
     map: target.querySelector('.play-map-list')?.textContent,
+    conversation: target.querySelector('.play-people')?.textContent,
     ending: target.querySelector('.play-authored-ending')?.textContent,
+    endingHidden: target.querySelector<HTMLElement>('.play-ending')?.hidden,
     turns: target.querySelector('.play-sidebar > p')?.textContent,
+  };
+}
+
+function renderedCopy(target: HTMLElement) {
+  return {
+    ...progressCopy(target),
+    log: target.querySelector('.play-log')?.textContent,
   };
 }
 
@@ -152,7 +163,7 @@ describe('release player loop', () => {
 
       expect(encodeShareWord(resumed.settings)).toBe(shareWord);
       expect(resumed.settings.catalogueId).toBe(selected.id);
-      expect(progressCopy(replayed)).toEqual(progressCopy(completed));
+      expect(renderedCopy(replayed)).toEqual(renderedCopy(completed));
 
       let state = startPlay(world);
       let firstChoiceIndex = -1;
@@ -206,6 +217,7 @@ describe('release player loop', () => {
         commandModes: undoneCommands.map(() => 'content'),
       });
       expect(topicLabels(undone)).toEqual(topicLabels(conversation));
+      expect(progressCopy(undone)).toEqual(progressCopy(conversation));
       const undoneState = replayCommands(world, undoneCommands, undoneCommands.map(() => 'content'));
       expect(undoneState.stepsDone.filter((id) =>
         world.solution.steps.some((step) => step.id === id && step.choiceId !== undefined)))
