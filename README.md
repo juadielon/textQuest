@@ -80,12 +80,12 @@ The 15-run cosy-mystery pool still needs one independent blind playtest per
 Scenario bundle. The checklist and required record evidence are in
 [`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
 Hand-built worlds support mutually exclusive choices and winning endings.
-All three Borrowed Honey Ledger Adventures now use three connected,
-consequential Character Conversation choices. They change disclosed testimony,
-later prose and Ending tone while keeping the same culprit, proof, Objective and
-share word.
-The **People involved** list shows only neutral summaries of testimony the
-player has disclosed. Other fixed runs still do not use these choices.
+All three Borrowed Honey Ledger Adventures and all three Marmalade Spoon
+Adventures now use three connected consequential Character Conversation
+choices. They change disclosed testimony, later prose and Ending tone while
+keeping the same culprit, proof, Objective and share word. The **People
+involved** list shows only neutral summaries of testimony the player has
+disclosed. Other fixed runs still do not use these choices.
 Failure endings remain blocked until checkpoint recovery is available. There
 is no turn-based combat.
 
@@ -185,10 +185,11 @@ Each saved command keeps its matching mode, so older exact ID and authored-name
 histories keep their original meaning and newer forgiving commands replay.
 
 The world rules support mutually exclusive choices and early endings.
-The play engine supports these choices and winning endings
-in hand-built worlds and all three Borrowed Honey Ledger runs. Consequential
-Conversation topics use the same deterministic choice steps as other choices,
-so undo, saves and command replay restore them through normal PlayState.
+The play engine supports these choices and winning endings in hand-built
+worlds and all three Borrowed Honey Ledger and Marmalade Spoon runs.
+Consequential Conversation topics use the same deterministic choice steps as
+other choices, so undo, saves and command replay restore them through normal
+PlayState.
 Choices appear only when they are available, can be undone, and do not reveal
 hidden outcomes or puzzle answers. The final Hint can name a currently
 available Conversation choice only after the checker finds a winning
