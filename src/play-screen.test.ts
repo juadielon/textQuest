@@ -252,7 +252,8 @@ describe('renderPlayScreen', () => {
     expect(map.querySelectorAll('.play-map-node')).toHaveLength(3);
     expect(map.textContent).toContain('3 Places explored');
     expect(onCommand).toHaveBeenLastCalledWith(
-      ['go old tower', 'go garden', 'go gate'], ['content', 'content', 'content'],
+      ['go old tower', 'go garden', 'go gate'],
+      ['content-forgiving', 'content-forgiving', 'content-forgiving'],
     );
 
     type(target, 'undo');
