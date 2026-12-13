@@ -1035,6 +1035,25 @@ describe('renderPlayScreen', () => {
       .not.toContain('Nell said the transfer should be recorded without treating Clara as dishonest.');
   });
 
+  it.each([
+    'bramblebell-short',
+    'bramblebell-medium',
+    'bramblebell-long',
+  ])('renders disclosed Bramble Bell suspicion testimony in %s', (shareWord) => {
+    const target = document.createElement('main');
+    renderPlayScreen(target, parseShareWord(shareWord));
+    type(target, 'go Baker kitchen');
+    type(target, 'talk to Ada Purl about Ask Ada openly');
+
+    expect(target.querySelector('.play-people-involved')?.textContent)
+      .toContain('Ada said the handbell suspicion should be checked openly.');
+    expect(target.querySelector('.play-people-involved')?.textContent)
+      .not.toContain('Ada said the suspicion should stay quiet while the records are checked.');
+    expect(target.textContent).not.toMatch(
+      /ask-ada-openly|keep-suspicion-quiet|ada-suspicion|choice \d/i,
+    );
+  });
+
   it('keeps public Story-purpose names while hiding undiscovered entities', () => {
     mockFixedAdventure(tinyWorld, {
       ...tinyPack,

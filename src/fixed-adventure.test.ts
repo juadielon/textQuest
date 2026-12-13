@@ -8,7 +8,7 @@ import {
 } from './adventure-settings';
 import { createAdventureLink } from './share-links';
 import { puzzleCompletions, resolveProse, storyView } from './content/story';
-import { replayCommands } from './engine/play';
+import { playCommand, replayCommands, startPlay } from './engine/play';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
 import { worldNamesFrom } from './content/world-names';
@@ -335,7 +335,149 @@ const brambleBellLongCommands = [
   'use Repaired handbell',
 ] as const;
 
+const brambleChoiceCases = [
+  {
+    shareWord: 'bramblebell-short',
+    commands: brambleBellShortCommands,
+  },
+  {
+    shareWord: 'bramblebell-medium',
+    commands: brambleBellMediumCommands,
+  },
+  {
+    shareWord: 'bramblebell-long',
+    commands: brambleBellLongCommands,
+  },
+] as const;
+
+function brambleCommandsWithChoices(
+  testCase: typeof brambleChoiceCases[number],
+  early: 'Ask Ada openly' | 'Keep suspicion quiet',
+  handling: 'Hear Kit’s account' | 'Ask for the repair facts',
+  treatment: 'Thank Kit for acting safely' | 'Set a formal repair rule',
+): readonly string[] {
+  const commands = testCase.commands.flatMap((command) => {
+    const additions: string[] = [command];
+    if (command === 'go Baker kitchen' && testCase.shareWord !== 'bramblebell-short') {
+      additions.push(`talk to Ada Purl about ${early}`);
+    }
+    if (command === 'go Clock shop') {
+      additions.push(
+        `talk to Kit Vale about ${handling}`,
+        `talk to Kit Vale about ${treatment}`,
+      );
+    }
+    return additions;
+  });
+  if (testCase.shareWord === 'bramblebell-short') {
+    commands.splice(
+      0,
+      0,
+      'go Baker kitchen',
+      `talk to Ada Purl about ${early}`,
+      'go Village hall',
+    );
+  }
+  return commands;
+}
+
 describe('fixed Adventures', () => {
+  it.each(brambleChoiceCases)(
+    'keeps $shareWord Character choices in public PlayState and its proof',
+    (testCase) => {
+      const selected = selectFixedAdventure(parseShareWord(testCase.shareWord));
+      const world = {
+        ...selected.world,
+        names: worldNamesFrom(selected.pack, selected.world),
+      };
+      const branches = [
+        {
+          early: 'Ask Ada openly',
+          handling: 'Hear Kit’s account',
+          treatment: 'Thank Kit for acting safely',
+          ending: 'The committee thanks Kit for acting before the danger',
+        },
+        {
+          early: 'Keep suspicion quiet',
+          handling: 'Ask for the repair facts',
+          treatment: 'Set a formal repair rule',
+          ending: 'The committee records a clear repair rule',
+        },
+      ] as const;
+
+      expect(() => validateFixedAdventure(selected)).not.toThrow();
+      const checked = checkWinnability(selected.world);
+      const coreWorld = {
+        ...selected.world,
+        solution: {
+          ...selected.world.solution,
+          steps: selected.world.solution.steps.filter(({ choiceId }) =>
+            choiceId === undefined),
+        },
+      };
+      expect(checked).toMatchObject({
+        winnable: true,
+        unreachableStepIds: [],
+      });
+      const checkedCore = checkWinnability(coreWorld);
+      if ('tooLarge' in checked || 'tooLarge' in checkedCore) {
+        throw new Error('The Bramble Bell worlds exceed the winnability limit.');
+      }
+      expect(checked.canGetStuck).toBe(checkedCore.canGetStuck);
+      const atAda = playCommand(
+        world,
+        playCommand(world, startPlay(world), 'go Baker kitchen').state,
+        'talk to Ada Purl about Ask Ada openly',
+      ).state;
+      expect(playCommand(world, atAda, 'undo').state.stepsDone).toEqual([]);
+
+      for (const branch of branches) {
+        const commands = brambleCommandsWithChoices(
+          testCase,
+          branch.early,
+          branch.handling,
+          branch.treatment,
+        );
+        let state = startPlay(world);
+        for (const command of commands) {
+          state = playCommand(world, state, command).state;
+        }
+        const view = storyView(selected.pack, selected.settings, state);
+
+        expect(state.goalReached).toBe(true);
+        expect(view.objective).toBe(selected.proof.objective.text);
+        expect(view.ending).toContain(branch.ending);
+        expect(selected.proof.facts.every(({ sourceStepId }) =>
+          state.stepsDone.includes(sourceStepId))).toBe(true);
+        expect(state.stepsDone.filter((id) => /^(?:ask-ada-openly|keep-suspicion-quiet)$/.test(id)))
+          .toHaveLength(1);
+        expect(state.stepsDone.filter((id) => /^(?:hear-kit-account|ask-kit-for-facts)$/.test(id)))
+          .toHaveLength(1);
+        expect(state.stepsDone.filter((id) =>
+          /^(?:thank-kit-for-safety|set-repair-reporting-rule)$/.test(id)))
+          .toHaveLength(1);
+        expect(replayCommands(world, commands, commands.map(() => 'content')))
+          .toEqual(state);
+        const rendered = document.createElement('main');
+        renderPlayScreen(rendered, selected.settings, {
+          commands,
+          commandModes: commands.map(() => 'content'),
+        });
+        expect(rendered.querySelector('.play-authored-ending')?.textContent)
+          .toContain(branch.ending);
+        expect(rendered.querySelector('.play-description')?.textContent)
+          .toMatch(branch.early === 'Ask Ada openly'
+            ? /Ada.*open/i
+            : /Ada.*(?:quiet|records)/i);
+        expect(rendered.querySelector('.play-people-involved')?.textContent)
+          .toContain(branch.early === 'Ask Ada openly'
+            ? 'Ada said the handbell suspicion should be checked openly.'
+            : 'Ada said the suspicion should stay quiet while the records are checked.');
+      }
+    },
+    15_000,
+  );
+
   it('does not generate an Adventure when the catalogue identity is missing', () => {
     const target = document.createElement('main');
     const legacySettings = {
@@ -849,7 +991,8 @@ describe('fixed Adventures', () => {
     expect(resumed.settings).toEqual(settings);
     expect(selected.id).toBe(id);
     expect(selected.world.places).toHaveLength(places);
-    expect(selected.world.solution.steps).toHaveLength(steps);
+    expect(selected.world.solution.steps.filter(({ choiceId }) =>
+      choiceId === undefined)).toHaveLength(steps);
     expect(state.goalReached).toBe(true);
     expect(story.introduction).toBe(introduction);
     expect(story.objective).toBe(objective);
@@ -1361,8 +1504,13 @@ describe('fixed Adventures', () => {
   it('renders a clear Bramble Bell Character lead and completion', () => {
     const target = document.createElement('main');
     const commands = [
+      'go Baker kitchen',
+      'talk to Ada Purl about Ask Ada openly',
+      'go Village hall',
       ...brambleBellShortCommands.slice(0, 9),
       'talk to Kit Vale about the inspection',
+      'talk to Kit Vale about Hear Kit’s account',
+      'talk to Kit Vale about Thank Kit for acting safely',
       ...brambleBellShortCommands.slice(9),
     ] as const;
 
@@ -1372,11 +1520,15 @@ describe('fixed Adventures', () => {
     });
 
     expect(target.querySelector('.play-log')?.textContent).toContain(
-      'The Work ticket records the cracked grip and the same-day repair. Use it with the Safety report to explain why the handbell moved.',
+      'Ada did not hide the question, so I will not hide the answer. The Work ticket records the cracked grip and the same-day repair.',
     );
     expect(target.querySelector('.play-log')?.textContent).toContain(
       'Kit moved the handbell because its wooden grip was splitting. He paid for the repair himself so it would be safe to use.',
     );
+    expect(target.querySelector('.play-authored-ending')?.textContent)
+      .toContain('The committee thanks Kit for acting before the danger');
+    expect(target.querySelector('.play-people-involved')?.textContent)
+      .toContain('Kit said he moved the handbell after the splitting grip was found in the inspection.');
     expect(target.querySelector('.play-log')?.textContent).not.toMatch(
       /\b(?:an?|the) item\b|\bsomething\b|\bsome evidence\b/i,
     );

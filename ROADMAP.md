@@ -111,6 +111,10 @@ generates them. The Borrowed Honey Ledger short now uses authored early trust,
 mid-story handling and final treatment choices in Character Conversations.
 They alter testimony, later prose and Ending tone through normal PlayState while
 the culprit, Objective, proof and fixed share identity stay unchanged.
+The Bramble Bell short, medium and long runs now apply that model to three
+connected choices about suspicion, testimony and Kit’s final treatment. Longer
+runs deepen the same decisions while preserving Kit’s responsibility, the
+safety motive, required evidence, safe final action, Objective and share words.
 Failure endings stay refused until checkpoint recovery
 ([issue #82](https://github.com/juadielon/textQuest/issues/82)). This play
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
@@ -261,8 +265,10 @@ conversation format.
 The Borrowed Honey Ledger short presents consequential topics with those same
 controls and records each one as a normal mutually exclusive choice. Its
 People involved section lists only the selected, disclosed testimony summaries.
-Scene prose and Ending tone update from the same saved PlayState, without showing
-scores, predictions or hidden branch names.
+All three Bramble Bell runs use the same controls for connected suspicion,
+testimony and treatment choices. Scene prose and Ending tone update from the
+same saved PlayState, without showing scores, predictions or hidden branch
+names.
 Puzzle completions and the authored Ending are appended to the response log.
 The current location, history and command form share one workspace, with a
 separately labelled Ending. The sidebar separates things carried from recorded
