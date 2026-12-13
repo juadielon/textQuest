@@ -943,6 +943,40 @@ describe('renderPlayScreen', () => {
     },
   );
 
+  it.each([
+    {
+      shareWord: 'disruptedevent-short',
+      topic: 'Hear the baker out',
+      path: ['go Bandstand', 'go Bakehouse'],
+    },
+    {
+      shareWord: 'disruptedevent-medium',
+      topic: 'Hear the baker’s account',
+      path: ['go Bandstand', 'go Bakehouse'],
+    },
+    {
+      shareWord: 'disruptedevent-long',
+      topic: 'Give the baker room to explain',
+      path: ['go Bakehouse'],
+    },
+  ] as const)(
+    'reveals Pip in disclosed trust testimony only after discovery in $shareWord',
+    ({ shareWord, topic, path }) => {
+      const target = document.createElement('main');
+      renderPlayScreen(target, parseShareWord(shareWord));
+      type(target, `talk to Etta Mallow about ${topic}`);
+
+      const before = target.querySelector('.play-people-involved')?.textContent ?? '';
+      expect(before).toContain('someone');
+      expect(before).not.toMatch(/\bPip(?: Alder)?\b/i);
+
+      path.forEach((command) => type(target, command));
+      const after = target.querySelector('.play-people-involved')?.textContent ?? '';
+      expect(after).toContain('Pip Alder');
+      expect(after).not.toContain('someone');
+    },
+  );
+
   it('renders Borrowed Honey Conversation consequences without hidden state or testimony', () => {
     const choiceScreen = document.createElement('main');
     renderPlayScreen(choiceScreen, parseShareWord('alteredledger-short'));

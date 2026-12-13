@@ -1,6 +1,8 @@
 import type { AdventureLength } from './adventure-settings';
 import type { AdventureWorld, Conditions } from './adventure-world';
-import type { ContentCharacter, ContentClue, ContentItem, ContentPlace, PuzzleFamily } from './content/format';
+import type {
+  ContentCharacter, ContentClue, ContentItem, ContentPlace, Prose, PuzzleFamily,
+} from './content/format';
 import type { FixedAdventure, FixedAdventureId } from './fixed-adventures';
 import { linkEndingProof } from './adventure-proof';
 
@@ -23,7 +25,7 @@ interface ChoiceOptionSpec {
   readonly label: string;
   readonly aliases: readonly string[];
   readonly response: string;
-  readonly testimony: string;
+  readonly testimony: string | Prose;
 }
 
 interface CharacterChoiceSpec {
@@ -228,14 +230,14 @@ const shortRun: RunSpec = {
           label: 'Hear the baker out',
           aliases: ['Hear Pip out', 'listen to Pip', 'trust Pip'],
           response: 'I will hear Pip Alder’s account before deciding what the missing crank means.',
-          testimony: 'Etta agreed to hear Pip’s account before judging the missing crank.',
+          testimony: ['Etta agreed to hear ', { kind: 'character', id: 'pip' }, '’s account before judging the missing crank.'],
         },
         {
           stepId: 'pip-trust-records',
           label: 'Check the evidence first',
           aliases: ['check the evidence', 'wait for proof'],
           response: 'I will keep to the evidence: we need the damaged caster and the timing before judging Pip Alder.',
-          testimony: 'Etta said the damaged caster and timing should be checked before judging Pip.',
+          testimony: ['Etta said the damaged caster and timing should be checked before judging ', { kind: 'character', id: 'pip' }, '.'],
         },
       ],
     },
@@ -498,14 +500,14 @@ const mediumRun: RunSpec = {
           label: 'Hear the baker’s account',
           aliases: ['Hear Pip’s account', 'hear Pip out', 'trust Pip'],
           response: 'I will hear Pip Alder’s account before the committee turns the delay into a judgement.',
-          testimony: 'Etta agreed to hear Pip’s account before the committee judged the delay.',
+          testimony: ['Etta agreed to hear ', { kind: 'character', id: 'pip' }, '’s account before the committee judged the delay.'],
         },
         {
           stepId: 'pip-trust-records',
           label: 'Put the records first',
           aliases: ['check the records', 'evidence first'],
           response: 'I will compare the wheel, load and timing records before judging Pip Alder’s reason for moving the crank.',
-          testimony: 'Etta said the wheel, load and timing records should come before judging Pip.',
+          testimony: ['Etta said the wheel, load and timing records should come before judging ', { kind: 'character', id: 'pip' }, '.'],
         },
       ],
     },
@@ -826,7 +828,7 @@ const longRun: RunSpec = {
           label: 'Give the baker room to explain',
           aliases: ['Give Pip room to explain', 'hear Pip out', 'trust Pip'],
           response: 'I will let Pip Alder connect his account to the trolley, clock and paper trail before anyone settles on blame.',
-          testimony: 'Etta said Pip should connect his account to the trolley, clock and paper trail before anyone settled on blame.',
+          testimony: ['Etta said ', { kind: 'character', id: 'pip' }, ' should connect his account to the trolley, clock and paper trail before anyone settled on blame.'],
         },
         {
           stepId: 'pip-trust-records',
@@ -931,7 +933,8 @@ function buildAdventure(spec: RunSpec): FixedAdventure {
         ...(character.testimony ?? []),
         ...characterChoices.flatMap((choice) => choice.options.map((option) => ({
           sourceStepId: option.stepId,
-          summary: [option.testimony],
+          summary: typeof option.testimony === 'string'
+            ? [option.testimony] : option.testimony,
         }))),
       ],
     };
