@@ -167,6 +167,99 @@ function withBorrowedHoneyChoices(
   return result;
 }
 
+const jamChoiceRoutes = {
+  short: [
+    '{trust}',
+    'go Bandstand',
+    'take Jammy repair note',
+    'go Bakehouse',
+    'use Jammy repair note',
+    'talk to Pip Alder about The cake trolley',
+    '{coordination}',
+    'go Orchard lane',
+    'go Repair bench',
+    'use Broken caster',
+    'go Festival equipment shed',
+    'use Equipment-shed chit',
+    'go Tea tent',
+    '{treatment}',
+    'go Festival field',
+    'use Brass turning handle',
+  ],
+  medium: [
+    '{trust}',
+    'go Bandstand',
+    'take Flour-covered token',
+    'go Bakehouse',
+    'use Flour-covered token',
+    'talk to Pip Alder about The missing crank',
+    '{coordination}',
+    'go Flour store',
+    'go Orchard lane',
+    'go Repair bench',
+    'use Short caster pin',
+    'go Print room',
+    'use Raffle delivery slip',
+    'go Clock kiosk',
+    'go Event committee hut',
+    'use Lock register',
+    'go Bicycle shed',
+    'use Spare axle',
+    'go Tea tent',
+    '{treatment}',
+    'go Festival equipment shed',
+    'use Equipment storage chit',
+    'go Field kitchen',
+    'use Brass turning handle',
+    'go Music room',
+    'go Community garden',
+    'go Festival field',
+    'use Start bell',
+  ],
+  long: [
+    '{trust}',
+    'take Flour-covered token',
+    'go Bakehouse',
+    'use Flour-covered token',
+    'talk to Pip Alder about The rescue',
+    '{coordination}',
+    'go Orchard lane',
+    'go Repair bench',
+    'use Short caster pin',
+    'go Flour store',
+    'go Community garden',
+    'use Raffle delivery slip',
+    'go Event committee hut',
+    'go Clock kiosk',
+    'use Stopped-clock tag',
+    'go Tea tent',
+    'use Helpers’ witness card',
+    '{treatment}',
+    'go Bicycle shed',
+    'use Spare axle',
+    'go Field kitchen',
+    'go Tool store',
+    'go Festival equipment shed',
+    'use Crisis-box chit',
+    'go Local library',
+    'go Bandstand',
+    'use Brass turning handle',
+    'go Flower tent',
+    'go Print room',
+    'go Score table',
+    'use Corrected blue labels',
+    'go Duck pond path',
+    'go Judging marquee',
+    'use Program bundle',
+    'go Parcel office',
+    'go Bell gallery',
+    'use Bell clapper',
+    'go Music room',
+    'go Festival field',
+    'use Festival starter',
+  ],
+} as const;
+
 const routes = {
   short: [
     'go Lending library',
@@ -449,7 +542,8 @@ describe('fixed Adventures', () => {
         settings: { genre: 'cosy-mystery', length },
       });
       expect(selected.world.places).toHaveLength(placeCount);
-      expect(selected.world.solution.steps).toHaveLength(stepCount);
+      expect(selected.world.solution.steps.filter(({ choiceId }) =>
+        choiceId === undefined)).toHaveLength(stepCount);
       expect(() => validateFixedAdventure(selected)).not.toThrow();
     },
   );
@@ -1185,6 +1279,154 @@ describe('fixed Adventures', () => {
     expect(new URL(link).searchParams.get('adventure')).toBe(word);
     expect(selectFixedAdventure(parseShareWord(word))).toEqual(selectFixedAdventure(settings));
   });
+
+  it.each([
+    ['disruptedevent-short', 'disrupted-event-short', 4],
+    ['disruptedevent-medium', 'disrupted-event-medium', 8],
+    ['disruptedevent-long', 'disrupted-event-long', 12],
+  ] as const)(
+    'adds three connected Character choice groups to the $0 proof',
+    (shareWord, catalogueId, factCount) => {
+      const selected = selectFixedAdventure(parseShareWord(shareWord));
+      const choiceSteps = selected.world.solution.steps.filter(({ choiceId }) =>
+        choiceId !== undefined);
+      const choiceGroups = [...new Set(choiceSteps.map(({ choiceId }) => choiceId))];
+
+      expect(() => validateFixedAdventure(selected)).not.toThrow();
+      expect(choiceGroups).toEqual([
+        'pip-trust',
+        'pip-coordination',
+        'pip-treatment',
+      ]);
+      expect(choiceSteps).toHaveLength(6);
+      expect(selected.proof.consequenceFacts).toHaveLength(2);
+      expect(selected.proof.endingVariants?.map(({ endingId }) => endingId)).toEqual([
+        `${catalogueId}-pip-thanked`,
+        `${catalogueId}-pip-handover`,
+      ]);
+      expect(selected.proof.facts).toHaveLength(factCount);
+      expect(selected.id).toBe(catalogueId);
+      expect(selected.shareWord).toBe(shareWord);
+    },
+  );
+
+  it.each([
+    {
+      shareWord: 'disruptedevent-short',
+      length: 'short',
+      people: ['Etta Mallow', 'Pip Alder', 'Nell Moss'],
+      trustChoices: [
+        ['Hear Pip out', 'pip-trust-listen'],
+        ['Check the evidence first', 'pip-trust-records'],
+      ],
+      coordinationChoices: [
+        ['Bring Pip into the repairs', 'pip-coordination-join'],
+        ['Keep Pip at the Bakehouse', 'pip-coordination-stall'],
+      ],
+      treatmentChoices: [
+        ['Thank Pip for the rescue', 'pip-treatment-thanks', 'thanked for saving the cakes'],
+        ['Record a careful handover', 'pip-treatment-handover', 'careful handover'],
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-medium',
+      length: 'medium',
+      people: ['Etta Mallow', 'Pip Alder', 'Nell Moss'],
+      trustChoices: [
+        ['Hear Pip’s account', 'pip-trust-listen'],
+        ['Put the records first', 'pip-trust-records'],
+      ],
+      coordinationChoices: [
+        ['Coordinate Pip with Hettie', 'pip-coordination-join'],
+        ['Keep Pip at the Bakehouse', 'pip-coordination-stall'],
+      ],
+      treatmentChoices: [
+        ['Include Pip in the opening', 'pip-treatment-thanks', 'joins Hettie and Nell'],
+        ['Record the committee handover', 'pip-treatment-handover', 'committee handover'],
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-long',
+      length: 'long',
+      people: ['Etta Mallow', 'Pip Alder', 'Nell Moss'],
+      trustChoices: [
+        ['Give Pip room to explain', 'pip-trust-listen'],
+        ['Keep every helper to the records', 'pip-trust-records'],
+      ],
+      coordinationChoices: [
+        ['Coordinate Pip, Nell and Hettie', 'pip-coordination-join'],
+        ['Keep Pip at the Bakehouse', 'pip-coordination-stall'],
+      ],
+      treatmentChoices: [
+        ['Thank Pip with the helpers', 'pip-treatment-thanks', 'shared opening'],
+        ['File the rescue handover', 'pip-treatment-handover', 'checked handover'],
+      ],
+    },
+  ] as const)(
+    'plays, undoes and replays every connected $shareWord Character branch',
+    ({
+      shareWord, length, people,
+      trustChoices, coordinationChoices, treatmentChoices,
+    }) => {
+      const selected = selectFixedAdventure(parseShareWord(shareWord));
+      const world = {
+        ...selected.world,
+        names: worldNamesFrom(selected.pack, selected.world),
+      };
+      const route = jamChoiceRoutes[length];
+
+      for (const [trust, trustStep] of trustChoices) {
+        for (const [coordination, coordinationStep] of coordinationChoices) {
+          for (const [treatment, treatmentStep, endingTone] of treatmentChoices) {
+            const choices = {
+              '{trust}': `talk to ${people[0]} about ${trust}`,
+              '{coordination}': `talk to ${people[1]} about ${coordination}`,
+              '{treatment}': `talk to ${people[2]} about ${treatment}`,
+            };
+            const commands = route.map((command) =>
+              choices[command as keyof typeof choices] ?? command);
+            let state = startPlay(world);
+
+            for (const command of commands) {
+              const nextState = playCommand(world, state, command).state;
+              if (command === choices['{treatment}']) {
+                expect(playCommand(world, nextState, 'undo').state).toEqual(state);
+              }
+              state = nextState;
+            }
+
+            expect(state.goalReached).toBe(true);
+            expect(state.stepsDone).toEqual(expect.arrayContaining([
+              trustStep, coordinationStep, treatmentStep,
+            ]));
+            expect(selected.proof.facts.every(({ sourceStepId }) =>
+              state.stepsDone.includes(sourceStepId))).toBe(true);
+            expect(storyView(selected.pack, selected.settings, state).ending)
+              .toContain(endingTone);
+            expect(replayCommands(
+              world,
+              commands,
+              commands.map(() => 'content'),
+            )).toEqual(state);
+            const save = createSave(
+              `${shareWord} choice replay`,
+              selected.settings,
+              commands,
+              new Date('2026-12-12T00:00:00.000Z'),
+              commands.map(() => 'content'),
+            );
+            const resumed = importSaveFile(exportSaveFile(save));
+            expect(replayCommands(
+              world,
+              resumed.commands,
+              resumed.commandModes,
+            )).toEqual(state);
+          }
+        }
+      }
+    },
+    60_000,
+  );
 
   it.each([
     {

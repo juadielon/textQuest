@@ -1,6 +1,8 @@
 import type { AdventureLength } from './adventure-settings';
-import type { AdventureWorld } from './adventure-world';
-import type { ContentCharacter, ContentClue, ContentItem, ContentPlace, PuzzleFamily } from './content/format';
+import type { AdventureWorld, Conditions } from './adventure-world';
+import type {
+  ContentCharacter, ContentClue, ContentItem, ContentPlace, Prose, PuzzleFamily,
+} from './content/format';
 import type { FixedAdventure, FixedAdventureId } from './fixed-adventures';
 import { linkEndingProof } from './adventure-proof';
 
@@ -18,6 +20,29 @@ interface StepSpec {
   readonly entityRefs?: FixedAdventure['proof']['facts'][number]['entityRefs'];
 }
 
+interface ChoiceOptionSpec {
+  readonly stepId: string;
+  readonly label: string;
+  readonly aliases: readonly string[];
+  readonly response: string;
+  readonly testimony: string | Prose;
+}
+
+interface CharacterChoiceSpec {
+  readonly id: string;
+  readonly characterId: string;
+  readonly placeId: string;
+  readonly conditions: Conditions;
+  readonly options: readonly ChoiceOptionSpec[];
+}
+
+interface EndingToneSpec {
+  readonly endingId: string;
+  readonly stepId: string;
+  readonly factId: string;
+  readonly text: string;
+}
+
 interface RunSpec {
   readonly id: FixedAdventureId;
   readonly length: AdventureLength;
@@ -32,6 +57,8 @@ interface RunSpec {
   readonly items: readonly ContentItem[];
   readonly clues: readonly ContentClue[];
   readonly steps: readonly StepSpec[];
+  readonly choices?: readonly CharacterChoiceSpec[];
+  readonly endingTones?: readonly EndingToneSpec[];
 }
 
 const shortRun: RunSpec = {
@@ -74,7 +101,20 @@ const shortRun: RunSpec = {
     { id: 'orchard-lane', name: 'Orchard lane', description: ['Jam-marked wheel tracks curve towards the community garden.'] },
     { id: 'repair-bench', name: 'Repair bench', description: ['A snapped caster and a small pile of washers sit on the same tea towel.'] },
     { id: 'prop-shed', name: 'Festival equipment shed', description: ['Painted flags are labelled in order, except for one box marked CRISIS.'] },
-    { id: 'tea-tent', name: 'Tea tent', description: ['Nell Moss guards the prize cakes while the repaired route keeps the trolley still.'] },
+    {
+      id: 'tea-tent', name: 'Tea tent',
+      description: ['Nell Moss guards the prize cakes while the repaired route keeps the trolley still.'],
+      descriptionVariants: [
+        {
+          conditions: { stepsDone: ['pip-coordination-join'] },
+          text: ['Nell has left a space beside the cake trolley for Pip to help with the coordinated reopening.'],
+        },
+        {
+          conditions: { stepsDone: ['pip-coordination-stall'] },
+          text: ['Nell keeps Pip’s Bakehouse duties separate while the repaired trolley route is checked.'],
+        },
+      ],
+    },
     { id: 'fete-field', name: 'Festival field', description: ['The crowd waits by the bandstand rail, ready to cheer at almost anything.'] },
   ],
   characters: [
@@ -97,7 +137,20 @@ const shortRun: RunSpec = {
       description: ['Pip keeps arranging and rearranging a tray of apricot buns.'],
       motive: ['He took the crank in a hurry to rescue the prize cakes and wants a chance to explain.'],
       conversations: [
-        { id: 'trolley', label: 'The cake trolley', aliases: ['crank', 'cakes'], response: ['A wheel broke in Orchard lane. I used the bandstand crank to steady the cake trolley, then left it in the crisis box. Follow the jam-marked tracks from the lane.'] },
+        {
+          id: 'trolley', label: 'The cake trolley', aliases: ['crank', 'cakes'],
+          response: ['A wheel broke in Orchard lane. I used the bandstand crank to steady the cake trolley, then left it in the crisis box. Follow the jam-marked tracks from the lane.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['pip-trust-listen'] },
+              text: ['Thank you for giving me room to explain. A wheel broke in Orchard lane. I used the bandstand crank to steady the cake trolley, then left it in the crisis box. Follow the jam-marked tracks from the lane.'],
+            },
+            {
+              conditions: { stepsDone: ['pip-trust-records'] },
+              text: ['Keep the check to the evidence. A wheel broke in Orchard lane before I used the crank to steady the trolley and left it in the crisis box. Follow the jam-marked tracks from the lane.'],
+            },
+          ],
+        },
       ],
     },
     {
@@ -107,7 +160,20 @@ const shortRun: RunSpec = {
       description: ['Nell guards the prize cakes with a wooden spoon.'],
       motive: ['She wants the cakes delivered safely and the crowd distracted by music.'],
       conversations: [
-        { id: 'cakes', label: 'The prize cakes', aliases: ['trolley', 'crank'], response: ['The cakes arrived safely because Pip Alder braced the trolley in the lane. Follow the jam-marked tracks from there and check what broke.'] },
+        {
+          id: 'cakes', label: 'The prize cakes', aliases: ['trolley', 'crank'],
+          response: ['The cakes arrived safely because Pip Alder braced the trolley in the lane. Follow the jam-marked tracks from there and check what broke.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['pip-coordination-join'] },
+              text: ['The cakes arrived safely because Pip braced the trolley in the lane. He will help coordinate the reopening while I keep the cakes on the checked route.'],
+            },
+            {
+              conditions: { stepsDone: ['pip-coordination-stall'] },
+              text: ['The cakes arrived safely because Pip braced the trolley in the lane. He will keep the Bakehouse running while the repair crew follows the checked route.'],
+            },
+          ],
+        },
       ],
     },
   ],
@@ -152,6 +218,94 @@ const shortRun: RunSpec = {
       fact: 'You refitted the crank and restored the bandstand so the festival could begin.',
     },
   ],
+  choices: [
+    {
+      id: 'pip-trust',
+      characterId: 'etta',
+      placeId: 'fete-gate',
+      conditions: {},
+      options: [
+        {
+          stepId: 'pip-trust-listen',
+          label: 'Hear the baker out',
+          aliases: ['Hear Pip out', 'listen to Pip', 'trust Pip'],
+          response: 'I will hear Pip Alder’s account before deciding what the missing crank means.',
+          testimony: ['Etta agreed to hear ', { kind: 'character', id: 'pip' }, '’s account before judging the missing crank.'],
+        },
+        {
+          stepId: 'pip-trust-records',
+          label: 'Check the evidence first',
+          aliases: ['check the evidence', 'wait for proof'],
+          response: 'I will keep to the evidence: we need the damaged caster and the timing before judging Pip Alder.',
+          testimony: ['Etta said the damaged caster and timing should be checked before judging ', { kind: 'character', id: 'pip' }, '.'],
+        },
+      ],
+    },
+    {
+      id: 'pip-coordination',
+      characterId: 'pip',
+      placeId: 'bakehouse',
+      conditions: {
+        stepsDone: ['identify-rescuer'],
+        choicesMade: ['pip-trust'],
+      },
+      options: [
+        {
+          stepId: 'pip-coordination-join',
+          label: 'Bring Pip into the repairs',
+          aliases: ['coordinate with Pip', 'help with repairs'],
+          response: 'I can work from the Bakehouse and keep the cake route moving once the trolley is checked.',
+          testimony: 'Pip offered to coordinate with the repair crew after the trolley was checked.',
+        },
+        {
+          stepId: 'pip-coordination-stall',
+          label: 'Keep Pip at the Bakehouse',
+          aliases: ['keep Pip at his stall', 'stay at the Bakehouse'],
+          response: 'I will keep the Bakehouse running and leave the repair crew to follow the checked plan.',
+          testimony: 'Pip chose to keep the Bakehouse running while the repair crew followed the checked plan.',
+        },
+      ],
+    },
+    {
+      id: 'pip-treatment',
+      characterId: 'nell',
+      placeId: 'tea-tent',
+      conditions: {
+        stepsDone: ['prove-trolley-emergency'],
+        choicesMade: ['pip-trust', 'pip-coordination'],
+      },
+      options: [
+        {
+          stepId: 'pip-treatment-thanks',
+          label: 'Thank Pip for the rescue',
+          aliases: ['thank Pip', 'give Pip credit'],
+          response: 'Tell Pip Alder that saving the cakes matters. Bring him into the opening once the crank is back.',
+          testimony: 'Nell said Pip should be thanked for saving the cakes and included in the opening.',
+        },
+        {
+          stepId: 'pip-treatment-handover',
+          label: 'Record a careful handover',
+          aliases: ['record the handover', 'make a formal return'],
+          response: 'Record Pip Alder’s rescue and hand the crank back through the usual checked return.',
+          testimony: 'Nell said Pip’s rescue and the crank’s return should be recorded as a checked handover.',
+        },
+      ],
+    },
+  ],
+  endingTones: [
+    {
+      endingId: 'disrupted-event-short-pip-thanked',
+      stepId: 'pip-treatment-thanks',
+      factId: 'pip-thanked-for-rescue',
+      text: ' Pip is thanked for saving the cakes and joins the crew for the opening.',
+    },
+    {
+      endingId: 'disrupted-event-short-pip-handover',
+      stepId: 'pip-treatment-handover',
+      factId: 'pip-careful-handover',
+      text: ' Pip’s rescue is recorded with a careful handover of the crank to the bandstand crew.',
+    },
+  ],
 };
 
 const mediumRun: RunSpec = {
@@ -178,7 +332,20 @@ const mediumRun: RunSpec = {
     { id: 'clock-kiosk', name: 'Clock kiosk', description: ['The public clock has a repair card showing when the trolley failed and the tool was borrowed.'] },
     { id: 'committee-hut', name: 'Event committee hut', description: ['The tool register and opening times sit together, ready to check when the crank was moved.'] },
     { id: 'bicycle-shed', name: 'Bicycle shed', description: ['Hettie is matching spare nuts to labelled jars by colour.'] },
-    { id: 'tea-tent', name: 'Tea tent', description: ['Nell checks the cakes while a stray drop of tea chases a spoon.'] },
+    {
+      id: 'tea-tent', name: 'Tea tent',
+      description: ['Nell checks the cakes while a stray drop of tea chases a spoon.'],
+      descriptionVariants: [
+        {
+          conditions: { stepsDone: ['pip-coordination-join'] },
+          text: ['Nell has set out the repaired-route plan so Pip, Hettie and the cake crew can coordinate the next move.'],
+        },
+        {
+          conditions: { stepsDone: ['pip-coordination-stall'] },
+          text: ['Nell keeps Pip’s Bakehouse duties separate while Hettie and the repair crew finish the checked route plan.'],
+        },
+      ],
+    },
     { id: 'prop-shed', name: 'Festival equipment shed', description: ['Every box has two labels: one useful and one supplied by the committee.'] },
     { id: 'field-kitchen', name: 'Field kitchen', description: ['The repaired trolley waits beside its safety test record and the cakes.'] },
     { id: 'music-room', name: 'Music room', description: ['The band waits with its instruments ready and the opening bell close by.'] },
@@ -199,7 +366,20 @@ const mediumRun: RunSpec = {
       description: ['Pip is covered in enough flour to make denial impossible.'],
       motive: ['He borrowed the crank to save the cakes and is afraid the committee will call it theft.'],
       conversations: [
-        { id: 'crank', label: 'The missing crank', aliases: ['trolley'], response: ['I moved the crank when a wheel failed. Go to the Repair bench and prove what broke, then follow the delivery records to find the extra load.'] },
+        {
+          id: 'crank', label: 'The missing crank', aliases: ['trolley'],
+          response: ['I moved the crank when a wheel failed. Go to the Repair bench and prove what broke, then follow the delivery records to find the extra load.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['pip-trust-listen'] },
+              text: ['Thank you for hearing me. I moved the crank when a wheel failed; check the Repair bench, then follow the delivery records to find the extra load.'],
+            },
+            {
+              conditions: { stepsDone: ['pip-trust-records'] },
+              text: ['Start with the records. The wheel failed before I moved the crank. Check the Repair bench, then follow the delivery trail to the extra load.'],
+            },
+          ],
+        },
       ],
     },
     {
@@ -215,7 +395,20 @@ const mediumRun: RunSpec = {
       description: ['Nell can carry four teapots and still point at a timetable.'],
       motive: ['She needs the trolley, band and judging line ready without another dropped sponge.'],
       conversations: [
-        { id: 'safe-cakes', label: 'Keeping the cakes safe', aliases: ['trolley', 'repair'], response: ['Do not move the cakes until Hettie Wheel has fitted the Spare axle. The safety record will confirm that the trolley is ready before the Bandstand opens.'] },
+        {
+          id: 'safe-cakes', label: 'Keeping the cakes safe', aliases: ['trolley', 'repair'],
+          response: ['Do not move the cakes until Hettie Wheel has fitted the Spare axle. The safety record will confirm that the trolley is ready before the Bandstand opens.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['pip-coordination-join'] },
+              text: ['Pip will coordinate with Hettie while I hold the cakes. Once the Spare axle is fitted, the safety record will confirm the trolley is ready.'],
+            },
+            {
+              conditions: { stepsDone: ['pip-coordination-stall'] },
+              text: ['Pip will keep the Bakehouse running while Hettie fits the Spare axle. The safety record will still decide when the trolley is ready.'],
+            },
+          ],
+        },
       ],
     },
   ],
@@ -295,6 +488,94 @@ const mediumRun: RunSpec = {
       fact: 'You rang the start bell and restarted the festival.',
     },
   ],
+  choices: [
+    {
+      id: 'pip-trust',
+      characterId: 'etta',
+      placeId: 'fete-gate',
+      conditions: {},
+      options: [
+        {
+          stepId: 'pip-trust-listen',
+          label: 'Hear the baker’s account',
+          aliases: ['Hear Pip’s account', 'hear Pip out', 'trust Pip'],
+          response: 'I will hear Pip Alder’s account before the committee turns the delay into a judgement.',
+          testimony: ['Etta agreed to hear ', { kind: 'character', id: 'pip' }, '’s account before the committee judged the delay.'],
+        },
+        {
+          stepId: 'pip-trust-records',
+          label: 'Put the records first',
+          aliases: ['check the records', 'evidence first'],
+          response: 'I will compare the wheel, load and timing records before judging Pip Alder’s reason for moving the crank.',
+          testimony: ['Etta said the wheel, load and timing records should come before judging ', { kind: 'character', id: 'pip' }, '.'],
+        },
+      ],
+    },
+    {
+      id: 'pip-coordination',
+      characterId: 'pip',
+      placeId: 'bakehouse',
+      conditions: {
+        stepsDone: ['identify-borrower'],
+        choicesMade: ['pip-trust'],
+      },
+      options: [
+        {
+          stepId: 'pip-coordination-join',
+          label: 'Coordinate Pip with Hettie',
+          aliases: ['coordinate the repairs', 'help Hettie'],
+          response: 'I will keep the Bakehouse working to the repair plan and send word when the cake route is ready.',
+          testimony: 'Pip agreed to coordinate the repair with Hettie and the cake route with Nell.',
+        },
+        {
+          stepId: 'pip-coordination-stall',
+          label: 'Keep Pip at the Bakehouse',
+          aliases: ['keep to the Bakehouse', 'keep Pip away'],
+          response: 'I will keep the Bakehouse running and leave Hettie and Nell to the checked repair plan.',
+          testimony: 'Pip chose to keep the Bakehouse running while Hettie and Nell followed the repair plan.',
+        },
+      ],
+    },
+    {
+      id: 'pip-treatment',
+      characterId: 'nell',
+      placeId: 'tea-tent',
+      conditions: {
+        stepsDone: ['repair-trolley'],
+        choicesMade: ['pip-trust', 'pip-coordination'],
+      },
+      options: [
+        {
+          stepId: 'pip-treatment-thanks',
+          label: 'Include Pip in the opening',
+          aliases: ['thank Pip', 'include Pip'],
+          response: 'Pip Alder has helped make the opening safe. Thank him for the rescue and include him with the helpers.',
+          testimony: 'Nell said Pip should be thanked for the rescue and included with the helpers at the opening.',
+        },
+        {
+          stepId: 'pip-treatment-handover',
+          label: 'Record the committee handover',
+          aliases: ['record the handover', 'formal handover'],
+          response: 'We will record Pip Alder’s rescue and the repaired trolley in the committee handover before opening.',
+          testimony: 'Nell said the rescue and trolley repair should be recorded in the committee handover.',
+        },
+      ],
+    },
+  ],
+  endingTones: [
+    {
+      endingId: 'disrupted-event-medium-pip-thanked',
+      stepId: 'pip-treatment-thanks',
+      factId: 'pip-thanked-for-rescue',
+      text: ' Pip is thanked for saving the cakes and joins Hettie and Nell for the opening.',
+    },
+    {
+      endingId: 'disrupted-event-medium-pip-handover',
+      stepId: 'pip-treatment-handover',
+      factId: 'pip-careful-handover',
+      text: ' Pip’s rescue and the trolley repair are recorded in the committee handover.',
+    },
+  ],
 };
 
 const longRun: RunSpec = {
@@ -319,7 +600,20 @@ const longRun: RunSpec = {
     { id: 'allotment', name: 'Community garden', description: ['Three clean raffle crates wait beside the beans.'] },
     { id: 'committee-hut', name: 'Event committee hut', description: ['The rescue timing record and tool entries are filed beside the trolley alarm sheet.'] },
     { id: 'clock-kiosk', name: 'Clock kiosk', description: ['The stopped clock has a repair tag that fixes the time of Pip’s tool run.'] },
-    { id: 'tea-tent', name: 'Tea tent', description: ['Nell keeps the prize cakes level with the help of a folded tea towel.'] },
+    {
+      id: 'tea-tent', name: 'Tea tent',
+      description: ['Nell keeps the prize cakes level with the help of a folded tea towel.'],
+      descriptionVariants: [
+        {
+          conditions: { stepsDone: ['pip-coordination-join'] },
+          text: ['Nell has three checked route cards ready for Pip, Hettie and herself to coordinate the rescue handover.'],
+        },
+        {
+          conditions: { stepsDone: ['pip-coordination-stall'] },
+          text: ['Nell keeps Pip’s Bakehouse duties off the repair sequence while Hettie handles the checked handover.'],
+        },
+      ],
+    },
     { id: 'bicycle-shed', name: 'Bicycle shed', description: ['Hettie has the replacement axle and the trolley safety record ready on her bench.'] },
     { id: 'field-kitchen', name: 'Field kitchen', description: ['The cake trolley has a replacement wheel and waits for the final load test.'] },
     { id: 'tool-store', name: 'Tool store', description: ['The empty hook has a label for the missing bandstand crank.'] },
@@ -350,7 +644,20 @@ const longRun: RunSpec = {
       description: ['Pip watches the door while dusting an iced apology with more flour.'],
       motive: ['He chose the cakes over the bandstand in a hurry and wants everyone to know the rescue was necessary.'],
       conversations: [
-        { id: 'rescue', label: 'The rescue', aliases: ['crank', 'trolley'], response: ['A pin failed with the cakes aboard. I used the bandstand crank to brace the trolley, left it in the crisis box and ran for help. Check the wheel damage and the timing of the rescue.'] },
+        {
+          id: 'rescue', label: 'The rescue', aliases: ['crank', 'trolley'],
+          response: ['A pin failed with the cakes aboard. I used the bandstand crank to brace the trolley, left it in the crisis box and ran for help. Check the wheel damage and the timing of the rescue.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['pip-trust-listen'] },
+              text: ['Thank you for making room to connect the events. A pin failed with the cakes aboard, so I used the crank to brace the trolley, then left it in the crisis box and ran for help. Check the wheel damage and rescue timing.'],
+            },
+            {
+              conditions: { stepsDone: ['pip-trust-records'] },
+              text: ['Check the whole sequence before deciding. The pin failed, I used the crank to brace the trolley, and the tool run came after the alarm. The wheel damage and timing records should agree.'],
+            },
+          ],
+        },
       ],
     },
     {
@@ -366,7 +673,20 @@ const longRun: RunSpec = {
       description: ['Nell has protected the winning cake from rain, wheels and one impatient goose.'],
       motive: ['She will release the cake trolley only after the repair has been tested.'],
       conversations: [
-        { id: 'witness', label: 'The trolley incident', aliases: ['cakes', 'crank'], response: ['The trolley tipped with the prize cake and three raffle crates aboard. Use the witness record to confirm the shared account, then take the replacement axle to Hettie Wheel.'] },
+        {
+          id: 'witness', label: 'The trolley incident', aliases: ['cakes', 'crank'],
+          response: ['The trolley tipped with the prize cake and three raffle crates aboard. Use the witness record to confirm the shared account, then take the replacement axle to Hettie Wheel.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['pip-coordination-join'] },
+              text: ['The trolley tipped with the prize cake and three raffle crates aboard. Pip will coordinate the witness account with Etta, while Hettie checks the repair and I test the load.'],
+            },
+            {
+              conditions: { stepsDone: ['pip-coordination-stall'] },
+              text: ['The trolley tipped with the prize cake and three raffle crates aboard. Pip will keep the Bakehouse running while Etta, Hettie and I connect the witness, repair and load checks.'],
+            },
+          ],
+        },
       ],
     },
     {
@@ -496,12 +816,129 @@ const longRun: RunSpec = {
       fact: 'You rang the opening bell and restarted the Jam-and-Jingles festival.',
     },
   ],
+  choices: [
+    {
+      id: 'pip-trust',
+      characterId: 'etta',
+      placeId: 'fete-gate',
+      conditions: {},
+      options: [
+        {
+          stepId: 'pip-trust-listen',
+          label: 'Give the baker room to explain',
+          aliases: ['Give Pip room to explain', 'hear Pip out', 'trust Pip'],
+          response: 'I will let Pip Alder connect his account to the trolley, clock and paper trail before anyone settles on blame.',
+          testimony: ['Etta said ', { kind: 'character', id: 'pip' }, ' should connect his account to the trolley, clock and paper trail before anyone settled on blame.'],
+        },
+        {
+          stepId: 'pip-trust-records',
+          label: 'Keep every helper to the records',
+          aliases: ['put the records first', 'check every account'],
+          response: 'Pip Alder and every helper must point to a record: the trolley alarm, the damaged pin and the timing of the tool run.',
+          testimony: 'Etta said each helper should point to the trolley alarm, damaged pin and tool-run timing.',
+        },
+      ],
+    },
+    {
+      id: 'pip-coordination',
+      characterId: 'pip',
+      placeId: 'bakehouse',
+      conditions: {
+        stepsDone: ['identify-tool-runner'],
+        choicesMade: ['pip-trust'],
+      },
+      options: [
+        {
+          stepId: 'pip-coordination-join',
+          label: 'Coordinate Pip, Nell and Hettie',
+          aliases: ['coordinate the helpers', 'help Nell and Hettie'],
+          response: 'I will connect the Bakehouse to the witness, repair and rescue records without moving ahead of the proof.',
+          testimony: 'Pip agreed to coordinate the witness account, repair plan and rescue record without moving ahead of the proof.',
+        },
+        {
+          stepId: 'pip-coordination-stall',
+          label: 'Keep Pip at the Bakehouse',
+          aliases: ['keep the Bakehouse running', 'keep Pip separate'],
+          response: 'I will keep the Bakehouse supplied while Nell, Hettie and Etta connect the witness, repair and timing records.',
+          testimony: 'Pip chose to keep the Bakehouse running while the other helpers connected the witness, repair and timing records.',
+        },
+      ],
+    },
+    {
+      id: 'pip-treatment',
+      characterId: 'nell',
+      placeId: 'tea-tent',
+      conditions: {
+        stepsDone: ['confirm-emergency'],
+        choicesMade: ['pip-trust', 'pip-coordination'],
+      },
+      options: [
+        {
+          stepId: 'pip-treatment-thanks',
+          label: 'Thank Pip with the helpers',
+          aliases: ['thank Pip', 'credit the helpers'],
+          response: 'Pip Alder joined the work that followed the rescue. We should thank him with the helpers once every part is restored.',
+          testimony: 'Nell said Pip should be thanked with the helpers once the rescue work was complete.',
+        },
+        {
+          stepId: 'pip-treatment-handover',
+          label: 'File the rescue handover',
+          aliases: ['record the rescue', 'formal handover'],
+          response: 'We should file Pip Alder’s rescue as a checked handover that names the trolley, crank, repair and restored opening sequence.',
+          testimony: 'Nell said the rescue should be filed as a checked handover covering the trolley, crank, repair and opening sequence.',
+        },
+      ],
+    },
+  ],
+  endingTones: [
+    {
+      endingId: 'disrupted-event-long-pip-thanked',
+      stepId: 'pip-treatment-thanks',
+      factId: 'pip-thanked-for-rescue',
+      text: ' Pip is thanked alongside Nell, Etta and Hettie for turning the urgent rescue into a shared opening.',
+    },
+    {
+      endingId: 'disrupted-event-long-pip-handover',
+      stepId: 'pip-treatment-handover',
+      factId: 'pip-careful-handover',
+      text: ' Pip’s rescue is filed as a checked handover covering the trolley, crank, repairs and opening sequence.',
+    },
+  ],
 };
 
 function buildAdventure(spec: RunSpec): FixedAdventure {
   const stepIds = spec.steps.map(({ id }) => id);
   const plotId = spec.id;
   const endingId = `${spec.id}-ending`;
+  const choices = spec.choices ?? [];
+  const endingTones = spec.endingTones ?? [];
+  const characters = spec.characters.map((character) => {
+    const characterChoices = choices.filter(({ characterId }) =>
+      characterId === character.id);
+    if (!characterChoices.length) return character;
+
+    return {
+      ...character,
+      conversations: [
+        ...(character.conversations ?? []),
+        ...characterChoices.flatMap((choice) => choice.options.map((option) => ({
+          id: option.stepId,
+          label: option.label,
+          aliases: option.aliases,
+          choiceStepId: option.stepId,
+          response: [option.response],
+        }))),
+      ],
+      testimony: [
+        ...(character.testimony ?? []),
+        ...characterChoices.flatMap((choice) => choice.options.map((option) => ({
+          sourceStepId: option.stepId,
+          summary: typeof option.testimony === 'string'
+            ? [option.testimony] : option.testimony,
+        }))),
+      ],
+    };
+  });
   const pack = {
     genre: 'cosy-mystery',
     startPlaceId: spec.places[0].id,
@@ -513,7 +950,7 @@ function buildAdventure(spec: RunSpec): FixedAdventure {
         { id: `${next.id}-${place.id}`, fromPlaceId: next.id, toPlaceId: place.id, locked: false },
       ];
     }),
-    characters: spec.characters,
+    characters,
     items: spec.items,
     clues: spec.clues,
     puzzles: spec.steps.map(({ id, placeId, family, prompt, completion }) => ({
@@ -540,23 +977,39 @@ function buildAdventure(spec: RunSpec): FixedAdventure {
       },
       dependencies: Object.fromEntries(spec.steps.map(({ id }, index) =>
         [id, index === 0 ? [] : [spec.steps[index - 1].id]])),
-      endingIds: [endingId],
+      endingIds: [endingId, ...endingTones.map(({ endingId: toneId }) => toneId)],
     }],
-    endings: [{ id: endingId, conditions: {}, text: [spec.ending] }],
-    solution: {
-      steps: spec.steps.map(({ id, placeId, itemIds, clueIds, gives }, index) => ({
-        id,
-        placeId,
-        conditions: {
-          itemsHeld: itemIds,
-          ...(clueIds?.length ? { cluesRevealed: clueIds } : {}),
-          ...(index ? { stepsDone: [spec.steps[index - 1].id] } : {}),
-        },
-        effects: (gives ?? []).map((itemId) => ({
-          kind: 'give-item' as const,
-          itemId,
-        })),
+    endings: [
+      { id: endingId, conditions: {}, text: [spec.ending] },
+      ...endingTones.map((tone) => ({
+        id: tone.endingId,
+        conditions: { stepsDone: [tone.stepId] },
+        text: [spec.ending, tone.text],
       })),
+    ],
+    solution: {
+      steps: [
+        ...spec.steps.map(({ id, placeId, itemIds, clueIds, gives }, index) => ({
+          id,
+          placeId,
+          conditions: {
+            itemsHeld: itemIds,
+            ...(clueIds?.length ? { cluesRevealed: clueIds } : {}),
+            ...(index ? { stepsDone: [spec.steps[index - 1].id] } : {}),
+          },
+          effects: (gives ?? []).map((itemId) => ({
+            kind: 'give-item' as const,
+            itemId,
+          })),
+        })),
+        ...choices.flatMap((choice) => choice.options.map((option) => ({
+          id: option.stepId,
+          placeId: choice.placeId,
+          conditions: choice.conditions,
+          effects: [],
+          choiceId: choice.id,
+        }))),
+      ],
       goal: {
         placeId: spec.places.at(-1)!.id,
         conditions: { stepsDone: stepIds },
@@ -607,6 +1060,24 @@ function buildAdventure(spec: RunSpec): FixedAdventure {
         spec.endingProof,
         spec.steps.map(({ factId }) => factId),
       ),
+      ...(endingTones.length ? {
+        consequenceFacts: endingTones.map((tone) => ({
+          id: tone.factId,
+          claim: tone.text.trim(),
+          sourceStepId: tone.stepId,
+          entityRefs: [{ kind: 'character' as const, id: 'pip' }],
+        })),
+        endingVariants: endingTones.map((tone) => linkEndingProof(
+          tone.endingId,
+          [
+            {
+              prose: spec.ending,
+              factIds: spec.steps.map(({ factId }) => factId),
+            },
+            { prose: tone.text, factIds: [tone.factId] },
+          ],
+        )),
+      } : {}),
     },
   };
 }
