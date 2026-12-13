@@ -251,7 +251,9 @@ export function renderPlayScreen(
       if (availableTopics.length) {
         const topics = element('div', 'play-conversation-topics');
         for (const topic of availableTopics) {
-          const visibleLabel = topic.label;
+          const visibleLabel = hideUndiscoveredNames(
+            topic.label, pack, world, state, targets, knownPlaces, true,
+          );
           const button = element('button', 'play-conversation-topic', visibleLabel);
           button.type = 'button';
           button.setAttribute('aria-label', `Ask ${person.name} about ${visibleLabel}`);

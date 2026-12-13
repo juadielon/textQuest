@@ -89,7 +89,20 @@ const silverTeapotPack = {
         description: 'The stand is empty. Mrs Finch keeps checking the clock.',
       }],
     },
-    { id: 'tea-room', name: 'Primrose tea room', description: ['Mabel polishes a teaspoon while a handwritten tea order sits beside the till.'] },
+    {
+      id: 'tea-room', name: 'Primrose tea room',
+      description: ['Mabel polishes a teaspoon while a handwritten tea order sits beside the till.'],
+      descriptionVariants: [
+        {
+          conditions: { stepsDone: ['give-mabel-a-hearing'] },
+          text: ['Mabel sets down her teaspoon and leaves the tea order ready for a direct explanation.'],
+        },
+        {
+          conditions: { stepsDone: ['keep-to-mabel-records'] },
+          text: ['Mabel keeps the tea order beside the signed record and waits for the checks to speak first.'],
+        },
+      ],
+    },
     { id: 'library', name: 'Lending library', description: ['The festival borrowing register lies open. A signed borrowing card is filed with today’s entry.'] },
     { id: 'post-office', name: 'Post office', description: ['A repair ticket for a loose spout waits in the collection tray.'] },
     { id: 'antique-shop', name: 'Bramble antique shop', description: ['Mr Pells has left a polish sample beside his repair bench. He looks ready to explain the job.'] },
@@ -120,6 +133,27 @@ const silverTeapotPack = {
       motive: ['She wants proof before anyone is blamed, and the missing prize back before judging.'],
       conversations: [
         { id: 'stand', label: 'The missing Silver Teapot', aliases: ['teapot', 'stand'], response: ['Go to the Lending library and inspect the borrowing register. Then visit the Primrose tea room and compare the signatures.'] },
+        {
+          id: 'hearing', label: 'Give the borrower a fair hearing',
+          aliases: ['Give Mabel a fair hearing', 'hear Mabel', 'fair hearing'],
+          choiceStepId: 'give-mabel-a-hearing',
+          response: ['Ask Mabel directly when you reach the tea room. I want the truth, not a shortcut around her.'],
+        },
+        {
+          id: 'records-first', label: 'Keep to the records first', aliases: ['records first', 'check Mabel'],
+          choiceStepId: 'keep-to-mabel-records',
+          response: ['Check the borrowing card and tea order before relying on anyone’s account.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'give-mabel-a-hearing',
+          summary: ['Mrs Finch said Mabel should have a fair hearing before anyone blamed her.'],
+        },
+        {
+          sourceStepId: 'keep-to-mabel-records',
+          summary: ['Mrs Finch said the records should be checked before relying on Mabel’s account.'],
+        },
       ],
     },
     {
@@ -127,7 +161,40 @@ const silverTeapotPack = {
       description: ['Mabel runs the tea room and knows who has written today’s orders.'],
       motive: ['She wants the right records to show what happened to the missing prize.'],
       conversations: [
-        { id: 'teapot', label: 'The missing Silver Teapot', aliases: ['silver teapot'], response: ['Compare the borrowing record with my tea order. Then inspect the repair paperwork before deciding why the missing prize was taken.'] },
+        {
+          id: 'teapot', label: 'The missing Silver Teapot', aliases: ['silver teapot'],
+          response: ['Compare the borrowing record with my tea order. Then inspect the repair paperwork before deciding why the missing prize was taken.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['give-mabel-a-hearing'] },
+              text: ['Thank you for asking me first. Compare the borrowing card with my order, then check the repair ticket for the loose spout.'],
+            },
+            {
+              conditions: { stepsDone: ['keep-to-mabel-records'] },
+              text: ['Compare the borrowing card with my order. The repair ticket will explain why I took the teapot.'],
+            },
+          ],
+        },
+        {
+          id: 'explain', label: 'Let Mabel explain', aliases: ['Mabel explain', 'explain borrowing'],
+          choiceStepId: 'let-mabel-explain',
+          response: ['I borrowed it because the loose spout could splash boiling tea. I signed the card and took it to Mr Pells, but I should have told Mrs Finch where it was.'],
+        },
+        {
+          id: 'bare-facts', label: 'Ask Mabel for the bare facts', aliases: ['bare facts', 'facts only'],
+          choiceStepId: 'ask-mabel-for-facts',
+          response: ['I signed for the Silver Teapot, took it to Mr Pells for the loose spout, and left the repaired prize in the clean cupboard.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'let-mabel-explain',
+          summary: ['Mabel said she borrowed the teapot to stop a loose spout from splashing and regretted not telling Mrs Finch.'],
+        },
+        {
+          sourceStepId: 'ask-mabel-for-facts',
+          summary: ['Mabel said she signed for the teapot, took it for repair and left it in the clean cupboard.'],
+        },
       ],
     },
     {
@@ -135,7 +202,40 @@ const silverTeapotPack = {
       description: ['Mr Pells is the village repairer. His bench holds a record of the loose spout repair.'],
       motive: ['He wants the repair checked and the missing prize safely returned.'],
       conversations: [
-        { id: 'repair', label: 'The repair', aliases: ['teapot', 'polish'], response: ['Inspect the repair record, then compare it with the polish sample. The records explain the work and where to look next.'] },
+        {
+          id: 'repair', label: 'The repair', aliases: ['teapot', 'polish'],
+          response: ['Inspect the repair record, then compare it with the polish sample. The records explain the work and where to look next.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['let-mabel-explain'] },
+              text: ['Mabel caught a real fault before anyone filled the teapot. The repair record and polish sample prove the work, and the cupboard note shows what happened next.'],
+            },
+            {
+              conditions: { stepsDone: ['ask-mabel-for-facts'] },
+              text: ['The repair record and polish sample prove the loose-spout work. The cupboard note records the repaired prize’s storage.'],
+            },
+          ],
+        },
+        {
+          id: 'thank', label: 'Thank Mabel openly', aliases: ['thank Mabel', 'open thanks'],
+          choiceStepId: 'thank-mabel-openly',
+          response: ['Tell Mabel her quick repair saved the judging from a broken spout. I want her part named plainly at the stand.'],
+        },
+        {
+          id: 'quiet', label: 'Keep the handover quiet', aliases: ['quiet handover', 'keep quiet'],
+          choiceStepId: 'keep-mabel-handover-quiet',
+          response: ['Keep the thanks modest and record the handover plainly. Mabel’s job is done once the prize is back in place.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'thank-mabel-openly',
+          summary: ['Mr Pells said Mabel should be thanked openly for catching the loose spout.'],
+        },
+        {
+          sourceStepId: 'keep-mabel-handover-quiet',
+          summary: ['Mr Pells said the return could be recorded plainly without a public fuss.'],
+        },
       ],
     },
   ],
@@ -195,7 +295,11 @@ const silverTeapotPack = {
         'find-teapot': ['prove-reason'],
         'return-teapot': ['find-teapot'],
       },
-      endingIds: ['teapot-returned'],
+      endingIds: [
+        'teapot-returned',
+        'teapot-returned-with-thanks',
+        'teapot-returned-quietly',
+      ],
     },
   ],
   endings: [
@@ -204,6 +308,22 @@ const silverTeapotPack = {
       conditions: {},
       text: ['Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.'],
     },
+    {
+      id: 'teapot-returned-with-thanks',
+      conditions: { stepsDone: ['thank-mabel-openly'] },
+      text: [
+        'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
+        ' Mabel is thanked openly for getting the teapot repaired.',
+      ],
+    },
+    {
+      id: 'teapot-returned-quietly',
+      conditions: { stepsDone: ['keep-mabel-handover-quiet'] },
+      text: [
+        'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
+        ' Mabel’s careful repair is recorded without a public fuss.',
+      ],
+    },
   ],
   solution: {
     steps: [
@@ -211,6 +331,40 @@ const silverTeapotPack = {
       { id: 'prove-reason', placeId: 'antique-shop', conditions: { itemsHeld: ['repair-ticket'], cluesRevealed: ['polish-sample'], stepsDone: ['prove-borrower'] }, effects: [] },
       { id: 'find-teapot', placeId: 'potting-shed', conditions: { itemsHeld: ['cupboard-key'], cluesRevealed: ['cupboard-note'], stepsDone: ['prove-reason'] }, effects: [{ kind: 'give-item', itemId: 'silver-teapot' }] },
       { id: 'return-teapot', placeId: 'fete-tent', conditions: { itemsHeld: ['silver-teapot'], stepsDone: ['find-teapot'] }, effects: [] },
+      {
+        id: 'give-mabel-a-hearing', placeId: 'village-green', conditions: {},
+        effects: [], choiceId: 'silver-teapot-approach',
+      },
+      {
+        id: 'keep-to-mabel-records', placeId: 'village-green', conditions: {},
+        effects: [], choiceId: 'silver-teapot-approach',
+      },
+      {
+        id: 'let-mabel-explain', placeId: 'tea-room',
+        conditions: { choicesMade: ['silver-teapot-approach'] },
+        effects: [], choiceId: 'silver-teapot-handling',
+      },
+      {
+        id: 'ask-mabel-for-facts', placeId: 'tea-room',
+        conditions: { choicesMade: ['silver-teapot-approach'] },
+        effects: [], choiceId: 'silver-teapot-handling',
+      },
+      {
+        id: 'thank-mabel-openly', placeId: 'antique-shop',
+        conditions: {
+          stepsDone: ['prove-reason'],
+          choicesMade: ['silver-teapot-approach', 'silver-teapot-handling'],
+        },
+        effects: [], choiceId: 'silver-teapot-treatment',
+      },
+      {
+        id: 'keep-mabel-handover-quiet', placeId: 'antique-shop',
+        conditions: {
+          stepsDone: ['prove-reason'],
+          choicesMade: ['silver-teapot-approach', 'silver-teapot-handling'],
+        },
+        effects: [], choiceId: 'silver-teapot-treatment',
+      },
     ],
     goal: {
       placeId: 'fete-tent',
@@ -244,6 +398,20 @@ const silverTeapot: FixedAdventure = {
       { id: 'teapot-found', claim: 'You found the repaired Silver Teapot.', sourceStepId: 'find-teapot' },
       { id: 'teapot-returned', claim: 'You returned the Silver Teapot to the festival, so Mrs Finch opens the judging.', sourceStepId: 'return-teapot' },
     ],
+    consequenceFacts: [
+      {
+        id: 'mabel-thanked',
+        claim: 'Mabel is thanked openly for getting the teapot repaired.',
+        sourceStepId: 'thank-mabel-openly',
+        entityRefs: [{ kind: 'character', id: 'mabel' }, { kind: 'item', id: 'silver-teapot' }],
+      },
+      {
+        id: 'mabel-quiet-return',
+        claim: 'Mabel’s careful repair is recorded without a public fuss.',
+        sourceStepId: 'keep-mabel-handover-quiet',
+        entityRefs: [{ kind: 'character', id: 'mabel' }],
+      },
+    ],
     storyPurpose: {
       text: 'Find the Silver Teapot’s borrower, prove why it was taken, locate it, and return it.',
       factIds: ['mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned'],
@@ -257,6 +425,28 @@ const silverTeapot: FixedAdventure = {
       'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
       ['mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned'],
     ),
+    endingVariants: [
+      linkEndingProof('teapot-returned-with-thanks', [
+        {
+          prose: 'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
+          factIds: ['mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned'],
+        },
+        {
+          prose: ' Mabel is thanked openly for getting the teapot repaired.',
+          factIds: ['mabel-thanked'],
+        },
+      ]),
+      linkEndingProof('teapot-returned-quietly', [
+        {
+          prose: 'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
+          factIds: ['mabel-borrowed', 'spout-repair', 'teapot-found', 'teapot-returned'],
+        },
+        {
+          prose: ' Mabel’s careful repair is recorded without a public fuss.',
+          factIds: ['mabel-quiet-return'],
+        },
+      ]),
+    ],
   },
 };
 
@@ -272,7 +462,20 @@ const silverTeapotMediumPack = {
   places: [
     { id: 'village-green', name: 'Village green', description: ['The prize stand is empty. Mrs Finch has written the borrowing and sale stories on separate lines.'] },
     { id: 'library', name: 'Lending library', description: ['The festival borrowing register is open at today’s date, with a signed card ready to inspect.'] },
-    { id: 'tea-room', name: 'Primrose tea room', description: ['Mabel has left a handwritten tea order beside the till. It is ready to compare with the borrowing card.'] },
+    {
+      id: 'tea-room', name: 'Primrose tea room',
+      description: ['Mabel has left a handwritten tea order beside the till. It is ready to compare with the borrowing card.'],
+      descriptionVariants: [
+        {
+          conditions: { stepsDone: ['give-mabel-a-hearing'] },
+          text: ['Mabel has cleared a chair beside the tea order, ready to explain the loan once the records are checked.'],
+        },
+        {
+          conditions: { stepsDone: ['keep-to-mabel-records'] },
+          text: ['Mabel has set the tea order beside the borrowing-card space and waits for the records to be compared.'],
+        },
+      ],
+    },
     { id: 'market-stall', name: 'Market stall', description: ['An auction rumour slip is pinned between Ada’s flowers. The auction room can test the claim.'] },
     { id: 'auction-room', name: 'Old auction room', description: ['The checked sale ledger lists each lot. A quiet reading can settle the auction story.'] },
     { id: 'post-office', name: 'Post office', description: ['A repair label for the missing prize waits in the collection tray beside a red pencil.'] },
@@ -326,6 +529,27 @@ const silverTeapotMediumPack = {
       motive: ['She wants the true borrower, reason and route proved before the judging begins.'],
       conversations: [
         { id: 'rumour', label: 'The sale rumour', aliases: ['auction', 'rumour'], response: ['Check the auction story against the official ledger. A rumour is not proof that the missing prize was sold.'] },
+        {
+          id: 'hearing', label: 'Give the borrower a fair hearing',
+          aliases: ['Give Mabel a fair hearing', 'hear Mabel', 'fair hearing'],
+          choiceStepId: 'give-mabel-a-hearing',
+          response: ['Ask Mabel for her account after you have compared the signatures. A fair check can include her voice.'],
+        },
+        {
+          id: 'records-first', label: 'Keep to the records first', aliases: ['records first', 'check Mabel'],
+          choiceStepId: 'keep-to-mabel-records',
+          response: ['Settle the signature and sale questions from the records before you decide what Mabel meant by the loan.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'give-mabel-a-hearing',
+          summary: ['Mrs Finch said Mabel’s account should be included in a fair check of the loan.'],
+        },
+        {
+          sourceStepId: 'keep-to-mabel-records',
+          summary: ['Mrs Finch said the signature and sale records should be settled before relying on Mabel’s account.'],
+        },
       ],
     },
     {
@@ -333,7 +557,40 @@ const silverTeapotMediumPack = {
       description: ['Mabel runs the tea room and is ready to compare the writing on the borrowing card.'],
       motive: ['She wants the records to show who borrowed the missing prize and why.'],
       conversations: [
-        { id: 'borrow', label: 'The borrowing card', aliases: ['teapot', 'card'], response: ['Bring the signed borrowing record and compare it with my tea order. Then inspect the repair records for the reason.'] },
+        {
+          id: 'borrow', label: 'The borrowing card', aliases: ['teapot', 'card'],
+          response: ['Bring the signed borrowing record and compare it with my tea order. Then inspect the repair records for the reason.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['give-mabel-a-hearing'] },
+              text: ['Thank you for including me in the check. Match the borrowing card to my tea order, then follow the repair label to the workshop.'],
+            },
+            {
+              conditions: { stepsDone: ['keep-to-mabel-records'] },
+              text: ['Match the borrowing card to my tea order, then use the repair label and handover record to keep the route factual.'],
+            },
+          ],
+        },
+        {
+          id: 'explain', label: 'Let Mabel explain the loan', aliases: ['explain loan', 'Mabel explain'],
+          choiceStepId: 'let-mabel-explain',
+          response: ['The loose spout collar could split under hot water. I borrowed the teapot for Mr Pells to make safe, and I should have left a clearer note for the festival.'],
+        },
+        {
+          id: 'bare-facts', label: 'Ask Mabel for the bare facts', aliases: ['bare facts', 'facts only'],
+          choiceStepId: 'ask-mabel-for-facts',
+          response: ['I signed for the Silver Teapot, took it to Mr Pells for the loose collar, and the workshop handed the repaired parcel to the festival helper.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'let-mabel-explain',
+          summary: ['Mabel said the loose collar could split under hot water and admitted the festival needed a clearer note.'],
+        },
+        {
+          sourceStepId: 'ask-mabel-for-facts',
+          summary: ['Mabel said she signed for the teapot and sent it through the workshop handover.'],
+        },
       ],
     },
     {
@@ -341,7 +598,40 @@ const silverTeapotMediumPack = {
       description: ['Mr Pells keeps the repair marks and handover records in order on his bench.'],
       motive: ['He wants the repair and the later handover to be proved from the records.'],
       conversations: [
-        { id: 'repair', label: 'The repair', aliases: ['spout', 'teapot'], response: ['Compare the repair record with my mark, then inspect the handover records to see where the parcel went.'] },
+        {
+          id: 'repair', label: 'The repair', aliases: ['spout', 'teapot'],
+          response: ['Compare the repair record with my mark, then inspect the handover records to see where the parcel went.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['let-mabel-explain'] },
+              text: ['Mabel noticed the collar before the judges did. Her concern was sound; the repair mark and handover receipt now carry the proof.'],
+            },
+            {
+              conditions: { stepsDone: ['ask-mabel-for-facts'] },
+              text: ['The repair mark proves the collar work, and the handover receipt carries the parcel from this workshop by record.'],
+            },
+          ],
+        },
+        {
+          id: 'credit', label: 'Credit Mabel’s care', aliases: ['credit Mabel', 'Mabel care'],
+          choiceStepId: 'credit-mabel-care',
+          response: ['Name Mabel’s care when the teapot returns. She noticed the fault and chose a proper repair.'],
+        },
+        {
+          id: 'formal', label: 'Keep the handover formal', aliases: ['formal handover', 'formal'],
+          choiceStepId: 'keep-mabel-handover-formal',
+          response: ['Record Mabel’s part through the checked repair and handover. Let the verified papers carry the outcome.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'credit-mabel-care',
+          summary: ['Mr Pells said Mabel should be credited for noticing the collar fault and choosing a repair.'],
+        },
+        {
+          sourceStepId: 'keep-mabel-handover-formal',
+          summary: ['Mr Pells said Mabel’s part should be recorded through the repair and handover papers.'],
+        },
       ],
     },
     {
@@ -445,7 +735,11 @@ const silverTeapotMediumPack = {
         'verify-teapot': ['recover-teapot'],
         'return-teapot': ['verify-teapot'],
       },
-      endingIds: ['teapot-returned-medium'],
+      endingIds: [
+        'teapot-returned-medium',
+        'teapot-returned-medium-credit',
+        'teapot-returned-medium-formal',
+      ],
     },
   ],
   endings: [
@@ -453,6 +747,22 @@ const silverTeapotMediumPack = {
       id: 'teapot-returned-medium',
       conditions: {},
       text: ['Mabel borrowed the Silver Teapot because its loose spout collar needed repair. The auction rumour was false, and the handover records led to the repaired teapot in the allotment clean cupboard. You found and verified the genuine Silver Teapot, then returned it to the festival stand. Judging can begin.'],
+    },
+    {
+      id: 'teapot-returned-medium-credit',
+      conditions: { stepsDone: ['credit-mabel-care'] },
+      text: [
+        'Mabel borrowed the Silver Teapot because its loose spout collar needed repair. The auction rumour was false, and the handover records led to the repaired teapot in the allotment clean cupboard. You found and verified the genuine Silver Teapot, then returned it to the festival stand. Judging can begin.',
+        ' Mabel is praised for protecting the prize from further damage.',
+      ],
+    },
+    {
+      id: 'teapot-returned-medium-formal',
+      conditions: { stepsDone: ['keep-mabel-handover-formal'] },
+      text: [
+        'Mabel borrowed the Silver Teapot because its loose spout collar needed repair. The auction rumour was false, and the handover records led to the repaired teapot in the allotment clean cupboard. You found and verified the genuine Silver Teapot, then returned it to the festival stand. Judging can begin.',
+        ' Mabel’s part is recorded formally with the verified handover.',
+      ],
     },
   ],
   solution: {
@@ -465,6 +775,40 @@ const silverTeapotMediumPack = {
       { id: 'recover-teapot', placeId: 'clean-cupboard', conditions: { itemsHeld: ['cupboard-key'], cluesRevealed: ['cupboard-card'], stepsDone: ['trace-storage'] }, effects: [{ kind: 'give-item', itemId: 'silver-teapot' }, { kind: 'unlock-exit', exitId: 'cupboard-display' }] },
       { id: 'verify-teapot', placeId: 'judging-tent', conditions: { itemsHeld: ['silver-teapot', 'inspection-stamp'], cluesRevealed: ['genuine-mark'], stepsDone: ['recover-teapot'] }, effects: [{ kind: 'unlock-exit', exitId: 'judging-fete' }] },
       { id: 'return-teapot', placeId: 'fete-tent', conditions: { itemsHeld: ['silver-teapot'], stepsDone: ['verify-teapot'] }, effects: [] },
+      {
+        id: 'give-mabel-a-hearing', placeId: 'village-green', conditions: {},
+        effects: [], choiceId: 'silver-teapot-approach',
+      },
+      {
+        id: 'keep-to-mabel-records', placeId: 'village-green', conditions: {},
+        effects: [], choiceId: 'silver-teapot-approach',
+      },
+      {
+        id: 'let-mabel-explain', placeId: 'tea-room',
+        conditions: { choicesMade: ['silver-teapot-approach'] },
+        effects: [], choiceId: 'silver-teapot-handling',
+      },
+      {
+        id: 'ask-mabel-for-facts', placeId: 'tea-room',
+        conditions: { choicesMade: ['silver-teapot-approach'] },
+        effects: [], choiceId: 'silver-teapot-handling',
+      },
+      {
+        id: 'credit-mabel-care', placeId: 'workshop',
+        conditions: {
+          stepsDone: ['prove-repair-need'],
+          choicesMade: ['silver-teapot-approach', 'silver-teapot-handling'],
+        },
+        effects: [], choiceId: 'silver-teapot-treatment',
+      },
+      {
+        id: 'keep-mabel-handover-formal', placeId: 'workshop',
+        conditions: {
+          stepsDone: ['prove-repair-need'],
+          choicesMade: ['silver-teapot-approach', 'silver-teapot-handling'],
+        },
+        effects: [], choiceId: 'silver-teapot-treatment',
+      },
     ],
     goal: {
       placeId: 'fete-tent',
@@ -507,6 +851,20 @@ const silverTeapotMedium: FixedAdventure = {
       { id: 'teapot-verified', claim: 'The recovered teapot is the genuine Silver Teapot and is ready for judging.', sourceStepId: 'verify-teapot' },
       { id: 'teapot-returned', claim: 'You returned the teapot to the festival stand.', sourceStepId: 'return-teapot' },
     ],
+    consequenceFacts: [
+      {
+        id: 'mabel-credited',
+        claim: 'Mabel is praised for protecting the prize from further damage.',
+        sourceStepId: 'credit-mabel-care',
+        entityRefs: [{ kind: 'character', id: 'mabel' }],
+      },
+      {
+        id: 'mabel-formally-recorded',
+        claim: 'Mabel’s part is recorded formally with the verified handover.',
+        sourceStepId: 'keep-mabel-handover-formal',
+        entityRefs: [{ kind: 'character', id: 'mabel' }],
+      },
+    ],
     storyPurpose: {
       text: 'Separate the borrowing and sale stories, prove where the repaired teapot went, and return it.',
       factIds: [
@@ -529,6 +887,34 @@ const silverTeapotMedium: FixedAdventure = {
         'cupboard-storage', 'teapot-recovered', 'teapot-verified', 'teapot-returned',
       ],
     ),
+    endingVariants: [
+      linkEndingProof('teapot-returned-medium-credit', [
+        {
+          prose: 'Mabel borrowed the Silver Teapot because its loose spout collar needed repair. The auction rumour was false, and the handover records led to the repaired teapot in the allotment clean cupboard. You found and verified the genuine Silver Teapot, then returned it to the festival stand. Judging can begin.',
+          factIds: [
+            'mabel-borrowed', 'sale-rumour-false', 'repair-needed', 'helper-handover',
+            'cupboard-storage', 'teapot-recovered', 'teapot-verified', 'teapot-returned',
+          ],
+        },
+        {
+          prose: ' Mabel is praised for protecting the prize from further damage.',
+          factIds: ['mabel-credited'],
+        },
+      ]),
+      linkEndingProof('teapot-returned-medium-formal', [
+        {
+          prose: 'Mabel borrowed the Silver Teapot because its loose spout collar needed repair. The auction rumour was false, and the handover records led to the repaired teapot in the allotment clean cupboard. You found and verified the genuine Silver Teapot, then returned it to the festival stand. Judging can begin.',
+          factIds: [
+            'mabel-borrowed', 'sale-rumour-false', 'repair-needed', 'helper-handover',
+            'cupboard-storage', 'teapot-recovered', 'teapot-verified', 'teapot-returned',
+          ],
+        },
+        {
+          prose: ' Mabel’s part is recorded formally with the verified handover.',
+          factIds: ['mabel-formally-recorded'],
+        },
+      ]),
+    ],
   },
 };
 
@@ -544,7 +930,20 @@ const silverTeapotLongPack = {
   places: [
     { id: 'village-green', name: 'Village green', description: ['The festival clock ticks above an empty prize stand. Mrs Finch has written three stories down for checking.'] },
     { id: 'library', name: 'Lending library', description: ['The festival borrowing register is open. A signed card records a loan that still needs a signature match.'] },
-    { id: 'tea-room', name: 'Primrose tea room', description: ['Mabel has left a handwritten tea order beside the till for comparison.'] },
+    {
+      id: 'tea-room', name: 'Primrose tea room',
+      description: ['Mabel has left a handwritten tea order beside the till for comparison.'],
+      descriptionVariants: [
+        {
+          conditions: { stepsDone: ['give-mabel-a-hearing'] },
+          text: ['Mabel has pulled out the tea order and witness details, ready to explain the loan as part of the check.'],
+        },
+        {
+          conditions: { stepsDone: ['keep-to-mabel-records'] },
+          text: ['Mabel has lined up the tea order and witness details so the written checks can lead the Conversation.'],
+        },
+      ],
+    },
     { id: 'bakery', name: 'Button bakery', description: ['Mrs Dallow has kept a signed witness note under the flour scale.'] },
     { id: 'parish-hall', name: 'Parish hall', description: ['The organiser’s rota records who approved valuables leaving the festival.'] },
     { id: 'post-office', name: 'Post office', description: ['A repair label marked “urgent before judging” waits in the collection tray.'] },
@@ -622,6 +1021,27 @@ const silverTeapotLongPack = {
       motive: ['She wants the borrower, reason, route and final return proved before judging.'],
       conversations: [
         { id: 'theories', label: 'The three theories', aliases: ['theories', 'rumours'], response: ['Theft, a secret sale, or a replacement. Ask the people involved, compare the records, and follow the evidence instead of guessing.'] },
+        {
+          id: 'hearing', label: 'Give the borrower a fair hearing',
+          aliases: ['Give Mabel a fair hearing', 'hear Mabel', 'fair hearing'],
+          choiceStepId: 'give-mabel-a-hearing',
+          response: ['Let Mabel explain the loan when the first records agree. A fair check still asks how the fault reached her.'],
+        },
+        {
+          id: 'records-first', label: 'Keep to the records first', aliases: ['records first', 'check Mabel'],
+          choiceStepId: 'keep-to-mabel-records',
+          response: ['Use the signature, witness and rota before deciding what Mabel’s explanation can add to the case.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'give-mabel-a-hearing',
+          summary: ['Mrs Finch said Mabel should explain her part after the first records were checked.'],
+        },
+        {
+          sourceStepId: 'keep-to-mabel-records',
+          summary: ['Mrs Finch said the signature, witness and rota should come before Mabel’s account.'],
+        },
       ],
     },
     {
@@ -629,7 +1049,40 @@ const silverTeapotLongPack = {
       description: ['Mabel runs the tea room and can help compare the handwriting records.'],
       motive: ['She wants the loan and its permission proved from signatures and witnesses.'],
       conversations: [
-        { id: 'loan', label: 'The loan', aliases: ['teapot', 'borrow'], response: ['Compare the signed loan record with my tea order. Then ask Mrs Dallow for the witness record and check the organiser’s rota.'] },
+        {
+          id: 'loan', label: 'The loan', aliases: ['teapot', 'borrow'],
+          response: ['Compare the signed loan record with my tea order. Then ask Mrs Dallow for the witness record and check the organiser’s rota.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['give-mabel-a-hearing'] },
+              text: ['Thank you for hearing the account with the records. Match the signature, then use Mrs Dallow’s witness note and Mrs Finch’s rota before following the repair trail.'],
+            },
+            {
+              conditions: { stepsDone: ['keep-to-mabel-records'] },
+              text: ['Start with the signature, witness note and organiser’s rota. They carry the permission separately from my reason for borrowing the teapot.'],
+            },
+          ],
+        },
+        {
+          id: 'explain', label: 'Let Mabel explain the risk', aliases: ['explain risk', 'Mabel explain'],
+          choiceStepId: 'let-mabel-explain',
+          response: ['The collar shifted when I lifted the empty teapot. I feared it would fail with boiling tea, so I used the witnessed loan to get Mr Pells to secure it before judging.'],
+        },
+        {
+          id: 'bare-facts', label: 'Ask Mabel for the bare facts', aliases: ['bare facts', 'facts only'],
+          choiceStepId: 'ask-mabel-for-facts',
+          response: ['Mrs Finch approved the witnessed loan. I sent the teapot for a loose-collar repair, then the workshop trail records the sealed return route.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'let-mabel-explain',
+          summary: ['Mabel said the shifting collar could fail with boiling tea, so she used the witnessed loan to arrange a repair.'],
+        },
+        {
+          sourceStepId: 'ask-mabel-for-facts',
+          summary: ['Mabel said Mrs Finch approved the witnessed loan and the workshop recorded the repair route.'],
+        },
       ],
     },
     {
@@ -637,7 +1090,20 @@ const silverTeapotLongPack = {
       description: ['Mr Pells repairs silver and keeps the intake, repair and handover records in order.'],
       motive: ['He wants the complete repair trail checked before anyone claims the missing prize was replaced.'],
       conversations: [
-        { id: 'repair', label: 'The repair trail', aliases: ['spout', 'repair'], response: ['Inspect the repair record and loose-spout sketch. Then compare the intake paperwork, workshop log and repair test records.'] },
+        {
+          id: 'repair', label: 'The repair trail', aliases: ['spout', 'repair'],
+          response: ['Inspect the repair record and loose-spout sketch. Then compare the intake paperwork, workshop log and repair test records.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['let-mabel-explain'] },
+              text: ['Mabel noticed the collar moving before any water test. The sketch, intake trail and test notes show that her concern reached the right bench.'],
+            },
+            {
+              conditions: { stepsDone: ['ask-mabel-for-facts'] },
+              text: ['The sketch, intake trail and test notes prove the collar fault and the completed repair without relying on Mabel’s account alone.'],
+            },
+          ],
+        },
       ],
     },
     {
@@ -653,7 +1119,40 @@ const silverTeapotLongPack = {
       description: ['Tobin, the festival helper, uses a trolley and records each parcel route.'],
       motive: ['He wants the handover and storage route proved from his records.'],
       conversations: [
-        { id: 'parcel', label: 'The parcel route', aliases: ['trolley', 'teapot'], response: ['Compare the handover record with my route board, then follow the storage record to the allotment log.'] },
+        {
+          id: 'parcel', label: 'The parcel route', aliases: ['trolley', 'teapot'],
+          response: ['Compare the handover record with my route board, then follow the storage record to the allotment log.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['let-mabel-explain'] },
+              text: ['Mabel’s caution fits the route you are checking. My handover slip and trolley board prove who carried the sealed repair, and the allotment record completes where it went.'],
+            },
+            {
+              conditions: { stepsDone: ['ask-mabel-for-facts'] },
+              text: ['The handover slip, trolley board and allotment record prove the route without needing a wider claim about Mabel.'],
+            },
+          ],
+        },
+        {
+          id: 'include', label: 'Invite Mabel to the return', aliases: ['include Mabel', 'invite Mabel'],
+          choiceStepId: 'invite-mabel-to-return',
+          response: ['Ask Mabel to stand by the prize when it goes back. The route is proved, and she should hear how the loose collar was made safe.'],
+        },
+        {
+          id: 'formal', label: 'Keep the return formal', aliases: ['formal return', 'formal'],
+          choiceStepId: 'keep-mabel-return-formal',
+          response: ['Put the sealed route and return in a plain record. Mabel can be treated fairly without turning the handover into a ceremony.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'invite-mabel-to-return',
+          summary: ['Tobin said Mabel should be present when the repaired teapot returns.'],
+        },
+        {
+          sourceStepId: 'keep-mabel-return-formal',
+          summary: ['Tobin said the route and return should be recorded plainly without a ceremony.'],
+        },
       ],
     },
   ],
@@ -785,7 +1284,11 @@ const silverTeapotLongPack = {
         'verify-teapot': ['recover-teapot'],
         'return-teapot': ['verify-teapot'],
       },
-      endingIds: ['teapot-returned-long'],
+      endingIds: [
+        'teapot-returned-long',
+        'teapot-returned-long-together',
+        'teapot-returned-long-formal',
+      ],
     },
   ],
   endings: [
@@ -793,6 +1296,22 @@ const silverTeapotLongPack = {
       id: 'teapot-returned-long',
       conditions: {},
       text: ['Mabel borrowed the Silver Teapot with Mrs Finch’s permission because its loose spout collar needed repair. The auction lot was cancelled. The repair records and handover trail showed that Tobin stored the repaired teapot in the allotment clean cupboard. You found it, checked every identifying feature, and returned it to the festival stand. The judges can begin, and the three rumours are settled.'],
+    },
+    {
+      id: 'teapot-returned-long-together',
+      conditions: { stepsDone: ['invite-mabel-to-return'] },
+      text: [
+        'Mabel borrowed the Silver Teapot with Mrs Finch’s permission because its loose spout collar needed repair. The auction lot was cancelled. The repair records and handover trail showed that Tobin stored the repaired teapot in the allotment clean cupboard. You found it, checked every identifying feature, and returned it to the festival stand. The judges can begin, and the three rumours are settled.',
+        ' Mabel stands beside the teapot when it is returned.',
+      ],
+    },
+    {
+      id: 'teapot-returned-long-formal',
+      conditions: { stepsDone: ['keep-mabel-return-formal'] },
+      text: [
+        'Mabel borrowed the Silver Teapot with Mrs Finch’s permission because its loose spout collar needed repair. The auction lot was cancelled. The repair records and handover trail showed that Tobin stored the repaired teapot in the allotment clean cupboard. You found it, checked every identifying feature, and returned it to the festival stand. The judges can begin, and the three rumours are settled.',
+        ' Mabel is treated fairly in a plain record of the return.',
+      ],
     },
   ],
   solution: {
@@ -809,6 +1328,40 @@ const silverTeapotLongPack = {
       { id: 'recover-teapot', placeId: 'clean-cupboard', conditions: { itemsHeld: ['cupboard-key'], cluesRevealed: ['cupboard-card'], stepsDone: ['trace-storage'] }, effects: [{ kind: 'give-item', itemId: 'silver-teapot' }, { kind: 'unlock-exit', exitId: 'cupboard-judges' }] },
       { id: 'verify-teapot', placeId: 'judging-tent', conditions: { itemsHeld: ['silver-teapot', 'inspection-stamp'], cluesRevealed: ['reference-card'], stepsDone: ['recover-teapot'] }, effects: [{ kind: 'unlock-exit', exitId: 'judging-fete' }] },
       { id: 'return-teapot', placeId: 'fete-tent', conditions: { itemsHeld: ['silver-teapot'], stepsDone: ['verify-teapot'] }, effects: [] },
+      {
+        id: 'give-mabel-a-hearing', placeId: 'village-green', conditions: {},
+        effects: [], choiceId: 'silver-teapot-approach',
+      },
+      {
+        id: 'keep-to-mabel-records', placeId: 'village-green', conditions: {},
+        effects: [], choiceId: 'silver-teapot-approach',
+      },
+      {
+        id: 'let-mabel-explain', placeId: 'tea-room',
+        conditions: { choicesMade: ['silver-teapot-approach'] },
+        effects: [], choiceId: 'silver-teapot-handling',
+      },
+      {
+        id: 'ask-mabel-for-facts', placeId: 'tea-room',
+        conditions: { choicesMade: ['silver-teapot-approach'] },
+        effects: [], choiceId: 'silver-teapot-handling',
+      },
+      {
+        id: 'invite-mabel-to-return', placeId: 'delivery-yard',
+        conditions: {
+          stepsDone: ['trace-handover'],
+          choicesMade: ['silver-teapot-approach', 'silver-teapot-handling'],
+        },
+        effects: [], choiceId: 'silver-teapot-treatment',
+      },
+      {
+        id: 'keep-mabel-return-formal', placeId: 'delivery-yard',
+        conditions: {
+          stepsDone: ['trace-handover'],
+          choicesMade: ['silver-teapot-approach', 'silver-teapot-handling'],
+        },
+        effects: [], choiceId: 'silver-teapot-treatment',
+      },
     ],
     goal: {
       placeId: 'fete-tent',
@@ -857,6 +1410,20 @@ const silverTeapotLong: FixedAdventure = {
       { id: 'teapot-verified', claim: 'The recovered Silver Teapot matches every identifying feature.', sourceStepId: 'verify-teapot' },
       { id: 'teapot-returned', claim: 'You returned the genuine teapot to the festival stand.', sourceStepId: 'return-teapot' },
     ],
+    consequenceFacts: [
+      {
+        id: 'mabel-at-return',
+        claim: 'Mabel stands beside the teapot when it is returned.',
+        sourceStepId: 'invite-mabel-to-return',
+        entityRefs: [{ kind: 'character', id: 'mabel' }, { kind: 'item', id: 'silver-teapot' }],
+      },
+      {
+        id: 'mabel-fair-record',
+        claim: 'Mabel is treated fairly in a plain record of the return.',
+        sourceStepId: 'keep-mabel-return-formal',
+        entityRefs: [{ kind: 'character', id: 'mabel' }],
+      },
+    ],
     storyPurpose: {
       text: 'Test the theft, sale and replacement stories, prove the genuine teapot’s route, and return it.',
       factIds: [
@@ -885,6 +1452,38 @@ const silverTeapotLong: FixedAdventure = {
         'teapot-verified', 'teapot-returned',
       ],
     ),
+    endingVariants: [
+      linkEndingProof('teapot-returned-long-together', [
+        {
+          prose: 'Mabel borrowed the Silver Teapot with Mrs Finch’s permission because its loose spout collar needed repair. The auction lot was cancelled. The repair records and handover trail showed that Tobin stored the repaired teapot in the allotment clean cupboard. You found it, checked every identifying feature, and returned it to the festival stand. The judges can begin, and the three rumours are settled.',
+          factIds: [
+            'mabel-borrowed', 'loan-approved', 'repair-needed', 'sale-rumour-false',
+            'workshop-intake', 'repair-completed', 'genuine-features-known',
+            'helper-handover', 'cupboard-storage', 'teapot-recovered',
+            'teapot-verified', 'teapot-returned',
+          ],
+        },
+        {
+          prose: ' Mabel stands beside the teapot when it is returned.',
+          factIds: ['mabel-at-return'],
+        },
+      ]),
+      linkEndingProof('teapot-returned-long-formal', [
+        {
+          prose: 'Mabel borrowed the Silver Teapot with Mrs Finch’s permission because its loose spout collar needed repair. The auction lot was cancelled. The repair records and handover trail showed that Tobin stored the repaired teapot in the allotment clean cupboard. You found it, checked every identifying feature, and returned it to the festival stand. The judges can begin, and the three rumours are settled.',
+          factIds: [
+            'mabel-borrowed', 'loan-approved', 'repair-needed', 'sale-rumour-false',
+            'workshop-intake', 'repair-completed', 'genuine-features-known',
+            'helper-handover', 'cupboard-storage', 'teapot-recovered',
+            'teapot-verified', 'teapot-returned',
+          ],
+        },
+        {
+          prose: ' Mabel is treated fairly in a plain record of the return.',
+          factIds: ['mabel-fair-record'],
+        },
+      ]),
+    ],
   },
 };
 

@@ -249,7 +249,7 @@ it('proves the complete fixed browser story loop', () => {
     const endingPanel = get<HTMLElement>('.play-ending');
     expect(endingPanel.hidden).toBe(false);
     expect(get('.play-authored-ending').textContent).toBe(
-      'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
+      'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest. Mabel is thanked openly for getting the teapot repaired.',
     );
 
     get<HTMLInputElement>('#play-command').value = 'undo';

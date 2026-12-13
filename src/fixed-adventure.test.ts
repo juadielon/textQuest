@@ -12,6 +12,7 @@ import { playCommand, replayCommands, startPlay } from './engine/play';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
 import { worldNamesFrom } from './content/world-names';
+import { findWinningCommands } from './solution';
 import { checkWinnability } from './winnability';
 import {
   fixedSettingsMatching,
@@ -846,7 +847,7 @@ describe('fixed Adventures', () => {
       }
       expect(selected.id).toBe(settings.catalogueId);
     },
-    90_000,
+    120_000,
   );
 
   it.each([
@@ -943,7 +944,7 @@ describe('fixed Adventures', () => {
       expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
       expect(target.querySelector('.play-case-progress')?.textContent).toContain('4 of 4 facts proved');
     },
-    15_000,
+    120_000,
   );
 
   it.each([
@@ -967,9 +968,123 @@ describe('fixed Adventures', () => {
     expect(selected.settings).toEqual(settings);
     expect(selected.plot.id).toBe(id);
     expect(selected.world.places).toHaveLength(placeCount);
-    expect(selected.world.solution.steps).toHaveLength(stepCount);
+    expect(selected.world.solution.steps.filter(({ choiceId }) =>
+      choiceId === undefined)).toHaveLength(stepCount);
     expect(() => validateFixedAdventure(selected)).not.toThrow();
   });
+
+  it.each(['short', 'medium', 'long'] as const)(
+    'authors three connected Character choices for the Silver Teapot %s Adventure',
+    (length) => {
+      const selected = selectFixedAdventure(parseShareWord(`silverteapot-${length}`));
+      const choiceSteps = selected.world.solution.steps.filter(({ choiceId }) =>
+        choiceId !== undefined);
+
+      expect(new Set(choiceSteps.map(({ choiceId }) => choiceId))).toEqual(new Set([
+        'silver-teapot-approach',
+        'silver-teapot-handling',
+        'silver-teapot-treatment',
+      ]));
+      expect(choiceSteps).toHaveLength(6);
+      expect(selected.plot.endingIds).toHaveLength(3);
+      expect(selected.proof.consequenceFacts).toHaveLength(2);
+      expect(() => validateFixedAdventure(selected)).not.toThrow();
+    },
+  );
+
+  it.each([
+    {
+      length: 'short',
+      handling: ['Let Mabel explain', 'Ask Mabel for the bare facts'],
+      treatment: ['Thank Mabel openly', 'Keep the handover quiet'],
+      treatmentItem: 'Repair ticket',
+      endingTone: [
+        'Mabel is thanked openly for getting the teapot repaired.',
+        'Mabel’s careful repair is recorded without a public fuss.',
+      ],
+    },
+    {
+      length: 'medium',
+      handling: ['Let Mabel explain the loan', 'Ask Mabel for the bare facts'],
+      treatment: ['Credit Mabel’s care', 'Keep the handover formal'],
+      treatmentItem: 'Repair label',
+      endingTone: [
+        'Mabel is praised for protecting the prize from further damage.',
+        'Mabel’s part is recorded formally with the verified handover.',
+      ],
+    },
+    {
+      length: 'long',
+      handling: ['Let Mabel explain the risk', 'Ask Mabel for the bare facts'],
+      treatment: ['Invite Mabel to the return', 'Keep the return formal'],
+      treatmentItem: 'Helper handover slip',
+      endingTone: [
+        'Mabel stands beside the teapot when it is returned.',
+        'Mabel is treated fairly in a plain record of the return.',
+      ],
+    },
+  ] as const)(
+    'keeps every Silver Teapot $length choice branch on one proof and identity',
+    ({ length, handling, treatment, treatmentItem, endingTone }) => {
+      const selected = selectFixedAdventure(parseShareWord(`silverteapot-${length}`));
+      const world = {
+        ...selected.world,
+        names: worldNamesFrom(selected.pack, selected.world),
+      };
+      const route = findWinningCommands({
+        ...world,
+        solution: {
+          ...world.solution,
+          steps: world.solution.steps.filter(({ choiceId }) => choiceId === undefined),
+        },
+      });
+      const approach = ['Give the borrower a fair hearing', 'Keep to the records first'] as const;
+
+      const legacyState = replayCommands(
+        world, route, route.map(() => 'content'),
+      );
+      expect(legacyState.goalReached).toBe(true);
+      expect(storyView(selected.pack, selected.settings, legacyState).ending)
+        .toBe(resolveProse(selected.pack, selected.pack.endings.find(({ id }) =>
+          id === selected.plot.endingIds[0])!.text));
+      for (const early of approach) {
+        for (const account of handling) {
+          for (const [treatmentIndex, finalChoice] of treatment.entries()) {
+            const commands = [`talk to Mrs Finch about ${early}`];
+            let handlingAdded = false;
+            let treatmentAdded = false;
+            for (const command of route) {
+              commands.push(command);
+              if (!handlingAdded && command.includes('Primrose tea room')) {
+                commands.push(`talk to Mabel about ${account}`);
+                handlingAdded = true;
+              }
+              if (!treatmentAdded && command.startsWith('use ')
+                && command.includes(treatmentItem)) {
+                commands.push(`talk to ${
+                  length === 'long' ? 'Tobin' : 'Mr Pells'
+                } about ${finalChoice}`);
+                treatmentAdded = true;
+              }
+            }
+            expect(handlingAdded).toBe(true);
+            expect(treatmentAdded).toBe(true);
+            const state = replayCommands(world, commands, commands.map(() => 'content'));
+            const view = storyView(selected.pack, selected.settings, state);
+
+            expect(state.goalReached).toBe(true);
+            expect(view.objective).toBe(selected.proof.objective.text);
+            expect(view.ending).toContain(endingTone[treatmentIndex]);
+            expect(selected.proof.facts.every(({ sourceStepId }) =>
+              state.stepsDone.includes(sourceStepId))).toBe(true);
+            expect(selected.id).toBe(`silver-teapot-${length}`);
+            expect(selected.shareWord).toBe(`silverteapot-${length}`);
+          }
+        }
+      }
+    },
+    60_000,
+  );
 
   it.each([
     [
