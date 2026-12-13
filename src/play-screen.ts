@@ -70,8 +70,8 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
 /**
  * Selects the fixed world for `settings` and replaces the contents of `target`
  * with a playable screen: the current place, a response log, a command box,
- * inventory, found clues and a map of visited Places and open routes. Typed commands and map
- * travel run through the play module,
+ * inventory, found clues, active Conversation topics and a map of visited
+ * Places and open routes. Typed commands and map travel run through the play module,
  * including help, hint and undo. The ending shows once the goal is reached.
  *
  * @remarks
@@ -86,7 +86,9 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
  * message is shown instead of the game. Unexpected errors are rethrown.
  * Control characters are rejected before play so recorded commands remain saveable.
  * Rejected input remains in the field and shows a visible, live-announced response.
- * New commands, including undo, cannot exceed save count or file-size limits.
+ * Topic controls appear only for an active Conversation and use the same
+ * command path as typed aliases. New commands, including undo, cannot exceed
+ * save count or file-size limits.
  * File-size checks reserve room for any allowed save name.
  *
  * @param options - Saved commands and modes to replay, plus a hook for new commands.
@@ -229,9 +231,14 @@ export function renderPlayScreen(
         element('strong', undefined, person.name),
         element('p', undefined, renderProse(
           person.description, pack, world, state, targets, knownPlaces)));
-      if (person.conversations?.length) {
+      const conversation = state.conversation?.personId === person.id
+        ? state.conversation : undefined;
+      const availableTopics = conversation
+        ? person.conversations?.filter(({ id }) => !conversation.topicIdsUsed.includes(id)) ?? []
+        : [];
+      if (availableTopics.length) {
         const topics = element('div', 'play-conversation-topics');
-        for (const topic of person.conversations) {
+        for (const topic of availableTopics) {
           const visibleLabel = topic.label;
           const button = element('button', 'play-conversation-topic', visibleLabel);
           button.type = 'button';
@@ -351,9 +358,14 @@ export function renderPlayScreen(
     const person = personId ? pack.characters.find(({ id }) => id === personId) : undefined;
     const topic = parsed.ok && parsed.action.kind === 'talk' && 'topic' in parsed.action
       ? parsed.action.topic : undefined;
+    const usedTopicIds = previousState.conversation
+      && previousState.conversation.personId === personId
+      ? previousState.conversation.topicIdsUsed : [];
     const conversation = person && topic
       ? person.conversations?.find((entry) =>
-        [entry.label, ...(entry.aliases ?? [])].some((label) => normaliseName(label) === normaliseName(topic)))
+        !usedTopicIds.includes(entry.id)
+        && [entry.label, ...(entry.aliases ?? [])].some((label) =>
+          normaliseName(label) === normaliseName(topic)))
       : undefined;
     const unknownTopic = parsed.ok && parsed.action.kind === 'talk'
       && 'topic' in parsed.action && !conversation;
@@ -362,9 +374,13 @@ export function renderPlayScreen(
         .includes(parsed.action.kind) || state !== previousState);
     let response = person
       ? conversation
-        ? `${turn.message} ${renderProse(
-          conversation.response, pack, world, state, discoveredTargets(world, state), knownPlaces,
-        )}`
+        ? `${turn.conversationOpening
+          ? `${turn.conversationOpening} ${renderProse(
+            person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
+          )} `
+          : ''}${turn.message} ${renderProse(
+            conversation.response, pack, world, state, discoveredTargets(world, state), knownPlaces,
+          )}`
         : topic
           ? turn.message
           : `${turn.message} ${renderProse(

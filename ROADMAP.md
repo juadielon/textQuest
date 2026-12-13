@@ -247,9 +247,13 @@ copying. Incoming links open fresh play, never a save. Production assets use
 relative URLs for static sub-path hosting.
 Named characters appear at their authored places, offer keyboard-accessible
 conversation topics and answer typed topic aliases without an LLM. Unknown
-topics use a safe in-world fallback. Conversation responses stay in the response
-log and do not create found-clue entries; undo and replay keep their state
-coherent. All three supported genres use the same authored conversation format.
+topics use a safe in-world fallback without entering command history.
+Conversations start with the Character's opening response before showing story
+topic controls. Those controls replace themselves as pure topics are used, and
+clicked choices follow the same action as typed aliases. Conversation responses
+stay in the response log and do not create found-clue entries; undo and replay
+keep their state coherent. All three supported genres use the same authored
+conversation format.
 Puzzle completions and the authored Ending are appended to the response log.
 The current location, history and command form share one workspace, with a
 separately labelled Ending. The sidebar separates things carried from recorded

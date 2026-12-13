@@ -1772,7 +1772,10 @@ describe('play with content-pack names', () => {
   it('lets the player talk to and examine people only where they are', () => {
     const world = namedWorld();
     const start = startPlay(world);
-    expect(playCommand(world, start, 'talk to guard')).toEqual({ state: start, message: 'The old guard greets you.' });
+    expect(playCommand(world, start, 'talk to guard')).toMatchObject({
+      message: 'The old guard greets you.',
+      state: { conversation: { personId: 'guard', topicIdsUsed: [] } },
+    });
     expect(playCommand(world, start, 'examine old guard').message).toBe('The old guard is here.');
     expect(runAction(world, start, { kind: 'talk', targetId: 'pebble', targetKind: 'item' }).message)
       .toBe('You can only talk to people.');
@@ -1788,10 +1791,62 @@ describe('play with content-pack names', () => {
     const world = namedWorld();
     const start = startPlay(world);
 
-    expect(playCommand(world, start, 'talk to guard about the locked door').message)
-      .toBe('The old guard discusses that topic.');
+    expect(playCommand(world, start, 'talk to guard about the locked door')).toMatchObject({
+      message: 'The old guard discusses that topic.',
+      conversationOpening: 'The old guard greets you.',
+    });
     expect(playCommand(world, start, 'talk to guard about sandwiches').message)
       .toBe('The old guard does not know about that. Try asking about The locked door.');
+  });
+
+  it('records, advances and restores a free Conversation without revealing evidence', () => {
+    const world = namedWorld();
+    const start = startPlay(world);
+    const opened = playCommand(world, start, 'talk to old guard');
+    const selected = playCommand(world, opened.state, 'talk to old guard about the locked door');
+    const unknown = playCommand(world, selected.state, 'talk to old guard about sandwiches');
+    const undone = playCommand(world, selected.state, 'undo');
+    const replayed = replayCommands(world, [
+      'talk to old guard',
+      'talk to old guard about the locked door',
+    ], ['content', 'content']);
+
+    expect(opened.state).toMatchObject({
+      turns: 0,
+      conversation: { personId: 'guard', topicIdsUsed: [] },
+    });
+    expect(selected.state).toMatchObject({
+      turns: 0,
+      cluesRevealed: start.cluesRevealed,
+      conversation: { personId: 'guard', topicIdsUsed: ['locked-door'] },
+    });
+    expect(unknown.state).toBe(selected.state);
+    expect(undone.state).toBe(opened.state);
+    expect(replayed).toMatchObject({
+      turns: 0,
+      conversation: { personId: 'guard', topicIdsUsed: ['locked-door'] },
+    });
+  });
+
+  it('does not start a Conversation when talk has several present Characters', () => {
+    const world = namedWorld();
+    const withGardener: PlayWorld = {
+      ...world,
+      names: {
+        ...world.names!,
+        people: [...world.names!.people, {
+          id: 'gardener',
+          name: 'The gardener',
+          placeId: 'entry',
+        }],
+      },
+    };
+    const start = startPlay(withGardener);
+    const turn = playCommand(withGardener, start, 'talk');
+
+    expect(turn.state).toBe(start);
+    expect(turn.message).toContain('Which person do you mean?');
+    expect(turn.message).toContain('The old guard, The gardener.');
   });
 
   it('puts Story fact progress before hint directions without exposing pending claims', () => {

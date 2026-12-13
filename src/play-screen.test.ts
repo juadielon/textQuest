@@ -1729,17 +1729,38 @@ describe('renderPlayScreen', () => {
 
     expect(target.querySelector('.play-people')?.textContent).toContain('The keeper holds a lamp.');
     expect(target.textContent).not.toContain('She wants');
-    type(target, 'talk to old keeper');
+    type(target, 'talk');
     expect(target.querySelector('.play-log')?.textContent).toContain('She wants something kept safe.');
     expect(target.querySelector('.play-people')?.textContent).not.toContain('She wants');
   });
 
-  it('offers authored topics and keeps dialogue in the log', () => {
-    const target = renderTiny();
+  it('opens a Conversation before offering and advancing authored topics', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      characters: tinyPack.characters.map((person) => ({
+        ...person,
+        conversations: [...person.conversations ?? [], {
+          id: 'key',
+          label: 'The brass key',
+          aliases: ['key'],
+          response: ['The old key opens the garden path.'],
+        }],
+      })),
+    };
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+    document.body.append(target);
+    renderPlayScreen(target, settingsFor());
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
+
+    expect(target.querySelector('.play-conversation-topic')).toBeNull();
+    type(target, 'talk to old keeper');
+    expect(target.querySelector('.play-log')?.textContent).toContain('She wants');
     const button = [...target.querySelectorAll<HTMLButtonElement>('.play-conversation-topic')]
       .find((candidate) => candidate.textContent === 'The lost lamp');
 
     expect(button).toBeInstanceOf(HTMLButtonElement);
+    expect(target.querySelector('#play-response')?.textContent).toContain('She wants');
     button!.click();
 
     expect(target.querySelector('.play-log')?.textContent)
@@ -1747,6 +1768,101 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('Try taking the brass key.');
     expect(target.querySelector('.play-sidebar')?.textContent).not.toContain('Try taking');
+    expect(text(target, '.play-conversation-topic')).toEqual(['The brass key']);
+    expect(target.querySelector('#play-response')?.textContent).toContain('The lamp went out');
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('requires a Character name when several are present', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      characters: [...tinyPack.characters, {
+        id: 'gardener', name: 'The gardener', placeId: 'gate',
+        description: ['The gardener tends the path.'], motive: ['She knows the gate.'],
+        conversations: [{
+          id: 'path', label: 'The garden path', aliases: ['path'],
+          response: ['The path runs beyond the gate.'],
+        }],
+      }],
+    };
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+    document.body.append(target);
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+
+    type(target, 'talk');
+
+    expect(target.querySelector('.play-log')?.textContent).not.toContain('greets you');
+    expect(target.querySelector('.play-conversation-topic')).toBeNull();
+    expect(target.querySelector('#play-response')?.textContent)
+      .toContain('Which person do you mean? The old keeper, The gardener.');
+    expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('talk');
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  it('gives clicked and typed topic aliases the same visible response', () => {
+    const clicked = renderTiny();
+    type(clicked, 'talk to old keeper');
+    clicked.querySelector<HTMLButtonElement>('.play-conversation-topic')!.click();
+    const clickedResponse = clicked.querySelector(
+      '.play-entry:last-child p:last-child',
+    )?.textContent;
+
+    const typed = renderTiny();
+    type(typed, 'talk to old keeper');
+    type(typed, 'talk to old keeper about lamp');
+    const typedResponse = typed.querySelector(
+      '.play-entry:last-child p:last-child',
+    )?.textContent;
+
+    expect(typedResponse).toBe(clickedResponse);
+  });
+
+  it('opens a Conversation before a directly typed topic and keeps undo and replay coherent', () => {
+    mockFixedAdventure(tinyWorld);
+    const target = document.createElement('main');
+    document.body.append(target);
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+    const command = 'talk to old keeper about lamp';
+    const evidenceBefore = target.querySelector('.play-sidebar')?.textContent;
+
+    type(target, command);
+    const response = target.querySelector(
+      '.play-entry:last-child p:last-child',
+    )?.textContent ?? '';
+
+    expect(response.indexOf('greets you')).toBeGreaterThan(-1);
+    expect(response.indexOf('She wants')).toBeGreaterThan(response.indexOf('greets you'));
+    expect(response.indexOf('The lamp went out')).toBeGreaterThan(response.indexOf('She wants'));
+    expect(response.match(/greets you/g)).toHaveLength(1);
+    expect(target.querySelector('.play-sidebar')?.textContent).toBe(evidenceBefore);
+    expect(onCommand).toHaveBeenCalledWith([command], ['content-forgiving']);
+    expect(target.querySelector('.play-conversation-topic')).toBeNull();
+
+    type(target, 'undo');
+    expect(target.querySelector('.play-conversation-topic')).toBeNull();
+    type(target, 'talk to old keeper');
+    expect(text(target, '.play-conversation-topic')).toEqual(['The lost lamp']);
+
+    const replayed = document.createElement('main');
+    mockFixedAdventure(tinyWorld);
+    renderPlayScreen(replayed, settingsFor(), {
+      commands: [command],
+      commandModes: ['content-forgiving'],
+    });
+    expect(replayed.querySelector('.play-entry p:last-child')?.textContent).toBe(response);
+    expect(replayed.querySelectorAll('.play-entry')).toHaveLength(1);
+    expect(replayed.querySelector('.play-conversation-topic')).toBeNull();
+
+    const undoneReplay = document.createElement('main');
+    mockFixedAdventure(tinyWorld);
+    renderPlayScreen(undoneReplay, settingsFor(), {
+      commands: [command, 'undo'],
+      commandModes: ['content-forgiving', 'content-forgiving'],
+    });
+    expect(undoneReplay.querySelector('.play-conversation-topic')).toBeNull();
   });
 
   it('matches topic aliases and keeps unknown topics recoverable', () => {
@@ -1757,18 +1873,24 @@ describe('renderPlayScreen', () => {
     renderPlayScreen(target, settingsFor(), { onCommand });
     const input = target.querySelector<HTMLInputElement>('#play-command')!;
 
-    type(target, 'talk to old keeper about lamp');
-    expect(target.querySelector('.play-log')?.textContent)
-      .toContain('The lamp went out');
-    expect(onCommand).toHaveBeenCalledWith(
-      ['talk to old keeper about lamp'], ['content-forgiving'],
-    );
+    type(target, 'talk to old keeper');
     type(target, 'talk to old keeper about sandwiches');
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('Try asking about The lost lamp');
     expect(input.value).toBe('talk to old keeper about sandwiches');
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(onCommand).toHaveBeenCalledTimes(1);
+    type(target, 'talk to old keeper about lamp');
+    expect(target.querySelector('.play-log')?.textContent)
+      .toContain('The lamp went out');
+    expect(onCommand).toHaveBeenLastCalledWith([
+      'talk to old keeper',
+      'talk to old keeper about lamp',
+    ], ['content-forgiving', 'content-forgiving']);
+    type(target, 'talk to old keeper about lamp');
+    expect(input.value).toBe('talk to old keeper about lamp');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(onCommand).toHaveBeenCalledTimes(2);
   });
 
   it('replays progressive hints and restores state through undo', () => {
@@ -1790,14 +1912,15 @@ describe('renderPlayScreen', () => {
     const target = document.createElement('main');
     document.body.append(target);
     renderPlayScreen(target, settingsFor(), {
-      commands: ['talk to old keeper about lamp', 'undo'],
-      commandModes: ['content', 'content'],
+      commands: ['talk to old keeper', 'talk to old keeper about lamp', 'undo'],
+      commandModes: ['content', 'content', 'content'],
     });
 
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('The lamp went out');
     expect(target.querySelector('.play-sidebar')?.textContent).toContain('carved note');
     expect(target.querySelector('.play-sidebar')?.textContent).not.toContain('hidden note');
+    expect(text(target, '.play-conversation-topic')).toEqual(['The lost lamp']);
   });
 
   it('shows a plain message when the fixed world cannot be selected', () => {

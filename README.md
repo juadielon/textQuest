@@ -30,6 +30,10 @@ inside a selected run.
    `check`, `grab`, `speak` and `travel` are also accepted. A single-character
    typo in a name of at least four letters, digits or spaces can match one
    discovered target; if several match, the game asks which one you mean.
+   Type `talk` to speak to the only Character present, or `talk to` followed by
+   a discovered name when several Characters are present. The Character's
+   opening response appears first. The available story topics then appear as
+   buttons and are replaced as the Conversation advances.
    Visible room details described by the Adventure can be examined by `look at`,
    `examine` or `inspect`. Use the names shown in the game.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
@@ -62,8 +66,10 @@ readers. They have not yet been checked with a real screen reader.
 The play screen shows the authored names and story text. References
 to hidden places, people, items and clues stay generic until they are
 discovered. Named characters offer authored conversation topics and answer typed
-topic aliases; unknown topics receive a safe in-world response. Conversation
-text stays in the response log and does not add found clues. Successful puzzle
+topic aliases; unknown topics receive a safe in-world response without changing the saved command history. Topic
+buttons appear after the opening response, use story labels and replace
+themselves as the Conversation advances. Conversation text stays in the
+response log and does not add found clues. Successful puzzle
 completions and the authored Ending also appear in that log. The current
 location, history and command box form one play workspace, with the Ending in
 a labelled section. Unknown commands and names suggest nearby visible actions

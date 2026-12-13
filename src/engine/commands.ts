@@ -50,7 +50,7 @@ export const commandHelp =
   'Try north (n), go/move/walk/travel <place or exit>, look (l), examine/inspect/check <name> (x), inventory (i), '
   + 'take/get/grab or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
   + 'return/place/put <item> [to or on <name>], ring <item>, '
-  + 'ask, talk or speak [to] <person> [about <topic>], choose <option>, '
+  + 'ask, talk or speak [to <person>] [about <topic>], choose <option>, '
   + 'hint (h), undo (u) or help (?). Use names you have discovered.';
 
 const directions = new Map<string, Direction>([
@@ -232,6 +232,7 @@ function findTarget(
  * Names and aliases match after case, whitespace, trailing punctuation and article normalisation.
  * By default, a one-character typo in a name of at least four characters can match
  * a unique discovered target. Pass `false` for exact historical replay.
+ * `talk` selects a Character automatically only when exactly one is present.
  * Distinct complete use actions are ambiguous; repeated aliases for one action are not.
  * The caller must exclude hidden names, hidden aliases and unavailable story options.
  */
@@ -303,6 +304,21 @@ export function parseCommand(
     case 'talk': case 'speak': case 't': case 'ask':
       kind = 'talk';
       kinds = ['person'];
+      if (!rest) {
+        const people = targets.filter(({ kind }) => kind === 'person');
+        if (people.length === 1) {
+          return action({ kind, targetId: people[0].id, targetKind: people[0].kind });
+        }
+        if (people.length > 1) {
+          return {
+            ok: false,
+            problem: 'ambiguous',
+            message: `Which person do you mean? ${targetLabels(people).join(', ')}.`,
+            options: people,
+          };
+        }
+        return error('invalid', 'There is no one here to talk to.');
+      }
       name = rest.replace(/^to(?: |$)/, '');
       const topicMatch = name.match(/^(.+?)\s+about(?:\s+(.*))?$/i);
       if (topicMatch) {
