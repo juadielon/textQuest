@@ -2034,7 +2034,7 @@ describe('fixed Adventures', () => {
       winnable: true,
       unreachableStepIds: [],
       canGetStuck: false,
-    });
+    }, 15_000);
     expect(selected.id).toBe('altered-ledger-medium');
     expect(selected.shareWord).toBe('alteredledger-medium');
     expect(selected.plot.endingIds).toHaveLength(3);

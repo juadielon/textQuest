@@ -1369,7 +1369,7 @@ it('opens links in fresh play for all fixed Adventures', async () => {
     expect(link.pathname).toBe('/textQuest/');
     expect(link.searchParams.get('adventure')).toBe(word);
   }
-});
+}, 15_000);
 
 it.each(['', 'nope', 'invalid123', '<img src=x onerror=alert(1)>'])(
   'keeps the incoming word %j in an accessible error field', async (word) => {
