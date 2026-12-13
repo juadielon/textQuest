@@ -47,10 +47,10 @@ export type CommandResult =
 
 /** Help for the supported grammar, without world details or puzzle advice. */
 export const commandHelp =
-  'Try north (n), go <place or exit>, look (l), examine or inspect <name> (x), inventory (i), '
-  + 'take or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
+  'Try north (n), go/move/walk/travel <place or exit>, look (l), examine/inspect/check <name> (x), inventory (i), '
+  + 'take/get/grab or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
   + 'return/place/put <item> [to or on <name>], ring <item>, '
-  + 'ask or talk [to] <person> [about <topic>], choose <option>, '
+  + 'ask, talk or speak [to] <person> [about <topic>], choose <option>, '
   + 'hint (h), undo (u) or help (?). Use names you have discovered.';
 
 const directions = new Map<string, Direction>([
@@ -70,9 +70,9 @@ const simpleCommands = new Map<string, 'help' | 'inventory' | 'hint' | 'undo'>([
 export const commandKeywords = [
   ...directions.keys(),
   ...simpleCommands.keys(),
-  'look', 'l', 'around', 'at', 'examine', 'x',
-  'go', 'move', 'walk', 'to', 'take', 'get', 'pick', 'up',
-  'talk', 't', 'ask', 'about', 'choose', 'c',
+  'look', 'l', 'around', 'at', 'examine', 'inspect', 'check', 'x',
+  'go', 'move', 'walk', 'travel', 'to', 'take', 'get', 'grab', 'pick', 'up',
+  'talk', 'speak', 't', 'ask', 'about', 'choose', 'c',
   'use', 'compare', 'return', 'ring', 'place', 'put',
   'with', 'against', 'on', 'by',
 ] as const;
@@ -100,12 +100,12 @@ function action(value: CommandAction): CommandResult {
   return { ok: true, action: value };
 }
 
-function matchingTargets(input: string, targets: readonly CommandTarget[]): CommandTarget[] {
+function matchingTargets(input: string, targets: readonly CommandTarget[], forgiving = false): CommandTarget[] {
   const name = normaliseName(input);
   return name ? targets.filter((target) =>
     [target.name, ...(target.aliases ?? [])].some((label) =>
       // Typed input loses its trailing punctuation, so names must too.
-      normaliseName(label.replace(/[\s.!?]+$/, '')) === name)
+      normaliseName(label.replace(forgiving ? /[\s.!?,;:]+$/ : /[\s.!?]+$/, '')) === name)
     || (target.kind === 'person'
       && normaliseName(target.name).split(' ')[0] === name),
   ) : [];
@@ -177,12 +177,23 @@ function findTarget(
   input: string,
   targets: readonly CommandTarget[],
   kinds?: readonly CommandTarget['kind'][],
+  forgiving = false,
 ): TargetLookup {
   const name = normaliseName(input);
   if (!name) {
     return { found: false, error: error('incomplete', 'Add the name of something you have discovered.') };
   }
-  const matches = matchingTargets(input, targets);
+  let matches = matchingTargets(input, targets, forgiving);
+  if (!matches.length && forgiving && /^[\p{L}\p{N} ]{4,}$/u.test(name)) {
+    const available = kinds ? targets.filter(({ kind }) => kinds.includes(kind)) : targets;
+    matches = available.filter((target) =>
+      [target.name, ...target.aliases ?? [],
+        ...(target.kind === 'person' ? [normaliseName(target.name).split(' ')[0]] : [])]
+        .some((label) => {
+          const candidate = normaliseName(label.replace(/[\s.!?,;:]+$/, ''));
+          return /^[\p{L}\p{N} ]{4,}$/u.test(candidate) && editDistance(name, candidate) === 1;
+        }));
+  }
   if (!matches.length) {
     const available = kinds ? targets.filter(({ kind }) => kinds.includes(kind)) : targets;
     return { found: false, error: error('unknown-target', unknownTargetMessage(input, available)) };
@@ -216,18 +227,30 @@ function findTarget(
 }
 
 /** Parse typed input using only caller-supplied discovered names, without changing them.
- * Trailing `.`, `!` and `?` are ignored after the first character, so `?` and `??` ask for help.
- * Names and aliases match exactly after case, whitespace, trailing punctuation and article normalisation.
+ * Trailing `.`, `!`, `?`, `,`, `;` and `:` are ignored after the first character,
+ * so `?` and `??` ask for help. Exact historical replay keeps its original punctuation rules.
+ * Names and aliases match after case, whitespace, trailing punctuation and article normalisation.
+ * By default, a one-character typo in a name of at least four characters can match
+ * a unique discovered target. Pass `false` for exact historical replay.
  * Distinct complete use actions are ambiguous; repeated aliases for one action are not.
  * The caller must exclude hidden names, hidden aliases and unavailable story options.
  */
-export function parseCommand(input: string, targets: readonly CommandTarget[]): CommandResult {
-  const text = normalise(input).replace(/(?<=.)\s*[.!?]+$/, '');
+export function parseCommand(
+  input: string, targets: readonly CommandTarget[], forgiving = true,
+): CommandResult {
+  const text = normalise(input).replace(
+    forgiving ? /(?<=.)\s*[.!?,;:]+$/ : /(?<=.)\s*[.!?]+$/, '',
+  );
   if (!text) {
     return error('incomplete', 'Type a command. Type help for commands.');
   }
   const [verb, ...words] = text.split(' ');
   const rest = words.join(' ');
+  const find = (name: string, kinds?: readonly CommandTarget['kind'][]) =>
+    findTarget(name, targets, kinds, forgiving);
+  if (!forgiving && ['check', 'travel', 'grab', 'speak'].includes(verb)) {
+    return error('unknown-command', 'That command is not supported. Type help for commands.');
+  }
   const direction = directions.get(verb);
   if (direction) {
     return rest
@@ -252,10 +275,10 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
       name = rest.replace(/^at(?: |$)/, '');
       kind = 'examine';
       break;
-    case 'examine': case 'inspect': case 'x':
+    case 'examine': case 'inspect': case 'check': case 'x':
       kind = 'examine';
       break;
-    case 'go': case 'move': case 'walk': {
+    case 'go': case 'move': case 'walk': case 'travel': {
       name = rest.replace(/^to(?: |$)/, '');
       const movement = directions.get(normaliseName(name));
       if (movement) {
@@ -265,7 +288,7 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
       kinds = ['place', 'exit'];
       break;
     }
-    case 'take': case 'get':
+    case 'take': case 'get': case 'grab':
       kind = 'take';
       kinds = ['item'];
       break;
@@ -277,7 +300,7 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
       kind = 'take';
       kinds = ['item'];
       break;
-    case 'talk': case 't': case 'ask':
+    case 'talk': case 'speak': case 't': case 'ask':
       kind = 'talk';
       kinds = ['person'];
       name = rest.replace(/^to(?: |$)/, '');
@@ -285,7 +308,7 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
       if (topicMatch) {
         name = topicMatch[1];
         const topic = topicMatch[2]?.trim() ?? '';
-        const person = findTarget(name, targets, kinds);
+        const person = find(name, kinds);
         if (!person.found) return person.error;
         if (!topic) return error('incomplete', 'Add a conversation topic after about.');
         return action({ kind, targetId: person.target.id, targetKind: person.target.kind, topic });
@@ -297,7 +320,7 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
       break;
     case 'use': case 'compare': case 'return': case 'ring': case 'place': case 'put': {
       if (verb === 'ring') {
-        const item = findTarget(rest, targets, ['item']);
+        const item = find(rest, ['item']);
         return !item.found ? item.error : action({ kind: 'use', itemId: item.target.id });
       }
       if (verb === 'compare' && !words.some((word) => ['with', 'against'].includes(word))) {
@@ -309,16 +332,36 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
       const separators = words.flatMap((word, index) =>
         separatorWords.includes(word) ? [index] : []);
       const candidates = new Map<string, { item: CommandTarget; target?: CommandTarget }>();
-      for (const item of matchingTargets(rest, targets).filter((target) => target.kind === 'item')) {
+      for (const item of matchingTargets(rest, targets, forgiving).filter((target) => target.kind === 'item')) {
         candidates.set(JSON.stringify([item.kind, item.id]), { item });
       }
       for (const index of separators) {
-        const items = matchingTargets(words.slice(0, index).join(' '), targets)
+        const items = matchingTargets(words.slice(0, index).join(' '), targets, forgiving)
           .filter((target) => target.kind === 'item');
-        const matches = matchingTargets(words.slice(index + 1).join(' '), targets);
+        const matches = matchingTargets(words.slice(index + 1).join(' '), targets, forgiving);
         for (const item of items) {
           for (const target of matches) {
             candidates.set(JSON.stringify([item.kind, item.id, target.kind, target.id]), { item, target });
+          }
+        }
+      }
+      // Try every split for near names only when no complete exact action exists.
+      if (!candidates.size && forgiving) {
+        const possible = (input: string, kinds?: readonly CommandTarget['kind'][]) => {
+          const result = find(input, kinds);
+          if (result.found) return [result.target];
+          return result.error.problem === 'ambiguous' ? result.error.options : [];
+        };
+        for (const item of possible(rest, ['item'])) {
+          candidates.set(JSON.stringify([item.kind, item.id]), { item });
+        }
+        for (const index of separators) {
+          const items = possible(words.slice(0, index).join(' '), ['item']);
+          const matches = possible(words.slice(index + 1).join(' '));
+          for (const item of items) {
+            for (const target of matches) {
+              candidates.set(JSON.stringify([item.kind, item.id, target.kind, target.id]), { item, target });
+            }
           }
         }
       }
@@ -365,13 +408,13 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
         };
       }
       const separator = separators.find((index) =>
-        matchingTargets(words.slice(0, index).join(' '), targets)
+        matchingTargets(words.slice(0, index).join(' '), targets, forgiving)
           .some((target) => target.kind === 'item'),
       ) ?? separators[0];
       const itemName = separator === undefined ? rest : words.slice(0, separator).join(' ');
-      if (separator !== undefined && matchingTargets(itemName, targets)
+      if (separator !== undefined && matchingTargets(itemName, targets, forgiving)
         .some((target) => target.kind === 'item')) {
-        const target = findTarget(words.slice(separator + 1).join(' '), targets);
+        const target = find(words.slice(separator + 1).join(' '));
         if (!target.found) {
           const collective = words.slice(separator + 1).join(' ').replace(/^the\s+/, '');
           const collectiveCompare = verb === 'compare'
@@ -379,21 +422,21 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
           const genericDestination = (verb === 'return' || verb === 'place' || verb === 'put')
             && /^(?:(?:the|its|their|his|her|our|my)\s+)?(?:stand|platform|shelf|table|display|place|position|holder|home)$/
               .test(words.slice(separator + 1).join(' '));
-          if (collectiveCompare || genericDestination) {
-            const item = findTarget(itemName, targets, ['item']);
+          if ((!forgiving || target.error.problem === 'unknown-target') && (collectiveCompare || genericDestination)) {
+            const item = find(itemName, ['item']);
             return !item.found ? item.error : action({ kind: 'use', itemId: item.target.id });
           }
           return target.error;
         }
       }
-      const item = findTarget(itemName, targets, ['item']);
+      const item = find(itemName, ['item']);
       if (!item.found) {
         return item.error;
       }
       if (separator === undefined) {
         return action({ kind: 'use', itemId: item.target.id });
       }
-      const target = findTarget(words.slice(separator + 1).join(' '), targets);
+      const target = find(words.slice(separator + 1).join(' '));
       return !target.found ? target.error : action({
         kind: 'use', itemId: item.target.id, targetId: target.target.id, targetKind: target.target.kind,
       });
@@ -401,7 +444,7 @@ export function parseCommand(input: string, targets: readonly CommandTarget[]): 
     default:
       return error('unknown-command', 'That command is not supported. Type help for commands.');
   }
-  const target = findTarget(name, targets, kinds);
+  const target = find(name, kinds);
   return !target.found ? target.error : action({
     kind, targetId: target.target.id, targetKind: target.target.kind,
   });

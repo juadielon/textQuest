@@ -450,8 +450,8 @@ describe('renderPlayScreen', () => {
     const modes = Array<play.CommandReplayMode>(commands.length).fill('id');
     const size = (values: readonly string[], replayModes: readonly play.CommandReplayMode[]) =>
       JSON.stringify(createSave(name, settings, values, new Date(), replayModes), null, 2).length;
-    const baseSize = size([...commands, '', 'look'], [...modes, 'id', 'content']);
-    const nextSize = size([...commands, fullCommand, '', 'look'], [...modes, 'id', 'id', 'content']);
+    const baseSize = size([...commands, '', 'look'], [...modes, 'id', 'content-forgiving']);
+    const nextSize = size([...commands, fullCommand, '', 'look'], [...modes, 'id', 'id', 'content-forgiving']);
     expect(baseSize).toBeLessThan(MAX_SAVE_FILE_LENGTH);
     const entrySize = nextSize - baseSize;
     const fullEntries = Math.floor((MAX_SAVE_FILE_LENGTH - baseSize) / entrySize);
@@ -459,7 +459,7 @@ describe('renderPlayScreen', () => {
       commands.push(fullCommand);
       modes.push('id');
     }
-    let fillerSize = MAX_SAVE_FILE_LENGTH - size([...commands, '', 'look'], [...modes, 'id', 'content']);
+    let fillerSize = MAX_SAVE_FILE_LENGTH - size([...commands, '', 'look'], [...modes, 'id', 'content-forgiving']);
     const exactContent = (length: number): string | undefined => {
       for (let surrogateCount = 0; surrogateCount <= MAX_COMMAND_LENGTH; surrogateCount += 1) {
         for (let slashCount = 0; slashCount + surrogateCount <= MAX_COMMAND_LENGTH; slashCount += 1) {
@@ -486,7 +486,7 @@ describe('renderPlayScreen', () => {
     }
     commands.push(filler);
     modes.push('id');
-    expect(size([...commands, 'look'], [...modes, 'content'])).toBe(MAX_SAVE_FILE_LENGTH);
+    expect(size([...commands, 'look'], [...modes, 'content-forgiving'])).toBe(MAX_SAVE_FILE_LENGTH);
 
     const append = vi.spyOn(HTMLOListElement.prototype, 'append').mockImplementation(() => undefined);
     const execute = vi.spyOn(play, 'playCommand').mockImplementation((_world, state) => ({
@@ -503,7 +503,7 @@ describe('renderPlayScreen', () => {
     const executions = execute.mock.calls.length;
     const recorded = onCommand.mock.calls[0][0];
     const recordedModes = onCommand.mock.calls[0][1];
-    expect(recordedModes).toEqual([...modes, 'content']);
+    expect(recordedModes).toEqual([...modes, 'content-forgiving']);
     expect(exportSaveFile(createSave(name, settings, recorded, new Date(), recordedModes)))
       .toHaveLength(MAX_SAVE_FILE_LENGTH);
     expect(target.querySelector('#play-command')!.hasAttribute('aria-invalid')).toBe(false);
@@ -574,6 +574,75 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector<HTMLElement>('.play-history-empty')?.hidden).toBe(true);
     expect(target.querySelector('.play-sidebar > p')?.textContent).toBe('Turns taken: 1');
     expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('');
+  });
+
+  it('keeps failed input visible and saves only accepted forgiving commands', () => {
+    mockFixedAdventure(tinyWorld, {
+      ...tinyPack,
+      characters: [
+        { id: 'mara', name: 'Mara Vale', placeId: 'gate', description: [], motive: [] },
+        { id: 'mary', name: 'Mary Lane', placeId: 'gate', description: [], motive: [] },
+      ],
+    });
+    const target = document.createElement('main');
+    document.body.append(target);
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
+
+    type(target, 'speak to maru');
+    expect(input.value).toBe('speak to maru');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(target.querySelector('#play-response')?.textContent).toContain('Which one');
+    expect(target.querySelector('.play-sidebar > p')?.textContent).toBe('Turns taken: 0');
+    expect(onCommand).not.toHaveBeenCalled();
+
+    type(target, 'use brass key');
+    expect(input.value).toBe('use brass key');
+    expect(onCommand).not.toHaveBeenCalled();
+    type(target, 'grab brass kee');
+    expect(input.value).toBe('');
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+    expect(onCommand).toHaveBeenLastCalledWith(['grab brass kee'], ['content-forgiving']);
+    expect(text(target, '.play-sidebar ul')[0]).toBe('brass key');
+  });
+
+  it('replays old failed commands exactly and new forgiving commands with their saved mode', () => {
+    mockFixedAdventure(tinyWorld);
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor(), {
+      commands: ['take brass kee', 'grab brass kee'],
+      commandModes: ['content', 'content-forgiving'],
+    });
+    expect(text(target, '.play-sidebar ul')[0]).toBe('brass key');
+    expect(target.querySelector('.play-sidebar > p')?.textContent).toBe('Turns taken: 1');
+    expect(text(target, '.play-entry p:not(.play-typed)')[0]).toContain('not one you have discovered');
+  });
+
+  it('does not reveal hidden names in a rejected correction', () => {
+    const target = renderTiny();
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
+    type(target, 'take quiet gem');
+    expect(input.value).toBe('take quiet gem');
+    const response = target.querySelector('#play-response')?.textContent ?? '';
+    expect(response).not.toContain('quiet gem');
+    expect(response).not.toContain('hidden note');
+    expect(target.querySelector('.play-sidebar > p')?.textContent).toBe('Turns taken: 0');
+  });
+
+  it('redacts a hidden name inside a suggested visible name in the live correction', () => {
+    mockFixedAdventure(tinyWorld, {
+      ...tinyPack,
+      items: tinyPack.items.map((item) =>
+        item.id === 'brass-key' ? { ...item, name: 'quiet gem bag' } : item),
+    });
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+    type(target, 'take quiet gem box');
+    expect(target.querySelector('#play-response')?.textContent).toContain('Try something bag');
+    expect(target.querySelector('#play-response')?.textContent).not.toContain('quiet gem');
+    expect(text(target, '.play-entry p:not(.play-typed)').at(-1)).not.toContain('quiet gem');
+    expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('take quiet gem box');
   });
 
   it.each([
@@ -917,8 +986,8 @@ describe('renderPlayScreen', () => {
     type(target, 'undo');
 
     expect(onCommand.mock.calls).toEqual([
-      [['take brass key'], ['content']],
-      [['take brass key', 'undo'], ['content', 'content']],
+      [['take brass key'], ['content-forgiving']],
+      [['take brass key', 'undo'], ['content-forgiving', 'content-forgiving']],
     ]);
     expect(target.querySelector<HTMLInputElement>('#play-command')?.maxLength).toBe(MAX_COMMAND_LENGTH);
   });
@@ -941,7 +1010,7 @@ describe('renderPlayScreen', () => {
 
     type(target, 'go to old tower');
     expect(onCommand).toHaveBeenLastCalledWith(
-      [...saved, 'go to old tower'], [...saved.map(() => 'id'), 'content'],
+      [...saved, 'go to old tower'], [...saved.map(() => 'id'), 'content-forgiving'],
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   });

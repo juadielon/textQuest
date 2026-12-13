@@ -20,7 +20,7 @@ export interface PlayScreenOptions {
   readonly commands?: readonly string[];
   /** Replay mode for each initial command. Missing modes use ID-name behaviour. */
   readonly commandModes?: readonly CommandReplayMode[];
-  /** Called after each typed command or map move with the full history and matching modes. */
+  /** Called after each accepted typed command, including map moves, with the full history and matching modes. */
   readonly onCommand?: (commands: readonly string[], modes: readonly CommandReplayMode[]) => void;
 }
 
@@ -85,7 +85,7 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
  * be selected or started because of a validation `RangeError`, a plain
  * message is shown instead of the game. Unexpected errors are rethrown.
  * Control characters are rejected before play so recorded commands remain saveable.
- * Rejected input shows a visible, live-announced error without entering the log.
+ * Rejected input remains in the field and shows a visible, live-announced response.
  * New commands, including undo, cannot exceed save count or file-size limits.
  * File-size checks reserve room for any allowed save name.
  *
@@ -325,12 +325,15 @@ export function renderPlayScreen(
     throw new RangeError('There must be one replay mode for each command.');
   }
   const idWorld: PlayWorld = world.names ? { ...world, names: undefined } : world;
-  const run = (command: string, mode: CommandReplayMode): string => {
+  const run = (command: string, mode: CommandReplayMode): { message: string; accepted: boolean } => {
     const commandWorld = mode === 'id' ? idWorld : world;
-    const parsed = parseCommand(command, discoveredTargets(commandWorld, state));
+    const forgiving = mode === 'content-forgiving';
+    const parsed = parseCommand(command, discoveredTargets(commandWorld, state), forgiving);
     const previousState = state;
-    const turn = playCommand(commandWorld, state, command, world);
+    const turn = playCommand(commandWorld, state, command, world, forgiving);
     state = turn.state;
+    const accepted = parsed.ok && (!['move', 'take', 'use', 'choose', 'undo', 'hint']
+      .includes(parsed.action.kind) || state !== previousState);
     const knownPlaces = new Set(
       knownPlacesByState.get(state) ?? knownPlacesByState.get(previousState) ?? [],
     );
@@ -382,13 +385,14 @@ export function renderPlayScreen(
         )}`;
       }
     }
+    const safeResponse = hideUndiscoveredNames(
+      response, pack, world, state, discoveredTargets(world, state), knownPlaces,
+    );
     log.append(element('li', 'play-entry',
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
         command, pack, world, state, discoveredTargets(world, state), knownPlaces,
-      )}`), element('p', undefined, hideUndiscoveredNames(
-        response, pack, world, state, discoveredTargets(world, state), knownPlaces,
-      ))));
-    return response;
+      )}`), element('p', undefined, safeResponse)));
+    return { message: safeResponse, accepted };
   };
   commands.forEach((command, index) => run(command, commandModes[index]));
 
@@ -414,7 +418,7 @@ export function renderPlayScreen(
         // Unpaired surrogates use six JSON characters each: the largest valid name.
         exportSaveFile(createSave(
           '\ud800'.repeat(MAX_SAVE_NAME_LENGTH), settings, [...commands, command], new Date(),
-          [...commandModes, 'content'],
+          [...commandModes, 'content-forgiving'],
         ));
       } catch (error) {
         if (!(error instanceof SaveError)) throw error;
@@ -430,10 +434,8 @@ export function renderPlayScreen(
       input.focus();
       return;
     }
-    const message = run(command, 'content');
-    commands.push(command);
-    commandModes.push('content');
-    announcer.className = 'visually-hidden';
+    const { message, accepted } = run(command, 'content-forgiving');
+    announcer.className = accepted ? 'visually-hidden' : 'error';
     log.scrollTop = log.scrollHeight;
     historyEmpty.hidden = true;
     // A fresh node is announced even when the text repeats the last response.
@@ -449,6 +451,14 @@ export function renderPlayScreen(
         : 'No winning route found.';
       updateSolutionControls?.();
     }
+    if (!accepted) {
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+      update();
+      return;
+    }
+    commands.push(command);
+    commandModes.push('content-forgiving');
     input.value = '';
     input.focus();
     update();

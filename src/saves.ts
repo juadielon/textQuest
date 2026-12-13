@@ -152,7 +152,7 @@ function readCommands(value: unknown): string[] {
 }
 
 function isCommandReplayMode(value: unknown): value is CommandReplayMode {
-  return value === 'id' || value === 'content';
+  return value === 'id' || value === 'content' || value === 'content-forgiving';
 }
 
 function readCommandModes(value: unknown, commandCount: number): CommandReplayMode[] {
