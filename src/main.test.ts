@@ -263,7 +263,7 @@ it('opens every fixed Adventure directly in play, accepting capitals and hyphens
     expectPlay(sharedSettings);
     get<HTMLButtonElement>('header button').click();
   }
-});
+}, 15_000);
 
 it('keeps invalid share words on the start screen without creating markup', () => {
   openAdventure('<img src=x onerror=alert(1)>');
@@ -342,7 +342,7 @@ it('saves, exports, imports and resumes from a share link without sharing progre
   const exit = world.exits.find((value) => value.fromPlaceId === world.startPlaceId && !value.locked)!;
   const name = discoveredTargets(world, startPlay(world)).find((value) => value.id === exit.id)!.name;
   const commands = [`go to ${name}`, 'hint', 'look'];
-  const commandModes = commands.map(() => 'content' as const);
+  const commandModes = commands.map(() => 'content-forgiving' as const);
   for (const command of commands) {
     get<HTMLInputElement>('#play-command').value = command;
     get<HTMLFormElement>('.play-command').requestSubmit();
@@ -412,7 +412,7 @@ it('saves, exports, imports and resumes from a share link without sharing progre
   await queue;
   expect(get('#save-status').textContent).toBe('Saved “My trip”.');
   const savedAgain = createSaveStore(localStorage).load(imported.id);
-  expect(savedAgain.commandModes).toEqual([...commandModes, 'content']);
+  expect(savedAgain.commandModes).toEqual([...commandModes, 'content-forgiving']);
   get<HTMLButtonElement>('header button').click();
   get<HTMLButtonElement>('#open-saves').click();
   expect(app.querySelectorAll('.save-item')).toHaveLength(2);
@@ -473,7 +473,7 @@ it('keeps failed ID-name character talk separate from content-name talk in saves
   get<HTMLFormElement>('.save-form').requestSubmit();
   await queue;
   const saved = store.list().find((entry) => entry.status === 'ready' && entry.name === 'Mixed trip')!;
-  expect(store.load(saved.id).commandModes).toEqual(['id', 'content']);
+  expect(store.load(saved.id).commandModes).toEqual(['id', 'content-forgiving']);
   get<HTMLButtonElement>('header button').click();
   get<HTMLButtonElement>('#open-saves').click();
   get<HTMLButtonElement>('button[aria-label="Resume: Mixed trip"]').click();

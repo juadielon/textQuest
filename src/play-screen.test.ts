@@ -163,6 +163,174 @@ describe('describePlay', () => {
 });
 
 describe('renderPlayScreen', () => {
+  it('maps visited routes without exposing locked or unvisited exits and replays map travel', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    const world: AdventureWorld = {
+      ...tinyWorld,
+      places: [{ id: 'gate' }, { id: 'old-tower' }, { id: 'garden' }, { id: 'secret-room' }],
+      exits: [
+        { id: 'gate-tower', fromPlaceId: 'gate', toPlaceId: 'old-tower', locked: false },
+        { id: 'tower-gate', fromPlaceId: 'old-tower', toPlaceId: 'gate', locked: false },
+        { id: 'tower-garden', fromPlaceId: 'old-tower', toPlaceId: 'garden', locked: false },
+        { id: 'garden-gate', fromPlaceId: 'garden', toPlaceId: 'gate', locked: false },
+        { id: 'garden-tower', fromPlaceId: 'garden', toPlaceId: 'old-tower', locked: true },
+        { id: 'garden-secret', fromPlaceId: 'garden', toPlaceId: 'secret-room', locked: false },
+      ],
+      items: [], clues: [],
+      solution: { steps: [], goal: { placeId: 'secret-room', conditions: {} } },
+    };
+    const pack: ContentPack = {
+      ...tinyPack,
+      places: [...tinyPack.places,
+        { id: 'garden', name: 'garden', description: [] },
+        { id: 'secret-room', name: 'secret room', description: [] }],
+    };
+    mockFixedAdventure(world, pack);
+    const target = document.createElement('main');
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+    const map = target.querySelector<HTMLElement>('.play-map')!;
+
+    expect(map.textContent).toContain('gate (current Place)');
+    expect(map.textContent).toContain('1 Place explored');
+    expect(map.innerHTML).not.toMatch(/old tower|garden|secret room/i);
+    expect(map.querySelectorAll('button')).toHaveLength(0);
+    expect(map.querySelectorAll('.play-map-routes line')).toHaveLength(0);
+
+    type(target, 'go old tower');
+    expect(map.textContent).toContain('old tower (current Place)');
+    expect(map.innerHTML).not.toMatch(/garden|secret room/i);
+    expect(map.querySelector('button')?.getAttribute('aria-label')).toBe('Go to gate');
+    expect(map.querySelectorAll('.play-map-routes line')).toHaveLength(2);
+
+    type(target, 'go garden');
+    expect(map.textContent).toContain('garden (current Place)');
+    expect(map.textContent).toContain('old tower');
+    expect(map.innerHTML).not.toMatch(/secret room/i);
+    expect(map.querySelectorAll('.play-map-routes line')).toHaveLength(4);
+    expect(map.textContent).toContain('Open routes from garden: gate.');
+    expect(map.querySelectorAll('button')).toHaveLength(1);
+    const position = (name: string) => {
+      const node = [...map.querySelectorAll<HTMLElement>('.play-map-node')]
+        .find((entry) => entry.querySelector('strong')?.textContent === name)!;
+      return { x: Number.parseFloat(node.style.left), y: Number.parseFloat(node.style.top) };
+    };
+    const hasRoute = (from: string, to: string) => {
+      const start = position(from);
+      const end = position(to);
+      return [...map.querySelectorAll<SVGLineElement>('.play-map-routes line')].some((line) => {
+        const x1 = Number(line.getAttribute('x1'));
+        const y1 = Number(line.getAttribute('y1'));
+        const x2 = Number(line.getAttribute('x2'));
+        const y2 = Number(line.getAttribute('y2'));
+        return Math.hypot(x1 - start.x, y1 - start.y) < 90
+          && Math.hypot(x2 - end.x, y2 - end.y) < 90
+          && line.getAttribute('marker-end') === 'url(#play-map-arrow)';
+      });
+    };
+    expect(hasRoute('gate', 'old tower')).toBe(true);
+    expect(hasRoute('old tower', 'gate')).toBe(true);
+    expect(hasRoute('old tower', 'garden')).toBe(true);
+    expect(hasRoute('garden', 'gate')).toBe(true);
+    expect(hasRoute('garden', 'old tower')).toBe(false);
+    const scroll = map.querySelector<HTMLElement>('.play-map-scroll')!;
+    Object.defineProperty(scroll, 'clientWidth', { value: 180 });
+    frames.at(-1)!(0);
+    const currentX = Number.parseFloat(map.querySelector<HTMLElement>('.play-map-current')!.style.left);
+    expect(scroll.scrollLeft).toBeGreaterThan(0);
+    expect(currentX).toBeGreaterThanOrEqual(scroll.scrollLeft);
+    expect(currentX).toBeLessThanOrEqual(scroll.scrollLeft + scroll.clientWidth);
+    const gate = map.querySelector<HTMLButtonElement>('button')!;
+    expect(gate.type).toBe('button');
+    gate.click();
+    expect(map.textContent).toContain('gate (current Place)');
+    expect(map.textContent).toContain('old tower');
+    expect(map.textContent).toContain('garden');
+    expect(map.querySelectorAll('.play-map-node')).toHaveLength(3);
+    expect(map.textContent).toContain('3 Places explored');
+    expect(onCommand).toHaveBeenLastCalledWith(
+      ['go old tower', 'go garden', 'go gate'],
+      ['content-forgiving', 'content-forgiving', 'content-forgiving'],
+    );
+
+    type(target, 'undo');
+    expect(map.textContent).toContain('garden (current Place)');
+    expect(map.innerHTML).not.toMatch(/secret room/i);
+    const gardenMap = map.innerHTML;
+    type(target, 'undo');
+    expect(map.textContent).toContain('old tower (current Place)');
+    expect(map.innerHTML).not.toMatch(/garden|secret room/i);
+
+    mockFixedAdventure(world, pack);
+    const replayed = document.createElement('main');
+    renderPlayScreen(replayed, settingsFor(), {
+      commands: ['go old tower', 'go garden', 'go gate', 'undo'],
+      commandModes: ['content', 'content', 'content', 'content'],
+    });
+    expect(replayed.querySelector('.play-map')?.innerHTML).toBe(gardenMap);
+  });
+
+  it('keeps a long visited route scrollable around the current Place', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    const places = Array.from({ length: 24 }, (_, index) => ({ id: `place-${index}` }));
+    const world: AdventureWorld = {
+      ...tinyWorld,
+      startPlaceId: 'place-0',
+      places,
+      exits: places.slice(1).map(({ id }, index) => ({
+        id: `route-${index}`, fromPlaceId: places[index].id, toPlaceId: id, locked: false,
+      })),
+      items: [],
+      clues: [],
+      solution: { steps: [], goal: { placeId: 'place-23', conditions: {} } },
+    };
+    const pack: ContentPack = {
+      ...tinyPack,
+      startPlaceId: 'place-0',
+      places: places.map(({ id }, index) => ({ id, name: `Room ${index}`, description: [] })),
+      items: [], clues: [], characters: [], puzzles: [],
+    };
+    mockFixedAdventure(world, pack);
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor(), {
+      commands: places.slice(1).map((_, index) => `go Room ${index + 1}`),
+      commandModes: places.slice(1).map(() => 'content'),
+    });
+    const map = target.querySelector<HTMLElement>('.play-map')!;
+    const scroll = map.querySelector<HTMLElement>('.play-map-scroll')!;
+    Object.defineProperties(scroll, { clientWidth: { value: 180 }, clientHeight: { value: 300 } });
+    frames.at(-1)!(0);
+    const currentY = Number.parseFloat(map.querySelector<HTMLElement>('.play-map-current')!.style.top);
+
+    expect(map.querySelectorAll('.play-map-node')).toHaveLength(24);
+    expect(map.querySelectorAll('.play-map-routes line')).toHaveLength(23);
+    expect(scroll.scrollTop).toBeGreaterThan(0);
+    expect(currentY).toBeGreaterThanOrEqual(scroll.scrollTop);
+    expect(currentY).toBeLessThanOrEqual(scroll.scrollTop + scroll.clientHeight);
+  });
+
+  it('starts a fixed Adventure map without exposing unvisited Places', () => {
+    const fixed = selectFixedAdventure(settingsFor());
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+    const map = target.querySelector('.play-map')!;
+    const start = fixed.pack.places.find(({ id }) => id === fixed.world.startPlaceId)!;
+
+    expect(map.textContent).toContain(`${start.name} (current Place)`);
+    expect(map.querySelectorAll('button')).toHaveLength(0);
+    for (const place of fixed.pack.places.filter(({ id }) => id !== fixed.world.startPlaceId)) {
+      expect(map.textContent).not.toContain(place.name);
+    }
+  });
+
   it('shows the plotted objective on the play screen', () => {
     const target = renderTiny();
     expect(target.querySelector('.play-objective')?.textContent)
@@ -228,7 +396,8 @@ describe('renderPlayScreen', () => {
     expect(response.classList.contains('visually-hidden')).toBe(false);
     expect(response.getAttribute('aria-live')).toBe('polite');
     expect(target.querySelector('.play-command')!.nextElementSibling).toBe(response);
-    expect(response.nextElementSibling).toBe(target.querySelector('.play-sidebar'));
+    expect(response.nextElementSibling).toBe(target.querySelector('.play-map'));
+    expect(response.nextElementSibling?.nextElementSibling).toBe(target.querySelector('.play-sidebar'));
     expect(target.querySelectorAll('[aria-live]')).toHaveLength(1);
     expect(target.querySelectorAll('.play-entry')).toHaveLength(0);
     type(target, 'look');
@@ -283,8 +452,8 @@ describe('renderPlayScreen', () => {
     const modes = Array<play.CommandReplayMode>(commands.length).fill('id');
     const size = (values: readonly string[], replayModes: readonly play.CommandReplayMode[]) =>
       JSON.stringify(createSave(name, settings, values, new Date(), replayModes), null, 2).length;
-    const baseSize = size([...commands, '', 'look'], [...modes, 'id', 'content']);
-    const nextSize = size([...commands, fullCommand, '', 'look'], [...modes, 'id', 'id', 'content']);
+    const baseSize = size([...commands, '', 'look'], [...modes, 'id', 'content-forgiving']);
+    const nextSize = size([...commands, fullCommand, '', 'look'], [...modes, 'id', 'id', 'content-forgiving']);
     expect(baseSize).toBeLessThan(MAX_SAVE_FILE_LENGTH);
     const entrySize = nextSize - baseSize;
     const fullEntries = Math.floor((MAX_SAVE_FILE_LENGTH - baseSize) / entrySize);
@@ -292,7 +461,7 @@ describe('renderPlayScreen', () => {
       commands.push(fullCommand);
       modes.push('id');
     }
-    let fillerSize = MAX_SAVE_FILE_LENGTH - size([...commands, '', 'look'], [...modes, 'id', 'content']);
+    let fillerSize = MAX_SAVE_FILE_LENGTH - size([...commands, '', 'look'], [...modes, 'id', 'content-forgiving']);
     const exactContent = (length: number): string | undefined => {
       for (let surrogateCount = 0; surrogateCount <= MAX_COMMAND_LENGTH; surrogateCount += 1) {
         for (let slashCount = 0; slashCount + surrogateCount <= MAX_COMMAND_LENGTH; slashCount += 1) {
@@ -319,7 +488,7 @@ describe('renderPlayScreen', () => {
     }
     commands.push(filler);
     modes.push('id');
-    expect(size([...commands, 'look'], [...modes, 'content'])).toBe(MAX_SAVE_FILE_LENGTH);
+    expect(size([...commands, 'look'], [...modes, 'content-forgiving'])).toBe(MAX_SAVE_FILE_LENGTH);
 
     const append = vi.spyOn(HTMLOListElement.prototype, 'append').mockImplementation(() => undefined);
     const execute = vi.spyOn(play, 'playCommand').mockImplementation((_world, state) => ({
@@ -336,7 +505,7 @@ describe('renderPlayScreen', () => {
     const executions = execute.mock.calls.length;
     const recorded = onCommand.mock.calls[0][0];
     const recordedModes = onCommand.mock.calls[0][1];
-    expect(recordedModes).toEqual([...modes, 'content']);
+    expect(recordedModes).toEqual([...modes, 'content-forgiving']);
     expect(exportSaveFile(createSave(name, settings, recorded, new Date(), recordedModes)))
       .toHaveLength(MAX_SAVE_FILE_LENGTH);
     expect(target.querySelector('#play-command')!.hasAttribute('aria-invalid')).toBe(false);
@@ -407,6 +576,90 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector<HTMLElement>('.play-history-empty')?.hidden).toBe(true);
     expect(target.querySelector('.play-sidebar > p')?.textContent).toBe('Turns taken: 1');
     expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('');
+  });
+
+  it('keeps failed input visible and saves only accepted forgiving commands', () => {
+    mockFixedAdventure(tinyWorld, {
+      ...tinyPack,
+      characters: [
+        { id: 'mara', name: 'Mara Vale', placeId: 'gate', description: [], motive: [] },
+        { id: 'mary', name: 'Mary Lane', placeId: 'gate', description: [], motive: [] },
+      ],
+    });
+    const target = document.createElement('main');
+    document.body.append(target);
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
+
+    type(target, 'speak to maru');
+    expect(input.value).toBe('speak to maru');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(target.querySelector('#play-response')?.textContent).toContain('Which one');
+    expect(target.querySelector('.play-sidebar > p')?.textContent).toBe('Turns taken: 0');
+    expect(onCommand).not.toHaveBeenCalled();
+
+    type(target, 'use brass key');
+    expect(input.value).toBe('use brass key');
+    expect(onCommand).not.toHaveBeenCalled();
+    type(target, 'grab brass kee');
+    expect(input.value).toBe('');
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+    expect(onCommand).toHaveBeenLastCalledWith(['grab brass kee'], ['content-forgiving']);
+    expect(text(target, '.play-sidebar ul')[0]).toBe('brass key');
+  });
+
+  it('accepts a near item name when returning it to a generic destination', () => {
+    mockFixedAdventure(tinyWorld);
+    const target = document.createElement('main');
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+
+    type(target, 'take brass key');
+    type(target, 'return brass kee to stand');
+    expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('');
+    expect(target.querySelector('.play-log')?.textContent).toContain('The way is open.');
+    expect(onCommand).toHaveBeenLastCalledWith(
+      ['take brass key', 'return brass kee to stand'], ['content-forgiving', 'content-forgiving'],
+    );
+  });
+
+  it('replays old failed commands exactly and new forgiving commands with their saved mode', () => {
+    mockFixedAdventure(tinyWorld);
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor(), {
+      commands: ['take brass kee', 'grab brass kee'],
+      commandModes: ['content', 'content-forgiving'],
+    });
+    expect(text(target, '.play-sidebar ul')[0]).toBe('brass key');
+    expect(target.querySelector('.play-sidebar > p')?.textContent).toBe('Turns taken: 1');
+    expect(text(target, '.play-entry p:not(.play-typed)')[0]).toContain('not one you have discovered');
+  });
+
+  it('does not reveal hidden names in a rejected correction', () => {
+    const target = renderTiny();
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
+    type(target, 'take quiet gem');
+    expect(input.value).toBe('take quiet gem');
+    const response = target.querySelector('#play-response')?.textContent ?? '';
+    expect(response).not.toContain('quiet gem');
+    expect(response).not.toContain('hidden note');
+    expect(target.querySelector('.play-sidebar > p')?.textContent).toBe('Turns taken: 0');
+  });
+
+  it('redacts a hidden name inside a suggested visible name in the live correction', () => {
+    mockFixedAdventure(tinyWorld, {
+      ...tinyPack,
+      items: tinyPack.items.map((item) =>
+        item.id === 'brass-key' ? { ...item, name: 'quiet gem bag' } : item),
+    });
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+    type(target, 'take quiet gem box');
+    expect(target.querySelector('#play-response')?.textContent).toContain('Try something bag');
+    expect(target.querySelector('#play-response')?.textContent).not.toContain('quiet gem');
+    expect(text(target, '.play-entry p:not(.play-typed)').at(-1)).not.toContain('quiet gem');
+    expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('take quiet gem box');
   });
 
   it.each([
@@ -765,8 +1018,8 @@ describe('renderPlayScreen', () => {
     type(target, 'undo');
 
     expect(onCommand.mock.calls).toEqual([
-      [['take brass key'], ['content']],
-      [['take brass key', 'undo'], ['content', 'content']],
+      [['take brass key'], ['content-forgiving']],
+      [['take brass key', 'undo'], ['content-forgiving', 'content-forgiving']],
     ]);
     expect(target.querySelector<HTMLInputElement>('#play-command')?.maxLength).toBe(MAX_COMMAND_LENGTH);
   });
@@ -789,7 +1042,7 @@ describe('renderPlayScreen', () => {
 
     type(target, 'go to old tower');
     expect(onCommand).toHaveBeenLastCalledWith(
-      [...saved, 'go to old tower'], [...saved.map(() => 'id'), 'content'],
+      [...saved, 'go to old tower'], [...saved.map(() => 'id'), 'content-forgiving'],
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   });
@@ -854,6 +1107,29 @@ describe('renderPlayScreen', () => {
     type(target, 'use brass key');
     expect(target.querySelector('#play-response')?.textContent).toContain('The way is open.');
     expect(target.querySelector('#play-response')?.textContent).not.toContain('A message on the key.');
+  });
+
+  it('reads an item taken with a forgiving command without exposing hidden names', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      items: tinyPack.items.map((item) => item.id === 'brass-key'
+        ? { ...item, reading: ['A mark points to the Rail mark.'] } : item),
+      clues: tinyPack.clues.map((clue) => clue.id === 'hidden-note'
+        ? { ...clue, name: 'Rail mark' } : clue),
+    };
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+
+    type(target, 'take brss key');
+
+    const response = target.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent;
+    expect(response).toContain('A mark points to some evidence.');
+    expect(response).not.toContain('Rail mark');
+    expect(target.querySelector('#play-response')?.textContent).toBe(response);
+    expect(onCommand).toHaveBeenLastCalledWith(['take brss key'], ['content-forgiving']);
+    expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('');
   });
 
   it('reads the fixed Silver Teapot borrowing card without changing its share identity', () => {
@@ -1046,7 +1322,8 @@ describe('renderPlayScreen', () => {
     expect(title.tabIndex).toBe(-1);
     expect(target.querySelectorAll('h1')).toHaveLength(1);
     expect(text(target, 'h2')).toEqual([
-      'Current location', 'Ending', 'What happened so far', 'Inventory', 'Clues found', 'Case progress',
+      'Current location', 'Ending', 'What happened so far', 'Visited Places', 'Inventory',
+      'Clues found', 'Case progress',
     ]);
   });
 
@@ -1359,15 +1636,26 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector('.play-sidebar')?.textContent).not.toContain('Try taking');
   });
 
-  it('matches topic aliases and safely handles unknown topics', () => {
-    const target = renderTiny();
+  it('matches topic aliases and keeps unknown topics recoverable', () => {
+    mockFixedAdventure(tinyWorld);
+    const target = document.createElement('main');
+    document.body.append(target);
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
 
     type(target, 'talk to old keeper about lamp');
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('The lamp went out');
+    expect(onCommand).toHaveBeenCalledWith(
+      ['talk to old keeper about lamp'], ['content-forgiving'],
+    );
     type(target, 'talk to old keeper about sandwiches');
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('Try asking about The lost lamp');
+    expect(input.value).toBe('talk to old keeper about sandwiches');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(onCommand).toHaveBeenCalledTimes(1);
   });
 
   it('replays progressive hints and restores state through undo', () => {

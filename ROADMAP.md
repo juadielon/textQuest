@@ -175,7 +175,10 @@ comparison, return, ring, place and `use ... with ...` forms. Discovered
 Characters accept unique first names, full names and authored aliases, while
 meaningful visible room details can use `look at`, `examine` or `inspect`.
 Unknown names and unsupported commands offer recovery using the current
-authored prompt and currently discovered targets. A pure play module runs those actions against a
+authored prompt and currently discovered targets. Unique one-character name
+typos can resolve to discovered targets; ambiguous matches ask the player to
+choose. Failed input stays in the command field and out of new saved histories.
+Older saved commands retain exact matching. A pure play module runs those actions against a
 world with turn counting, hints and undo, following the winnability checker's
 rules. It can show and accept content-pack names and aliases, and lets the
 player talk to people at their place. Hint stages now state what the next
@@ -252,6 +255,10 @@ described as recorded evidence, not takeable room objects, and the sidebar
 shows completed Story facts without exposing pending claims. Newly found Clues
 are announced in the command response with their authored names, including
 after save replay, while revisits do not announce them again.
+The Visited Places map shows all visited Places and open routes between them,
+with keyboard-accessible travel to direct destinations using the normal command path.
+Undo and save replay restore the map without changing the save format
+([issue #148](https://github.com/juadielon/textQuest/issues/148)).
 Invalid settings or worlds show the accessible unplayable message; unexpected
 errors while opening play are rethrown
 ([issue #74](https://github.com/juadielon/textQuest/issues/74)).

@@ -27,6 +27,9 @@ inside a selected run.
    `ask Mabel about the teapot`, `compare X with Y`, `return X to a stand`,
    `ring X`, and `use X with Y` use the same deterministic game rules. Discovered
    Characters accept a unique first name, their full name or an authored alias.
+   `check`, `grab`, `speak` and `travel` are also accepted. A single-character
+   typo in a name of at least four letters, digits or spaces can match one
+   discovered target; if several match, the game asks which one you mean.
    Visible room details described by the Adventure can be examined by `look at`,
    `examine` or `inspect`. Use the names shown in the game.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
@@ -39,8 +42,12 @@ count. A newly found Clue is announced in the same response and is recorded in
 **Clues found**. Repeated visits do not announce it as new. **Case progress**
 shows each Story fact after it is proved and keeps pending claims hidden.
 Readable items show their text when taken and keep it under **Inventory** for
-later review. Use `use` to apply an item, not to read it. Each Hint stage
-adds detail: first the missing case requirements, then a useful
+later review. Use `use` to apply an item, not to read it. The
+**Visited Places** map shows every Place you have visited and the open routes
+between them. Arrows show the direction of travel; the layout is schematic,
+not a compass. Select a directly reachable Place to travel there, or keep
+using typed commands. Unvisited Places and locked routes stay off the map.
+Each Hint stage adds detail: first the missing case requirements, then a useful
 discovered item, Clue, Character or Place, and finally one valid action.
 Repeated Hints cycle through those stages without changing progress. Clues are
 recorded evidence, not takeable room objects.
@@ -57,7 +64,9 @@ topic aliases; unknown topics receive a safe in-world response. Conversation
 text stays in the response log and does not add found clues. Successful puzzle
 completions and the authored Ending also appear in that log. Current location,
 history and Ending have separate labelled sections. Unknown commands and names
-suggest nearby visible actions or discovered names. Recovery checkpoints are
+suggest nearby visible actions or discovered names. Failed commands remain in
+the input so they can be corrected; they do not enter the saved history.
+Recovery checkpoints are
 still planned.
 The 15-run cosy-mystery pool still needs one independent blind playtest per
 Scenario bundle. The checklist and required record evidence are in
@@ -159,8 +168,8 @@ explicit suffix.
 The game tracks your commands, location and discoveries. A save holds the
 starting details and the commands you entered. When you resume, the game
 recreates the adventure and replays those commands to restore your progress.
-Each saved command keeps whether it used internal ID names or authored names,
-so histories keep their original meaning.
+Each saved command keeps its matching mode, so older exact ID and authored-name
+histories keep their original meaning and newer forgiving commands replay.
 
 The world rules support mutually exclusive choices and early endings.
 The play engine supports these choices and winning endings
