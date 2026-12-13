@@ -80,9 +80,10 @@ The 15-run cosy-mystery pool still needs one independent blind playtest per
 Scenario bundle. The checklist and required record evidence are in
 [`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
 Hand-built worlds support mutually exclusive choices and winning endings.
-The Borrowed Honey Ledger short Adventure now uses three consequential
-Character Conversation choices. They change disclosed testimony, later prose
-and Ending tone while keeping the same culprit, proof, Objective and share word.
+Every Silver Teapot length and the Borrowed Honey Ledger short Adventure use
+three consequential Character Conversation choices. They change disclosed
+testimony, later prose and Ending tone while keeping the same culprit, proof,
+Objective and share word.
 The **People involved** list shows only neutral summaries of testimony the
 player has disclosed. Other fixed runs still do not use these choices.
 Failure endings remain blocked until checkpoint recovery is available. There
@@ -184,8 +185,8 @@ Each saved command keeps its matching mode, so older exact ID and authored-name
 histories keep their original meaning and newer forgiving commands replay.
 
 The world rules support mutually exclusive choices and early endings.
-The play engine supports these choices and winning endings
-in hand-built worlds and the Borrowed Honey Ledger short. Consequential
+The play engine supports these choices and winning endings in hand-built
+worlds, every Silver Teapot length and the Borrowed Honey Ledger short. Consequential
 Conversation topics use the same deterministic choice steps as other choices,
 so undo, saves and command replay restore them through normal PlayState.
 Choices appear only when they are available, can be undone, and do not reveal

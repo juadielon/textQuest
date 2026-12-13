@@ -11,6 +11,7 @@ import * as play from './engine/play';
 import { selectFixedAdventure } from './fixed-adventures';
 import { worldNamesFrom } from './content/world-names';
 import { describePlay, playScreenTitle, renderPlayScreen, unplayableMessage } from './play-screen';
+import { findWinningCommands } from './solution';
 import {
   createSave, exportSaveFile, importSaveFile, MAX_COMMAND_LENGTH, MAX_SAVE_COMMANDS,
   MAX_SAVE_FILE_LENGTH, MAX_SAVE_NAME_LENGTH,
@@ -1034,6 +1035,99 @@ describe('renderPlayScreen', () => {
     expect(undone.querySelector('.play-people-involved')?.textContent)
       .not.toContain('Nell said the transfer should be recorded without treating Clara as dishonest.');
   });
+
+  it.each([
+    {
+      length: 'short',
+      approach: 'Keep to the records first',
+      handling: 'Ask Mabel for the bare facts',
+      treatment: 'Keep the handover quiet',
+      laterTopic: 'The missing Silver Teapot',
+      laterProse: 'explain why I took the teapot',
+      testimony: [
+        'Mrs Finch said the records should be checked before relying on Mabel’s account.',
+        'Mabel said she signed for the teapot, took it for repair and left it in the clean cupboard.',
+        'Mr Pells said the return could be recorded plainly without a public fuss.',
+      ],
+      hidden: 'Mabel said she borrowed the teapot to stop a loose spout from splashing and regretted not telling Mrs Finch.',
+      endingTone: 'Mabel’s careful repair is recorded without a public fuss.',
+    },
+    {
+      length: 'medium',
+      approach: 'Give Mabel a fair hearing',
+      handling: 'Let Mabel explain the loan',
+      treatment: 'Credit Mabel’s care',
+      laterTopic: 'The borrowing card',
+      laterProse: 'Thank you for including me in the check.',
+      testimony: [
+        'Mrs Finch said Mabel’s account should be included in a fair check of the loan.',
+        'Mabel said the loose collar could split under hot water and admitted the festival needed a clearer note.',
+        'Mr Pells said Mabel should be credited for noticing the collar fault and choosing a repair.',
+      ],
+      hidden: 'Mabel said she signed for the teapot and sent it through the workshop handover.',
+      endingTone: 'Mabel is praised for protecting the prize from further damage.',
+    },
+    {
+      length: 'long',
+      approach: 'Keep to the records first',
+      handling: 'Ask Mabel for the bare facts',
+      treatment: 'Keep the return formal',
+      laterTopic: 'The loan',
+      laterProse: 'They carry the permission separately from my reason for borrowing the teapot.',
+      testimony: [
+        'Mrs Finch said the signature, witness and rota should come before Mabel’s account.',
+        'Mabel said Mrs Finch approved the witnessed loan and the workshop recorded the repair route.',
+        'Tobin said the route and return should be recorded plainly without a ceremony.',
+      ],
+      hidden: 'Mabel said the shifting collar could fail with boiling tea, so she used the witnessed loan to arrange a repair.',
+      endingTone: 'Mabel is treated fairly in a plain record of the return.',
+    },
+  ] as const)(
+    'renders connected Silver Teapot consequences for the $length run',
+    ({
+      length, approach, handling, treatment, laterTopic, laterProse,
+      testimony, hidden, endingTone,
+    }) => {
+      const selected = selectFixedAdventure(parseShareWord(`silverteapot-${length}`));
+      const world = {
+        ...selected.world,
+        names: worldNamesFrom(selected.pack, selected.world),
+      };
+      const route = findWinningCommands(world);
+      const commands = route.flatMap((command) => {
+        const chosen = command.includes('about Give Mabel a fair hearing')
+          ? `talk to Mrs Finch about ${approach}`
+          : command.includes('about Let Mabel explain')
+            ? `talk to Mabel about ${handling}`
+            : command.includes('about Thank Mabel openly')
+              || command.includes('about Credit Mabel’s care')
+              || command.includes('about Invite Mabel to the return')
+              ? `talk to ${length === 'long' ? 'Tobin' : 'Mr Pells'} about ${treatment}`
+              : command;
+        return chosen.includes('talk to Mabel about')
+          ? [chosen, `talk to Mabel about ${laterTopic}`]
+          : [chosen];
+      });
+      const target = document.createElement('main');
+
+      renderPlayScreen(target, selected.settings, {
+        commands,
+        commandModes: commands.map(() => 'content'),
+      });
+
+      const people = target.querySelector('.play-people-involved')?.textContent ?? '';
+      const log = target.querySelector('.play-log')?.textContent ?? '';
+      const ending = target.querySelector('.play-authored-ending')?.textContent ?? '';
+      expect(log).toContain(laterProse);
+      for (const disclosure of testimony) expect(people).toContain(disclosure);
+      expect(people).not.toContain(hidden);
+      expect(ending).toContain(endingTone);
+      expect(target.textContent).not.toMatch(
+        /relationship score|morality|predict|silver-teapot-(?:approach|handling|treatment)/i,
+      );
+    },
+    30_000,
+  );
 
   it('keeps public Story-purpose names while hiding undiscovered entities', () => {
     mockFixedAdventure(tinyWorld, {

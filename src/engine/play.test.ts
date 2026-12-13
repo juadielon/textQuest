@@ -1462,6 +1462,7 @@ function playByHints(world: PlayWorld, commands: string[] = []): PlayState {
     const place = /^Try going to the (.+)\.$/.exec(message);
     const taking = /^Try taking the (.+)\.$/.exec(message);
     const using = /^Try using the (.+) here\.$/.exec(message);
+    const talking = /^Try talking to (.+) about (.+)\.$/.exec(message);
     let inputs: string[];
     if (place) {
       inputs = [`go ${place[1]}`];
@@ -1469,6 +1470,8 @@ function playByHints(world: PlayWorld, commands: string[] = []): PlayState {
       inputs = [`take ${taking[1]}`];
     } else if (using) {
       inputs = [`use ${using[1]}`];
+    } else if (talking) {
+      inputs = [`talk to ${talking[1]} about ${talking[2]}`];
     } else if (message.includes('worth taking')) {
       inputs = discoveredTargets(world, state)
         .filter((target) => target.kind === 'item' && !state.itemsHeld.includes(target.id))
@@ -1895,6 +1898,66 @@ describe('play with content-pack names', () => {
       goalReached: true,
       stepsDone: ['trust-clara'],
     });
+  });
+
+  it('replays connected Silver Teapot choices through public PlayState', () => {
+    const selected = selectFixedAdventure(parseShareWord('silverteapot-short'));
+    const world: PlayWorld = {
+      ...selected.world,
+      names: worldNamesFrom(selected.pack, selected.world),
+    };
+    const choiceCommands = [
+      'talk to Mrs Finch about Give Mabel a fair hearing',
+      'go Primrose tea room',
+      'talk to Mabel about Let Mabel explain',
+      'go Village green',
+      'go Lending library',
+      'take Signed borrowing card',
+      'go Village green',
+      'go Primrose tea room',
+      'use Signed borrowing card',
+      'go Village green',
+      'go Lending library',
+      'go Post office',
+      'take Repair ticket',
+      'go Bramble antique shop',
+      'use Repair ticket',
+    ] as const;
+    let state = startPlay(world);
+
+    for (const command of choiceCommands) {
+      state = playCommand(world, state, command).state;
+    }
+    const beforeTreatment = state;
+    const treated = playCommand(
+      world, state, 'talk to Mr Pells about Thank Mabel openly',
+    );
+    const unavailable = playCommand(
+      world, treated.state, 'talk to Mr Pells about Keep the handover quiet',
+    );
+
+    expect(treated.state).toMatchObject({
+      turns: beforeTreatment.turns + 1,
+      goalReached: false,
+      stepsDone: expect.arrayContaining([
+        'give-mabel-a-hearing', 'let-mabel-explain', 'thank-mabel-openly',
+      ]),
+    });
+    expect(unavailable.state).toBe(treated.state);
+    expect(playCommand(world, treated.state, 'undo').state).toBe(beforeTreatment);
+
+    state = treated.state;
+    for (const command of [
+      'take Potting-shed key',
+      'go Allotment potting shed',
+      'use Potting-shed key',
+      'go Garden path',
+      'go Fete tent',
+      'use Silver Teapot',
+    ]) {
+      state = playCommand(world, state, command).state;
+    }
+    expect(state.goalReached).toBe(true);
   });
 
   it('does not start a Conversation when talk has several present Characters', () => {

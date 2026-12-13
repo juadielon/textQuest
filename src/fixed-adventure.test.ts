@@ -12,6 +12,7 @@ import { replayCommands } from './engine/play';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
 import { worldNamesFrom } from './content/world-names';
+import { findWinningCommands } from './solution';
 import { checkWinnability } from './winnability';
 import {
   fixedSettingsMatching,
@@ -419,7 +420,8 @@ describe('fixed Adventures', () => {
         settings: { genre: 'cosy-mystery', length },
       });
       expect(selected.world.places).toHaveLength(placeCount);
-      expect(selected.world.solution.steps).toHaveLength(stepCount);
+      expect(selected.world.solution.steps.filter(({ choiceId }) =>
+        choiceId === undefined)).toHaveLength(stepCount);
       expect(() => validateFixedAdventure(selected)).not.toThrow();
     },
   );
@@ -701,9 +703,107 @@ describe('fixed Adventures', () => {
     expect(selected.settings).toEqual(settings);
     expect(selected.plot.id).toBe(id);
     expect(selected.world.places).toHaveLength(placeCount);
-    expect(selected.world.solution.steps).toHaveLength(stepCount);
+    expect(selected.world.solution.steps.filter(({ choiceId }) =>
+      choiceId === undefined)).toHaveLength(stepCount);
     expect(() => validateFixedAdventure(selected)).not.toThrow();
   });
+
+  it.each(['short', 'medium', 'long'] as const)(
+    'authors three connected Character choices for the Silver Teapot %s Adventure',
+    (length) => {
+      const selected = selectFixedAdventure(parseShareWord(`silverteapot-${length}`));
+      const choiceSteps = selected.world.solution.steps.filter(({ choiceId }) =>
+        choiceId !== undefined);
+
+      expect(new Set(choiceSteps.map(({ choiceId }) => choiceId))).toEqual(new Set([
+        'silver-teapot-approach',
+        'silver-teapot-handling',
+        'silver-teapot-treatment',
+      ]));
+      expect(choiceSteps).toHaveLength(6);
+      expect(selected.plot.endingIds).toHaveLength(3);
+      expect(selected.proof.consequenceFacts).toHaveLength(2);
+      expect(() => validateFixedAdventure(selected)).not.toThrow();
+    },
+  );
+
+  it.each([
+    {
+      length: 'short',
+      handling: ['Let Mabel explain', 'Ask Mabel for the bare facts'],
+      treatment: ['Thank Mabel openly', 'Keep the handover quiet'],
+      endingTone: [
+        'Mabel is thanked openly for getting the teapot repaired.',
+        'Mabel’s careful repair is recorded without a public fuss.',
+      ],
+    },
+    {
+      length: 'medium',
+      handling: ['Let Mabel explain the loan', 'Ask Mabel for the bare facts'],
+      treatment: ['Credit Mabel’s care', 'Keep the handover formal'],
+      endingTone: [
+        'Mabel is praised for protecting the prize from further damage.',
+        'Mabel’s part is recorded formally with the verified handover.',
+      ],
+    },
+    {
+      length: 'long',
+      handling: ['Let Mabel explain the risk', 'Ask Mabel for the bare facts'],
+      treatment: ['Invite Mabel to the return', 'Keep the return formal'],
+      endingTone: [
+        'Mabel stands beside the teapot when it is returned.',
+        'Mabel is treated fairly in a plain record of the return.',
+      ],
+    },
+  ] as const)(
+    'keeps every Silver Teapot $length choice branch on one proof and identity',
+    ({ length, handling, treatment, endingTone }) => {
+      const selected = selectFixedAdventure(parseShareWord(`silverteapot-${length}`));
+      const world = {
+        ...selected.world,
+        names: worldNamesFrom(selected.pack, selected.world),
+      };
+      const route = findWinningCommands(world);
+      const approach = ['Give Mabel a fair hearing', 'Keep to the records first'] as const;
+
+      expect(route.filter((command) => command.startsWith('talk to '))).toHaveLength(3);
+      const legacyCommands = route.filter((command) => !command.startsWith('talk to '));
+      const legacyState = replayCommands(
+        world, legacyCommands, legacyCommands.map(() => 'content'),
+      );
+      expect(legacyState.goalReached).toBe(true);
+      expect(storyView(selected.pack, selected.settings, legacyState).ending)
+        .toBe(resolveProse(selected.pack, selected.pack.endings.find(({ id }) =>
+          id === selected.plot.endingIds[0])!.text));
+      for (const early of approach) {
+        for (const account of handling) {
+          for (const [treatmentIndex, finalChoice] of treatment.entries()) {
+            const commands = route.map((command) =>
+              command.includes('about Give Mabel a fair hearing')
+                ? `talk to Mrs Finch about ${early}`
+                : command.includes(`about ${handling[0]}`)
+                  ? `talk to Mabel about ${account}`
+                  : command.includes(`about ${treatment[0]}`)
+                    ? `talk to ${
+                      length === 'long' ? 'Tobin' : 'Mr Pells'
+                    } about ${finalChoice}`
+                    : command);
+            const state = replayCommands(world, commands, commands.map(() => 'content'));
+            const view = storyView(selected.pack, selected.settings, state);
+
+            expect(state.goalReached).toBe(true);
+            expect(view.objective).toBe(selected.proof.objective.text);
+            expect(view.ending).toContain(endingTone[treatmentIndex]);
+            expect(selected.proof.facts.every(({ sourceStepId }) =>
+              state.stepsDone.includes(sourceStepId))).toBe(true);
+            expect(selected.id).toBe(`silver-teapot-${length}`);
+            expect(selected.shareWord).toBe(`silverteapot-${length}`);
+          }
+        }
+      }
+    },
+    30_000,
+  );
 
   it.each([
     [
