@@ -1791,8 +1791,10 @@ describe('play with content-pack names', () => {
     const world = namedWorld();
     const start = startPlay(world);
 
-    expect(playCommand(world, start, 'talk to guard about the locked door').message)
-      .toBe('The old guard discusses that topic.');
+    expect(playCommand(world, start, 'talk to guard about the locked door')).toMatchObject({
+      message: 'The old guard discusses that topic.',
+      conversationOpening: 'The old guard greets you.',
+    });
     expect(playCommand(world, start, 'talk to guard about sandwiches').message)
       .toBe('The old guard does not know about that. Try asking about The locked door.');
   });

@@ -118,6 +118,8 @@ export interface PlayTurn {
   readonly state: PlayState;
   /** A short Australian English response. */
   readonly message: string;
+  /** The Character opening to show before a directly selected Conversation topic. */
+  readonly conversationOpening?: string;
 }
 
 interface Progress {
@@ -787,8 +789,9 @@ function talk(
   const targets = stateTargets(world, progress);
   const personName = stateNameOf(world, progress, 'person', id, targets);
   const conversations = world.names?.people.find((person) => person.id === id)?.conversations ?? [];
-  const topicIdsUsed = state.conversation?.personId === id
-    ? state.conversation.topicIdsUsed : [];
+  const activeConversation = state.conversation?.personId === id
+    ? state.conversation : undefined;
+  const topicIdsUsed = activeConversation?.topicIdsUsed ?? [];
   if (!topic) {
     return {
       state: {
@@ -818,6 +821,9 @@ function talk(
       previous: state,
     },
     message: `${capitalise(personName.replace(/^The\s/, 'the '))} discusses that topic.`,
+    ...(activeConversation ? {} : {
+      conversationOpening: `${capitalise(personName.replace(/^The\s/, 'the '))} greets you.`,
+    }),
   };
 }
 

@@ -374,9 +374,13 @@ export function renderPlayScreen(
         .includes(parsed.action.kind) || state !== previousState);
     let response = person
       ? conversation
-        ? `${turn.message} ${renderProse(
-          conversation.response, pack, world, state, discoveredTargets(world, state), knownPlaces,
-        )}`
+        ? `${turn.conversationOpening
+          ? `${turn.conversationOpening} ${renderProse(
+            person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
+          )} `
+          : ''}${turn.message} ${renderProse(
+            conversation.response, pack, world, state, discoveredTargets(world, state), knownPlaces,
+          )}`
         : topic
           ? turn.message
           : `${turn.message} ${renderProse(

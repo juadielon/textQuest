@@ -1819,6 +1819,52 @@ describe('renderPlayScreen', () => {
     expect(typedResponse).toBe(clickedResponse);
   });
 
+  it('opens a Conversation before a directly typed topic and keeps undo and replay coherent', () => {
+    mockFixedAdventure(tinyWorld);
+    const target = document.createElement('main');
+    document.body.append(target);
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+    const command = 'talk to old keeper about lamp';
+    const evidenceBefore = target.querySelector('.play-sidebar')?.textContent;
+
+    type(target, command);
+    const response = target.querySelector(
+      '.play-entry:last-child p:last-child',
+    )?.textContent ?? '';
+
+    expect(response.indexOf('greets you')).toBeGreaterThan(-1);
+    expect(response.indexOf('She wants')).toBeGreaterThan(response.indexOf('greets you'));
+    expect(response.indexOf('The lamp went out')).toBeGreaterThan(response.indexOf('She wants'));
+    expect(response.match(/greets you/g)).toHaveLength(1);
+    expect(target.querySelector('.play-sidebar')?.textContent).toBe(evidenceBefore);
+    expect(onCommand).toHaveBeenCalledWith([command], ['content-forgiving']);
+    expect(target.querySelector('.play-conversation-topic')).toBeNull();
+
+    type(target, 'undo');
+    expect(target.querySelector('.play-conversation-topic')).toBeNull();
+    type(target, 'talk to old keeper');
+    expect(text(target, '.play-conversation-topic')).toEqual(['The lost lamp']);
+
+    const replayed = document.createElement('main');
+    mockFixedAdventure(tinyWorld);
+    renderPlayScreen(replayed, settingsFor(), {
+      commands: [command],
+      commandModes: ['content-forgiving'],
+    });
+    expect(replayed.querySelector('.play-entry p:last-child')?.textContent).toBe(response);
+    expect(replayed.querySelectorAll('.play-entry')).toHaveLength(1);
+    expect(replayed.querySelector('.play-conversation-topic')).toBeNull();
+
+    const undoneReplay = document.createElement('main');
+    mockFixedAdventure(tinyWorld);
+    renderPlayScreen(undoneReplay, settingsFor(), {
+      commands: [command, 'undo'],
+      commandModes: ['content-forgiving', 'content-forgiving'],
+    });
+    expect(undoneReplay.querySelector('.play-conversation-topic')).toBeNull();
+  });
+
   it('matches topic aliases and keeps unknown topics recoverable', () => {
     mockFixedAdventure(tinyWorld);
     const target = document.createElement('main');
