@@ -20,7 +20,7 @@ export interface PlayScreenOptions {
   readonly commands?: readonly string[];
   /** Replay mode for each initial command. Missing modes use ID-name behaviour. */
   readonly commandModes?: readonly CommandReplayMode[];
-  /** Called after each typed command with the full history and matching modes. */
+  /** Called after each typed command or map move with the full history and matching modes. */
   readonly onCommand?: (commands: readonly string[], modes: readonly CommandReplayMode[]) => void;
 }
 
@@ -70,7 +70,8 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
 /**
  * Selects the fixed world for `settings` and replaces the contents of `target`
  * with a playable screen: the current place, a response log, a command box,
- * inventory and found clues. Typed commands run through the play module,
+ * inventory, found clues and a visited-Place map. Typed commands and map
+ * travel run through the play module,
  * including help, hint and undo. The ending shows once the goal is reached.
  *
  * @remarks
@@ -174,11 +175,13 @@ export function renderPlayScreen(
 
   const inventory = element('ul');
   const clues = element('ul');
+  const map = element('section', 'play-map');
+  map.setAttribute('aria-label', 'Visited Places map');
   const caseProgress = element('section', 'play-case-progress');
   const turns = element('p');
   const sidebar = element('aside', 'play-sidebar',
     element('h2', undefined, 'Inventory'), inventory,
-    element('h2', undefined, 'Clues found'), clues, caseProgress, turns);
+    element('h2', undefined, 'Clues found'), clues, map, caseProgress, turns);
   sidebar.setAttribute('aria-label', 'Your progress');
   const automaticOptionalSteps = new Set(pack.optionalDiscoveries.flatMap(({ id }) => {
     const step = world.solution.steps.find((entry) => entry.id === id);
@@ -203,6 +206,28 @@ export function renderPlayScreen(
     const targets = discoveredTargets(world, state);
     const knownPlaces = knownPlacesByState.get(state) ?? currentPlaceTargets(state);
     placeName.textContent = view.placeName;
+    const destinations = new Set(world.exits.filter((exit) =>
+      exit.fromPlaceId === state.placeId && state.placesVisited.includes(exit.toPlaceId)
+      && exit.toPlaceId !== state.placeId
+      && (!exit.locked || state.unlockedExits.includes(exit.id)))
+      .map(({ toPlaceId }) => toPlaceId));
+    const mapList = element('ul', 'play-map-list');
+    const current = element('li', 'play-map-current',
+      `${hideUndiscoveredNames(view.placeName, pack, world, state, targets, knownPlaces)} (current Place)`);
+    mapList.append(current);
+    for (const destination of targets.filter(({ kind, id }) => kind === 'place' && destinations.has(id))) {
+      const safeName = hideUndiscoveredNames(destination.name, pack, world, state, targets, knownPlaces);
+      const button = element('button', 'play-map-destination', safeName);
+      button.type = 'button';
+      button.disabled = state.goalReached;
+      button.setAttribute('aria-label', `Go to ${safeName}`);
+      button.addEventListener('click', () => {
+        input.value = `go ${destination.name}`;
+        form.requestSubmit();
+      });
+      mapList.append(element('li', undefined, button));
+    }
+    map.replaceChildren(element('h2', undefined, 'Visited Places'), mapList);
     introduction.textContent = renderProse(
       plot.introduction, pack, world, state, targets, knownPlaces, false,
     );

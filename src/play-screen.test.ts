@@ -162,6 +162,84 @@ describe('describePlay', () => {
 });
 
 describe('renderPlayScreen', () => {
+  it('maps only visited Places reachable by an open exit and replays map travel', () => {
+    const world: AdventureWorld = {
+      ...tinyWorld,
+      places: [{ id: 'gate' }, { id: 'old-tower' }, { id: 'garden' }, { id: 'secret-room' }],
+      exits: [
+        { id: 'gate-tower', fromPlaceId: 'gate', toPlaceId: 'old-tower', locked: false },
+        { id: 'tower-gate', fromPlaceId: 'old-tower', toPlaceId: 'gate', locked: false },
+        { id: 'tower-garden', fromPlaceId: 'old-tower', toPlaceId: 'garden', locked: false },
+        { id: 'garden-gate', fromPlaceId: 'garden', toPlaceId: 'gate', locked: false },
+        { id: 'garden-tower', fromPlaceId: 'garden', toPlaceId: 'old-tower', locked: true },
+        { id: 'garden-secret', fromPlaceId: 'garden', toPlaceId: 'secret-room', locked: false },
+      ],
+      items: [], clues: [],
+      solution: { steps: [], goal: { placeId: 'secret-room', conditions: {} } },
+    };
+    const pack: ContentPack = {
+      ...tinyPack,
+      places: [...tinyPack.places,
+        { id: 'garden', name: 'garden', description: [] },
+        { id: 'secret-room', name: 'secret room', description: [] }],
+    };
+    mockFixedAdventure(world, pack);
+    const target = document.createElement('main');
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+    const map = target.querySelector<HTMLElement>('.play-map')!;
+
+    expect(map.textContent).toContain('gate (current Place)');
+    expect(map.innerHTML).not.toMatch(/old tower|garden|secret room/i);
+    expect(map.querySelectorAll('button')).toHaveLength(0);
+
+    type(target, 'go old tower');
+    expect(map.textContent).toContain('old tower (current Place)');
+    expect(map.innerHTML).not.toMatch(/garden|secret room/i);
+    expect(map.querySelector('button')?.getAttribute('aria-label')).toBe('Go to gate');
+
+    type(target, 'go garden');
+    expect(map.textContent).toContain('garden (current Place)');
+    expect(map.innerHTML).not.toMatch(/old tower|secret room/i);
+    const gate = map.querySelector<HTMLButtonElement>('button')!;
+    expect(gate.type).toBe('button');
+    gate.click();
+    expect(map.textContent).toContain('gate (current Place)');
+    expect(onCommand).toHaveBeenLastCalledWith(
+      ['go old tower', 'go garden', 'go gate'], ['content', 'content', 'content'],
+    );
+
+    type(target, 'undo');
+    expect(map.textContent).toContain('garden (current Place)');
+    expect(map.innerHTML).not.toMatch(/old tower|secret room/i);
+    const gardenMap = map.innerHTML;
+    type(target, 'undo');
+    expect(map.textContent).toContain('old tower (current Place)');
+    expect(map.innerHTML).not.toMatch(/garden|secret room/i);
+
+    mockFixedAdventure(world, pack);
+    const replayed = document.createElement('main');
+    renderPlayScreen(replayed, settingsFor(), {
+      commands: ['go old tower', 'go garden', 'go gate', 'undo'],
+      commandModes: ['content', 'content', 'content', 'content'],
+    });
+    expect(replayed.querySelector('.play-map')?.innerHTML).toBe(gardenMap);
+  });
+
+  it('starts a fixed Adventure map without exposing unvisited Places', () => {
+    const fixed = selectFixedAdventure(settingsFor());
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+    const map = target.querySelector('.play-map')!;
+    const start = fixed.pack.places.find(({ id }) => id === fixed.world.startPlaceId)!;
+
+    expect(map.textContent).toContain(`${start.name} (current Place)`);
+    expect(map.querySelectorAll('button')).toHaveLength(0);
+    for (const place of fixed.pack.places.filter(({ id }) => id !== fixed.world.startPlaceId)) {
+      expect(map.textContent).not.toContain(place.name);
+    }
+  });
+
   it('shows the plotted objective on the play screen', () => {
     const target = renderTiny();
     expect(target.querySelector('.play-objective')?.textContent)
@@ -893,7 +971,8 @@ describe('renderPlayScreen', () => {
     expect(title.tabIndex).toBe(-1);
     expect(target.querySelectorAll('h1')).toHaveLength(1);
     expect(text(target, 'h2')).toEqual([
-      'Current location', 'Ending', 'What happened so far', 'Inventory', 'Clues found', 'Case progress',
+      'Current location', 'Ending', 'What happened so far', 'Inventory', 'Clues found',
+      'Visited Places', 'Case progress',
     ]);
   });
 

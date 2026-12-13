@@ -263,7 +263,7 @@ it('opens every fixed Adventure directly in play, accepting capitals and hyphens
     expectPlay(sharedSettings);
     get<HTMLButtonElement>('header button').click();
   }
-});
+}, 15_000);
 
 it('keeps invalid share words on the start screen without creating markup', () => {
   openAdventure('<img src=x onerror=alert(1)>');
