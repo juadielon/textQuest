@@ -107,10 +107,11 @@ World rules and checks for mutually exclusive choices and early win or failure e
 are prepared ([issue #79](https://github.com/juadielon/textQuest/issues/79)),
 building on [pull request #89](https://github.com/juadielon/textQuest/pull/89).
 Play supports choices and winning endings in those worlds, but no adventure
-generates them. The Borrowed Honey Ledger short now uses authored early trust,
-mid-story handling and final treatment choices in Character Conversations.
-They alter testimony, later prose and Ending tone through normal PlayState while
-the culprit, Objective, proof and fixed share identity stay unchanged.
+generates them. All three Borrowed Honey Ledger runs now use authored early
+trust, mid-story handling and final treatment choices in Character
+Conversations. They alter testimony, later prose and Ending tone through normal
+PlayState while the culprit, Objective, proof and fixed share identity stay
+unchanged.
 The Bramble Bell short, medium and long runs now apply that model to three
 connected choices about suspicion, testimony and Kit’s final treatment. Longer
 runs deepen the same decisions while preserving Kit’s responsibility, the
@@ -262,8 +263,8 @@ clicked choices follow the same action as typed aliases. Conversation responses
 stay in the response log and do not create found-clue entries; undo and replay
 keep their state coherent. All three supported genres use the same authored
 conversation format.
-The Borrowed Honey Ledger short presents consequential topics with those same
-controls and records each one as a normal mutually exclusive choice. Its
+Every Borrowed Honey Ledger run presents consequential topics with those same
+controls and records each one as a normal mutually exclusive choice. Their
 People involved section lists only the selected, disclosed testimony summaries.
 All three Bramble Bell runs use the same controls for connected suspicion,
 testimony and treatment choices. Scene prose and Ending tone update from the
