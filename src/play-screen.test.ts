@@ -797,6 +797,58 @@ describe('renderPlayScreen', () => {
     expect(ending.hidden).toBe(true);
   });
 
+  it('uses completed choice groups when selecting the rendered Ending', () => {
+    const choiceWorld: AdventureWorld = {
+      ...tinyWorld,
+      solution: {
+        ...tinyWorld.solution,
+        steps: [
+          ...tinyWorld.solution.steps,
+          {
+            id: 'kind-response', placeId: 'gate', conditions: {},
+            effects: [], choiceId: 'response-tone',
+          },
+          {
+            id: 'formal-response', placeId: 'gate', conditions: {},
+            effects: [], choiceId: 'response-tone',
+          },
+        ],
+      },
+    };
+    const choicePack: ContentPack = {
+      ...tinyPack,
+      solution: choiceWorld.solution,
+      plots: [{
+        ...tinyPack.plots[0],
+        endingIds: ['plain-ending', 'choice-ending'],
+      }],
+      endings: [
+        { id: 'plain-ending', conditions: {}, text: ['The plain Ending.'] },
+        {
+          id: 'choice-ending',
+          conditions: { choicesMade: ['response-tone'] },
+          text: ['The response Ending.'],
+        },
+      ],
+    };
+    const renderRoute = (choose: boolean): HTMLElement => {
+      mockFixedAdventure(choiceWorld, choicePack);
+      const target = document.createElement('main');
+      document.body.append(target);
+      renderPlayScreen(target, settingsFor());
+      if (choose) type(target, 'choose choice 1');
+      type(target, 'take brass key');
+      type(target, 'use brass key');
+      type(target, 'go old tower');
+      return target;
+    };
+
+    expect(renderRoute(false).querySelector('.play-authored-ending')?.textContent)
+      .toBe('The plain Ending.');
+    expect(renderRoute(true).querySelector('.play-authored-ending')?.textContent)
+      .toBe('The response Ending.');
+  });
+
   it('shows case progress from completed Story facts and keeps pending claims hidden', () => {
     const selected = selectFixedAdventure(settingsFor());
     vi.mocked(selectFixedAdventure).mockReturnValueOnce({
@@ -862,6 +914,125 @@ describe('renderPlayScreen', () => {
     renderPlayScreen(target, parseShareWord('alteredledger-short'));
     expect(target.querySelector('.play-case-progress')?.textContent)
       .not.toMatch(/Idris|Nell|Clara|eighteen|fourteen|school/i);
+  });
+
+  it('renders Borrowed Honey Conversation consequences without hidden state or testimony', () => {
+    const choiceScreen = document.createElement('main');
+    renderPlayScreen(choiceScreen, parseShareWord('alteredledger-short'));
+    type(choiceScreen, 'talk to Mina Wren');
+    const choiceButtons = [...choiceScreen.querySelectorAll<HTMLButtonElement>(
+      '.play-conversation-topic',
+    )];
+    expect(choiceButtons.map(({ textContent }) => textContent))
+      .toEqual(expect.arrayContaining(['Hear Clara out', 'Keep to the records']));
+    expect(choiceButtons.every((button) =>
+      button.getAttribute('aria-label')?.startsWith('Ask Mina Wren about '))).toBe(true);
+
+    const unavailable = document.createElement('main');
+    renderPlayScreen(unavailable, parseShareWord('alteredledger-short'), {
+      commands: [
+        'go Pantry office',
+        'talk to Clara Cobb about Let Clara explain',
+      ],
+      commandModes: ['content', 'content'],
+    });
+    expect(unavailable.querySelector('.play-log')?.lastElementChild?.textContent)
+      .toContain('Clara Cobb does not know about that.');
+    expect(unavailable.querySelector('.play-log')?.lastElementChild?.textContent)
+      .not.toContain('I changed the count to match the fourteen jars left on the shelf.');
+    expect(unavailable.querySelector('.play-people-involved')?.textContent)
+      .not.toContain('Clara said she changed the count');
+
+    const choices = [
+      'talk to Mina Wren about Hear Clara out',
+      'go Pantry office',
+      'talk to Clara Cobb about Let Clara explain',
+    ] as const;
+    const beforeProof = document.createElement('main');
+    renderPlayScreen(beforeProof, parseShareWord('alteredledger-short'), {
+      commands: choices,
+      commandModes: choices.map(() => 'content'),
+    });
+
+    expect(beforeProof.querySelector('.play-description')?.textContent)
+      .toContain('Clara has the records spread open and watches to see whether you will listen.');
+    const disclosed = beforeProof.querySelector('.play-people-involved')?.textContent ?? '';
+    expect(disclosed).toContain(
+      'Mina said Clara should have room to explain the discrepancy.',
+    );
+    expect(disclosed).toContain(
+      'Clara said she changed the count to match the pantry shelf and meant to add the school transfer.',
+    );
+    expect(disclosed).not.toContain('the records should be checked before relying on Clara');
+    expect(beforeProof.textContent).not.toMatch(
+      /relationship score|morality|predict|trust-clara|let-clara-explain|choice \d/i,
+    );
+    type(beforeProof, 'talk to Clara Cobb about Ask for the bare facts');
+    expect(beforeProof.querySelector('.play-log')?.lastElementChild?.textContent)
+      .toContain('Clara Cobb does not know about that.');
+    expect(beforeProof.querySelector('.play-people-involved')?.textContent)
+      .not.toContain('Clara said she had changed the page to fourteen');
+
+    const route = [
+      ...choices,
+      'take Official pantry tally',
+      'use Official pantry tally',
+      'go Bee yard',
+      'take Dispatch note',
+      'use Dispatch note',
+      'go School kitchen',
+      'take Transfer slip',
+      'use Transfer slip',
+      'talk to Nell Mallow about Give Clara room to put it right',
+      'go Print shop',
+      'take Carbon correction copy',
+      'go Orchard path',
+      'go Honey store',
+      'go Record desk',
+      'use Carbon correction copy',
+    ] as const;
+    const finished = document.createElement('main');
+    renderPlayScreen(finished, parseShareWord('alteredledger-short'), {
+      commands: route,
+      commandModes: route.map(() => 'content'),
+    });
+
+    expect(finished.querySelector('.play-authored-ending')?.textContent)
+      .toContain('Clara is thanked for naming the mistake and is given a clear place in the correction.');
+    expect(finished.querySelector('.play-log')?.textContent)
+      .toContain(
+        'We collected four jars from the cart. Tell Clara I will keep space for her account while the record is corrected.',
+      );
+    expect(finished.querySelector('.play-people-involved')?.textContent)
+      .toContain('Nell said the transfer should be recorded without treating Clara as dishonest.');
+    expect(finished.querySelector('.play-log')?.textContent)
+      .not.toContain('Tell Clara the correction must follow the usual checks.');
+
+    const factsOnlyRoute = route.map((command) =>
+      command.includes('Let Clara explain')
+        ? 'talk to Clara Cobb about Ask for the bare facts'
+        : command);
+    const factsOnly = document.createElement('main');
+    renderPlayScreen(factsOnly, parseShareWord('alteredledger-short'), {
+      commands: factsOnlyRoute,
+      commandModes: factsOnlyRoute.map(() => 'content'),
+    });
+    expect(factsOnly.querySelector('.play-log')?.textContent)
+      .toContain('Clara gave the bare facts, and we can still leave room for the correction without blaming her.');
+    expect(factsOnly.querySelector('.play-people-involved')?.textContent)
+      .toContain('Clara said she had changed the page to fourteen before the transfer was added.');
+
+    const undoneRoute = [
+      ...route.slice(0, -6),
+      'undo',
+    ] as const;
+    const undone = document.createElement('main');
+    renderPlayScreen(undone, parseShareWord('alteredledger-short'), {
+      commands: undoneRoute,
+      commandModes: undoneRoute.map(() => 'content'),
+    });
+    expect(undone.querySelector('.play-people-involved')?.textContent)
+      .not.toContain('Nell said the transfer should be recorded without treating Clara as dishonest.');
   });
 
   it('keeps public Story-purpose names while hiding undiscovered entities', () => {
@@ -1436,7 +1607,7 @@ describe('renderPlayScreen', () => {
     expect(target.querySelectorAll('h1')).toHaveLength(1);
     expect(text(target, 'h2')).toEqual([
       'Current location', 'Ending', 'What happened so far', 'Visited Places',
-      'Things carried', 'Evidence found', 'Open questions',
+      'Things carried', 'Evidence found', 'Open questions', 'People involved',
     ]);
   });
 

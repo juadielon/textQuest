@@ -92,6 +92,11 @@ export function validateWorld(world: AdventureWorld): void {
     for (const id of conditions.placesVisited ?? []) requireId(places, id, 'place');
     for (const id of conditions.stepsDone ?? []) requireId(steps, id, 'step');
     for (const id of conditions.cluesRevealed ?? []) requireId(clues, id, 'clue');
+    for (const id of conditions.choicesMade ?? []) {
+      if (!world.solution.steps.some((step) => step.choiceId === id)) {
+        throw new RangeError(`Unknown choice ID "${id}".`);
+      }
+    }
   };
 
   requireId(places, world.startPlaceId, 'place');
@@ -146,9 +151,10 @@ function isDecision(step: PuzzleStep): boolean {
 
 // Only decisions have a choice, so automatic steps can omit the closed choices.
 function canTakeStep(
-  state: SearchState, step: PuzzleStep, closedChoices: ReadonlySet<string> = new Set(),
+  world: AdventureWorld, state: SearchState, step: PuzzleStep,
+  closedChoices: ReadonlySet<string> = new Set(),
 ): boolean {
-  return !state.stepsDone.has(step.id) && meetsConditions(state, step.conditions)
+  return !state.stepsDone.has(step.id) && meetsConditions(world, state, step.conditions)
     && (step.choiceId === undefined || !closedChoices.has(step.choiceId));
 }
 
@@ -167,11 +173,18 @@ function completeStep(state: SearchState, step: PuzzleStep): string | undefined 
   return endingId;
 }
 
-function meetsConditions(state: SearchState, conditions: Conditions): boolean {
+function meetsConditions(
+  world: AdventureWorld, state: SearchState, conditions: Conditions,
+): boolean {
+  const choicesMade = conditions.choicesMade?.length
+    ? new Set(world.solution.steps.flatMap(({ id, choiceId }) =>
+      state.stepsDone.has(id) && choiceId !== undefined ? [choiceId] : []))
+    : undefined;
   return (conditions.itemsHeld ?? []).every((id) => state.itemsHeld.has(id))
     && (conditions.placesVisited ?? []).every((id) => state.placesVisited.has(id))
     && (conditions.stepsDone ?? []).every((id) => state.stepsDone.has(id))
-    && (conditions.cluesRevealed ?? []).every((id) => state.cluesRevealed.has(id));
+    && (conditions.cluesRevealed ?? []).every((id) => state.cluesRevealed.has(id))
+    && (conditions.choicesMade ?? []).every((id) => choicesMade?.has(id));
 }
 
 interface Links {
@@ -220,10 +233,14 @@ function settleHere(
   const waiting = new Map<string, PuzzleStep[]>();
   const missing = new Map<PuzzleStep, number>();
   const ready: PuzzleStep[] = [];
+  const choicesMade = new Set(world.solution.steps.flatMap(({ id, choiceId }) =>
+    state.stepsDone.has(id) && choiceId !== undefined ? [choiceId] : []));
   for (const step of automatic.get(state.placeId) ?? []) {
     const { stepsDone = [], cluesRevealed = [], placesVisited = [] } = step.conditions;
     // No other place is visited while settling here.
-    if (state.stepsDone.has(step.id) || !placesVisited.every((id) => state.placesVisited.has(id))) continue;
+    if (state.stepsDone.has(step.id)
+      || !placesVisited.every((id) => state.placesVisited.has(id))
+      || !(step.conditions.choicesMade ?? []).every((id) => choicesMade.has(id))) continue;
     const needs = [
       ...stepsDone.filter((id) => !state.stepsDone.has(id)).map((id) => `step:${id}`),
       ...cluesRevealed.filter((id) => !state.cluesRevealed.has(id)).map((id) => `clue:${id}`),
@@ -348,7 +365,7 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
     seen.add(key);
     for (const id of state.stepsDone) reachableSteps.add(id);
     const goal = world.solution.goal;
-    let wins = area.includes(goal.placeId) && meetsConditions(state, goal.conditions);
+    let wins = area.includes(goal.placeId) && meetsConditions(world, state, goal.conditions);
     if (wins) {
       winnable = true;
       winningKeys.push(key);
@@ -369,7 +386,7 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
     }
     let candidates = decisions;
     const readyUses = itemUses.filter((step) => step.placeId === state.placeId
-      && canTakeStep(state, step));
+      && canTakeStep(world, state, step));
     const uses = useStepOptions(readyUses);
     const selected = new Set(uses.byItem.values());
     for (const exit of links.outgoing.get(state.placeId)!) {
@@ -377,7 +394,7 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
     }
     candidates = world.solution.steps.filter((step) => isChoice.has(step) || selected.has(step));
     for (const step of candidates) {
-      if (!inArea.has(step.placeId) || !canTakeStep(state, step, closedChoices)) continue;
+      if (!inArea.has(step.placeId) || !canTakeStep(world, state, step, closedChoices)) continue;
       if (statesCreated >= MAX_SEARCH_STATES) return { winnable: false, tooLarge: true };
       const chosen = copyState(state, step.placeId);
       const endingId = completeStep(chosen, step);

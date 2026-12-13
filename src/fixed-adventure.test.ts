@@ -12,6 +12,7 @@ import { replayCommands } from './engine/play';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
 import { worldNamesFrom } from './content/world-names';
+import { checkWinnability } from './winnability';
 import {
   fixedSettingsMatching,
   selectFixedAdventure,
@@ -32,6 +33,27 @@ function expectReadableRenderedCopy(target: HTMLElement): void {
 }
 
 const alteredShortCommands = [
+  'talk to Mina Wren about Hear Clara out',
+  'go Pantry office',
+  'talk to Clara Cobb about Let Clara explain',
+  'take Official pantry tally',
+  'use Official pantry tally',
+  'go Bee yard',
+  'take Dispatch note',
+  'use Dispatch note',
+  'go School kitchen',
+  'take Transfer slip',
+  'use Transfer slip',
+  'talk to Nell Mallow about Give Clara room to put it right',
+  'go Print shop',
+  'take Carbon correction copy',
+  'go Orchard path',
+  'go Honey store',
+  'go Record desk',
+  'use Carbon correction copy',
+] as const;
+
+const alteredShortLegacyCommands = [
   'go Pantry office',
   'take Official pantry tally',
   'use Official pantry tally',
@@ -981,6 +1003,113 @@ describe('fixed Adventures', () => {
     );
   });
 
+  it('rejects an Ending variant without linked Story facts', () => {
+    const selected = selectFixedAdventure(parseShareWord('alteredledger-short'));
+    const variant = selected.proof.endingVariants![0];
+    const broken = {
+      ...selected,
+      proof: {
+        ...selected.proof,
+        endingVariants: selected.proof.endingVariants?.map((ending, index) =>
+          index === 0 ? {
+            ...ending,
+            parts: variant.parts.map((part, partIndex) =>
+              partIndex === variant.parts.length - 1 ? { ...part, factIds: [] } : part),
+          } : ending),
+      },
+    };
+
+    expect(() => validateFixedAdventure(broken)).toThrow(
+      'Every displayed Ending part must link to a Story fact.',
+    );
+  });
+
+  it('requires Ending treatment claims to link a choice-backed fact', () => {
+    const selected = selectFixedAdventure(parseShareWord('alteredledger-short'));
+    const variant = selected.proof.endingVariants![0];
+    const broken = {
+      ...selected,
+      proof: {
+        ...selected.proof,
+        endingVariants: selected.proof.endingVariants?.map((ending, index) =>
+          index === 0 ? {
+            ...ending,
+            parts: ending.parts.map((part, partIndex) =>
+              partIndex === variant.parts.length - 1
+                ? { ...part, factIds: ['clara-corrected'] }
+                : part),
+          } : ending),
+      },
+    };
+
+    expect(() => validateFixedAdventure(broken)).toThrow(
+      'Ending treatment claims must link a choice consequence Story fact.',
+    );
+  });
+
+  it('rejects a consequence fact misplaced outside its treatment prose part', () => {
+    const selected = selectFixedAdventure(parseShareWord('alteredledger-short'));
+    const variant = selected.proof.endingVariants![0];
+    const broken = {
+      ...selected,
+      proof: {
+        ...selected.proof,
+        endingVariants: selected.proof.endingVariants?.map((ending, index) =>
+          index === 0 ? {
+            ...ending,
+            parts: ending.parts.map((part, partIndex) =>
+              partIndex === 0
+                ? {
+                  ...part,
+                  factIds: [...part.factIds, 'clara-room-given'],
+                }
+                : partIndex === variant.parts.length - 1
+                  ? { ...part, factIds: ['clara-corrected'] }
+                  : part),
+          } : ending),
+      },
+    };
+
+    expect(() => validateFixedAdventure(broken)).toThrow(
+      'Ending treatment claims must link a choice consequence Story fact.',
+    );
+  });
+
+  it('requires choicesMade-conditioned Endings to prove their treatment choice', () => {
+    const selected = selectFixedAdventure(parseShareWord('alteredledger-short'));
+    const pack = {
+      ...selected.pack,
+      endings: selected.pack.endings.map((ending) =>
+        ending.id === 'ledger-set-right-short-room'
+          ? {
+            ...ending,
+            conditions: { choicesMade: ['clara-treatment'] },
+          }
+          : ending),
+    };
+    const choiceGroupEnding = { ...selected, pack };
+    const variant = choiceGroupEnding.proof.endingVariants![0];
+    const broken = {
+      ...choiceGroupEnding,
+      proof: {
+        ...choiceGroupEnding.proof,
+        endingVariants: choiceGroupEnding.proof.endingVariants?.map((ending, index) =>
+          index === 0 ? {
+            ...ending,
+            parts: ending.parts.map((part, partIndex) =>
+              partIndex === variant.parts.length - 1
+                ? { ...part, factIds: ['clara-corrected'] }
+                : part),
+          } : ending),
+      },
+    };
+
+    expect(() => validateFixedAdventure(choiceGroupEnding)).not.toThrow();
+    expect(() => validateFixedAdventure(broken)).toThrow(
+      'Ending treatment claims must link a choice consequence Story fact.',
+    );
+  });
+
   it('rejects a Story fact that settles without an explicit player action', () => {
     const selected = selectFixedAdventure(createNewAdventureSettings(
       'short',
@@ -1657,6 +1786,81 @@ describe('fixed Adventures', () => {
     );
   });
 
+  it('keeps every Borrowed Honey short choice branch on the same proof and identity', () => {
+    const selected = selectFixedAdventure(parseShareWord('alteredledger-short'));
+    const world = { ...selected.world, names: worldNamesFrom(selected.pack, selected.world) };
+    const earlyChoices = ['Hear Clara out', 'Keep to the records'] as const;
+    const handlingChoices = ['Let Clara explain', 'Ask for the bare facts'] as const;
+    const treatments = [
+      ['Give Clara room to put it right', 'Clara is thanked for naming the mistake'],
+      ['Keep the correction formal', 'Clara completes the correction under the usual record checks'],
+    ] as const;
+
+    expect(checkWinnability(selected.world)).toMatchObject({
+      winnable: true,
+      unreachableStepIds: [],
+      canGetStuck: false,
+    });
+    expect(selected.id).toBe('altered-ledger-short');
+    expect(selected.shareWord).toBe('alteredledger-short');
+    expect(selected.plot.endingIds).toEqual([
+      'ledger-set-right-short',
+      'ledger-set-right-short-room',
+      'ledger-set-right-short-formal',
+    ]);
+    expect(selected.proof.endingVariants?.map(({ endingId }) => endingId))
+      .toEqual(['ledger-set-right-short-room', 'ledger-set-right-short-formal']);
+
+    for (const early of earlyChoices) {
+      for (const handling of handlingChoices) {
+        for (const [treatment, endingTone] of treatments) {
+          const commands = alteredShortCommands.map((command) =>
+            command.includes('Hear Clara out') ? `talk to Mina Wren about ${early}`
+              : command.includes('Let Clara explain') ? `talk to Clara Cobb about ${handling}`
+                : command.includes('Give Clara room') ? `talk to Nell Mallow about ${treatment}`
+                  : command);
+          const state = replayCommands(world, commands, commands.map(() => 'content'));
+          const view = storyView(selected.pack, selected.settings, state);
+
+          expect(state.goalReached).toBe(true);
+          expect(view.ending).toContain(endingTone);
+          expect(view.objective).toBe(selected.proof.objective.text);
+          expect(selected.proof.facts.every(({ sourceStepId }) =>
+            state.stepsDone.includes(sourceStepId))).toBe(true);
+          expect(commands.every((command) =>
+            !/(?:relationship score|morality|prediction|hear-clara-out|let-clara-explain)/i.test(command)))
+            .toBe(true);
+        }
+      }
+    }
+  });
+
+  it('keeps the existing Borrowed Honey short completed save route working', () => {
+    const settings = parseShareWord('alteredledger-short');
+    const selected = selectFixedAdventure(settings);
+    const save = createSave(
+      'Borrowed Honey before Character choices',
+      settings,
+      [...alteredShortLegacyCommands],
+      new Date('2026-12-12T00:00:00.000Z'),
+      alteredShortLegacyCommands.map(() => 'content'),
+    );
+    const resumed = importSaveFile(exportSaveFile(save));
+    const world = { ...selected.world, names: worldNamesFrom(selected.pack, selected.world) };
+    const state = replayCommands(
+      world,
+      resumed.commands,
+      resumed.commandModes,
+    );
+    const view = storyView(selected.pack, settings, state);
+
+    expect(state.goalReached).toBe(true);
+    expect(view.ending).toBe(
+      'Idris Bloom delivered eighteen honey jars. Nell Mallow received four at the school kitchen, and fourteen jars stayed at the pantry. Clara Cobb changed the Official pantry tally from eighteen to fourteen before she added the school transfer. You file the corrected record: eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry.',
+    );
+    expect(view.ending).not.toMatch(/thanked|usual record checks/);
+  });
+
   it.each([
     {
       shareWord: 'Altered Ledger Short',
@@ -1706,7 +1910,8 @@ describe('fixed Adventures', () => {
     expect(new URL(link).searchParams.get('adventure')).toBe(encoded);
     expect(selected.id).toBe(testCase.id);
     expect(selected.world.places).toHaveLength(testCase.placeCount);
-    expect(selected.world.solution.steps).toHaveLength(testCase.stepCount);
+    expect(selected.world.solution.steps.filter(({ choiceId }) => choiceId === undefined))
+      .toHaveLength(testCase.stepCount);
     expect(resumed.settings).toEqual(settings);
     expect(renderPlayScreen(target, resumed.settings, {
       commands: resumed.commands,

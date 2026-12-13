@@ -1,4 +1,7 @@
-import { discoveredTargets, playCommand, startPlay, type PlayState, type PlayWorld } from './engine/play';
+import {
+  availableConversationTopics, discoveredTargets, playCommand, startPlay,
+  type PlayState, type PlayWorld,
+} from './engine/play';
 
 /** The largest number of states the solution runner will search. */
 export const SOLUTION_SEARCH_LIMIT = 100_000;
@@ -69,8 +72,10 @@ function requiredStepIds(world: PlayWorld): ReadonlySet<string> {
 
 function stateScore(world: PlayWorld, state: PlayState, requiredSteps: ReadonlySet<string>): number {
   const progress = state.stepsDone.filter((id) => requiredSteps.has(id)).length;
+  const choiceProgress = state.stepsDone.filter((id) =>
+    world.solution.steps.find((step) => step.id === id)?.choiceId !== undefined).length;
   const goalDistance = state.placeId === world.solution.goal.placeId ? 100 : 0;
-  return progress * 1000 + state.itemsHeld.length * 100
+  return progress * 1000 + choiceProgress * 100 + state.itemsHeld.length * 100
     + state.cluesRevealed.length * 10 + goalDistance;
 }
 
@@ -121,6 +126,7 @@ function candidateCommands(world: PlayWorld, state: PlayState): readonly string[
   const moves: string[] = [];
   const items: string[] = [];
   const choices: string[] = [];
+  const conversations: string[] = [];
   for (const target of discoveredTargets(world, state)) {
     if (target.kind === 'place' && target.id !== state.placeId) moves.push(`go to ${target.name}`);
     if (target.kind === 'item') {
@@ -128,8 +134,15 @@ function candidateCommands(world: PlayWorld, state: PlayState): readonly string[
       else items.push(`use ${target.name}`);
     }
     if (target.kind === 'choice') choices.push(`choose ${target.name}`);
+    if (target.kind === 'person') {
+      for (const topic of availableConversationTopics(world, state, target.id)) {
+        if (topic.choiceStepId !== undefined) {
+          conversations.push(`talk to ${target.name} about ${topic.label}`);
+        }
+      }
+    }
   }
-  return [...new Set([...choices, ...items, ...moves])];
+  return [...new Set([...choices, ...conversations, ...items, ...moves])];
 }
 
 function stateKey(state: PlayState): string {
