@@ -186,10 +186,10 @@ histories keep their original meaning and newer forgiving commands replay.
 
 The world rules support mutually exclusive choices and early endings.
 The play engine supports these choices and winning endings in hand-built
-worlds and all three Borrowed Honey Ledger and Marmalade Spoon runs.
-Consequential Conversation topics use the same deterministic choice steps as
-other choices, so undo, saves and command replay restore them through normal
-PlayState.
+worlds, all three Borrowed Honey Ledger runs and all three Marmalade Spoon
+runs. Consequential Conversation topics use the same deterministic choice
+steps as other choices, so undo, saves and command replay restore them through
+normal PlayState.
 Choices appear only when they are available, can be undone, and do not reveal
 hidden outcomes or puzzle answers. The final Hint can name a currently
 available Conversation choice only after the checker finds a winning
