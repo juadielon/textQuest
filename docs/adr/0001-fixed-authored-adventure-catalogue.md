@@ -54,4 +54,5 @@ Share words and links store the same canonical catalogue word.
 - Compatible substitutions and route-changing choices remain separate work.
 - Catalogue identities must remain stable after release because they become
   the contract for fixed shares and saves. Existing development words and saves
-  do not need a migration.
+  do not need a migration. This accepted decision supersedes later release
+  checklists that ask generated prototype shares or saves to remain readable.

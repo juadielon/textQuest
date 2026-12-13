@@ -5,9 +5,15 @@ tested one run from each Story purpose without seeing the solution data,
 proofs or expected commands.
 
 Automated checks prove that the 15 fixed Adventures are deterministic,
-shareable, saveable and winnable. They do not prove that a new player can
-understand the mystery and explain what happened and why. A coding agent
-cannot provide that independent evidence.
+shareable, saveable and winnable. `src/release-loop.test.ts` also checks one
+complete three-choice route for every fixed Adventure, including coherent
+Conversation, map, case, testimony, Ending, save/resume and undo state.
+Exact desktop browser checks do not replace testing with a real screen reader.
+
+These checks do not prove that a new player can understand the mystery and
+explain what happened and why. A coding agent cannot provide that independent
+evidence. Generated development stories, shares and saves are not supported
+release paths and are excluded from this playtest.
 
 ## Record requirements
 

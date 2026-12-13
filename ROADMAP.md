@@ -301,7 +301,8 @@ imports saved adventures, while preserving each command's replay mode.
 
 ### 8. Release checks and hosting guide
 
-**Status:** Planned
+**Status:** In progress — fixed-catalogue release-loop integration is
+implemented for [issue #159](https://github.com/juadielon/textQuest/issues/159).
 
 **Outcome:** Docker checks cover repeatable generation, puzzle solvability,
 saves and main browser flows. The README explains how to run and host the
@@ -312,7 +313,16 @@ finished static app.
 The README explains how to build, preview and host the static app, including
 from a sub-path ([issue #49](https://github.com/juadielon/textQuest/issues/49)).
 The complete fixed cosy-mystery pool has automated proof, replay, share, save and
-winnability coverage. Release acceptance for
+winnability coverage. `src/release-loop.test.ts` renders each of the 15 fixed
+Adventures, completes one representative branch from each of its three Character
+choice groups, and checks Conversation controls, side panels, the visited-Place
+map, Ending tone, save/resume and undo against the same replayed state. Exact
+browser checks cover the current desktop flow, but a real screen reader has not
+yet been used. Generated development stories, shares and saves remain
+unsupported product paths and are not part of release compatibility, as
+recorded by the accepted fixed-catalogue decision in
+[`docs/adr/0001-fixed-authored-adventure-catalogue.md`](docs/adr/0001-fixed-authored-adventure-catalogue.md).
+Release acceptance for
 [issue #132](https://github.com/juadielon/textQuest/issues/132) remains blocked
 on five human blind playtests, one for each Scenario bundle. The checklist is in
 [`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
