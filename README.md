@@ -189,8 +189,10 @@ in hand-built worlds and the Borrowed Honey Ledger short. Consequential
 Conversation topics use the same deterministic choice steps as other choices,
 so undo, saves and command replay restore them through normal PlayState.
 Choices appear only when they are available, can be undone, and do not reveal
-hidden outcomes or puzzle answers. Hints stay general because route hints do not yet model
-choices. Worlds with failure endings are refused until checkpoint recovery
+hidden outcomes or puzzle answers. The final Hint can name a currently
+available Conversation choice only after the checker finds a winning
+continuation; it does not predict the outcome or reveal a hidden branch. Worlds
+with failure endings are refused until checkpoint recovery
 is available. See the roadmap for the related work and current limitations.
 Saves retain the catalogue ID alongside the selected genre and length. A save
 replays the same pinned catalogue entry and command history. Old development
