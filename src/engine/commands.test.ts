@@ -135,6 +135,15 @@ describe('parseCommand', () => {
     expect(parseCommand('talk to marra', people, false)).toMatchObject({ ok: false });
   });
 
+  it('corrects a deleted letter in a four-character discovered name', () => {
+    const door: readonly CommandTarget[] = [{ id: 'door', name: 'Door', kind: 'object' }];
+
+    expect(parseCommand('examine dor', door)).toMatchObject({
+      ok: true, action: { kind: 'examine', targetId: 'door' },
+    });
+    expect(parseCommand('examine dor', door, false)).toMatchObject({ ok: false });
+  });
+
   it('asks instead of guessing when a near-name matches more than one discovered target', () => {
     const people: readonly CommandTarget[] = [
       { id: 'mara', name: 'Mara Vale', kind: 'person' },

@@ -1422,15 +1422,26 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector('.play-sidebar')?.textContent).not.toContain('Try taking');
   });
 
-  it('matches topic aliases and safely handles unknown topics', () => {
-    const target = renderTiny();
+  it('matches topic aliases and keeps unknown topics recoverable', () => {
+    mockFixedAdventure(tinyWorld);
+    const target = document.createElement('main');
+    document.body.append(target);
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
 
     type(target, 'talk to old keeper about lamp');
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('The lamp went out');
+    expect(onCommand).toHaveBeenCalledWith(
+      ['talk to old keeper about lamp'], ['content-forgiving'],
+    );
     type(target, 'talk to old keeper about sandwiches');
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('Try asking about The lost lamp');
+    expect(input.value).toBe('talk to old keeper about sandwiches');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(onCommand).toHaveBeenCalledTimes(1);
   });
 
   it('replays progressive hints and restores state through undo', () => {

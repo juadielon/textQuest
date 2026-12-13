@@ -332,8 +332,6 @@ export function renderPlayScreen(
     const previousState = state;
     const turn = playCommand(commandWorld, state, command, world, forgiving);
     state = turn.state;
-    const accepted = parsed.ok && (!['move', 'take', 'use', 'choose', 'undo', 'hint']
-      .includes(parsed.action.kind) || state !== previousState);
     const knownPlaces = new Set(
       knownPlacesByState.get(state) ?? knownPlacesByState.get(previousState) ?? [],
     );
@@ -350,6 +348,11 @@ export function renderPlayScreen(
       ? person.conversations?.find((entry) =>
         [entry.label, ...(entry.aliases ?? [])].some((label) => normaliseName(label) === normaliseName(topic)))
       : undefined;
+    const unknownTopic = parsed.ok && parsed.action.kind === 'talk'
+      && 'topic' in parsed.action && !conversation;
+    const accepted = parsed.ok && !unknownTopic
+      && (!['move', 'take', 'use', 'choose', 'undo', 'hint']
+        .includes(parsed.action.kind) || state !== previousState);
     let response = person
       ? conversation
         ? `${turn.message} ${renderProse(

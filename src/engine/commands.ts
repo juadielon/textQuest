@@ -184,7 +184,7 @@ function findTarget(
     return { found: false, error: error('incomplete', 'Add the name of something you have discovered.') };
   }
   let matches = matchingTargets(input, targets, forgiving);
-  if (!matches.length && forgiving && /^[\p{L}\p{N} ]{4,}$/u.test(name)) {
+  if (!matches.length && forgiving && /^[\p{L}\p{N} ]{3,}$/u.test(name)) {
     const available = kinds ? targets.filter(({ kind }) => kinds.includes(kind)) : targets;
     matches = available.filter((target) =>
       [target.name, ...target.aliases ?? [],
