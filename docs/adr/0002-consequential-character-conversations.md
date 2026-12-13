@@ -24,8 +24,10 @@ turns, undo, hints, solution search and save replay all use that same state.
 
 Conditional scene and Conversation prose may read those steps. Ending
 variants may use them as conditions, but every displayed Ending variant must
-link the full, unchanged Story proof. People involved may show only authored
-neutral testimony whose disclosed source step is complete.
+link the full, unchanged Story proof. Any treatment-only claim must link a
+separate consequence fact backed by its selected choice step, rather than
+borrowing a logical case fact. People involved may show only authored neutral
+testimony whose disclosed source step is complete.
 
 The fixed catalogue ID, share word, culprit and required proof facts remain
 unchanged. The game must not show scores, morality labels, predictions or

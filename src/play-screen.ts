@@ -1,5 +1,5 @@
 import type { AdventureSettings } from './adventure-settings';
-import type { AdventureWorld, Conditions } from './adventure-world';
+import type { AdventureWorld } from './adventure-world';
 import type { CommandTarget } from './engine/commands';
 import { commandKeywords, normaliseName, parseCommand } from './engine/commands';
 import {
@@ -9,6 +9,7 @@ import {
 import type {
   ConditionalProse, ContentPack, EntityReference, PlotStructure, Prose,
 } from './content/format';
+import { matchingEnding, matchesStoryConditions } from './content/story';
 import { aliasesFor, worldNamesFrom } from './content/world-names';
 import { genreLabels } from './start-screen-model';
 import { findWinningCommands, solutionModeEnabled } from './solution';
@@ -342,7 +343,7 @@ export function renderPlayScreen(
     const endingState = automaticOptionalSteps.size
       ? { ...state, stepsDone: state.stepsDone.filter((id) => !automaticOptionalSteps.has(id)) }
       : state;
-    const selectedEnding = view.ended ? endingFor(pack, plot, endingState) : undefined;
+    const selectedEnding = view.ended ? matchingEnding(pack, plot, endingState) : undefined;
     authoredEnding.textContent = selectedEnding
       ? renderProse(selectedEnding.text, pack, world, state, targets, knownPlaces) : '';
     authoredEnding.hidden = !selectedEnding;
@@ -445,7 +446,7 @@ export function renderPlayScreen(
       const endingState = automaticOptionalSteps.size
         ? { ...state, stepsDone: state.stepsDone.filter((id) => !automaticOptionalSteps.has(id)) }
         : state;
-      const selectedEnding = endingFor(pack, plot, endingState);
+      const selectedEnding = matchingEnding(pack, plot, endingState);
       if (selectedEnding) {
         response += ` Ending: ${renderProse(
           selectedEnding.text, pack, world, state,
@@ -770,15 +771,7 @@ function proseForState(
 ): Prose {
   let selected = prose;
   for (const variant of variants ?? []) {
-    const choicesMade = variant.conditions.choicesMade?.length
-      ? new Set(pack.solution.steps.flatMap(({ id, choiceId }) =>
-        state.stepsDone.includes(id) && choiceId !== undefined ? [choiceId] : []))
-      : undefined;
-    if ((variant.conditions.itemsHeld ?? []).every((id) => state.itemsHeld.includes(id))
-      && (variant.conditions.placesVisited ?? []).every((id) => state.placesVisited.includes(id))
-      && (variant.conditions.stepsDone ?? []).every((id) => state.stepsDone.includes(id))
-      && (variant.conditions.cluesRevealed ?? []).every((id) => state.cluesRevealed.includes(id))
-      && (variant.conditions.choicesMade ?? []).every((id) => choicesMade?.has(id))) {
+    if (matchesStoryConditions(pack, variant.conditions, state)) {
       selected = variant.text;
     }
   }
@@ -924,7 +917,7 @@ function actionRecovery(
   const current = [...pack.puzzles, ...pack.optionalDiscoveries].find(({ id }) => {
     const step = world.solution.steps.find((candidate) => candidate.id === id);
     return step && step.placeId === state.placeId && !state.stepsDone.includes(id)
-      && conditionsMatch(step.conditions, state);
+      && matchesStoryConditions(pack, step.conditions, state);
   });
   const targets = discoveredTargets(world, state);
   if (current) {
@@ -988,24 +981,6 @@ function entityName(
       return state.cluesRevealed.includes(reference.id) ? pack.clues
         .find(({ id }) => id === reference.id)?.name ?? 'a clue' : 'a clue';
   }
-}
-
-function endingFor(
-  pack: ContentPack, plot: PlotStructure, state: PlayState,
-): (typeof pack.endings)[number] | undefined {
-  let selected: (typeof pack.endings)[number] | undefined;
-  for (const id of plot.endingIds) {
-    const ending = pack.endings.find((entry) => entry.id === id);
-    if (ending && conditionsMatch(ending.conditions, state)) selected = ending;
-  }
-  return selected;
-}
-
-function conditionsMatch(conditions: Conditions, state: PlayState): boolean {
-  return (conditions.itemsHeld ?? []).every((id) => state.itemsHeld.includes(id))
-    && (conditions.placesVisited ?? []).every((id) => state.placesVisited.includes(id))
-    && (conditions.stepsDone ?? []).every((id) => state.stepsDone.includes(id))
-    && (conditions.cluesRevealed ?? []).every((id) => state.cluesRevealed.includes(id));
 }
 
 // One place to build elements, so text always goes in through textContent.

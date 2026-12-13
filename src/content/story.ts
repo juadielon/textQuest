@@ -107,12 +107,20 @@ export function matchingEnding(
   let match: ContentEnding | undefined;
   for (const id of plot.endingIds) {
     const ending = pack.endings.find((candidate) => candidate.id === id);
-    if (ending && meetsConditions(pack, ending.conditions, state)) match = ending;
+    if (ending && matchesStoryConditions(pack, ending.conditions, state)) match = ending;
   }
   return match;
 }
 
-function meetsConditions(
+/**
+ * Tests all supported Story conditions against one normal PlayState snapshot.
+ *
+ * @param pack - Content pack that owns the choice steps.
+ * @param conditions - Required items, Places, Clues, steps and choice groups.
+ * @param state - Player progress to test without changing it.
+ * @returns True when every authored condition holds.
+ */
+export function matchesStoryConditions(
   pack: ContentPack, conditions: Conditions, state: StoryState,
 ): boolean {
   const choicesMade = conditions.choicesMade?.length

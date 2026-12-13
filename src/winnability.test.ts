@@ -76,6 +76,35 @@ describe('checkWinnability', () => {
     });
   });
 
+  it('does not settle an automatic step until its choice group is complete', () => {
+    const checked = world({
+      exits: [],
+      solution: {
+        steps: [
+          {
+            id: 'kind-response', placeId: 'gate',
+            conditions: { stepsDone: ['after-response'] }, effects: [], choiceId: 'response-tone',
+          },
+          {
+            id: 'formal-response', placeId: 'gate',
+            conditions: { stepsDone: ['after-response'] }, effects: [], choiceId: 'response-tone',
+          },
+          {
+            id: 'after-response', placeId: 'gate',
+            conditions: { choicesMade: ['response-tone'] }, effects: [],
+          },
+        ],
+        goal: { placeId: 'gate', conditions: { stepsDone: ['after-response'] } },
+      },
+      places: [{ id: 'gate' }],
+    });
+
+    expect(checkWinnability(checked)).toMatchObject({
+      winnable: false,
+      unreachableStepIds: ['kind-response', 'formal-response', 'after-response'],
+    });
+  });
+
   it('reports stuck and unreachable states', () => {
     const checked = world({
       exits: [{ id: 'path', fromPlaceId: 'gate', toPlaceId: 'goal', locked: true }],

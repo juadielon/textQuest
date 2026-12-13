@@ -1024,6 +1024,29 @@ describe('fixed Adventures', () => {
     );
   });
 
+  it('requires Ending treatment claims to link a choice-backed fact', () => {
+    const selected = selectFixedAdventure(parseShareWord('alteredledger-short'));
+    const variant = selected.proof.endingVariants![0];
+    const broken = {
+      ...selected,
+      proof: {
+        ...selected.proof,
+        endingVariants: selected.proof.endingVariants?.map((ending, index) =>
+          index === 0 ? {
+            ...ending,
+            parts: ending.parts.map((part, partIndex) =>
+              partIndex === variant.parts.length - 1
+                ? { ...part, factIds: ['clara-corrected'] }
+                : part),
+          } : ending),
+      },
+    };
+
+    expect(() => validateFixedAdventure(broken)).toThrow(
+      'Ending treatment claims must link a choice consequence Story fact.',
+    );
+  });
+
   it('rejects a Story fact that settles without an explicit player action', () => {
     const selected = selectFixedAdventure(createNewAdventureSettings(
       'short',

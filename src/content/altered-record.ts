@@ -364,6 +364,20 @@ const alteredLedgerShort: FixedAdventure = {
       { id: 'school-transfer-four', claim: 'Nell Mallow received four jars at the school kitchen.', sourceStepId: 'prove-transfer', entityRefs: [{ kind: 'place', id: 'school-kitchen' }, { kind: 'character', id: 'nell' }, { kind: 'item', id: 'transfer-slip' }] },
       { id: 'clara-corrected', claim: 'Clara Cobb changed the delivery count from eighteen to fourteen before she added the school transfer, and you filed the correction.', sourceStepId: 'file-correction', entityRefs: [{ kind: 'place', id: 'record-desk' }, { kind: 'character', id: 'clara' }, { kind: 'item', id: 'correction-copy' }, { kind: 'clue', id: 'clara-memo' }] },
     ],
+    consequenceFacts: [
+      {
+        id: 'clara-room-given',
+        claim: 'Clara is thanked for naming the mistake and is given a clear place in the correction.',
+        sourceStepId: 'give-clara-room',
+        entityRefs: [{ kind: 'character', id: 'clara' }],
+      },
+      {
+        id: 'clara-formal-correction',
+        claim: 'Clara completes the correction under the usual record checks, with the error set down plainly.',
+        sourceStepId: 'keep-correction-formal',
+        entityRefs: [{ kind: 'character', id: 'clara' }],
+      },
+    ],
     storyPurpose: {
       text: 'Explain why the pantry count and the delivery count disagree.',
       factIds: ['shelf-total-fourteen', 'delivery-eighteen', 'school-transfer-four', 'clara-corrected'],
@@ -412,7 +426,7 @@ const alteredLedgerShort: FixedAdventure = {
         },
         {
           prose: ' Clara is thanked for naming the mistake and is given a clear place in the correction.',
-          factIds: ['clara-corrected'],
+          factIds: ['clara-room-given'],
         },
       ]),
       linkEndingProof('ledger-set-right-short-formal', [
@@ -438,7 +452,7 @@ const alteredLedgerShort: FixedAdventure = {
         },
         {
           prose: ' Clara completes the correction under the usual record checks, with the error set down plainly.',
-          factIds: ['clara-corrected'],
+          factIds: ['clara-formal-correction'],
         },
       ]),
     ],

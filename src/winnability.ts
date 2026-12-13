@@ -233,10 +233,14 @@ function settleHere(
   const waiting = new Map<string, PuzzleStep[]>();
   const missing = new Map<PuzzleStep, number>();
   const ready: PuzzleStep[] = [];
+  const choicesMade = new Set(world.solution.steps.flatMap(({ id, choiceId }) =>
+    state.stepsDone.has(id) && choiceId !== undefined ? [choiceId] : []));
   for (const step of automatic.get(state.placeId) ?? []) {
     const { stepsDone = [], cluesRevealed = [], placesVisited = [] } = step.conditions;
     // No other place is visited while settling here.
-    if (state.stepsDone.has(step.id) || !placesVisited.every((id) => state.placesVisited.has(id))) continue;
+    if (state.stepsDone.has(step.id)
+      || !placesVisited.every((id) => state.placesVisited.has(id))
+      || !(step.conditions.choicesMade ?? []).every((id) => choicesMade.has(id))) continue;
     const needs = [
       ...stepsDone.filter((id) => !state.stepsDone.has(id)).map((id) => `step:${id}`),
       ...cluesRevealed.filter((id) => !state.cluesRevealed.has(id)).map((id) => `clue:${id}`),

@@ -797,6 +797,58 @@ describe('renderPlayScreen', () => {
     expect(ending.hidden).toBe(true);
   });
 
+  it('uses completed choice groups when selecting the rendered Ending', () => {
+    const choiceWorld: AdventureWorld = {
+      ...tinyWorld,
+      solution: {
+        ...tinyWorld.solution,
+        steps: [
+          ...tinyWorld.solution.steps,
+          {
+            id: 'kind-response', placeId: 'gate', conditions: {},
+            effects: [], choiceId: 'response-tone',
+          },
+          {
+            id: 'formal-response', placeId: 'gate', conditions: {},
+            effects: [], choiceId: 'response-tone',
+          },
+        ],
+      },
+    };
+    const choicePack: ContentPack = {
+      ...tinyPack,
+      solution: choiceWorld.solution,
+      plots: [{
+        ...tinyPack.plots[0],
+        endingIds: ['plain-ending', 'choice-ending'],
+      }],
+      endings: [
+        { id: 'plain-ending', conditions: {}, text: ['The plain Ending.'] },
+        {
+          id: 'choice-ending',
+          conditions: { choicesMade: ['response-tone'] },
+          text: ['The response Ending.'],
+        },
+      ],
+    };
+    const renderRoute = (choose: boolean): HTMLElement => {
+      mockFixedAdventure(choiceWorld, choicePack);
+      const target = document.createElement('main');
+      document.body.append(target);
+      renderPlayScreen(target, settingsFor());
+      if (choose) type(target, 'choose choice 1');
+      type(target, 'take brass key');
+      type(target, 'use brass key');
+      type(target, 'go old tower');
+      return target;
+    };
+
+    expect(renderRoute(false).querySelector('.play-authored-ending')?.textContent)
+      .toBe('The plain Ending.');
+    expect(renderRoute(true).querySelector('.play-authored-ending')?.textContent)
+      .toBe('The response Ending.');
+  });
+
   it('shows case progress from completed Story facts and keeps pending claims hidden', () => {
     const selected = selectFixedAdventure(settingsFor());
     vi.mocked(selectFixedAdventure).mockReturnValueOnce({

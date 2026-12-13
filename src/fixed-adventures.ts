@@ -47,6 +47,8 @@ export interface AdventureClaim {
 /** The proof that connects an authored route to its Story claims. */
 export interface AdventureProof {
   readonly facts: readonly AdventureStoryFact[];
+  /** Choice-backed facts used only to prove conditional presentation variants. */
+  readonly consequenceFacts?: readonly AdventureStoryFact[];
   readonly storyPurpose: AdventureClaim;
   readonly objective: AdventureClaim;
   /** Proof for the plot's first Ending. */
@@ -1009,6 +1011,13 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
   if (facts.size !== adventure.proof.facts.length) {
     throw new RangeError('The Adventure proof has a repeated Story fact ID.');
   }
+  const consequenceFacts = adventure.proof.consequenceFacts ?? [];
+  const proofFacts = new Map([...facts, ...consequenceFacts.map(
+    (fact) => [fact.id, fact] as const,
+  )]);
+  if (proofFacts.size !== adventure.proof.facts.length + consequenceFacts.length) {
+    throw new RangeError('The Adventure proof has a repeated Story fact ID.');
+  }
   const goalSteps = requiredGoalSteps(adventure.world);
   for (const fact of adventure.proof.facts) {
     if (!fact.question?.trim() || !fact.question.trim().endsWith('?')) {
@@ -1028,6 +1037,20 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
     }
     if (!goalSteps.has(fact.sourceStepId)) {
       throw new RangeError(`A winning route need not prove the Story fact "${fact.id}".`);
+    }
+    for (const entityRef of fact.entityRefs ?? []) {
+      validateReachableEntity(adventure, entityRef);
+    }
+    for (const entityRef of entityReferencesNamedIn(adventure, fact.claim)) {
+      validateReachableEntity(adventure, entityRef);
+    }
+  }
+  for (const fact of consequenceFacts) {
+    const sourceStep = stepsById.get(fact.sourceStepId);
+    if (!sourceStep?.choiceId) {
+      throw new RangeError(
+        `The consequence Story fact "${fact.id}" must come from a choice step.`,
+      );
     }
     for (const entityRef of fact.entityRefs ?? []) {
       validateReachableEntity(adventure, entityRef);
@@ -1061,6 +1084,7 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
     || new Set(endingProofs.map(({ endingId }) => endingId)).size !== endingProofs.length) {
     throw new RangeError('Every plot Ending needs one distinct linked proof.');
   }
+  const linkedConsequenceFactIds = new Set<string>();
   for (const endingProof of endingProofs) {
     const ending = adventure.pack.endings.find(({ id }) => id === endingProof.endingId);
     if (!ending) {
@@ -1072,7 +1096,7 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
       const proofPart = endingProof.parts[index];
       const factIds = proofPart?.factIds ?? [];
       const provedEntities = new Set(factIds.flatMap((factId) => {
-        const fact = facts.get(factId);
+        const fact = proofFacts.get(factId);
         if (!fact) {
           throw new RangeError(`A Story claim refers to the unknown fact "${factId}".`);
         }
@@ -1099,6 +1123,26 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
         throw new RangeError('The displayed Ending is not backed by a linked proof claim.');
       }
     }
+    const endingChoiceStepIds = new Set(
+      (ending.conditions.stepsDone ?? []).filter((id) =>
+        stepsById.get(id)?.choiceId !== undefined),
+    );
+    const linkedEndingConsequenceFacts = consequenceFacts.filter(({ id }) =>
+      endingLinkedFactIds.has(id));
+    if (endingChoiceStepIds.size && !linkedEndingConsequenceFacts.length) {
+      throw new RangeError(
+        'Ending treatment claims must link a choice consequence Story fact.',
+      );
+    }
+    if (linkedEndingConsequenceFacts.some(({ sourceStepId }) =>
+      !endingChoiceStepIds.has(sourceStepId))) {
+      throw new RangeError(
+        'Ending treatment claims must link a choice consequence Story fact.',
+      );
+    }
+    for (const fact of linkedEndingConsequenceFacts) {
+      linkedConsequenceFactIds.add(fact.id);
+    }
     if (endingProof.parts.length !== ending.text.length) {
       throw new RangeError('The displayed Ending is not backed by a linked proof claim.');
     }
@@ -1106,6 +1150,13 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
       if (!endingLinkedFactIds.has(fact.id)) {
         throw new RangeError(`The Ending must require the Story fact "${fact.id}".`);
       }
+    }
+  }
+  for (const fact of consequenceFacts) {
+    if (!linkedConsequenceFactIds.has(fact.id)) {
+      throw new RangeError(
+        `The consequence Story fact "${fact.id}" is not linked to a displayed Ending.`,
+      );
     }
   }
 }
