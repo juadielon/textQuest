@@ -1012,6 +1012,7 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
     throw new RangeError('The Adventure proof has a repeated Story fact ID.');
   }
   const consequenceFacts = adventure.proof.consequenceFacts ?? [];
+  const consequenceFactsById = new Map(consequenceFacts.map((fact) => [fact.id, fact]));
   const proofFacts = new Map([...facts, ...consequenceFacts.map(
     (fact) => [fact.id, fact] as const,
   )]);
@@ -1090,11 +1091,45 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
     if (!ending) {
       throw new RangeError('The Ending proof refers to unknown authored text.');
     }
+    const endingChoiceStepIds = new Set(
+      (ending.conditions.stepsDone ?? []).filter((id) =>
+        stepsById.get(id)?.choiceId !== undefined),
+    );
+    for (const choiceId of ending.conditions.choicesMade ?? []) {
+      for (const step of adventure.world.solution.steps) {
+        if (step.choiceId === choiceId) endingChoiceStepIds.add(step.id);
+      }
+    }
     const endingLinkedFactIds = new Set<string>();
+    const linkedTreatmentFactIds = new Set<string>();
     for (let index = 0; index < ending.text.length; index += 1) {
       const part = ending.text[index];
       const proofPart = endingProof.parts[index];
       const factIds = proofPart?.factIds ?? [];
+      const prose = typeof part === 'string' ? part : '';
+      if (proofPart && !factIds.length) {
+        throw new RangeError('Every displayed Ending part must link to a Story fact.');
+      }
+      for (const factId of factIds) {
+        const fact = consequenceFactsById.get(factId);
+        if (fact && (!endingChoiceStepIds.has(fact.sourceStepId)
+          || !prose.toLocaleLowerCase().includes(fact.claim.toLocaleLowerCase()))) {
+          throw new RangeError(
+            'Ending treatment claims must link a choice consequence Story fact.',
+          );
+        }
+      }
+      for (const fact of consequenceFacts) {
+        if (endingChoiceStepIds.has(fact.sourceStepId)
+          && prose.toLocaleLowerCase().includes(fact.claim.toLocaleLowerCase())) {
+          if (!factIds.includes(fact.id)) {
+            throw new RangeError(
+              'Ending treatment claims must link a choice consequence Story fact.',
+            );
+          }
+          linkedTreatmentFactIds.add(fact.id);
+        }
+      }
       const provedEntities = new Set(factIds.flatMap((factId) => {
         const fact = proofFacts.get(factId);
         if (!fact) {
@@ -1116,32 +1151,17 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
           );
         }
       }
-      if (proofPart && !factIds.length) {
-        throw new RangeError('Every displayed Ending part must link to a Story fact.');
-      }
       if (proofPart && !sameProsePart(proofPart.prose, part)) {
         throw new RangeError('The displayed Ending is not backed by a linked proof claim.');
       }
     }
-    const endingChoiceStepIds = new Set(
-      (ending.conditions.stepsDone ?? []).filter((id) =>
-        stepsById.get(id)?.choiceId !== undefined),
-    );
-    const linkedEndingConsequenceFacts = consequenceFacts.filter(({ id }) =>
-      endingLinkedFactIds.has(id));
-    if (endingChoiceStepIds.size && !linkedEndingConsequenceFacts.length) {
+    if (endingChoiceStepIds.size && !linkedTreatmentFactIds.size) {
       throw new RangeError(
         'Ending treatment claims must link a choice consequence Story fact.',
       );
     }
-    if (linkedEndingConsequenceFacts.some(({ sourceStepId }) =>
-      !endingChoiceStepIds.has(sourceStepId))) {
-      throw new RangeError(
-        'Ending treatment claims must link a choice consequence Story fact.',
-      );
-    }
-    for (const fact of linkedEndingConsequenceFacts) {
-      linkedConsequenceFactIds.add(fact.id);
+    for (const factId of linkedTreatmentFactIds) {
+      linkedConsequenceFactIds.add(factId);
     }
     if (endingProof.parts.length !== ending.text.length) {
       throw new RangeError('The displayed Ending is not backed by a linked proof claim.');
