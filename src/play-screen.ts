@@ -180,8 +180,8 @@ export function renderPlayScreen(
   const caseProgress = element('section', 'play-case-progress');
   const turns = element('p');
   const sidebar = element('aside', 'play-sidebar',
-    element('h2', undefined, 'Inventory'), inventory,
-    element('h2', undefined, 'Clues found'), clues, caseProgress, turns);
+    element('h2', undefined, 'Things carried'), inventory,
+    element('h2', undefined, 'Evidence found'), clues, caseProgress, turns);
   sidebar.setAttribute('aria-label', 'Your progress');
   const automaticOptionalSteps = new Set(pack.optionalDiscoveries.flatMap(({ id }) => {
     const step = world.solution.steps.find((entry) => entry.id === id);
@@ -221,7 +221,7 @@ export function renderPlayScreen(
     description.textContent = authoredPlace
       ? renderProse(authoredPlace.description, pack, world, state, targets, knownPlaces) : '';
     description.hidden = !authoredPlace;
-    placeText.textContent = view.placeText;
+    placeText.textContent = playerLanguage(view.placeText);
     const presentPeople = pack.characters.filter(({ placeId }) =>
       placeId === state.placeId && world.places.some(({ id }) => id === placeId));
     people.replaceChildren(...presentPeople.map((person) => {
@@ -272,39 +272,43 @@ export function renderPlayScreen(
     storyHeading.hidden = !placeStory.length;
     story.hidden = !placeStory.length;
 
-    fillDetails(inventory, state.itemsHeld.flatMap((id) => {
+    const carried = state.itemsHeld.map((id, index) => {
       const item = pack.items.find((entry) => entry.id === id);
-      return item ? [{
-        name: item.name, text: renderProse(item.reading ?? item.description, pack, world, state, targets, knownPlaces),
-      }] : [];
-    }), 'You are not carrying anything.');
+      const row = element('li', undefined, element('strong', undefined, view.inventory[index]));
+      if (item) row.append(element('p', undefined,
+        renderProse(item.reading ?? item.description, pack, world, state, targets, knownPlaces)));
+      return row;
+    });
+    inventory.replaceChildren(...(carried.length
+      ? carried : [element('li', undefined, 'You are not carrying anything.')]));
     fillDetails(clues, state.cluesRevealed.flatMap((id) => {
       const clue = pack.clues.find((entry) => entry.id === id);
       return clue ? [{
-        name: clue.name, text: renderProse(clue.text, pack, world, state, targets, knownPlaces),
+        name: clue.name, text: `Recorded evidence: ${renderProse(
+          clue.text, pack, world, state, targets, knownPlaces,
+        ).replace(/^Recorded evidence:\s*/i, '')}`,
       }] : [];
-    }), 'No clues found yet.');
+    }), 'No evidence found yet.');
     const provedFacts = storyFacts.filter(({ sourceStepId }) =>
       state.stepsDone.includes(sourceStepId));
     const caseSummary = `${provedFacts.length} of ${storyFacts.length} facts proved`;
-    const caseRows = storyFacts.map((fact) => {
-      const proved = state.stepsDone.includes(fact.sourceStepId);
-      const prompt = [...pack.puzzles, ...pack.optionalDiscoveries]
-        .find(({ id }) => id === fact.sourceStepId)?.prompt;
-      const question = prompt
-        ? questionFromPrompt(renderProse(prompt, pack, world, state, targets, knownPlaces))
-        : 'What remains to be proved in this case?';
-      return element('li', proved ? 'case-fact-proved' : 'case-fact-pending',
-        proved
-          ? hideUndiscoveredNames(fact.claim, pack, world, state, targets, knownPlaces, true)
-          : question);
-    });
+    const caseRows = storyFacts.filter(({ sourceStepId }) => !state.stepsDone.includes(sourceStepId))
+      .map((fact) => {
+        if (!fact.question) throw new RangeError(`The Story fact "${fact.id}" needs an open question.`);
+        return element('li', 'case-fact-pending',
+          hideUndiscoveredNames(fact.question, pack, world, state, targets, knownPlaces, true));
+      });
     const caseList = element('ol');
     caseList.replaceChildren(...caseRows);
+    const factsList = element('ul');
+    factsList.replaceChildren(...provedFacts.map((fact) =>
+      element('li', 'case-fact-proved',
+        hideUndiscoveredNames(fact.claim, pack, world, state, targets, knownPlaces, true))));
     caseProgress.replaceChildren(
-      element('h2', undefined, 'Case progress'),
+      element('h2', undefined, 'Open questions'),
       element('p', 'play-case-summary', caseSummary),
-      caseList,
+      ...(caseRows.length ? [caseList] : [element('p', undefined, 'No open questions remain.')]),
+      ...(provedFacts.length ? [element('h3', undefined, 'Facts established'), factsList] : []),
     );
     turns.textContent = `Turns taken: ${view.turns}`;
     ending.hidden = !view.ended;
@@ -325,13 +329,16 @@ export function renderPlayScreen(
     throw new RangeError('There must be one replay mode for each command.');
   }
   const idWorld: PlayWorld = world.names ? { ...world, names: undefined } : world;
+  const seenClues = new Set(state.cluesRevealed);
   const run = (command: string, mode: CommandReplayMode): { message: string; accepted: boolean } => {
     const commandWorld = mode === 'id' ? idWorld : world;
     const forgiving = mode === 'content-forgiving';
     const parsed = parseCommand(command, discoveredTargets(commandWorld, state), forgiving);
     const previousState = state;
-    const turn = playCommand(commandWorld, state, command, world, forgiving);
+    const turn = playCommand(commandWorld, state, command, { ...world, previouslySeenClues: seenClues }, forgiving);
     state = turn.state;
+    const newClues = state.cluesRevealed.filter((id) => !seenClues.has(id));
+    for (const id of state.cluesRevealed) seenClues.add(id);
     const knownPlaces = new Set(
       knownPlacesByState.get(state) ?? knownPlacesByState.get(previousState) ?? [],
     );
@@ -364,6 +371,12 @@ export function renderPlayScreen(
             person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
           )}`
       : turn.message;
+    for (const id of newClues) {
+      const clue = pack.clues.find((entry) => entry.id === id);
+      if (clue) response += ` ${renderProse(
+        clue.discoveryText ?? clue.text, pack, world, state, discoveredTargets(world, state), knownPlaces,
+      )}`;
+    }
     if (parsed.ok && parsed.action.kind === 'take' && parsed.action.targetKind === 'item'
       && !previousState.itemsHeld.includes(parsed.action.targetId)
       && state.itemsHeld.includes(parsed.action.targetId)) {
@@ -387,6 +400,11 @@ export function renderPlayScreen(
         completion, pack, world, state, discoveredTargets(world, state), knownPlaces,
       )).join(' ')}`;
     }
+    const newFacts = storyFacts.filter(({ sourceStepId }) =>
+      state.stepsDone.includes(sourceStepId) && !previousState.stepsDone.includes(sourceStepId));
+    const additionalFacts = newFacts.map(({ claim }) => claim)
+      .filter((claim) => !responseExplainsFact(response, claim, pack));
+    if (additionalFacts.length) response += ` ${additionalFacts.join(' ')}`;
     if (!previousState.goalReached && state.goalReached) {
       const endingState = automaticOptionalSteps.size
         ? { ...state, stepsDone: state.stepsDone.filter((id) => !automaticOptionalSteps.has(id)) }
@@ -400,7 +418,8 @@ export function renderPlayScreen(
       }
     }
     const safeResponse = hideUndiscoveredNames(
-      response, pack, world, state, discoveredTargets(world, state), knownPlaces, true,
+      playerLanguage(response),
+      pack, world, state, discoveredTargets(world, state), knownPlaces, true,
     );
     log.append(element('li', 'play-entry',
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
@@ -505,6 +524,8 @@ export function renderPlayScreen(
     };
     reset.addEventListener('click', () => {
       state = startPlay(world);
+      seenClues.clear();
+      for (const id of state.cluesRevealed) seenClues.add(id);
       solutionRoute = findWinningCommands(world, state);
       solutionRouteIndex = 0;
       log.replaceChildren();
@@ -556,9 +577,10 @@ export function renderPlayScreen(
     solutionPanel = element('aside', 'solution-panel',
       element('h2', undefined, 'Solution mode'), solutionStatus!, reset, step, runAll);
   }
+  const workspace = element('div', 'play-workspace', place, ending, history, form, announcer);
   const screen = element('div', 'play-screen',
     ...(solutionPanel ? [solutionPanel] : []),
-    place, ending, history, form, announcer, map, sidebar);
+    workspace, map, sidebar);
   target.replaceChildren(title, screen);
   return true;
 }
@@ -700,6 +722,21 @@ function fillDetails(
   list.replaceChildren(...rows);
 }
 
+function playerLanguage(text: string): string {
+  return text.replace(/Clues found/g, 'Evidence found');
+}
+
+function responseExplainsFact(response: string, claim: string, pack: ContentPack): boolean {
+  const normalise = (text: string) => text.toLowerCase().trim().replace(/[.!?]+$/, '');
+  const statement = normalise(claim);
+  const text = normalise(response);
+  if (text.includes(statement)) return true;
+  // A completion can name the item where its proof claim says "it".
+  return /\bit\b/i.test(statement) && pack.items.some(({ name }) =>
+    [name, `the ${name}`].some((item) =>
+      text.includes(statement.replace(/\bit\b/gi, item.toLowerCase()))));
+}
+
 function renderProse(
   prose: Prose, pack: ContentPack, world: PlayWorld,
   state: PlayState, targets: readonly CommandTarget[], knownPlaces: ReadonlySet<string>,
@@ -819,21 +856,6 @@ function publicEntityIds(pack: ContentPack, text: string): string[] {
       'iu',
     ).test(normalised),
   )).map(({ id }) => id);
-}
-
-function questionFromPrompt(prompt: string): string {
-  const plain = prompt.trim()
-    .replace(/\bthe signed something\b/gi, 'the available evidence')
-    .replace(/\bsomewhere something\b/gi, 'the needed item')
-    .replace(/\bsome evidence\b/gi, 'the evidence')
-    .replace(/\bsomething\b/gi, 'the needed item')
-    .replace(/[.!?]+$/, '');
-  const instructed = /^(.*?)\s+To do that,\s*type:\s*(.+)$/i.exec(plain);
-  if (instructed) {
-    const goal = instructed[1].replace(/[.!?]+$/, '');
-    return `Type “${instructed[2].trim()}” to ${goal.charAt(0).toLowerCase()}${goal.slice(1)}.`;
-  }
-  return `Can I ${plain.charAt(0).toLowerCase()}${plain.slice(1)}?`;
 }
 
 function actionRecovery(

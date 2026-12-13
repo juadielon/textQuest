@@ -140,6 +140,7 @@ const shortPack = {
     {
       id: 'kit-sighting', placeId: 'witness-bench', name: 'Kit’s sighting',
       text: ['Kit saw the jam cloth slide towards the folding table after Ada had already left the lane.'],
+      discoveryText: ['Kit saw an object slide towards the folding table after Ada had already left the lane.'],
     },
     {
       id: 'jam-trail', placeId: 'wash-room', name: 'Jam trail',
@@ -1044,6 +1045,7 @@ const longPack = {
     {
       id: 'hinge-measure', placeId: 'hinge-bench', name: 'Hinge measure',
       text: ['The measured hinge matches the later angle, and the slope would roll a round spoon into the rail gap.'],
+      discoveryText: ['The measured hinge matches the later angle and shows how a round spoon could roll.'],
     },
     {
       id: 'rail-gap', placeId: 'folding-table-bay', name: 'Rail gap',

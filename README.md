@@ -38,11 +38,13 @@ inside a selected run.
 A short adventure has 8 places and 4 required puzzle steps. A medium one has
 16 places and 8 steps; a long one has 24 places and 12 steps. There are also
 optional discoveries. The screen shows your inventory, found clues and turn
-count. A newly found Clue is announced in the same response and is recorded in
-**Clues found**. Repeated visits do not announce it as new. **Case progress**
-shows each Story fact after it is proved and keeps pending claims hidden.
-Readable items show their text when taken and keep it under **Inventory** for
-later review. Use `use` to apply an item, not to read it. The
+count. A newly found Clue is announced in the same response and recorded in
+**Evidence found**. Repeated visits and finding it again after undo do not
+announce it as new. **Open questions** shows spoiler-safe questions until their
+supporting Story facts are proved. Proved facts appear alongside them, and
+**Things carried** lists held items. Readable items show their text when taken
+and keep it under **Things carried** for later review. Use `use` to apply an
+item, not to read it. The
 **Visited Places** map shows every Place you have visited and the open routes
 between them. Arrows show the direction of travel; the layout is schematic,
 not a compass. Select a directly reachable Place to travel there, or keep
@@ -62,12 +64,12 @@ to hidden places, people, items and clues stay generic until they are
 discovered. Named characters offer authored conversation topics and answer typed
 topic aliases; unknown topics receive a safe in-world response. Conversation
 text stays in the response log and does not add found clues. Successful puzzle
-completions and the authored Ending also appear in that log. Current location,
-history and Ending have separate labelled sections. Unknown commands and names
-suggest nearby visible actions or discovered names. Failed commands remain in
-the input so they can be corrected; they do not enter the saved history.
-Recovery checkpoints are
-still planned.
+completions and the authored Ending also appear in that log. The current
+location, history and command box form one play workspace, with the Ending in
+a labelled section. Unknown commands and names suggest nearby visible actions
+or discovered names. Failed commands remain in the input so they can be
+corrected; they do not enter the saved history. Recovery checkpoints are still
+planned.
 The 15-run cosy-mystery pool still needs one independent blind playtest per
 Scenario bundle. The checklist and required record evidence are in
 [`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).

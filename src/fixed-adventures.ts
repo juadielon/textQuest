@@ -7,6 +7,7 @@ import { hiddenMotiveAdventures } from './content/hidden-motive-adventures';
 import { checkWinnability, validateWorld } from './winnability';
 import { alteredRecordAdventures } from './content/altered-record';
 import { linkEndingProof, type AdventureEndingProof } from './adventure-proof';
+import { caseQuestions } from './case-questions';
 
 /** A stable machine ID for one complete fixed Adventure. */
 export type FixedAdventureId =
@@ -31,6 +32,8 @@ export interface AdventureStoryFact {
   readonly id: string;
   readonly claim: string;
   readonly sourceStepId: string;
+  /** The spoiler-safe question answered by this fact. */
+  readonly question?: string;
   /** Named content entities established by this fact and reachable in the run. */
   readonly entityRefs?: readonly EntityReference[];
 }
@@ -880,7 +883,7 @@ const silverTeapotLong: FixedAdventure = {
   },
 };
 
-const catalogue: readonly FixedAdventure[] = [
+const authoredCatalogue: readonly FixedAdventure[] = [
   silverTeapot,
   silverTeapotMedium,
   silverTeapotLong,
@@ -889,6 +892,20 @@ const catalogue: readonly FixedAdventure[] = [
   ...hiddenMotiveAdventures,
   ...alteredRecordAdventures,
 ];
+const catalogue: readonly FixedAdventure[] = authoredCatalogue.map((adventure) => {
+  const family = adventure.id.replace(/-(short|medium|long)$/, '');
+  const questions = caseQuestions[family];
+  return {
+    ...adventure,
+    proof: {
+      ...adventure.proof,
+      facts: adventure.proof.facts.map((fact) => ({
+        ...fact,
+        question: questions?.[fact.id],
+      })),
+    },
+  };
+});
 const validatedCatalogueEntries = new WeakSet<FixedAdventure>();
 
 /**
@@ -969,6 +986,9 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
   }
   const goalSteps = requiredGoalSteps(adventure.world);
   for (const fact of adventure.proof.facts) {
+    if (!fact.question?.trim() || !fact.question.trim().endsWith('?')) {
+      throw new RangeError(`The Story fact "${fact.id}" needs an open question.`);
+    }
     const sourceStep = adventure.world.solution.steps.find(({ id }) => id === fact.sourceStepId);
     if (!sourceStep) {
       throw new RangeError(`The Story fact "${fact.id}" has no source step.`);

@@ -396,8 +396,9 @@ describe('renderPlayScreen', () => {
     expect(response.classList.contains('visually-hidden')).toBe(false);
     expect(response.getAttribute('aria-live')).toBe('polite');
     expect(target.querySelector('.play-command')!.nextElementSibling).toBe(response);
-    expect(response.nextElementSibling).toBe(target.querySelector('.play-map'));
-    expect(response.nextElementSibling?.nextElementSibling).toBe(target.querySelector('.play-sidebar'));
+    expect(response.parentElement?.nextElementSibling).toBe(target.querySelector('.play-map'));
+    expect(response.parentElement?.nextElementSibling?.nextElementSibling)
+      .toBe(target.querySelector('.play-sidebar'));
     expect(target.querySelectorAll('[aria-live]')).toHaveLength(1);
     expect(target.querySelectorAll('.play-entry')).toHaveLength(0);
     type(target, 'look');
@@ -809,9 +810,11 @@ describe('renderPlayScreen', () => {
           id: 'path-open',
           claim: 'The secret path is now open.',
           sourceStepId: 'open-path',
+          question: 'Can the way be opened?',
         }],
       },
     });
+
     const target = document.createElement('main');
     document.body.append(target);
 
@@ -827,6 +830,38 @@ describe('renderPlayScreen', () => {
       .toContain('1 of 1 facts proved');
     expect(target.querySelector('.play-case-progress')?.textContent)
       .toContain('The secret path is now open.');
+    expect(target.querySelector('#play-response')?.textContent)
+      .toContain('The secret path is now open.');
+  });
+
+  it('keeps undiscovered names out of newly proved facts and live responses', () => {
+    const selected = selectFixedAdventure(settingsFor());
+    vi.mocked(selectFixedAdventure).mockReturnValueOnce({
+      ...selected, pack: tinyPack, plot: tinyPack.plots[0], world: tinyWorld,
+      proof: {
+        ...selected.proof,
+        facts: [{
+          id: 'hidden-fact', claim: 'The quiet gem is missing.',
+          sourceStepId: 'open-path', question: 'What is missing?',
+        }],
+      },
+    });
+
+    const target = document.createElement('main');
+    document.body.append(target);
+    renderPlayScreen(target, settingsFor());
+    type(target, 'take brass key');
+    type(target, 'use brass key');
+    expect(target.querySelector('.play-case-progress')?.textContent).not.toContain('quiet gem');
+    expect(target.querySelector('#play-response')?.textContent).not.toContain('quiet gem');
+    expect(target.querySelector('.play-log')?.lastElementChild?.textContent).not.toContain('quiet gem');
+  });
+
+  it('does not disclose the ledger answers in its initial questions', () => {
+    const target = document.createElement('main');
+    renderPlayScreen(target, parseShareWord('alteredledger-short'));
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .not.toMatch(/Idris|Nell|Clara|eighteen|fourteen|school/i);
   });
 
   it('keeps public Story-purpose names while hiding undiscovered entities', () => {
@@ -887,6 +922,7 @@ describe('renderPlayScreen', () => {
           id: 'key-returned',
           claim: 'The brass key was returned.',
           sourceStepId: 'open-path',
+          question: 'Can the key be returned?',
         }],
       },
     });
@@ -895,7 +931,7 @@ describe('renderPlayScreen', () => {
     type(target, 'take brass key');
 
     expect(target.querySelector('.play-case-progress')?.textContent)
-      .toContain('Type “use brass key” to return the brass key to its stand.');
+      .toContain('Can the key be returned?');
     expect(target.querySelector('.play-case-progress')?.textContent)
       .not.toMatch(/\?\s*To do that/i);
 
@@ -917,6 +953,7 @@ describe('renderPlayScreen', () => {
           id: 'path-open',
           claim: 'The path opens.',
           sourceStepId: 'open-path',
+          question: 'Can the way be opened?',
         }],
       },
     });
@@ -924,7 +961,7 @@ describe('renderPlayScreen', () => {
     renderPlayScreen(target, settingsFor());
 
     expect(target.querySelector('.play-case-progress')?.textContent)
-      .toContain('Can I try brass key?');
+      .toContain('Can the way be opened?');
     expect(target.querySelector('.play-case-progress')?.textContent)
       .not.toContain('Case point');
   });
@@ -936,6 +973,65 @@ describe('renderPlayScreen', () => {
       .toBe('play-current-location-heading');
     expect(target.querySelector('.play-history')?.textContent).toContain('What happened so far');
     expect(target.querySelector('.play-ending')?.textContent).toContain('Ending');
+  });
+
+  it('keeps questions, evidence and facts in step through play, undo and replay', () => {
+    const settings = settingsFor();
+    const target = document.createElement('main');
+    document.body.append(target);
+    renderPlayScreen(target, settings);
+    const questions = () => target.querySelector('.play-case-progress')!;
+    expect(questions().textContent).toContain('Who borrowed the teapot?');
+    expect(questions().textContent).not.toContain('Mabel borrowed the Silver Teapot.');
+    expect(target.querySelector('.play-history')?.nextElementSibling?.className).toBe('play-command');
+
+    const commands = [
+      'go to Lending library', 'pick up Signed borrowing card', 'go Village green',
+      'go Primrose tea room', 'compare Signed borrowing card with Mabel’s tea order',
+      'go Village green', 'go Lending library', 'go Post office', 'take Repair ticket',
+      'go Bramble antique shop', 'use Repair ticket', 'take Potting-shed key',
+      'go Allotment potting shed', 'use Potting-shed key with Cupboard note',
+      'go Garden path', 'go Fete tent', 'return Silver Teapot to its stand',
+    ];
+    commands.slice(0, 5).forEach((command) => type(target, command));
+    expect(questions().textContent).not.toContain('Who borrowed the teapot?');
+    expect(questions().textContent).toContain('Mabel borrowed the Silver Teapot.');
+    expect(target.querySelector('#play-response')?.textContent)
+      .toContain('Mabel borrowed the Silver Teapot.');
+    expect(target.querySelector('.play-sidebar')?.textContent).toContain('Recorded evidence:');
+    commands.slice(5).forEach((command) => type(target, command));
+    expect(questions().textContent).toContain('No open questions remain.');
+    type(target, 'undo');
+    expect(questions().textContent).toContain('Can the teapot be returned for judging?');
+
+    const replayed = document.createElement('main');
+    renderPlayScreen(replayed, settings, {
+      commands: [...commands, 'undo'],
+      commandModes: [...commands, 'undo'].map(() => 'content'),
+    });
+    expect(replayed.querySelector('.play-case-progress')?.textContent).toBe(questions().textContent);
+    expect(replayed.querySelector('#play-response')?.textContent).toBe('');
+  });
+
+  it('uses Evidence found in the Silver Teapot scene and explains a fact once', () => {
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+    [
+      'go Lending library', 'take Signed borrowing card', 'go Village green',
+      'go Primrose tea room',
+    ].forEach((command) => type(target, command));
+    expect(target.querySelector('.play-place')?.textContent).toContain('Evidence found');
+    expect(target.querySelector('.play-place')?.textContent).not.toContain('Clues found');
+    [
+      'compare Signed borrowing card with Mabel’s tea order',
+      'go Village green', 'go Lending library', 'go Post office', 'take Repair ticket',
+      'go Bramble antique shop', 'compare Repair ticket with Polish sample',
+    ].forEach((command) => type(target, command));
+    const response = target.querySelector('#play-response')?.textContent;
+    expect(response).toContain('Mabel borrowed the Silver Teapot to repair its loose spout before the festival.');
+    expect(response).not.toContain('Mabel borrowed it to repair its loose spout.');
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .toContain('Mabel borrowed it to repair its loose spout.');
   });
 
   it('says "1 turn" for a one-move win', () => {
@@ -1241,16 +1337,23 @@ describe('renderPlayScreen', () => {
     for (const command of commands) type(target, command);
     const response = target.querySelector('.play-entry:last-child p:not(.play-typed)')!;
     expect(response.textContent).toContain(
-      'New Clue recorded in Clues found: Flour print match.',
+      'New Clue recorded in Evidence found: Flour print match.',
     );
     expect(target.querySelector('#play-response')?.textContent).toContain(
-      'New Clue recorded in Clues found: Flour print match.',
+      'New Clue recorded in Evidence found: Flour print match.',
     );
+    expect(target.querySelector('#play-response')?.textContent)
+      .toContain('The flour print on the note matches the print Pip left');
     expect(target.querySelector('.play-sidebar')?.textContent).toContain('Flour print match');
 
     type(target, 'undo');
     expect(target.querySelector('.play-sidebar')?.textContent).not.toContain('Flour print match');
     expect(target.querySelector('#play-response')?.textContent).toBe('You undo your last turn.');
+    type(target, 'go bakehouse');
+    expect(target.querySelector('#play-response')?.textContent)
+      .toContain('Flour print match is recorded in Evidence found.');
+    expect(target.querySelector('#play-response')?.textContent)
+      .not.toContain('New Clue recorded');
 
     const replayed = document.createElement('main');
     renderPlayScreen(replayed, settings, {
@@ -1259,7 +1362,7 @@ describe('renderPlayScreen', () => {
     });
     const replayResponse = replayed.querySelector('.play-entry:last-child p:not(.play-typed)');
     expect(replayResponse?.textContent).toContain(
-      'New Clue recorded in Clues found: Flour print match.',
+      'New Clue recorded in Evidence found: Flour print match.',
     );
     expect(replayResponse?.textContent).not.toContain('flour sample');
     expect(replayed.querySelector('#play-response')?.textContent).toBe('');
@@ -1271,7 +1374,7 @@ describe('renderPlayScreen', () => {
     });
     const replayEntries = undoneReplay.querySelectorAll('.play-entry p:not(.play-typed)');
     expect(replayEntries[replayEntries.length - 2]?.textContent).toContain(
-      'New Clue recorded in Clues found: Flour print match.',
+      'New Clue recorded in Evidence found: Flour print match.',
     );
     expect(replayEntries[replayEntries.length - 1]?.textContent).toBe(
       'You undo your last turn.',
@@ -1279,6 +1382,16 @@ describe('renderPlayScreen', () => {
     expect(undoneReplay.querySelector('.play-sidebar')?.textContent)
       .not.toContain('Flour print match');
     expect(undoneReplay.querySelector('#play-response')?.textContent).toBe('');
+
+    const revisitedReplay = document.createElement('main');
+    renderPlayScreen(revisitedReplay, settings, {
+      commands: [...commands, 'undo', 'go bakehouse'],
+      commandModes: [...commands.map(() => 'id' as const), 'content', 'content'],
+    });
+    expect(revisitedReplay.querySelector('.play-entry:last-child')?.textContent)
+      .toContain('Flour print match is recorded in Evidence found.');
+    expect(revisitedReplay.querySelector('.play-entry:last-child')?.textContent)
+      .not.toContain('New Clue recorded');
   });
 
   it('announces a clue revealed by an item use without exposing another hidden name', () => {
@@ -1305,11 +1418,11 @@ describe('renderPlayScreen', () => {
 
     const response = target.querySelector('.play-entry:last-child p:not(.play-typed)');
     expect(response?.textContent).toContain(
-      'New Clue recorded in Clues found: hidden note.',
+      'New Clue recorded in Evidence found: hidden note.',
     );
     expect(response?.textContent).not.toContain('quiet gem');
     expect(target.querySelector('#play-response')?.textContent).toContain(
-      'New Clue recorded in Clues found: hidden note.',
+      'New Clue recorded in Evidence found: hidden note.',
     );
   });
 
@@ -1322,8 +1435,8 @@ describe('renderPlayScreen', () => {
     expect(title.tabIndex).toBe(-1);
     expect(target.querySelectorAll('h1')).toHaveLength(1);
     expect(text(target, 'h2')).toEqual([
-      'Current location', 'Ending', 'What happened so far', 'Visited Places', 'Inventory',
-      'Clues found', 'Case progress',
+      'Current location', 'Ending', 'What happened so far', 'Visited Places',
+      'Things carried', 'Evidence found', 'Open questions',
     ]);
   });
 

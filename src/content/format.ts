@@ -58,6 +58,8 @@ export interface ContentItem extends Item {
 export interface ContentClue extends Clue {
   readonly name: string;
   readonly text: Prose;
+  /** Spoiler-safe explanation for the moment this Clue is found. */
+  readonly discoveryText?: Prose;
 }
 
 /** Puzzle families describe the player's reasoning, not runtime command syntax. */

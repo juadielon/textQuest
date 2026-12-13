@@ -91,6 +91,8 @@ export interface PlayWorld extends AdventureWorld {
   readonly choiceNames?: readonly NamedThing[];
   /** Story facts used to report case progress and case-first hints. */
   readonly storyFacts?: readonly PlayStoryFact[];
+  /** Clues already announced in this play session, including before an undo. */
+  readonly previouslySeenClues?: ReadonlySet<string>;
   /** Entity IDs whose authored names are public in the Story purpose or Objective. */
   readonly publicEntityIds?: readonly string[];
 }
@@ -403,9 +405,16 @@ function describeNewClues(
   world: PlayWorld, progress: Progress, ids: readonly string[],
   targets: readonly CommandTarget[] = stateTargets(world, progress),
 ): string {
-  return `New ${ids.length === 1 ? 'Clue' : 'Clues'} recorded in Clues found: ${
-    stateClueNames(world, progress, ids, targets)
-  }.`;
+  const fresh = ids.filter((id) => !world.previouslySeenClues?.has(id));
+  const repeated = ids.filter((id) => world.previouslySeenClues?.has(id));
+  const messages: string[] = [];
+  if (fresh.length) messages.push(`New ${fresh.length === 1 ? 'Clue' : 'Clues'} recorded in Clues found: ${
+    stateClueNames(world, progress, fresh, targets)
+  }.`);
+  if (repeated.length) messages.push(`${stateClueNames(world, progress, repeated, targets)} ${
+    repeated.length === 1 ? 'is' : 'are'
+  } recorded in Clues found.`);
+  return messages.join(' ');
 }
 
 function exitName(
