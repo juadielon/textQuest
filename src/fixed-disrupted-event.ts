@@ -225,8 +225,8 @@ const shortRun: RunSpec = {
       options: [
         {
           stepId: 'pip-trust-listen',
-          label: 'Hear Pip out',
-          aliases: ['listen to Pip', 'trust Pip'],
+          label: 'Hear the baker out',
+          aliases: ['Hear Pip out', 'listen to Pip', 'trust Pip'],
           response: 'I will hear Pip Alder’s account before deciding what the missing crank means.',
           testimony: 'Etta agreed to hear Pip’s account before judging the missing crank.',
         },
@@ -495,8 +495,8 @@ const mediumRun: RunSpec = {
       options: [
         {
           stepId: 'pip-trust-listen',
-          label: 'Hear Pip’s account',
-          aliases: ['hear Pip out', 'trust Pip'],
+          label: 'Hear the baker’s account',
+          aliases: ['Hear Pip’s account', 'hear Pip out', 'trust Pip'],
           response: 'I will hear Pip Alder’s account before the committee turns the delay into a judgement.',
           testimony: 'Etta agreed to hear Pip’s account before the committee judged the delay.',
         },
@@ -823,8 +823,8 @@ const longRun: RunSpec = {
       options: [
         {
           stepId: 'pip-trust-listen',
-          label: 'Give Pip room to explain',
-          aliases: ['hear Pip out', 'trust Pip'],
+          label: 'Give the baker room to explain',
+          aliases: ['Give Pip room to explain', 'hear Pip out', 'trust Pip'],
           response: 'I will let Pip Alder connect his account to the trolley, clock and paper trail before anyone settles on blame.',
           testimony: 'Etta said Pip should connect his account to the trolley, clock and paper trail before anyone settled on blame.',
         },

@@ -916,6 +916,33 @@ describe('renderPlayScreen', () => {
       .not.toMatch(/Idris|Nell|Clara|eighteen|fourteen|school/i);
   });
 
+  it.each([
+    'disruptedevent-short',
+    'disruptedevent-medium',
+    'disruptedevent-long',
+  ] as const)(
+    'keeps Pip hidden in opening topics, labels and hints for %s',
+    (shareWord) => {
+      const target = document.createElement('main');
+      renderPlayScreen(target, parseShareWord(shareWord));
+      type(target, 'talk to Etta Mallow');
+
+      const buttons = [
+        ...target.querySelectorAll<HTMLButtonElement>('.play-conversation-topic'),
+      ];
+      expect(buttons.map(({ textContent }) => textContent).join(' '))
+        .not.toMatch(/\bPip(?: Alder)?\b/i);
+      expect(buttons.map((button) => button.getAttribute('aria-label')).join(' '))
+        .not.toMatch(/\bPip(?: Alder)?\b/i);
+
+      const hints = Array.from({ length: 3 }, () => {
+        type(target, 'hint');
+        return target.querySelector('#play-response')?.textContent ?? '';
+      });
+      expect(hints.join(' ')).not.toMatch(/\bPip(?: Alder)?\b/i);
+    },
+  );
+
   it('renders Borrowed Honey Conversation consequences without hidden state or testimony', () => {
     const choiceScreen = document.createElement('main');
     renderPlayScreen(choiceScreen, parseShareWord('alteredledger-short'));
@@ -1038,7 +1065,7 @@ describe('renderPlayScreen', () => {
   it.each([
     {
       shareWord: 'disruptedevent-short',
-      trustLabel: 'Hear Pip out',
+      trustLabel: 'Hear the baker out',
       otherTrustLabel: 'Check the evidence first',
       coordinationLabel: 'Bring Pip into the repairs',
       treatmentLabel: 'Thank Pip for the rescue',
@@ -1070,7 +1097,7 @@ describe('renderPlayScreen', () => {
     },
     {
       shareWord: 'disruptedevent-medium',
-      trustLabel: 'Hear Pip’s account',
+      trustLabel: 'Hear the baker’s account',
       otherTrustLabel: 'Put the records first',
       coordinationLabel: 'Coordinate Pip with Hettie',
       treatmentLabel: 'Include Pip in the opening',
@@ -1114,7 +1141,7 @@ describe('renderPlayScreen', () => {
     },
     {
       shareWord: 'disruptedevent-long',
-      trustLabel: 'Give Pip room to explain',
+      trustLabel: 'Give the baker room to explain',
       otherTrustLabel: 'Keep every helper to the records',
       coordinationLabel: 'Coordinate Pip, Nell and Hettie',
       treatmentLabel: 'Thank Pip with the helpers',
