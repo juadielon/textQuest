@@ -5,13 +5,14 @@ import {
 } from './adventure-settings';
 import type { AdventureWorld } from './adventure-world';
 import type { ContentPack } from './content/format';
+import { resolveProse } from './content/story';
 import { commandHelp } from './engine/commands';
 import * as play from './engine/play';
 import { selectFixedAdventure } from './fixed-adventures';
 import { worldNamesFrom } from './content/world-names';
 import { describePlay, playScreenTitle, renderPlayScreen, unplayableMessage } from './play-screen';
 import {
-  createSave, exportSaveFile, MAX_COMMAND_LENGTH, MAX_SAVE_COMMANDS,
+  createSave, exportSaveFile, importSaveFile, MAX_COMMAND_LENGTH, MAX_SAVE_COMMANDS,
   MAX_SAVE_FILE_LENGTH, MAX_SAVE_NAME_LENGTH,
 } from './saves';
 
@@ -711,6 +712,21 @@ describe('renderPlayScreen', () => {
     }
   });
 
+  it('keeps an awarded written item readable in Inventory', () => {
+    const target = document.createElement('main');
+    const commands = [
+      'go bandstand', 'take jammy note', 'go bakehouse', 'use jammy note',
+      'go orchard lane', 'go repair bench', 'use broken caster',
+    ];
+    renderPlayScreen(target, parseShareWord('disruptedevent-short'), {
+      commands, commandModes: commands.map(() => 'id'),
+    });
+    const row = [...target.querySelectorAll('.play-sidebar ul li')]
+      .find((entry) => entry.querySelector('strong')?.textContent === 'Equipment-shed chit');
+    expect(row?.querySelector('p')?.textContent)
+      .toBe('Equipment-shed chit: borrowed crank left in the crisis box. Signed by Pip.');
+  });
+
   it('supports help, hint and undo, and ignores blank input', () => {
     const target = renderTiny();
 
@@ -1031,6 +1047,166 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   });
 
+  it('reads a taken item aloud and keeps it available until undo, including after replay', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      items: tinyPack.items.map((item) => item.id === 'brass-key'
+        ? { ...item, description: ['A folded note.'], reading: ['Read this: ', { kind: 'item', id: 'hidden-gem' }, ' is safe.'] }
+        : item),
+    };
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+    expect(target.querySelector('.play-items-here')?.textContent).toContain('A folded note.');
+    expect(target.querySelector('.play-items-here')?.textContent).not.toContain('Read this:');
+
+    type(target, 'take brass key');
+    const response = target.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent;
+    expect(response).toBe('You take the brass key. Read this: something is safe.');
+    expect(response).not.toContain('quiet gem');
+    expect(target.querySelector('#play-response')?.textContent).toBe(response);
+    expect(target.querySelector('.play-sidebar')?.textContent).toContain('Read this: something is safe.');
+
+    mockFixedAdventure(tinyWorld, pack);
+    const replayed = document.createElement('main');
+    renderPlayScreen(replayed, settingsFor(), { commands: ['take brass key'], commandModes: ['id'] });
+    expect(replayed.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent).toBe(response);
+    expect(replayed.querySelector('.play-sidebar')?.textContent).toContain('Read this:');
+    expect(replayed.querySelector('#play-response')?.textContent).toBe('');
+
+    type(target, 'undo');
+    expect(target.querySelector('.play-sidebar')?.textContent).not.toContain('Read this:');
+    expect(target.querySelector('#play-response')?.textContent).toBe('You undo your last turn.');
+    mockFixedAdventure(tinyWorld, pack);
+    const undone = document.createElement('main');
+    renderPlayScreen(undone, settingsFor(), {
+      commands: ['take brass key', 'undo'], commandModes: ['content', 'content'],
+    });
+    expect(undone.querySelector('.play-sidebar')?.textContent).not.toContain('Read this:');
+    expect(undone.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent)
+      .toBe('You undo your last turn.');
+  });
+
+  it('does not read an ordinary item or read a held item again when used or retaken', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      items: tinyPack.items.map((item) => item.id === 'brass-key'
+        ? { ...item, description: ['A small key.'], reading: ['A message on the key.'] }
+        : item),
+    };
+    const ordinary = renderTiny();
+    type(ordinary, 'take brass key');
+    expect(ordinary.querySelector('#play-response')?.textContent).toBe('You take the brass key.');
+
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+    type(target, 'take brass key');
+    type(target, 'take brass key');
+    expect(target.querySelector('#play-response')?.textContent).not.toContain('A message on the key.');
+    type(target, 'use brass key');
+    expect(target.querySelector('#play-response')?.textContent).toContain('The way is open.');
+    expect(target.querySelector('#play-response')?.textContent).not.toContain('A message on the key.');
+  });
+
+  it('reads an item taken with a forgiving command without exposing hidden names', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      items: tinyPack.items.map((item) => item.id === 'brass-key'
+        ? { ...item, reading: ['A mark points to the Rail mark.'] } : item),
+      clues: tinyPack.clues.map((clue) => clue.id === 'hidden-note'
+        ? { ...clue, name: 'Rail mark' } : clue),
+    };
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+
+    type(target, 'take brss key');
+
+    const response = target.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent;
+    expect(response).toContain('A mark points to some evidence.');
+    expect(response).not.toContain('Rail mark');
+    expect(target.querySelector('#play-response')?.textContent).toBe(response);
+    expect(onCommand).toHaveBeenLastCalledWith(['take brss key'], ['content-forgiving']);
+    expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('');
+  });
+
+  it('reads the fixed Silver Teapot borrowing card without changing its share identity', () => {
+    const settings = settingsFor();
+    const selected = selectFixedAdventure(settings);
+    const card = selected.pack.items.find(({ id }) => id === 'signed-card');
+    expect(card?.reading).toEqual([
+      'Festival borrowing card. Loan: festival prize. Date: festival day. Signature: written in bold handwriting.',
+    ]);
+    expect(selected.shareWord).toBe('silverteapot-short');
+    const target = document.createElement('main');
+    renderPlayScreen(target, settings);
+    type(target, 'go lending library');
+    type(target, 'take signed borrowing card');
+    expect(target.querySelector('#play-response')?.textContent).toContain(card?.reading?.[0]);
+    expect(target.querySelector('.play-sidebar')?.textContent).toContain(card?.reading?.[0]);
+    const saved = importSaveFile(exportSaveFile(createSave(
+      'Card', settings, ['go lending library', 'take signed borrowing card'], new Date(),
+      ['content', 'content'],
+    )));
+    const resumed = document.createElement('main');
+    renderPlayScreen(resumed, saved.settings, {
+      commands: saved.commands, commandModes: saved.commandModes,
+    });
+    expect(resumed.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent)
+      .toBe(target.querySelector('#play-response')?.textContent);
+    expect(resumed.querySelector('.play-sidebar')?.textContent).toContain(card?.reading?.[0]);
+  });
+
+  it.each([
+    ['silverteapot-short', ['signed-card', 'repair-ticket']],
+    ['silverteapot-medium', ['signed-card', 'auction-slip', 'repair-label', 'handover-receipt', 'storage-tag']],
+    ['silverteapot-long', ['signed-card', 'witness-note', 'repair-label', 'auction-slip', 'intake-docket', 'repair-seal', 'maker-sketch', 'handover-slip', 'storage-tag']],
+    ['disruptedevent-short', ['jammy-note', 'prop-chit']],
+    ['disruptedevent-medium', ['delivery-slip', 'lock-register', 'prop-chit']],
+    ['disruptedevent-long', ['delivery-slip', 'clock-tag', 'witness-card', 'prop-chit', 'programme-bundle', 'corrected-labels']],
+    ['falseaccusation-short', ['accusation-card']],
+    ['falseaccusation-medium', ['accusation-card', 'pantry-sheet']],
+    ['falseaccusation-long', ['accusation-card', 'key-register']],
+    ['bramblebell-short', ['motive-notes', 'parcel-card', 'work-ticket']],
+    ['bramblebell-medium', ['motive-notes', 'repair-file']],
+    ['bramblebell-long', ['motive-dossier', 'repair-dossier']],
+    ['alteredledger-short', ['official-tally', 'dispatch-note', 'transfer-slip', 'correction-copy']],
+    ['alteredledger-medium', []],
+    ['alteredledger-long', []],
+  ])('offers the written items in %s for reading', (word, itemIds) => {
+    const settings = parseShareWord(word);
+    const selected = selectFixedAdventure(settings);
+    expect(selected.pack.items.filter(({ reading }) => reading).map(({ id }) => id))
+      .toEqual(itemIds);
+
+    for (const id of itemIds) {
+      const item = selected.pack.items.find((entry) => entry.id === id)!;
+      expect(item.reading?.length).toBeGreaterThan(0);
+      expect(resolveProse(selected.pack, item.reading!)).not.toBe('');
+      const location = selected.world.items.find((entry) => entry.id === id)?.placeId
+        ?? selected.world.startPlaceId;
+      vi.mocked(selectFixedAdventure).mockReturnValueOnce({
+        ...selected,
+        world: {
+          ...selected.world,
+          startPlaceId: location,
+          items: selected.world.items.map((entry) => entry.id === id ? { ...entry, placeId: location } : entry),
+        },
+      });
+      const target = document.createElement('main');
+      expect(renderPlayScreen(target, settings)).toBe(true);
+      type(target, `take ${item.name}`);
+      const row = [...target.querySelectorAll('.play-sidebar ul li')]
+        .find((entry) => entry.querySelector('strong')?.textContent === item.name);
+      const reading = row?.querySelector('p')?.textContent;
+      expect(reading).toBeTruthy();
+      expect(target.querySelector('#play-response')?.textContent).toContain(reading);
+      expect(reading).not.toMatch(/\bsome evidence\b|\b(?:an?|the) item\b|\b(?:an?|the) something\b/i);
+    }
+  });
+
   it('keeps a non-canonical command verb when it is also a hidden Clue alias', () => {
     const pack: ContentPack = {
       ...tinyPack,
@@ -1240,13 +1416,36 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector('.play-introduction')?.textContent).toBe('We gather in the hall.');
   });
 
-  it('keeps hidden item aliases grammatical inside authored object descriptions', () => {
+  it('keeps ordinary marks in the Wash room while the Rail mark is hidden', () => {
+    const target = document.createElement('main');
+    renderPlayScreen(target, parseShareWord('falseaccusation-short'));
+
+    for (const command of ['go Cake tent', 'go Records desk', 'go Witness bench', 'go Wash room']) {
+      type(target, command);
+    }
+
+    expect(target.querySelector('.play-description')?.textContent)
+      .toContain('One has a curved red mark of jam and a small silver scrape.');
+    type(target, 'take Jam cloth');
+    expect(target.querySelector('.play-sidebar')?.textContent)
+      .toContain('A cloth with a curved red mark and a thin silver scrape along one edge.');
+    expect(target.querySelector('.play-sidebar')?.textContent)
+      .toContain('The silver scrape and curved red mark point in the same direction as the tilted table rail.');
+    expect(target.querySelector('.play-sidebar')?.textContent).not.toContain('Rail mark');
+  });
+
+  it('keeps generic aliases in prose but hides full names and multi-word aliases', () => {
     const pack: ContentPack = {
       ...tinyPack,
       places: tinyPack.places.map((place) =>
         place.id === 'gate'
-          ? { ...place, description: ['The empty gem stand makes everyone whisper.'] }
+          ? { ...place, description: [
+            'The empty gem stand makes everyone whisper. The quiet gem is missing.',
+            ' A hidden note points to the gem.',
+          ] }
           : place),
+      items: tinyPack.items.map((item) =>
+        item.id === 'hidden-gem' ? { ...item, name: 'very quiet gem' } : item),
     };
     mockFixedAdventure(tinyWorld, pack);
     const target = document.createElement('main');
@@ -1254,9 +1453,24 @@ describe('renderPlayScreen', () => {
     renderPlayScreen(target, settingsFor());
 
     expect(target.querySelector('.play-description')?.textContent)
-      .toBe('The empty stand makes everyone whisper.');
+      .toBe('The empty gem stand makes everyone whisper. something is missing. some evidence points to the gem.');
+  });
+
+  it('still hides a complete one-word name in authored prose', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      clues: tinyPack.clues.map((clue) =>
+        clue.id === 'hidden-note' ? { ...clue, name: 'Hush' } : clue),
+      places: tinyPack.places.map((place) =>
+        place.id === 'gate' ? { ...place, description: ['Hush is not yet known.'] } : place),
+    };
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+
+    renderPlayScreen(target, settingsFor());
+
     expect(target.querySelector('.play-description')?.textContent)
-      .not.toMatch(/an item|the item|something stand/i);
+      .toBe('some evidence is not yet known.');
   });
 
   it('does not hide a word shared by a discovered item and a hidden Place', () => {

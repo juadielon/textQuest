@@ -275,7 +275,7 @@ export function renderPlayScreen(
     fillDetails(inventory, state.itemsHeld.flatMap((id) => {
       const item = pack.items.find((entry) => entry.id === id);
       return item ? [{
-        name: item.name, text: renderProse(item.description, pack, world, state, targets, knownPlaces),
+        name: item.name, text: renderProse(item.reading ?? item.description, pack, world, state, targets, knownPlaces),
       }] : [];
     }), 'You are not carrying anything.');
     fillDetails(clues, state.cluesRevealed.flatMap((id) => {
@@ -296,7 +296,7 @@ export function renderPlayScreen(
         : 'What remains to be proved in this case?';
       return element('li', proved ? 'case-fact-proved' : 'case-fact-pending',
         proved
-          ? hideUndiscoveredNames(fact.claim, pack, world, state, targets, knownPlaces)
+          ? hideUndiscoveredNames(fact.claim, pack, world, state, targets, knownPlaces, true)
           : question);
     });
     const caseList = element('ol');
@@ -364,6 +364,17 @@ export function renderPlayScreen(
             person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
           )}`
       : turn.message;
+    if (parsed.ok && parsed.action.kind === 'take' && parsed.action.targetKind === 'item'
+      && !previousState.itemsHeld.includes(parsed.action.targetId)
+      && state.itemsHeld.includes(parsed.action.targetId)) {
+      const itemId = parsed.action.targetId;
+      const item = pack.items.find(({ id }) => id === itemId);
+      if (item?.reading) {
+        response += ` ${renderProse(
+          item.reading, pack, world, state, discoveredTargets(world, state), knownPlaces,
+        )}`;
+      }
+    }
     if (!parsed.ok && ['unknown-command', 'unknown-target'].includes(parsed.problem)) {
       response += ` ${actionRecovery(
         pack, world, state, commandWorld, knownPlaces,
@@ -389,7 +400,7 @@ export function renderPlayScreen(
       }
     }
     const safeResponse = hideUndiscoveredNames(
-      response, pack, world, state, discoveredTargets(world, state), knownPlaces,
+      response, pack, world, state, discoveredTargets(world, state), knownPlaces, true,
     );
     log.append(element('li', 'play-entry',
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
@@ -696,12 +707,13 @@ function renderProse(
 ): string {
   const text = prose.map((part) => typeof part === 'string'
     ? part : entityName(part, pack, world, state, targets, knownPlaces)).join('');
-  return hideNames ? hideUndiscoveredNames(text, pack, world, state, targets, knownPlaces) : text;
+  return hideNames ? hideUndiscoveredNames(text, pack, world, state, targets, knownPlaces, true) : text;
 }
 
 function hideUndiscoveredNames(
   text: string, pack: ContentPack, world: PlayWorld, state: PlayState,
   targets: readonly CommandTarget[], knownPlaces: ReadonlySet<string>,
+  authoredProse = false,
 ): string {
   const discovered = new Set(targets.map(({ kind, id }) => `${kind}:${id}`));
   for (const id of world.publicEntityIds ?? []) discovered.add(id);
@@ -746,8 +758,10 @@ function hideUndiscoveredNames(
   const hidden = entities.filter((entity) => !isVisible(entity))
     .flatMap(({ name, replacement }) => [
       { name, replacement },
+      // Short command aliases can also be ordinary words in authored prose.
       ...aliasesFor(name).filter((alias) =>
         aliasOwners.get(alias.toLowerCase())?.size === 1
+        && (!authoredProse || /\s/.test(alias))
         && !commandWords.has(alias.toLowerCase())
         && !overlapsVisibleEntityName(alias))
         .map((alias) => ({ name: alias, replacement })),
