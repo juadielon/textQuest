@@ -88,7 +88,10 @@ and share word. The **People involved** list shows only neutral summaries of
 testimony the player has disclosed. Older typed topic aliases still work, but
 the play log uses the authored spoiler-safe label while a hidden name is
 undiscovered. Automated checks and exact-revision desktop browser acceptance
-cover the implemented branches. Release acceptance still awaits the required
+cover the implemented branches. The release-loop test in
+`src/release-loop.test.ts` replays every fixed Adventure through its three
+choice groups and checks the shared panels, Conversation controls, Ending,
+save/resume and undo state. Release acceptance still awaits the required
 human blind playtests and checks with a real screen reader.
 Failure endings remain blocked until checkpoint recovery is available. There
 is no turn-based combat.
