@@ -70,7 +70,7 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
 /**
  * Selects the fixed world for `settings` and replaces the contents of `target`
  * with a playable screen: the current place, a response log, a command box,
- * inventory, found clues and a visited-Place map. Typed commands and map
+ * inventory, found clues and a map of visited Places and open routes. Typed commands and map
  * travel run through the play module,
  * including help, hint and undo. The ending shows once the goal is reached.
  *
@@ -181,7 +181,7 @@ export function renderPlayScreen(
   const turns = element('p');
   const sidebar = element('aside', 'play-sidebar',
     element('h2', undefined, 'Inventory'), inventory,
-    element('h2', undefined, 'Clues found'), clues, map, caseProgress, turns);
+    element('h2', undefined, 'Clues found'), clues, caseProgress, turns);
   sidebar.setAttribute('aria-label', 'Your progress');
   const automaticOptionalSteps = new Set(pack.optionalDiscoveries.flatMap(({ id }) => {
     const step = world.solution.steps.find((entry) => entry.id === id);
@@ -206,28 +206,13 @@ export function renderPlayScreen(
     const targets = discoveredTargets(world, state);
     const knownPlaces = knownPlacesByState.get(state) ?? currentPlaceTargets(state);
     placeName.textContent = view.placeName;
-    const destinations = new Set(world.exits.filter((exit) =>
-      exit.fromPlaceId === state.placeId && state.placesVisited.includes(exit.toPlaceId)
-      && exit.toPlaceId !== state.placeId
-      && (!exit.locked || state.unlockedExits.includes(exit.id)))
-      .map(({ toPlaceId }) => toPlaceId));
-    const mapList = element('ul', 'play-map-list');
-    const current = element('li', 'play-map-current',
-      `${hideUndiscoveredNames(view.placeName, pack, world, state, targets, knownPlaces)} (current Place)`);
-    mapList.append(current);
-    for (const destination of targets.filter(({ kind, id }) => kind === 'place' && destinations.has(id))) {
-      const safeName = hideUndiscoveredNames(destination.name, pack, world, state, targets, knownPlaces);
-      const button = element('button', 'play-map-destination', safeName);
-      button.type = 'button';
-      button.disabled = state.goalReached;
-      button.setAttribute('aria-label', `Go to ${safeName}`);
-      button.addEventListener('click', () => {
-        input.value = `go ${destination.name}`;
-        form.requestSubmit();
-      });
-      mapList.append(element('li', undefined, button));
-    }
-    map.replaceChildren(element('h2', undefined, 'Visited Places'), mapList);
+    renderVisitedMap(map, world, state, targets.filter(({ kind }) => kind === 'place').map((place) => ({
+      ...place,
+      safeName: hideUndiscoveredNames(place.name, pack, world, state, targets, knownPlaces),
+    })), (name) => {
+      input.value = `go ${name}`;
+      form.requestSubmit();
+    });
     introduction.textContent = renderProse(
       plot.introduction, pack, world, state, targets, knownPlaces, false,
     );
@@ -549,9 +534,134 @@ export function renderPlayScreen(
   }
   const screen = element('div', 'play-screen',
     ...(solutionPanel ? [solutionPanel] : []),
-    place, ending, history, form, announcer, sidebar);
+    place, ending, history, form, announcer, map, sidebar);
   target.replaceChildren(title, screen);
   return true;
+}
+
+// Lay out the known graph in levels; its world has connections, not compass directions.
+function renderVisitedMap(
+  map: HTMLElement, world: PlayWorld, state: PlayState,
+  places: readonly (CommandTarget & { readonly safeName: string })[],
+  travel: (name: string) => void,
+): void {
+  const visited = new Set(state.placesVisited);
+  const edges = world.exits.filter((exit) => visited.has(exit.fromPlaceId)
+    && visited.has(exit.toPlaceId) && exit.fromPlaceId !== exit.toPlaceId
+    && (!exit.locked || state.unlockedExits.includes(exit.id)));
+  const visible = places.filter(({ id }) => visited.has(id));
+  const levels = new Map<string, number>();
+  for (const root of [world.startPlaceId, ...visible.map(({ id }) => id)]) {
+    if (!visited.has(root) || levels.has(root)) continue;
+    const firstLevel = levels.size ? Math.max(...levels.values()) + 1 : 0;
+    levels.set(root, firstLevel);
+    const queue = [root];
+    for (let index = 0; index < queue.length; index++) {
+      const id = queue[index];
+      for (const edge of edges) {
+        const neighbour = edge.fromPlaceId === id ? edge.toPlaceId
+          : edge.toPlaceId === id ? edge.fromPlaceId : undefined;
+        if (neighbour && !levels.has(neighbour)) {
+          levels.set(neighbour, levels.get(id)! + 1);
+          queue.push(neighbour);
+        }
+      }
+    }
+  }
+  const rows: typeof visible[] = [];
+  for (const place of visible) {
+    const level = levels.get(place.id)!;
+    (rows[level] ??= []).push(place);
+  }
+  const columns = Math.max(...rows.map((row) => row.length));
+  const width = Math.max(184, columns * 184);
+  const height = rows.length * 140;
+  const positions = new Map<string, { x: number; y: number }>();
+  rows.forEach((row, level) => row.forEach((place, column) => {
+    positions.set(place.id, { x: (width - row.length * 184) / 2 + column * 184 + 92, y: level * 140 + 50 });
+  }));
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('play-map-routes');
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('aria-hidden', 'true');
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+  marker.id = 'play-map-arrow';
+  marker.setAttribute('viewBox', '0 0 8 8');
+  marker.setAttribute('refX', '7');
+  marker.setAttribute('refY', '4');
+  marker.setAttribute('markerWidth', '8');
+  marker.setAttribute('markerHeight', '8');
+  marker.setAttribute('markerUnits', 'userSpaceOnUse');
+  marker.setAttribute('orient', 'auto');
+  const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  arrow.setAttribute('d', 'M 0 0 L 8 4 L 0 8 Z');
+  marker.append(arrow);
+  defs.append(marker);
+  svg.append(defs);
+  for (const edge of edges) {
+    const from = positions.get(edge.fromPlaceId);
+    const to = positions.get(edge.toPlaceId);
+    if (!from || !to) continue;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const inset = Math.min(75 / Math.abs(dx || 0.001), 38 / Math.abs(dy || 0.001));
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', String(from.x + dx * inset));
+    line.setAttribute('y1', String(from.y + dy * inset));
+    line.setAttribute('x2', String(to.x - dx * inset));
+    line.setAttribute('y2', String(to.y - dy * inset));
+    line.setAttribute('marker-end', 'url(#play-map-arrow)');
+    svg.append(line);
+  }
+
+  const list = element('ul', 'play-map-list');
+  for (const place of visible) {
+    const position = positions.get(place.id)!;
+    const current = place.id === state.placeId;
+    const nearby = edges.some((edge) => edge.fromPlaceId === state.placeId && edge.toPlaceId === place.id);
+    const node = element('li', `play-map-node${current ? ' play-map-current' : ''}`);
+    node.style.left = `${position.x}px`;
+    node.style.top = `${position.y}px`;
+    if (current) {
+      node.append(element('strong', undefined, place.safeName),
+        element('span', 'play-map-status', ' (current Place)'));
+    } else if (nearby) {
+      const button = element('button', 'play-map-destination',
+        element('strong', undefined, place.safeName), element('span', 'play-map-status', 'Travel here'));
+      button.type = 'button';
+      button.disabled = state.goalReached;
+      button.setAttribute('aria-label', `Go to ${place.safeName}`);
+      button.addEventListener('click', () => travel(place.name));
+      node.append(button);
+    } else {
+      node.append(element('strong', undefined, place.safeName), element('span', 'play-map-status', 'Visited'));
+    }
+    const routes = visible.filter((other) =>
+      edges.some((edge) => edge.fromPlaceId === place.id && edge.toPlaceId === other.id));
+    node.append(element('span', 'visually-hidden', routes.length
+      ? ` Open routes from ${place.safeName}: ${routes.map(({ safeName }) => safeName).join(', ')}.`
+      : ` No open routes from ${place.safeName} to other shown Places.`));
+    list.append(node);
+  }
+  const canvas = element('div', 'play-map-canvas', svg, list);
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  const scroll = element('div', 'play-map-scroll', canvas);
+  scroll.tabIndex = 0;
+  scroll.setAttribute('role', 'region');
+  scroll.setAttribute('aria-label', 'Map of visited Places');
+  const count = `${visible.length} ${visible.length === 1 ? 'Place' : 'Places'} explored`;
+  map.replaceChildren(element('div', 'play-map-heading',
+    element('h2', undefined, 'Visited Places'), element('p', 'play-map-count', count)),
+    element('p', 'play-map-help',
+      'Arrows show open routes between visited Places. Select a nearby Place to travel.'),
+    scroll);
+  requestAnimationFrame(() => {
+    const current = positions.get(state.placeId);
+    if (current) scroll.scrollLeft = Math.max(0, current.x - scroll.clientWidth / 2);
+  });
 }
 
 function fillDetails(

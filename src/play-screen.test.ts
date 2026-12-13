@@ -162,7 +162,12 @@ describe('describePlay', () => {
 });
 
 describe('renderPlayScreen', () => {
-  it('maps only visited Places reachable by an open exit and replays map travel', () => {
+  it('maps visited routes without exposing locked or unvisited exits and replays map travel', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
     const world: AdventureWorld = {
       ...tinyWorld,
       places: [{ id: 'gate' }, { id: 'old-tower' }, { id: 'garden' }, { id: 'secret-room' }],
@@ -190,28 +195,46 @@ describe('renderPlayScreen', () => {
     const map = target.querySelector<HTMLElement>('.play-map')!;
 
     expect(map.textContent).toContain('gate (current Place)');
+    expect(map.textContent).toContain('1 Place explored');
     expect(map.innerHTML).not.toMatch(/old tower|garden|secret room/i);
     expect(map.querySelectorAll('button')).toHaveLength(0);
+    expect(map.querySelectorAll('.play-map-routes line')).toHaveLength(0);
 
     type(target, 'go old tower');
     expect(map.textContent).toContain('old tower (current Place)');
     expect(map.innerHTML).not.toMatch(/garden|secret room/i);
     expect(map.querySelector('button')?.getAttribute('aria-label')).toBe('Go to gate');
+    expect(map.querySelectorAll('.play-map-routes line')).toHaveLength(2);
 
     type(target, 'go garden');
     expect(map.textContent).toContain('garden (current Place)');
-    expect(map.innerHTML).not.toMatch(/old tower|secret room/i);
+    expect(map.textContent).toContain('old tower');
+    expect(map.innerHTML).not.toMatch(/secret room/i);
+    expect(map.querySelectorAll('.play-map-routes line')).toHaveLength(4);
+    expect(map.textContent).toContain('Open routes from garden: gate.');
+    expect(map.querySelectorAll('button')).toHaveLength(1);
+    const scroll = map.querySelector<HTMLElement>('.play-map-scroll')!;
+    Object.defineProperty(scroll, 'clientWidth', { value: 180 });
+    frames.at(-1)!(0);
+    const currentX = Number.parseFloat(map.querySelector<HTMLElement>('.play-map-current')!.style.left);
+    expect(scroll.scrollLeft).toBeGreaterThan(0);
+    expect(currentX).toBeGreaterThanOrEqual(scroll.scrollLeft);
+    expect(currentX).toBeLessThanOrEqual(scroll.scrollLeft + scroll.clientWidth);
     const gate = map.querySelector<HTMLButtonElement>('button')!;
     expect(gate.type).toBe('button');
     gate.click();
     expect(map.textContent).toContain('gate (current Place)');
+    expect(map.textContent).toContain('old tower');
+    expect(map.textContent).toContain('garden');
+    expect(map.querySelectorAll('.play-map-node')).toHaveLength(3);
+    expect(map.textContent).toContain('3 Places explored');
     expect(onCommand).toHaveBeenLastCalledWith(
       ['go old tower', 'go garden', 'go gate'], ['content', 'content', 'content'],
     );
 
     type(target, 'undo');
     expect(map.textContent).toContain('garden (current Place)');
-    expect(map.innerHTML).not.toMatch(/old tower|secret room/i);
+    expect(map.innerHTML).not.toMatch(/secret room/i);
     const gardenMap = map.innerHTML;
     type(target, 'undo');
     expect(map.textContent).toContain('old tower (current Place)');
@@ -305,7 +328,8 @@ describe('renderPlayScreen', () => {
     expect(response.classList.contains('visually-hidden')).toBe(false);
     expect(response.getAttribute('aria-live')).toBe('polite');
     expect(target.querySelector('.play-command')!.nextElementSibling).toBe(response);
-    expect(response.nextElementSibling).toBe(target.querySelector('.play-sidebar'));
+    expect(response.nextElementSibling).toBe(target.querySelector('.play-map'));
+    expect(response.nextElementSibling?.nextElementSibling).toBe(target.querySelector('.play-sidebar'));
     expect(target.querySelectorAll('[aria-live]')).toHaveLength(1);
     expect(target.querySelectorAll('.play-entry')).toHaveLength(0);
     type(target, 'look');
@@ -971,8 +995,8 @@ describe('renderPlayScreen', () => {
     expect(title.tabIndex).toBe(-1);
     expect(target.querySelectorAll('h1')).toHaveLength(1);
     expect(text(target, 'h2')).toEqual([
-      'Current location', 'Ending', 'What happened so far', 'Inventory', 'Clues found',
-      'Visited Places', 'Case progress',
+      'Current location', 'Ending', 'What happened so far', 'Visited Places', 'Inventory',
+      'Clues found', 'Case progress',
     ]);
   });
 

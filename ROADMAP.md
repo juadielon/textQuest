@@ -252,8 +252,8 @@ described as recorded evidence, not takeable room objects, and the sidebar
 shows completed Story facts without exposing pending claims. Newly found Clues
 are announced in the command response with their authored names, including
 after save replay, while revisits do not announce them again.
-The Visited Places map shows the current Place and visited destinations reached
-by an open exit, with keyboard-accessible travel using the normal command path.
+The Visited Places map shows all visited Places and open routes between them,
+with keyboard-accessible travel to direct destinations using the normal command path.
 Undo and save replay restore the map without changing the save format
 ([issue #148](https://github.com/juadielon/textQuest/issues/148)).
 Invalid settings or worlds show the accessible unplayable message; unexpected
