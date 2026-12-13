@@ -1119,9 +1119,9 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
     return 'Look for a choice that could help you reach the goal.';
   }
   if (world.solution.steps.some(isDecision)) {
-    const hasClosedChoice = [...progress.stepsDone].some((id) =>
-      world.solution.steps.find((step) => step.id === id)?.choiceId !== undefined);
-    if (hasClosedChoice) {
+    const changedLogicalRoute = [...progress.stepsDone].some((id) =>
+      choiceChangesLogicalRoute(world, id));
+    if (changedLogicalRoute) {
       return `Look around and think about what you could do next.${canUndo ? ' You can also try undo.' : ''}`;
     }
   }
@@ -1145,6 +1145,24 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
   if (next === searchLimitReached) return 'Try exploring somewhere you have not been yet.';
   if (next === null) return `There seems to be no way forward from here.${canUndo ? ' Try undo.' : ''}`;
   return `Try going to ${stateThe(world, progress, 'place', next)}.`;
+}
+
+// Presentation-only Conversation choices should not silence later route hints.
+function choiceChangesLogicalRoute(world: PlayWorld, stepId: string): boolean {
+  const selected = world.solution.steps.find(({ id }) => id === stepId);
+  if (!selected?.choiceId) return false;
+  const groupSteps = world.solution.steps.filter(({ choiceId }) =>
+    choiceId === selected.choiceId);
+  const groupStepIds = new Set(groupSteps.map(({ id }) => id));
+  const goalDependsOnChoice = (world.solution.goal.conditions.stepsDone ?? [])
+    .some((id) => groupStepIds.has(id));
+  const logicalStepDependsOnChoice = world.solution.steps.some((step) =>
+    step.choiceId === undefined
+    && (
+      (step.conditions.stepsDone ?? []).some((id) => groupStepIds.has(id))
+      || (step.conditions.choicesMade ?? []).includes(selected.choiceId!)
+    ));
+  return selected.effects.length > 0 || goalDependsOnChoice || logicalStepDependsOnChoice;
 }
 
 // Case facts are ordered, while ordinary worlds may list dependent steps out of order.

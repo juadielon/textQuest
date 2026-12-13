@@ -80,11 +80,16 @@ The 15-run cosy-mystery pool still needs one independent blind playtest per
 Scenario bundle. The checklist and required record evidence are in
 [`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
 Hand-built worlds support mutually exclusive choices and winning endings.
-The Borrowed Honey Ledger short Adventure now uses three consequential
+The implemented Silver Teapot, Borrowed Honey Ledger, Marmalade Spoon,
+Jam-and-Jingles and Bramble Bell Adventures use three connected, consequential
 Character Conversation choices. They change disclosed testimony, later prose
-and Ending tone while keeping the same culprit, proof, Objective and share word.
-The **People involved** list shows only neutral summaries of testimony the
-player has disclosed. Other fixed runs still do not use these choices.
+and Ending tone while keeping the same responsible Character, proof, Objective
+and share word. The **People involved** list shows only neutral summaries of
+testimony the player has disclosed. Older typed topic aliases still work, but
+the play log uses the authored spoiler-safe label while a hidden name is
+undiscovered. Automated checks and exact-revision desktop browser acceptance
+cover the implemented branches. Release acceptance still awaits the required
+human blind playtests and checks with a real screen reader.
 Failure endings remain blocked until checkpoint recovery is available. There
 is no turn-based combat.
 
@@ -184,10 +189,15 @@ Each saved command keeps its matching mode, so older exact ID and authored-name
 histories keep their original meaning and newer forgiving commands replay.
 
 The world rules support mutually exclusive choices and early endings.
-The play engine supports these choices and winning endings
-in hand-built worlds and the Borrowed Honey Ledger short. Consequential
-Conversation topics use the same deterministic choice steps as other choices,
-so undo, saves and command replay restore them through normal PlayState.
+The play engine supports these choices and winning endings in hand-built worlds
+and all Silver Teapot, Borrowed Honey Ledger, Marmalade Spoon, Jam-and-Jingles
+and Bramble Bell runs.
+Consequential Conversation topics use the same deterministic choice steps as
+other choices, so undo, saves and command replay restore them through normal
+PlayState. Jam-and-Jingles connects an early trust choice, a coordination choice
+and a final treatment choice at each length without changing its logical route
+or repair proof. Successful legacy aliases are logged with the canonical topic
+label, so replaying an older save cannot expose an undiscovered Character.
 Choices appear only when they are available, can be undone, and do not reveal
 hidden outcomes or puzzle answers. The final Hint can name a currently
 available Conversation choice only after the checker finds a winning

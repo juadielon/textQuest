@@ -8,10 +8,11 @@ import {
 } from './adventure-settings';
 import { createAdventureLink } from './share-links';
 import { puzzleCompletions, resolveProse, storyView } from './content/story';
-import { replayCommands } from './engine/play';
+import { playCommand, replayCommands, startPlay } from './engine/play';
 import { renderPlayScreen } from './play-screen';
 import { createSave, exportSaveFile, importSaveFile } from './saves';
 import { worldNamesFrom } from './content/world-names';
+import { findWinningCommands } from './solution';
 import { checkWinnability } from './winnability';
 import {
   fixedSettingsMatching,
@@ -136,6 +137,129 @@ const alteredLongCommands = [
   'go Record desk',
   'use Evidence folio',
 ] as const;
+
+function withBorrowedHoneyChoices(
+  commands: readonly string[],
+  early: 'Hear Clara out' | 'Keep to the records',
+  handling: 'Ask for Nell’s full account' | 'Keep Nell to the record facts',
+  treatment: 'Give Clara room to put it right' | 'Keep the correction formal',
+): readonly string[] {
+  const result = [
+    `talk to Mina Wren about ${early}`,
+    ...commands,
+  ];
+  const schoolIndex = result.indexOf('go School kitchen');
+  const schoolUseIndex = result.indexOf('use Evidence folio', schoolIndex);
+  result.splice(
+    schoolUseIndex + 1,
+    0,
+    `talk to Nell Mallow about ${handling}`,
+  );
+  const studyIndex = result.indexOf('go Cobb study');
+  const accountTopic = result.includes('go Seal station')
+    ? 'The changed tally'
+    : 'The balanced page';
+  result.splice(
+    studyIndex + 1,
+    0,
+    `talk to Clara Cobb about ${accountTopic}`,
+    `talk to Clara Cobb about ${treatment}`,
+  );
+  return result;
+}
+
+const jamChoiceRoutes = {
+  short: [
+    '{trust}',
+    'go Bandstand',
+    'take Jammy repair note',
+    'go Bakehouse',
+    'use Jammy repair note',
+    'talk to Pip Alder about The cake trolley',
+    '{coordination}',
+    'go Orchard lane',
+    'go Repair bench',
+    'use Broken caster',
+    'go Festival equipment shed',
+    'use Equipment-shed chit',
+    'go Tea tent',
+    '{treatment}',
+    'go Festival field',
+    'use Brass turning handle',
+  ],
+  medium: [
+    '{trust}',
+    'go Bandstand',
+    'take Flour-covered token',
+    'go Bakehouse',
+    'use Flour-covered token',
+    'talk to Pip Alder about The missing crank',
+    '{coordination}',
+    'go Flour store',
+    'go Orchard lane',
+    'go Repair bench',
+    'use Short caster pin',
+    'go Print room',
+    'use Raffle delivery slip',
+    'go Clock kiosk',
+    'go Event committee hut',
+    'use Lock register',
+    'go Bicycle shed',
+    'use Spare axle',
+    'go Tea tent',
+    '{treatment}',
+    'go Festival equipment shed',
+    'use Equipment storage chit',
+    'go Field kitchen',
+    'use Brass turning handle',
+    'go Music room',
+    'go Community garden',
+    'go Festival field',
+    'use Start bell',
+  ],
+  long: [
+    '{trust}',
+    'take Flour-covered token',
+    'go Bakehouse',
+    'use Flour-covered token',
+    'talk to Pip Alder about The rescue',
+    '{coordination}',
+    'go Orchard lane',
+    'go Repair bench',
+    'use Short caster pin',
+    'go Flour store',
+    'go Community garden',
+    'use Raffle delivery slip',
+    'go Event committee hut',
+    'go Clock kiosk',
+    'use Stopped-clock tag',
+    'go Tea tent',
+    'use Helpers’ witness card',
+    '{treatment}',
+    'go Bicycle shed',
+    'use Spare axle',
+    'go Field kitchen',
+    'go Tool store',
+    'go Festival equipment shed',
+    'use Crisis-box chit',
+    'go Local library',
+    'go Bandstand',
+    'use Brass turning handle',
+    'go Flower tent',
+    'go Print room',
+    'go Score table',
+    'use Corrected blue labels',
+    'go Duck pond path',
+    'go Judging marquee',
+    'use Program bundle',
+    'go Parcel office',
+    'go Bell gallery',
+    'use Bell clapper',
+    'go Music room',
+    'go Festival field',
+    'use Festival starter',
+  ],
+} as const;
 
 const routes = {
   short: [
@@ -335,7 +459,149 @@ const brambleBellLongCommands = [
   'use Repaired handbell',
 ] as const;
 
+const brambleChoiceCases = [
+  {
+    shareWord: 'bramblebell-short',
+    commands: brambleBellShortCommands,
+  },
+  {
+    shareWord: 'bramblebell-medium',
+    commands: brambleBellMediumCommands,
+  },
+  {
+    shareWord: 'bramblebell-long',
+    commands: brambleBellLongCommands,
+  },
+] as const;
+
+function brambleCommandsWithChoices(
+  testCase: typeof brambleChoiceCases[number],
+  early: 'Ask Ada openly' | 'Keep suspicion quiet',
+  handling: 'Hear Kit’s account' | 'Ask for the repair facts',
+  treatment: 'Thank Kit for acting safely' | 'Set a formal repair rule',
+): readonly string[] {
+  const commands = testCase.commands.flatMap((command) => {
+    const additions: string[] = [command];
+    if (command === 'go Baker kitchen' && testCase.shareWord !== 'bramblebell-short') {
+      additions.push(`talk to Ada Purl about ${early}`);
+    }
+    if (command === 'go Clock shop') {
+      additions.push(
+        `talk to Kit Vale about ${handling}`,
+        `talk to Kit Vale about ${treatment}`,
+      );
+    }
+    return additions;
+  });
+  if (testCase.shareWord === 'bramblebell-short') {
+    commands.splice(
+      0,
+      0,
+      'go Baker kitchen',
+      `talk to Ada Purl about ${early}`,
+      'go Village hall',
+    );
+  }
+  return commands;
+}
+
 describe('fixed Adventures', () => {
+  it.each(brambleChoiceCases)(
+    'keeps $shareWord Character choices in public PlayState and its proof',
+    (testCase) => {
+      const selected = selectFixedAdventure(parseShareWord(testCase.shareWord));
+      const world = {
+        ...selected.world,
+        names: worldNamesFrom(selected.pack, selected.world),
+      };
+      const branches = [
+        {
+          early: 'Ask Ada openly',
+          handling: 'Hear Kit’s account',
+          treatment: 'Thank Kit for acting safely',
+          ending: 'The committee thanks Kit for acting before the danger',
+        },
+        {
+          early: 'Keep suspicion quiet',
+          handling: 'Ask for the repair facts',
+          treatment: 'Set a formal repair rule',
+          ending: 'The committee records a clear repair rule',
+        },
+      ] as const;
+
+      expect(() => validateFixedAdventure(selected)).not.toThrow();
+      const checked = checkWinnability(selected.world);
+      const coreWorld = {
+        ...selected.world,
+        solution: {
+          ...selected.world.solution,
+          steps: selected.world.solution.steps.filter(({ choiceId }) =>
+            choiceId === undefined),
+        },
+      };
+      expect(checked).toMatchObject({
+        winnable: true,
+        unreachableStepIds: [],
+      });
+      const checkedCore = checkWinnability(coreWorld);
+      if ('tooLarge' in checked || 'tooLarge' in checkedCore) {
+        throw new Error('The Bramble Bell worlds exceed the winnability limit.');
+      }
+      expect(checked.canGetStuck).toBe(checkedCore.canGetStuck);
+      const atAda = playCommand(
+        world,
+        playCommand(world, startPlay(world), 'go Baker kitchen').state,
+        'talk to Ada Purl about Ask Ada openly',
+      ).state;
+      expect(playCommand(world, atAda, 'undo').state.stepsDone).toEqual([]);
+
+      for (const branch of branches) {
+        const commands = brambleCommandsWithChoices(
+          testCase,
+          branch.early,
+          branch.handling,
+          branch.treatment,
+        );
+        let state = startPlay(world);
+        for (const command of commands) {
+          state = playCommand(world, state, command).state;
+        }
+        const view = storyView(selected.pack, selected.settings, state);
+
+        expect(state.goalReached).toBe(true);
+        expect(view.objective).toBe(selected.proof.objective.text);
+        expect(view.ending).toContain(branch.ending);
+        expect(selected.proof.facts.every(({ sourceStepId }) =>
+          state.stepsDone.includes(sourceStepId))).toBe(true);
+        expect(state.stepsDone.filter((id) => /^(?:ask-ada-openly|keep-suspicion-quiet)$/.test(id)))
+          .toHaveLength(1);
+        expect(state.stepsDone.filter((id) => /^(?:hear-kit-account|ask-kit-for-facts)$/.test(id)))
+          .toHaveLength(1);
+        expect(state.stepsDone.filter((id) =>
+          /^(?:thank-kit-for-safety|set-repair-reporting-rule)$/.test(id)))
+          .toHaveLength(1);
+        expect(replayCommands(world, commands, commands.map(() => 'content')))
+          .toEqual(state);
+        const rendered = document.createElement('main');
+        renderPlayScreen(rendered, selected.settings, {
+          commands,
+          commandModes: commands.map(() => 'content'),
+        });
+        expect(rendered.querySelector('.play-authored-ending')?.textContent)
+          .toContain(branch.ending);
+        expect(rendered.querySelector('.play-description')?.textContent)
+          .toMatch(branch.early === 'Ask Ada openly'
+            ? /Ada.*open/i
+            : /Ada.*(?:quiet|records)/i);
+        expect(rendered.querySelector('.play-people-involved')?.textContent)
+          .toContain(branch.early === 'Ask Ada openly'
+            ? 'Ada said the handbell suspicion should be checked openly.'
+            : 'Ada said the suspicion should stay quiet while the records are checked.');
+      }
+    },
+    15_000,
+  );
+
   it('does not generate an Adventure when the catalogue identity is missing', () => {
     const target = document.createElement('main');
     const legacySettings = {
@@ -419,7 +685,8 @@ describe('fixed Adventures', () => {
         settings: { genre: 'cosy-mystery', length },
       });
       expect(selected.world.places).toHaveLength(placeCount);
-      expect(selected.world.solution.steps).toHaveLength(stepCount);
+      expect(selected.world.solution.steps.filter(({ choiceId }) =>
+        choiceId === undefined)).toHaveLength(stepCount);
       expect(() => validateFixedAdventure(selected)).not.toThrow();
     },
   );
@@ -580,7 +847,7 @@ describe('fixed Adventures', () => {
       }
       expect(selected.id).toBe(settings.catalogueId);
     },
-    60_000,
+    120_000,
   );
 
   it.each([
@@ -677,7 +944,7 @@ describe('fixed Adventures', () => {
       expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
       expect(target.querySelector('.play-case-progress')?.textContent).toContain('4 of 4 facts proved');
     },
-    30_000,
+    120_000,
   );
 
   it.each([
@@ -701,9 +968,123 @@ describe('fixed Adventures', () => {
     expect(selected.settings).toEqual(settings);
     expect(selected.plot.id).toBe(id);
     expect(selected.world.places).toHaveLength(placeCount);
-    expect(selected.world.solution.steps).toHaveLength(stepCount);
+    expect(selected.world.solution.steps.filter(({ choiceId }) =>
+      choiceId === undefined)).toHaveLength(stepCount);
     expect(() => validateFixedAdventure(selected)).not.toThrow();
   });
+
+  it.each(['short', 'medium', 'long'] as const)(
+    'authors three connected Character choices for the Silver Teapot %s Adventure',
+    (length) => {
+      const selected = selectFixedAdventure(parseShareWord(`silverteapot-${length}`));
+      const choiceSteps = selected.world.solution.steps.filter(({ choiceId }) =>
+        choiceId !== undefined);
+
+      expect(new Set(choiceSteps.map(({ choiceId }) => choiceId))).toEqual(new Set([
+        'silver-teapot-approach',
+        'silver-teapot-handling',
+        'silver-teapot-treatment',
+      ]));
+      expect(choiceSteps).toHaveLength(6);
+      expect(selected.plot.endingIds).toHaveLength(3);
+      expect(selected.proof.consequenceFacts).toHaveLength(2);
+      expect(() => validateFixedAdventure(selected)).not.toThrow();
+    },
+  );
+
+  it.each([
+    {
+      length: 'short',
+      handling: ['Let Mabel explain', 'Ask Mabel for the bare facts'],
+      treatment: ['Thank Mabel openly', 'Keep the handover quiet'],
+      treatmentItem: 'Repair ticket',
+      endingTone: [
+        'Mabel is thanked openly for getting the teapot repaired.',
+        'Mabel’s careful repair is recorded without a public fuss.',
+      ],
+    },
+    {
+      length: 'medium',
+      handling: ['Let Mabel explain the loan', 'Ask Mabel for the bare facts'],
+      treatment: ['Credit Mabel’s care', 'Keep the handover formal'],
+      treatmentItem: 'Repair label',
+      endingTone: [
+        'Mabel is praised for protecting the prize from further damage.',
+        'Mabel’s part is recorded formally with the verified handover.',
+      ],
+    },
+    {
+      length: 'long',
+      handling: ['Let Mabel explain the risk', 'Ask Mabel for the bare facts'],
+      treatment: ['Invite Mabel to the return', 'Keep the return formal'],
+      treatmentItem: 'Helper handover slip',
+      endingTone: [
+        'Mabel stands beside the teapot when it is returned.',
+        'Mabel is treated fairly in a plain record of the return.',
+      ],
+    },
+  ] as const)(
+    'keeps every Silver Teapot $length choice branch on one proof and identity',
+    ({ length, handling, treatment, treatmentItem, endingTone }) => {
+      const selected = selectFixedAdventure(parseShareWord(`silverteapot-${length}`));
+      const world = {
+        ...selected.world,
+        names: worldNamesFrom(selected.pack, selected.world),
+      };
+      const route = findWinningCommands({
+        ...world,
+        solution: {
+          ...world.solution,
+          steps: world.solution.steps.filter(({ choiceId }) => choiceId === undefined),
+        },
+      });
+      const approach = ['Give the borrower a fair hearing', 'Keep to the records first'] as const;
+
+      const legacyState = replayCommands(
+        world, route, route.map(() => 'content'),
+      );
+      expect(legacyState.goalReached).toBe(true);
+      expect(storyView(selected.pack, selected.settings, legacyState).ending)
+        .toBe(resolveProse(selected.pack, selected.pack.endings.find(({ id }) =>
+          id === selected.plot.endingIds[0])!.text));
+      for (const early of approach) {
+        for (const account of handling) {
+          for (const [treatmentIndex, finalChoice] of treatment.entries()) {
+            const commands = [`talk to Mrs Finch about ${early}`];
+            let handlingAdded = false;
+            let treatmentAdded = false;
+            for (const command of route) {
+              commands.push(command);
+              if (!handlingAdded && command.includes('Primrose tea room')) {
+                commands.push(`talk to Mabel about ${account}`);
+                handlingAdded = true;
+              }
+              if (!treatmentAdded && command.startsWith('use ')
+                && command.includes(treatmentItem)) {
+                commands.push(`talk to ${
+                  length === 'long' ? 'Tobin' : 'Mr Pells'
+                } about ${finalChoice}`);
+                treatmentAdded = true;
+              }
+            }
+            expect(handlingAdded).toBe(true);
+            expect(treatmentAdded).toBe(true);
+            const state = replayCommands(world, commands, commands.map(() => 'content'));
+            const view = storyView(selected.pack, selected.settings, state);
+
+            expect(state.goalReached).toBe(true);
+            expect(view.objective).toBe(selected.proof.objective.text);
+            expect(view.ending).toContain(endingTone[treatmentIndex]);
+            expect(selected.proof.facts.every(({ sourceStepId }) =>
+              state.stepsDone.includes(sourceStepId))).toBe(true);
+            expect(selected.id).toBe(`silver-teapot-${length}`);
+            expect(selected.shareWord).toBe(`silverteapot-${length}`);
+          }
+        }
+      }
+    },
+    60_000,
+  );
 
   it.each([
     [
@@ -849,7 +1230,8 @@ describe('fixed Adventures', () => {
     expect(resumed.settings).toEqual(settings);
     expect(selected.id).toBe(id);
     expect(selected.world.places).toHaveLength(places);
-    expect(selected.world.solution.steps).toHaveLength(steps);
+    expect(selected.world.solution.steps.filter(({ choiceId }) =>
+      choiceId === undefined)).toHaveLength(steps);
     expect(state.goalReached).toBe(true);
     expect(story.introduction).toBe(introduction);
     expect(story.objective).toBe(objective);
@@ -864,7 +1246,7 @@ describe('fixed Adventures', () => {
       commandModes: resumed.commandModes,
     });
     expectReadableRenderedCopy(target);
-  }, 30_000);
+  }, 15_000);
 
   it.each([
     'bramblebell-short',
@@ -1157,6 +1539,154 @@ describe('fixed Adventures', () => {
   });
 
   it.each([
+    ['disruptedevent-short', 'disrupted-event-short', 4],
+    ['disruptedevent-medium', 'disrupted-event-medium', 8],
+    ['disruptedevent-long', 'disrupted-event-long', 12],
+  ] as const)(
+    'adds three connected Character choice groups to the $0 proof',
+    (shareWord, catalogueId, factCount) => {
+      const selected = selectFixedAdventure(parseShareWord(shareWord));
+      const choiceSteps = selected.world.solution.steps.filter(({ choiceId }) =>
+        choiceId !== undefined);
+      const choiceGroups = [...new Set(choiceSteps.map(({ choiceId }) => choiceId))];
+
+      expect(() => validateFixedAdventure(selected)).not.toThrow();
+      expect(choiceGroups).toEqual([
+        'pip-trust',
+        'pip-coordination',
+        'pip-treatment',
+      ]);
+      expect(choiceSteps).toHaveLength(6);
+      expect(selected.proof.consequenceFacts).toHaveLength(2);
+      expect(selected.proof.endingVariants?.map(({ endingId }) => endingId)).toEqual([
+        `${catalogueId}-pip-thanked`,
+        `${catalogueId}-pip-handover`,
+      ]);
+      expect(selected.proof.facts).toHaveLength(factCount);
+      expect(selected.id).toBe(catalogueId);
+      expect(selected.shareWord).toBe(shareWord);
+    },
+  );
+
+  it.each([
+    {
+      shareWord: 'disruptedevent-short',
+      length: 'short',
+      people: ['Etta Mallow', 'Pip Alder', 'Nell Moss'],
+      trustChoices: [
+        ['Hear Pip out', 'pip-trust-listen'],
+        ['Check the evidence first', 'pip-trust-records'],
+      ],
+      coordinationChoices: [
+        ['Bring Pip into the repairs', 'pip-coordination-join'],
+        ['Keep Pip at the Bakehouse', 'pip-coordination-stall'],
+      ],
+      treatmentChoices: [
+        ['Thank Pip for the rescue', 'pip-treatment-thanks', 'thanked for saving the cakes'],
+        ['Record a careful handover', 'pip-treatment-handover', 'careful handover'],
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-medium',
+      length: 'medium',
+      people: ['Etta Mallow', 'Pip Alder', 'Nell Moss'],
+      trustChoices: [
+        ['Hear Pip’s account', 'pip-trust-listen'],
+        ['Put the records first', 'pip-trust-records'],
+      ],
+      coordinationChoices: [
+        ['Coordinate Pip with Hettie', 'pip-coordination-join'],
+        ['Keep Pip at the Bakehouse', 'pip-coordination-stall'],
+      ],
+      treatmentChoices: [
+        ['Include Pip in the opening', 'pip-treatment-thanks', 'joins Hettie and Nell'],
+        ['Record the committee handover', 'pip-treatment-handover', 'committee handover'],
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-long',
+      length: 'long',
+      people: ['Etta Mallow', 'Pip Alder', 'Nell Moss'],
+      trustChoices: [
+        ['Give Pip room to explain', 'pip-trust-listen'],
+        ['Keep every helper to the records', 'pip-trust-records'],
+      ],
+      coordinationChoices: [
+        ['Coordinate Pip, Nell and Hettie', 'pip-coordination-join'],
+        ['Keep Pip at the Bakehouse', 'pip-coordination-stall'],
+      ],
+      treatmentChoices: [
+        ['Thank Pip with the helpers', 'pip-treatment-thanks', 'shared opening'],
+        ['File the rescue handover', 'pip-treatment-handover', 'checked handover'],
+      ],
+    },
+  ] as const)(
+    'plays, undoes and replays every connected $shareWord Character branch',
+    ({
+      shareWord, length, people,
+      trustChoices, coordinationChoices, treatmentChoices,
+    }) => {
+      const selected = selectFixedAdventure(parseShareWord(shareWord));
+      const world = {
+        ...selected.world,
+        names: worldNamesFrom(selected.pack, selected.world),
+      };
+      const route = jamChoiceRoutes[length];
+
+      for (const [trust, trustStep] of trustChoices) {
+        for (const [coordination, coordinationStep] of coordinationChoices) {
+          for (const [treatment, treatmentStep, endingTone] of treatmentChoices) {
+            const choices = {
+              '{trust}': `talk to ${people[0]} about ${trust}`,
+              '{coordination}': `talk to ${people[1]} about ${coordination}`,
+              '{treatment}': `talk to ${people[2]} about ${treatment}`,
+            };
+            const commands = route.map((command) =>
+              choices[command as keyof typeof choices] ?? command);
+            let state = startPlay(world);
+
+            for (const command of commands) {
+              const nextState = playCommand(world, state, command).state;
+              if (command === choices['{treatment}']) {
+                expect(playCommand(world, nextState, 'undo').state).toEqual(state);
+              }
+              state = nextState;
+            }
+
+            expect(state.goalReached).toBe(true);
+            expect(state.stepsDone).toEqual(expect.arrayContaining([
+              trustStep, coordinationStep, treatmentStep,
+            ]));
+            expect(selected.proof.facts.every(({ sourceStepId }) =>
+              state.stepsDone.includes(sourceStepId))).toBe(true);
+            expect(storyView(selected.pack, selected.settings, state).ending)
+              .toContain(endingTone);
+            expect(replayCommands(
+              world,
+              commands,
+              commands.map(() => 'content'),
+            )).toEqual(state);
+            const save = createSave(
+              `${shareWord} choice replay`,
+              selected.settings,
+              commands,
+              new Date('2026-12-12T00:00:00.000Z'),
+              commands.map(() => 'content'),
+            );
+            const resumed = importSaveFile(exportSaveFile(save));
+            expect(replayCommands(
+              world,
+              resumed.commands,
+              resumed.commandModes,
+            )).toEqual(state);
+          }
+        }
+      }
+    },
+    60_000,
+  );
+
+  it.each([
     {
       shareWord: 'disruptedevent-short',
       ending: 'Pip used the brass crank to rescue a cake trolley after its caster snapped. You proved the reason for the delay, recovered the crank and fitted it back into the bandstand. The band starts to play, the cakes are safe and the festival can begin.',
@@ -1361,8 +1891,13 @@ describe('fixed Adventures', () => {
   it('renders a clear Bramble Bell Character lead and completion', () => {
     const target = document.createElement('main');
     const commands = [
+      'go Baker kitchen',
+      'talk to Ada Purl about Ask Ada openly',
+      'go Village hall',
       ...brambleBellShortCommands.slice(0, 9),
       'talk to Kit Vale about the inspection',
+      'talk to Kit Vale about Hear Kit’s account',
+      'talk to Kit Vale about Thank Kit for acting safely',
       ...brambleBellShortCommands.slice(9),
     ] as const;
 
@@ -1372,11 +1907,15 @@ describe('fixed Adventures', () => {
     });
 
     expect(target.querySelector('.play-log')?.textContent).toContain(
-      'The Work ticket records the cracked grip and the same-day repair. Use it with the Safety report to explain why the handbell moved.',
+      'Ada did not hide the question, so I will not hide the answer. The Work ticket records the cracked grip and the same-day repair.',
     );
     expect(target.querySelector('.play-log')?.textContent).toContain(
       'Kit moved the handbell because its wooden grip was splitting. He paid for the repair himself so it would be safe to use.',
     );
+    expect(target.querySelector('.play-authored-ending')?.textContent)
+      .toContain('The committee thanks Kit for acting before the danger');
+    expect(target.querySelector('.play-people-involved')?.textContent)
+      .toContain('Kit said he moved the handbell after the splitting grip was found in the inspection.');
     expect(target.querySelector('.play-log')?.textContent).not.toMatch(
       /\b(?:an?|the) item\b|\bsomething\b|\bsome evidence\b/i,
     );
@@ -1834,6 +2373,225 @@ describe('fixed Adventures', () => {
       }
     }
   });
+
+  it('keeps every Borrowed Honey medium choice branch on the same proof and identity', () => {
+    const selected = selectFixedAdventure(parseShareWord('alteredledger-medium'));
+    const world = { ...selected.world, names: worldNamesFrom(selected.pack, selected.world) };
+    const earlyChoices = ['Hear Clara out', 'Keep to the records'] as const;
+    const handlingChoices = [
+      'Ask for Nell’s full account',
+      'Keep Nell to the record facts',
+    ] as const;
+    const treatments = [
+      ['Give Clara room to put it right', 'Clara is thanked for explaining the delay'],
+      ['Keep the correction formal', 'Clara completes the correction through the usual record checks'],
+    ] as const;
+
+    expect(checkWinnability(selected.world)).toMatchObject({
+      winnable: true,
+      unreachableStepIds: [],
+      canGetStuck: false,
+    });
+    expect(selected.id).toBe('altered-ledger-medium');
+    expect(selected.shareWord).toBe('alteredledger-medium');
+    expect(selected.plot.endingIds).toHaveLength(3);
+    expect(selected.proof.endingVariants).toHaveLength(2);
+
+    for (const early of earlyChoices) {
+      for (const handling of handlingChoices) {
+        for (const [treatment, endingTone] of treatments) {
+          const commands = withBorrowedHoneyChoices(
+            alteredMediumCommands,
+            early,
+            handling,
+            treatment,
+          );
+          const state = replayCommands(world, commands, commands.map(() => 'content'));
+          const view = storyView(selected.pack, selected.settings, state);
+
+          expect(state.goalReached).toBe(true);
+          expect(view.ending).toContain(endingTone);
+          expect(view.objective).toBe(selected.proof.objective.text);
+          expect(selected.proof.facts.every(({ sourceStepId }) =>
+            state.stepsDone.includes(sourceStepId))).toBe(true);
+        }
+      }
+    }
+  }, 15_000);
+
+  it('keeps every Borrowed Honey long choice branch on the same proof and identity', () => {
+    const selected = selectFixedAdventure(parseShareWord('alteredledger-long'));
+    const world = { ...selected.world, names: worldNamesFrom(selected.pack, selected.world) };
+    const earlyChoices = ['Hear Clara out', 'Keep to the records'] as const;
+    const handlingChoices = [
+      'Ask for Nell’s full account',
+      'Keep Nell to the record facts',
+    ] as const;
+    const treatments = [
+      ['Give Clara room to put it right', 'Clara is thanked for explaining the delayed transfer'],
+      ['Keep the correction formal', 'Clara completes the correction through the usual record checks'],
+    ] as const;
+
+    expect(checkWinnability(selected.world)).toMatchObject({
+      winnable: true,
+      unreachableStepIds: [],
+      canGetStuck: false,
+    });
+    expect(selected.id).toBe('altered-ledger-long');
+    expect(selected.shareWord).toBe('alteredledger-long');
+    expect(selected.plot.endingIds).toHaveLength(3);
+    expect(selected.proof.endingVariants).toHaveLength(2);
+
+    for (const early of earlyChoices) {
+      for (const handling of handlingChoices) {
+        for (const [treatment, endingTone] of treatments) {
+          const commands = withBorrowedHoneyChoices(
+            alteredLongCommands,
+            early,
+            handling,
+            treatment,
+          );
+          const state = replayCommands(world, commands, commands.map(() => 'content'));
+          const view = storyView(selected.pack, selected.settings, state);
+
+          expect(state.goalReached).toBe(true);
+          expect(view.ending).toContain(endingTone);
+          expect(view.objective).toBe(selected.proof.objective.text);
+          expect(selected.proof.facts.every(({ sourceStepId }) =>
+            state.stepsDone.includes(sourceStepId))).toBe(true);
+        }
+      }
+    }
+  }, 30_000);
+
+  it.each(['medium', 'long'] as const)(
+    'keeps Borrowed Honey %s choices in public PlayState through undo and replay',
+    (length) => {
+      const selected = selectFixedAdventure(parseShareWord(`alteredledger-${length}`));
+      const world = {
+        ...selected.world,
+        names: worldNamesFrom(selected.pack, selected.world),
+      };
+      const opened = playCommand(world, startPlay(world), 'talk to Mina Wren');
+      const chosen = playCommand(
+        world,
+        opened.state,
+        'talk to Mina Wren about Hear Clara out',
+      );
+      const rejected = playCommand(
+        world,
+        chosen.state,
+        'talk to Mina Wren about Keep to the records',
+      );
+      const undone = playCommand(world, chosen.state, 'undo');
+      const replayed = replayCommands(
+        world,
+        [
+          'talk to Mina Wren',
+          'talk to Mina Wren about Hear Clara out',
+        ],
+        ['content', 'content'],
+      );
+
+      expect(chosen.state.stepsDone).toContain('hear-clara-out');
+      expect(rejected.state).toBe(chosen.state);
+      expect(undone.state).toEqual(opened.state);
+      expect(replayed).toEqual(chosen.state);
+    },
+  );
+
+  it.each([
+    {
+      length: 'medium',
+      commands: alteredMediumCommands,
+      people: [
+        'Mina said Clara should explain the filing sequence',
+        'Nell said Clara’s school form arrived after the first collection',
+        'Clara said she wanted to explain the late transfer',
+      ],
+      scene: 'Clara has left the delayed school form open beside her working sums',
+      conversation: 'Nell’s account matches the delayed collection.',
+      ending: 'Clara is thanked for explaining the delay',
+    },
+    {
+      length: 'long',
+      commands: alteredLongCommands,
+      people: [
+        'Mina said Clara should explain the delayed form',
+        'Nell said the first messenger left before the four-jar transfer was signed',
+        'Clara said she wanted to explain the delayed transfer',
+      ],
+      scene: 'Clara has set the delayed transfer beside her sums and the route records',
+      conversation: 'Nell’s account matches the delivery route.',
+      ending: 'Clara is thanked for explaining the delayed transfer',
+    },
+  ] as const)(
+    'renders connected Borrowed Honey $length consequences',
+    ({
+      length, commands, people, scene, conversation, ending,
+    }) => {
+      const route = withBorrowedHoneyChoices(
+        commands,
+        'Hear Clara out',
+        'Ask for Nell’s full account',
+        'Give Clara room to put it right',
+      );
+      const studyIndex = route.indexOf('go Cobb study');
+      const choiceTarget = document.createElement('main');
+      const schoolIndex = commands.indexOf('go School kitchen');
+      const schoolUseIndex = commands.indexOf('use Evidence folio', schoolIndex);
+      const unavailableCommands = [
+        ...commands.slice(0, schoolUseIndex + 1),
+        'talk to Nell Mallow about Ask for Nell’s full account',
+      ];
+      const unavailableTarget = document.createElement('main');
+      const sceneTarget = document.createElement('main');
+      const target = document.createElement('main');
+
+      renderPlayScreen(choiceTarget, parseShareWord(`alteredledger-${length}`), {
+        commands: ['talk to Mina Wren'],
+        commandModes: ['content'],
+      });
+      renderPlayScreen(unavailableTarget, parseShareWord(`alteredledger-${length}`), {
+        commands: unavailableCommands,
+        commandModes: unavailableCommands.map(() => 'content'),
+      });
+      renderPlayScreen(sceneTarget, parseShareWord(`alteredledger-${length}`), {
+        commands: route.slice(0, studyIndex + 1),
+        commandModes: route.slice(0, studyIndex + 1).map(() => 'content'),
+      });
+      renderPlayScreen(target, parseShareWord(`alteredledger-${length}`), {
+        commands: route,
+        commandModes: route.map(() => 'content'),
+      });
+
+      const text = target.textContent ?? '';
+      const involved = target.querySelector('.play-people-involved')?.textContent ?? '';
+      const choiceButtons = [
+        ...choiceTarget.querySelectorAll<HTMLButtonElement>('.play-conversation-topic'),
+      ];
+      expect(choiceButtons.map(({ textContent }) => textContent)).toEqual(
+        expect.arrayContaining(['Hear Clara out', 'Keep to the records']),
+      );
+      expect(choiceButtons.every((button) =>
+        button.getAttribute('aria-label')?.startsWith('Ask Mina Wren about '))).toBe(true);
+      expect(unavailableTarget.querySelector('.play-log')?.lastElementChild?.textContent)
+        .toContain('Nell Mallow does not know about that.');
+      expect(unavailableTarget.querySelector('.play-people-involved')?.textContent)
+        .not.toContain('Nell said Clara’s school form');
+      expect(involved).toEqual(expect.stringContaining(people[0]));
+      expect(involved).toEqual(expect.stringContaining(people[1]));
+      expect(involved).toEqual(expect.stringContaining(people[2]));
+      expect(involved).not.toMatch(/separate records should be checked|school signed for four|usual record checks/i);
+      expect(sceneTarget.querySelector('.play-description')?.textContent).toContain(scene);
+      expect(target.querySelector('.play-log')?.textContent).toContain(conversation);
+      expect(target.querySelector('.play-authored-ending')?.textContent).toContain(ending);
+      expect(text).not.toMatch(
+        /relationship score|morality|predict|hear-clara-out|let-nell-explain|clara-treatment|choice \d/i,
+      );
+    },
+    30_000,
+  );
 
   it('keeps the existing Borrowed Honey short completed save route working', () => {
     const settings = parseShareWord('alteredledger-short');

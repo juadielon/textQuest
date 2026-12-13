@@ -251,7 +251,9 @@ export function renderPlayScreen(
       if (availableTopics.length) {
         const topics = element('div', 'play-conversation-topics');
         for (const topic of availableTopics) {
-          const visibleLabel = topic.label;
+          const visibleLabel = hideUndiscoveredNames(
+            topic.label, pack, world, state, targets, knownPlaces, true,
+          );
           const button = element('button', 'play-conversation-topic', visibleLabel);
           button.type = 'button';
           button.setAttribute('aria-label', `Ask ${person.name} about ${visibleLabel}`);
@@ -458,9 +460,12 @@ export function renderPlayScreen(
       playerLanguage(response),
       pack, world, state, discoveredTargets(world, state), knownPlaces, true,
     );
+    const loggedCommand = person && conversation
+      ? `talk to ${person.name} about ${conversation.label}`
+      : command;
     log.append(element('li', 'play-entry',
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
-        command, pack, world, state, discoveredTargets(world, state), knownPlaces,
+        loggedCommand, pack, world, state, discoveredTargets(world, state), knownPlaces,
       )}`), element('p', undefined, safeResponse)));
     return { message: safeResponse, accepted };
   };

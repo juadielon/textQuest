@@ -2,6 +2,7 @@ import {
   availableConversationTopics, discoveredTargets, playCommand, startPlay,
   type PlayState, type PlayWorld,
 } from './engine/play';
+import { canonicalPresentationChoiceIds } from './winnability';
 
 /** The largest number of states the solution runner will search. */
 export const SOLUTION_SEARCH_LIMIT = 100_000;
@@ -35,8 +36,9 @@ export function findWinningCommands(world: PlayWorld, from?: PlayState): readonl
 }
 
 function deriveCommands(world: PlayWorld, start: PlayState): readonly string[] {
+  const canonicalStepIds = canonicalPresentationChoiceIds(world);
   const queue: SearchNode[] = [{ state: start, parent: null, command: '' }];
-  const seen = new Set([stateKey(start)]);
+  const seen = new Set([stateKey(start, canonicalStepIds)]);
   const requiredSteps = requiredStepIds(world);
   for (let searched = 0; queue.length && seen.size <= SOLUTION_SEARCH_LIMIT; searched += 1) {
     const current = popBest(queue, world, requiredSteps);
@@ -53,7 +55,7 @@ function deriveCommands(world: PlayWorld, start: PlayState): readonly string[] {
     for (const command of candidateCommands(world, current.state)) {
       const turn = playCommand(world, current.state, command);
       if (turn.state === current.state) continue;
-      const key = stateKey(turn.state);
+      const key = stateKey(turn.state, canonicalStepIds);
       if (seen.has(key)) continue;
       seen.add(key);
       pushHeap(queue, { state: turn.state, parent: current, command }, world, requiredSteps);
@@ -145,13 +147,16 @@ function candidateCommands(world: PlayWorld, state: PlayState): readonly string[
   return [...new Set([...choices, ...conversations, ...items, ...moves])];
 }
 
-function stateKey(state: PlayState): string {
+function stateKey(
+  state: PlayState,
+  canonicalStepIds: ReadonlyMap<string, string>,
+): string {
   return JSON.stringify([
     state.placeId,
     [...state.itemsHeld].sort(),
     [...state.placesVisited].sort(),
     [...state.cluesRevealed].sort(),
-    [...state.stepsDone].sort(),
+    [...state.stepsDone].map((id) => canonicalStepIds.get(id) ?? id).sort(),
     [...state.unlockedExits].sort(),
     state.goalReached,
   ]);

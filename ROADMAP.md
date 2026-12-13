@@ -106,11 +106,23 @@ content-name replay mode for every command.
 World rules and checks for mutually exclusive choices and early win or failure endings
 are prepared ([issue #79](https://github.com/juadielon/textQuest/issues/79)),
 building on [pull request #89](https://github.com/juadielon/textQuest/pull/89).
-Play supports choices and winning endings in those worlds, but no adventure
-generates them. The Borrowed Honey Ledger short now uses authored early trust,
-mid-story handling and final treatment choices in Character Conversations.
-They alter testimony, later prose and Ending tone through normal PlayState while
-the culprit, Objective, proof and fixed share identity stay unchanged.
+Play supports choices and winning endings in those worlds. All three Borrowed
+Honey Ledger, Marmalade Spoon, Jam-and-Jingles and Bramble Bell runs use
+authored early trust, mid-story handling and final treatment choices in
+Character Conversations ([issues #154](https://github.com/juadielon/textQuest/issues/154),
+[#156](https://github.com/juadielon/textQuest/issues/156),
+[#157](https://github.com/juadielon/textQuest/issues/157) and
+[#158](https://github.com/juadielon/textQuest/issues/158)).
+Jam-and-Jingles connects those choices at each length while keeping the
+disrupted-event cause, repair proof and fixed share identities unchanged. They
+alter testimony, later prose and Ending tone through normal PlayState while the
+culprit, Objective, logical proof and fixed share identity stay unchanged.
+The Bramble Bell short, medium and long runs now apply that model to three
+connected choices about suspicion, testimony and Kit’s final treatment. Longer
+runs deepen the same decisions while preserving Kit’s responsibility, the
+safety motive, required evidence, safe final action, Objective and share words.
+Every Silver Teapot run uses the same model for connected trust, testimony and
+treatment choices ([issue #155](https://github.com/juadielon/textQuest/issues/155)).
 Failure endings stay refused until checkpoint recovery
 ([issue #82](https://github.com/juadielon/textQuest/issues/82)). This play
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
@@ -258,11 +270,13 @@ clicked choices follow the same action as typed aliases. Conversation responses
 stay in the response log and do not create found-clue entries; undo and replay
 keep their state coherent. All three supported genres use the same authored
 conversation format.
-The Borrowed Honey Ledger short presents consequential topics with those same
-controls and records each one as a normal mutually exclusive choice. Its
-People involved section lists only the selected, disclosed testimony summaries.
-Scene prose and Ending tone update from the same saved PlayState, without showing
-scores, predictions or hidden branch names.
+Every Silver Teapot, Borrowed Honey Ledger, Marmalade Spoon, Jam-and-Jingles
+and Bramble Bell run presents consequential topics with those same controls
+and records each as a normal mutually exclusive choice. Their People involved
+sections list only the selected, disclosed testimony summaries. Scene prose
+and Ending tone update from the same saved PlayState, without showing scores,
+predictions or hidden branch names. Typed legacy aliases still resolve, while
+replayed command history records the canonical spoiler-safe topic label.
 Puzzle completions and the authored Ending are appended to the response log.
 The current location, history and command form share one workspace, with a
 separately labelled Ending. The sidebar separates things carried from recorded

@@ -11,6 +11,7 @@ import * as play from './engine/play';
 import { selectFixedAdventure } from './fixed-adventures';
 import { worldNamesFrom } from './content/world-names';
 import { describePlay, playScreenTitle, renderPlayScreen, unplayableMessage } from './play-screen';
+import { findWinningCommands } from './solution';
 import {
   createSave, exportSaveFile, importSaveFile, MAX_COMMAND_LENGTH, MAX_SAVE_COMMANDS,
   MAX_SAVE_FILE_LENGTH, MAX_SAVE_NAME_LENGTH,
@@ -443,7 +444,7 @@ describe('renderPlayScreen', () => {
       expect(document.activeElement).toBe(target.querySelector('#play-command'));
       expect(target.querySelector('#play-command')!.getAttribute('aria-invalid')).toBe('true');
     }
-  }, 15_000);
+  }, 30_000);
 
   it('counts escaped JSON at the file boundary and keeps rejected input out of history', () => {
     const settings = settingsFor();
@@ -916,6 +917,111 @@ describe('renderPlayScreen', () => {
       .not.toMatch(/Idris|Nell|Clara|eighteen|fourteen|school/i);
   });
 
+  it.each([
+    'disruptedevent-short',
+    'disruptedevent-medium',
+    'disruptedevent-long',
+  ] as const)(
+    'keeps Pip hidden in opening topics, labels and hints for %s',
+    (shareWord) => {
+      const target = document.createElement('main');
+      renderPlayScreen(target, parseShareWord(shareWord));
+      type(target, 'talk to Etta Mallow');
+
+      const buttons = [
+        ...target.querySelectorAll<HTMLButtonElement>('.play-conversation-topic'),
+      ];
+      expect(buttons.map(({ textContent }) => textContent).join(' '))
+        .not.toMatch(/\bPip(?: Alder)?\b/i);
+      expect(buttons.map((button) => button.getAttribute('aria-label')).join(' '))
+        .not.toMatch(/\bPip(?: Alder)?\b/i);
+
+      const hints = Array.from({ length: 3 }, () => {
+        type(target, 'hint');
+        return target.querySelector('#play-response')?.textContent ?? '';
+      });
+      expect(hints.join(' ')).not.toMatch(/\bPip(?: Alder)?\b/i);
+    },
+  );
+
+  it.each([
+    {
+      shareWord: 'disruptedevent-short',
+      label: 'Hear the baker out',
+      aliases: ['Hear Pip out', 'listen to Pip', 'trust Pip'],
+    },
+    {
+      shareWord: 'disruptedevent-medium',
+      label: 'Hear the baker’s account',
+      aliases: ['Hear Pip’s account', 'hear Pip out', 'trust Pip'],
+    },
+    {
+      shareWord: 'disruptedevent-long',
+      label: 'Give the baker room to explain',
+      aliases: ['Give Pip room to explain', 'hear Pip out', 'trust Pip'],
+    },
+  ] as const)(
+    'replays $shareWord trust aliases without logging the hidden Character name',
+    ({ shareWord, label, aliases }) => {
+      for (const alias of aliases) {
+        const command = `talk to Etta Mallow about ${alias}`;
+        const typed = document.createElement('main');
+        renderPlayScreen(typed, parseShareWord(shareWord));
+        type(typed, command);
+        expect(typed.querySelector('.play-log')?.textContent)
+          .not.toMatch(/\bPip(?: Alder)?\b/i);
+        expect(typed.querySelector('.play-typed')?.textContent)
+          .toBe(`> talk to Etta Mallow about ${label}`);
+
+        const replayed = document.createElement('main');
+        renderPlayScreen(replayed, parseShareWord(shareWord), {
+          commands: [command],
+          commandModes: ['content'],
+        });
+        expect(replayed.querySelector('.play-log')?.textContent)
+          .not.toMatch(/\bPip(?: Alder)?\b/i);
+        expect(replayed.querySelector('.play-typed')?.textContent)
+          .toBe(`> talk to Etta Mallow about ${label}`);
+        expect(replayed.querySelector('.play-people-involved')?.textContent)
+          .toContain('someone');
+      }
+    },
+  );
+
+  it.each([
+    {
+      shareWord: 'disruptedevent-short',
+      topic: 'Hear the baker out',
+      path: ['go Bandstand', 'go Bakehouse'],
+    },
+    {
+      shareWord: 'disruptedevent-medium',
+      topic: 'Hear the baker’s account',
+      path: ['go Bandstand', 'go Bakehouse'],
+    },
+    {
+      shareWord: 'disruptedevent-long',
+      topic: 'Give the baker room to explain',
+      path: ['go Bakehouse'],
+    },
+  ] as const)(
+    'reveals Pip in disclosed trust testimony only after discovery in $shareWord',
+    ({ shareWord, topic, path }) => {
+      const target = document.createElement('main');
+      renderPlayScreen(target, parseShareWord(shareWord));
+      type(target, `talk to Etta Mallow about ${topic}`);
+
+      const before = target.querySelector('.play-people-involved')?.textContent ?? '';
+      expect(before).toContain('someone');
+      expect(before).not.toMatch(/\bPip(?: Alder)?\b/i);
+
+      path.forEach((command) => type(target, command));
+      const after = target.querySelector('.play-people-involved')?.textContent ?? '';
+      expect(after).toContain('Pip Alder');
+      expect(after).not.toContain('someone');
+    },
+  );
+
   it('renders Borrowed Honey Conversation consequences without hidden state or testimony', () => {
     const choiceScreen = document.createElement('main');
     renderPlayScreen(choiceScreen, parseShareWord('alteredledger-short'));
@@ -1034,6 +1140,325 @@ describe('renderPlayScreen', () => {
     expect(undone.querySelector('.play-people-involved')?.textContent)
       .not.toContain('Nell said the transfer should be recorded without treating Clara as dishonest.');
   });
+
+  it.each([
+    {
+
+      shareWord: 'disruptedevent-short',
+      trustLabel: 'Hear the baker out',
+      otherTrustLabel: 'Check the evidence first',
+      coordinationLabel: 'Bring Pip into the repairs',
+      treatmentLabel: 'Thank Pip for the rescue',
+      trustResponse: 'Thank you for giving me room to explain.',
+      coordinationResponse: 'I can work from the Bakehouse and keep the cake route moving once the trolley is checked.',
+      sceneResponse: 'Nell has left a space beside the cake trolley for Pip to help with the coordinated reopening.',
+      treatmentResponse: 'Tell Pip Alder that saving the cakes matters.',
+      testimony: 'Nell said Pip should be thanked for saving the cakes and included in the opening.',
+      ending: 'Pip is thanked for saving the cakes and joins the crew for the opening.',
+      otherEnding: 'careful handover',
+      commands: [
+        'talk to Etta Mallow about Hear Pip out',
+        'go Bandstand',
+        'take Jammy repair note',
+        'go Bakehouse',
+        'use Jammy repair note',
+        'talk to Pip Alder about The cake trolley',
+        'talk to Pip Alder about Bring Pip into the repairs',
+        'go Orchard lane',
+        'go Repair bench',
+        'use Broken caster',
+        'go Festival equipment shed',
+        'use Equipment-shed chit',
+        'go Tea tent',
+        'talk to Nell Moss about Thank Pip for the rescue',
+        'go Festival field',
+        'use Brass turning handle',
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-medium',
+      trustLabel: 'Hear the baker’s account',
+      otherTrustLabel: 'Put the records first',
+      coordinationLabel: 'Coordinate Pip with Hettie',
+      treatmentLabel: 'Include Pip in the opening',
+      trustResponse: 'Thank you for hearing me.',
+      coordinationResponse: 'I will keep the Bakehouse working to the repair plan and send word when the cake route is ready.',
+      sceneResponse: 'Nell has set out the repaired-route plan so Pip, Hettie and the cake crew can coordinate the next move.',
+      treatmentResponse: 'Pip Alder has helped make the opening safe.',
+      testimony: 'Nell said Pip should be thanked for the rescue and included with the helpers at the opening.',
+      ending: 'Pip is thanked for saving the cakes and joins Hettie and Nell for the opening.',
+      otherEnding: 'committee handover',
+      commands: [
+        'talk to Etta Mallow about Hear Pip’s account',
+        'go Bandstand',
+        'take Flour-covered token',
+        'go Bakehouse',
+        'use Flour-covered token',
+        'talk to Pip Alder about The missing crank',
+        'talk to Pip Alder about Coordinate Pip with Hettie',
+        'go Flour store',
+        'go Orchard lane',
+        'go Repair bench',
+        'use Short caster pin',
+        'go Print room',
+        'use Raffle delivery slip',
+        'go Clock kiosk',
+        'go Event committee hut',
+        'use Lock register',
+        'go Bicycle shed',
+        'use Spare axle',
+        'go Tea tent',
+        'talk to Nell Moss about Include Pip in the opening',
+        'go Festival equipment shed',
+        'use Equipment storage chit',
+        'go Field kitchen',
+        'use Brass turning handle',
+        'go Music room',
+        'go Community garden',
+        'go Festival field',
+        'use Start bell',
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-long',
+      trustLabel: 'Give the baker room to explain',
+      otherTrustLabel: 'Keep every helper to the records',
+      coordinationLabel: 'Coordinate Pip, Nell and Hettie',
+      treatmentLabel: 'Thank Pip with the helpers',
+      trustResponse: 'Thank you for making room to connect the events.',
+      coordinationResponse: 'I will connect the Bakehouse to the witness, repair and rescue records without moving ahead of the proof.',
+      sceneResponse: 'Nell has three checked route cards ready for Pip, Hettie and herself to coordinate the rescue handover.',
+      treatmentResponse: 'Pip Alder joined the work that followed the rescue.',
+      testimony: 'Nell said Pip should be thanked with the helpers once the rescue work was complete.',
+      ending: 'Pip is thanked alongside Nell, Etta and Hettie for turning the urgent rescue into a shared opening.',
+      otherEnding: 'checked handover',
+      commands: [
+        'talk to Etta Mallow about Give Pip room to explain',
+        'take Flour-covered token',
+        'go Bakehouse',
+        'use Flour-covered token',
+        'talk to Pip Alder about The rescue',
+        'talk to Pip Alder about Coordinate Pip, Nell and Hettie',
+        'go Orchard lane',
+        'go Repair bench',
+        'use Short caster pin',
+        'go Flour store',
+        'go Community garden',
+        'use Raffle delivery slip',
+        'go Event committee hut',
+        'go Clock kiosk',
+        'use Stopped-clock tag',
+        'go Tea tent',
+        'use Helpers’ witness card',
+        'talk to Nell Moss about Thank Pip with the helpers',
+        'go Bicycle shed',
+        'use Spare axle',
+        'go Field kitchen',
+        'go Tool store',
+        'go Festival equipment shed',
+        'use Crisis-box chit',
+        'go Local library',
+        'go Bandstand',
+        'use Brass turning handle',
+        'go Flower tent',
+        'go Print room',
+        'go Score table',
+        'use Corrected blue labels',
+        'go Duck pond path',
+        'go Judging marquee',
+        'use Program bundle',
+        'go Parcel office',
+        'go Bell gallery',
+        'use Bell clapper',
+        'go Music room',
+        'go Festival field',
+        'use Festival starter',
+      ],
+    },
+  ] as const)(
+    'renders connected Jam-and-Jingles consequences for $shareWord',
+    ({
+      shareWord, trustLabel, otherTrustLabel, coordinationLabel, treatmentLabel,
+      trustResponse, coordinationResponse, sceneResponse,
+      treatmentResponse, testimony, ending, otherEnding, commands,
+    }) => {
+      const opening = document.createElement('main');
+      renderPlayScreen(opening, parseShareWord(shareWord));
+      type(opening, 'talk to Etta Mallow');
+      expect(text(opening, '.play-conversation-topic')).toEqual(
+        expect.arrayContaining([trustLabel, otherTrustLabel]),
+      );
+
+      const beforeTreatment = document.createElement('main');
+      const sceneCommands = commands.slice(
+        0,
+        commands.findIndex((command) => command.includes(treatmentLabel)),
+      );
+      renderPlayScreen(beforeTreatment, parseShareWord(shareWord), {
+        commands: sceneCommands,
+        commandModes: sceneCommands.map(() => 'content'),
+      });
+      expect(beforeTreatment.querySelector('.play-description')?.textContent)
+        .toContain(sceneResponse);
+
+      const completed = document.createElement('main');
+      renderPlayScreen(completed, parseShareWord(shareWord), {
+        commands,
+        commandModes: commands.map(() => 'content'),
+      });
+      const log = completed.querySelector('.play-log')?.textContent ?? '';
+      const people = completed.querySelector('.play-people-involved')?.textContent ?? '';
+
+      expect(log).toContain(trustResponse);
+      expect(log).toContain(coordinationResponse);
+      expect(log).toContain(treatmentResponse);
+      expect(people).toContain(testimony);
+      expect(completed.querySelector('.play-authored-ending')?.textContent)
+        .toContain(ending);
+      expect(completed.querySelector('.play-authored-ending')?.textContent)
+        .not.toContain(otherEnding);
+      expect(completed.textContent).not.toMatch(
+        /relationship score|morality|predict|pip-trust|pip-coordination|choice \d/i,
+      );
+      expect(trustLabel).not.toBe(coordinationLabel);
+      expect(coordinationLabel).not.toBe(treatmentLabel);
+    },
+    15_000,
+  );
+
+  it.each([
+    'bramblebell-short',
+    'bramblebell-medium',
+    'bramblebell-long',
+  ])('renders disclosed Bramble Bell suspicion testimony in %s', (shareWord) => {
+    const target = document.createElement('main');
+    renderPlayScreen(target, parseShareWord(shareWord));
+    type(target, 'go Baker kitchen');
+    type(target, 'talk to Ada Purl about Ask Ada openly');
+
+    expect(target.querySelector('.play-people-involved')?.textContent)
+      .toContain('Ada said the handbell suspicion should be checked openly.');
+    expect(target.querySelector('.play-people-involved')?.textContent)
+      .not.toContain('Ada said the suspicion should stay quiet while the records are checked.');
+    expect(target.textContent).not.toMatch(
+      /ask-ada-openly|keep-suspicion-quiet|ada-suspicion|choice \d/i,
+    );
+  });
+  it.each([
+    {
+      length: 'short',
+      approach: 'Keep to the records first',
+      handling: 'Ask Mabel for the bare facts',
+      treatment: 'Keep the handover quiet',
+      laterTopic: 'The missing Silver Teapot',
+      laterProse: 'explain why I took the teapot',
+      testimony: [
+        'Mrs Finch said the records should be checked before relying on Mabel’s account.',
+        'Mabel said she signed for the teapot, took it for repair and left it in the clean cupboard.',
+        'Mr Pells said the return could be recorded plainly without a public fuss.',
+      ],
+      hidden: 'Mabel said she borrowed the teapot to stop a loose spout from splashing and regretted not telling Mrs Finch.',
+      endingTone: 'Mabel’s careful repair is recorded without a public fuss.',
+    },
+    {
+      length: 'medium',
+      approach: 'Give the borrower a fair hearing',
+      handling: 'Let Mabel explain the loan',
+      treatment: 'Credit Mabel’s care',
+      laterTopic: 'The borrowing card',
+      laterProse: 'Thank you for including me in the check.',
+      testimony: [
+        'Mrs Finch said Mabel’s account should be included in a fair check of the loan.',
+        'Mabel said the loose collar could split under hot water and admitted the festival needed a clearer note.',
+        'Mr Pells said Mabel should be credited for noticing the collar fault and choosing a repair.',
+      ],
+      hidden: 'Mabel said she signed for the teapot and sent it through the workshop handover.',
+      endingTone: 'Mabel is praised for protecting the prize from further damage.',
+    },
+    {
+      length: 'long',
+      approach: 'Keep to the records first',
+      handling: 'Ask Mabel for the bare facts',
+      treatment: 'Keep the return formal',
+      laterTopic: 'The loan',
+      laterProse: 'They carry the permission separately from my reason for borrowing the teapot.',
+      testimony: [
+        'Mrs Finch said the signature, witness and rota should come before Mabel’s account.',
+        'Mabel said Mrs Finch approved the witnessed loan and the workshop recorded the repair route.',
+        'Tobin said the route and return should be recorded plainly without a ceremony.',
+      ],
+      hidden: 'Mabel said the shifting collar could fail with boiling tea, so she used the witnessed loan to arrange a repair.',
+      endingTone: 'Mabel is treated fairly in a plain record of the return.',
+    },
+  ] as const)(
+    'renders connected Silver Teapot consequences for the $length run',
+    ({
+      length, approach, handling, treatment, laterTopic, laterProse,
+      testimony, hidden, endingTone,
+    }) => {
+      const selected = selectFixedAdventure(parseShareWord(`silverteapot-${length}`));
+      const world = {
+        ...selected.world,
+        names: worldNamesFrom(selected.pack, selected.world),
+      };
+      const route = findWinningCommands(world);
+      const commands = route.flatMap((command) => {
+        const chosen = command.includes('about Give the borrower a fair hearing')
+          ? `talk to Mrs Finch about ${approach}`
+          : command.includes('about Let Mabel explain')
+            ? `talk to Mabel about ${handling}`
+            : command.includes('about Thank Mabel openly')
+              || command.includes('about Credit Mabel’s care')
+              || command.includes('about Invite Mabel to the return')
+              ? `talk to ${length === 'long' ? 'Tobin' : 'Mr Pells'} about ${treatment}`
+              : command;
+        return chosen.includes('talk to Mabel about')
+          ? [chosen, `talk to Mabel about ${laterTopic}`]
+          : [chosen];
+      });
+      const target = document.createElement('main');
+
+      renderPlayScreen(target, selected.settings, {
+        commands,
+        commandModes: commands.map(() => 'content'),
+      });
+
+      const people = target.querySelector('.play-people-involved')?.textContent ?? '';
+      const log = target.querySelector('.play-log')?.textContent ?? '';
+      const ending = target.querySelector('.play-authored-ending')?.textContent ?? '';
+      expect(log).toContain(laterProse);
+      for (const disclosure of testimony) expect(people).toContain(disclosure);
+      expect(people).not.toContain(hidden);
+      expect(ending).toContain(endingTone);
+      expect(target.textContent).not.toMatch(
+        /relationship score|morality|predict|silver-teapot-(?:approach|handling|treatment)/i,
+      );
+    },
+    60_000,
+  );
+
+  it.each(['short', 'medium', 'long'] as const)(
+    'keeps the Silver Teapot %s approach topic spoiler-safe',
+    (length) => {
+      const target = document.createElement('main');
+      renderPlayScreen(target, parseShareWord(`silverteapot-${length}`));
+
+      type(target, 'talk to Mrs Finch');
+
+      const topicButtons = [...target.querySelectorAll<HTMLButtonElement>(
+        '.play-conversation-topic',
+      )];
+      const hearing = topicButtons.find(({ textContent }) =>
+        textContent?.includes('fair hearing'));
+      expect(hearing?.textContent).toBe('Give the borrower a fair hearing');
+      expect(hearing?.getAttribute('aria-label'))
+        .toBe('Ask Mrs Finch about Give the borrower a fair hearing');
+      expect(topicButtons.map(({ textContent }) => textContent).join(' '))
+        .not.toContain('Mabel');
+      expect(topicButtons.map((button) => button.getAttribute('aria-label')).join(' '))
+        .not.toContain('Mabel');
+    },
+  );
 
   it('keeps public Story-purpose names while hiding undiscovered entities', () => {
     mockFixedAdventure(tinyWorld, {

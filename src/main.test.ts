@@ -249,7 +249,7 @@ it('proves the complete fixed browser story loop', () => {
     const endingPanel = get<HTMLElement>('.play-ending');
     expect(endingPanel.hidden).toBe(false);
     expect(get('.play-authored-ending').textContent).toBe(
-      'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest.',
+      'Mabel borrowed the Silver Teapot to repair its loose spout. You found it in the clean cupboard and returned it to the festival stand. Mrs Finch can start judging, and Mabel earns a scone for being honest. Mabel is thanked openly for getting the teapot repaired.',
     );
 
     get<HTMLInputElement>('#play-command').value = 'undo';
@@ -265,7 +265,7 @@ it('opens every fixed Adventure directly in play, accepting capitals and hyphens
     expectPlay(sharedSettings);
     get<HTMLButtonElement>('header button').click();
   }
-}, 15_000);
+}, 20_000);
 
 it('keeps invalid share words on the start screen without creating markup', () => {
   openAdventure('<img src=x onerror=alert(1)>');
@@ -1369,7 +1369,7 @@ it('opens links in fresh play for all fixed Adventures', async () => {
     expect(link.pathname).toBe('/textQuest/');
     expect(link.searchParams.get('adventure')).toBe(word);
   }
-});
+}, 20_000);
 
 it.each(['', 'nope', 'invalid123', '<img src=x onerror=alert(1)>'])(
   'keeps the incoming word %j in an accessible error field', async (word) => {
