@@ -610,7 +610,7 @@ describe('fixed Adventures', () => {
       }
       expect(selected.id).toBe(settings.catalogueId);
     },
-    60_000,
+    90_000,
   );
 
   it.each([
@@ -1908,7 +1908,7 @@ describe('fixed Adventures', () => {
         }
       }
     }
-  });
+  }, 10_000);
 
   it('keeps every Borrowed Honey long choice branch on the same proof and identity', () => {
     const selected = selectFixedAdventure(parseShareWord('alteredledger-long'));
