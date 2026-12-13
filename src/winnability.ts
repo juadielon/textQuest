@@ -159,8 +159,12 @@ function canTakeStep(
 }
 
 // Returns the ending the step leads to, if any.
-function completeStep(state: SearchState, step: PuzzleStep): string | undefined {
-  state.stepsDone.add(step.id);
+function completeStep(
+  state: SearchState,
+  step: PuzzleStep,
+  canonicalStepIds: ReadonlyMap<string, string> = new Map(),
+): string | undefined {
+  state.stepsDone.add(canonicalStepIds.get(step.id) ?? step.id);
   let endingId: string | undefined;
   for (const effect of step.effects) {
     switch (effect.kind) {
@@ -292,6 +296,40 @@ function stateKey(areaId: string, state: SearchState): string {
 }
 
 /**
+ * Gives mechanically identical presentation choices one shared search state.
+ *
+ * Exact step IDs remain in PlayState; this map only removes duplicate search work.
+ */
+export function canonicalPresentationChoiceIds(
+  world: AdventureWorld,
+): ReadonlyMap<string, string> {
+  const referencedSteps = new Set([
+    ...(world.solution.goal.conditions.stepsDone ?? []),
+    ...world.solution.steps.flatMap(({ conditions }) => conditions.stepsDone ?? []),
+  ]);
+  const groups = new Map<string, PuzzleStep[]>();
+  for (const step of world.solution.steps) {
+    if (step.choiceId === undefined) continue;
+    const group = groups.get(step.choiceId);
+    if (group) group.push(step);
+    else groups.set(step.choiceId, [step]);
+  }
+
+  const canonicalIds = new Map<string, string>();
+  for (const steps of groups.values()) {
+    if (steps.length < 2 || steps.some(({ id }) => referencedSteps.has(id))) continue;
+    const [first] = steps;
+    const conditions = JSON.stringify(first.conditions);
+    if (first.effects.length
+      || steps.some((step) => step.placeId !== first.placeId
+        || step.effects.length > 0
+        || JSON.stringify(step.conditions) !== conditions)) continue;
+    for (const step of steps) canonicalIds.set(step.id, first.id);
+  }
+  return canonicalIds;
+}
+
+/**
  * Checks whether a player can reach the goal of a world, and which puzzle
  * steps can never be completed. The world is not changed.
  *
@@ -333,6 +371,7 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
   const itemUses = world.solution.steps.filter((step) =>
     !isChoice.has(step) && (step.conditions.itemsHeld ?? []).length > 0);
   const automatic = automaticStepsByPlace(world);
+  const canonicalStepIds = canonicalPresentationChoiceIds(world);
   const choiceOfStep = new Map(world.solution.steps.flatMap(({ id, choiceId }) =>
     choiceId === undefined ? [] : [[id, choiceId] as const]));
   // Links each searched state to the states it leads to, to find any that can't win.
@@ -397,7 +436,8 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
       if (!inArea.has(step.placeId) || !canTakeStep(world, state, step, closedChoices)) continue;
       if (statesCreated >= MAX_SEARCH_STATES) return { winnable: false, tooLarge: true };
       const chosen = copyState(state, step.placeId);
-      const endingId = completeStep(chosen, step);
+      reachableSteps.add(step.id);
+      const endingId = completeStep(chosen, step, canonicalStepIds);
       if (endingId === undefined) {
         if (!enqueue(chosen, key)) return { winnable: false, tooLarge: true };
         continue;

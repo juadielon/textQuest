@@ -1035,6 +1035,190 @@ describe('renderPlayScreen', () => {
       .not.toContain('Nell said the transfer should be recorded without treating Clara as dishonest.');
   });
 
+  it.each([
+    {
+      shareWord: 'disruptedevent-short',
+      trustLabel: 'Hear Pip out',
+      otherTrustLabel: 'Check the evidence first',
+      coordinationLabel: 'Bring Pip into the repairs',
+      treatmentLabel: 'Thank Pip for the rescue',
+      trustResponse: 'Thank you for giving me room to explain.',
+      coordinationResponse: 'I can work from the Bakehouse and keep the cake route moving once the trolley is checked.',
+      sceneResponse: 'Nell has left a space beside the cake trolley for Pip to help with the coordinated reopening.',
+      treatmentResponse: 'Tell Pip Alder that saving the cakes matters.',
+      testimony: 'Nell said Pip should be thanked for saving the cakes and included in the opening.',
+      ending: 'Pip is thanked for saving the cakes and joins the crew for the opening.',
+      otherEnding: 'careful handover',
+      commands: [
+        'talk to Etta Mallow about Hear Pip out',
+        'go Bandstand',
+        'take Jammy repair note',
+        'go Bakehouse',
+        'use Jammy repair note',
+        'talk to Pip Alder about The cake trolley',
+        'talk to Pip Alder about Bring Pip into the repairs',
+        'go Orchard lane',
+        'go Repair bench',
+        'use Broken caster',
+        'go Festival equipment shed',
+        'use Equipment-shed chit',
+        'go Tea tent',
+        'talk to Nell Moss about Thank Pip for the rescue',
+        'go Festival field',
+        'use Brass turning handle',
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-medium',
+      trustLabel: 'Hear Pip’s account',
+      otherTrustLabel: 'Put the records first',
+      coordinationLabel: 'Coordinate Pip with Hettie',
+      treatmentLabel: 'Include Pip in the opening',
+      trustResponse: 'Thank you for hearing me.',
+      coordinationResponse: 'I will keep the Bakehouse working to the repair plan and send word when the cake route is ready.',
+      sceneResponse: 'Nell has set out the repaired-route plan so Pip, Hettie and the cake crew can coordinate the next move.',
+      treatmentResponse: 'Pip Alder has helped make the opening safe.',
+      testimony: 'Nell said Pip should be thanked for the rescue and included with the helpers at the opening.',
+      ending: 'Pip is thanked for saving the cakes and joins Hettie and Nell for the opening.',
+      otherEnding: 'committee handover',
+      commands: [
+        'talk to Etta Mallow about Hear Pip’s account',
+        'go Bandstand',
+        'take Flour-covered token',
+        'go Bakehouse',
+        'use Flour-covered token',
+        'talk to Pip Alder about The missing crank',
+        'talk to Pip Alder about Coordinate Pip with Hettie',
+        'go Flour store',
+        'go Orchard lane',
+        'go Repair bench',
+        'use Short caster pin',
+        'go Print room',
+        'use Raffle delivery slip',
+        'go Clock kiosk',
+        'go Event committee hut',
+        'use Lock register',
+        'go Bicycle shed',
+        'use Spare axle',
+        'go Tea tent',
+        'talk to Nell Moss about Include Pip in the opening',
+        'go Festival equipment shed',
+        'use Equipment storage chit',
+        'go Field kitchen',
+        'use Brass turning handle',
+        'go Music room',
+        'go Community garden',
+        'go Festival field',
+        'use Start bell',
+      ],
+    },
+    {
+      shareWord: 'disruptedevent-long',
+      trustLabel: 'Give Pip room to explain',
+      otherTrustLabel: 'Keep every helper to the records',
+      coordinationLabel: 'Coordinate Pip, Nell and Hettie',
+      treatmentLabel: 'Thank Pip with the helpers',
+      trustResponse: 'Thank you for making room to connect the events.',
+      coordinationResponse: 'I will connect the Bakehouse to the witness, repair and rescue records without moving ahead of the proof.',
+      sceneResponse: 'Nell has three checked route cards ready for Pip, Hettie and herself to coordinate the rescue handover.',
+      treatmentResponse: 'Pip Alder joined the work that followed the rescue.',
+      testimony: 'Nell said Pip should be thanked with the helpers once the rescue work was complete.',
+      ending: 'Pip is thanked alongside Nell, Etta and Hettie for turning the urgent rescue into a shared opening.',
+      otherEnding: 'checked handover',
+      commands: [
+        'talk to Etta Mallow about Give Pip room to explain',
+        'take Flour-covered token',
+        'go Bakehouse',
+        'use Flour-covered token',
+        'talk to Pip Alder about The rescue',
+        'talk to Pip Alder about Coordinate Pip, Nell and Hettie',
+        'go Orchard lane',
+        'go Repair bench',
+        'use Short caster pin',
+        'go Flour store',
+        'go Community garden',
+        'use Raffle delivery slip',
+        'go Event committee hut',
+        'go Clock kiosk',
+        'use Stopped-clock tag',
+        'go Tea tent',
+        'use Helpers’ witness card',
+        'talk to Nell Moss about Thank Pip with the helpers',
+        'go Bicycle shed',
+        'use Spare axle',
+        'go Field kitchen',
+        'go Tool store',
+        'go Festival equipment shed',
+        'use Crisis-box chit',
+        'go Local library',
+        'go Bandstand',
+        'use Brass turning handle',
+        'go Flower tent',
+        'go Print room',
+        'go Score table',
+        'use Corrected blue labels',
+        'go Duck pond path',
+        'go Judging marquee',
+        'use Program bundle',
+        'go Parcel office',
+        'go Bell gallery',
+        'use Bell clapper',
+        'go Music room',
+        'go Festival field',
+        'use Festival starter',
+      ],
+    },
+  ] as const)(
+    'renders connected Jam-and-Jingles consequences for $shareWord',
+    ({
+      shareWord, trustLabel, otherTrustLabel, coordinationLabel, treatmentLabel,
+      trustResponse, coordinationResponse, sceneResponse,
+      treatmentResponse, testimony, ending, otherEnding, commands,
+    }) => {
+      const opening = document.createElement('main');
+      renderPlayScreen(opening, parseShareWord(shareWord));
+      type(opening, 'talk to Etta Mallow');
+      expect(text(opening, '.play-conversation-topic')).toEqual(
+        expect.arrayContaining([trustLabel, otherTrustLabel]),
+      );
+
+      const beforeTreatment = document.createElement('main');
+      const sceneCommands = commands.slice(
+        0,
+        commands.findIndex((command) => command.includes(treatmentLabel)),
+      );
+      renderPlayScreen(beforeTreatment, parseShareWord(shareWord), {
+        commands: sceneCommands,
+        commandModes: sceneCommands.map(() => 'content'),
+      });
+      expect(beforeTreatment.querySelector('.play-description')?.textContent)
+        .toContain(sceneResponse);
+
+      const completed = document.createElement('main');
+      renderPlayScreen(completed, parseShareWord(shareWord), {
+        commands,
+        commandModes: commands.map(() => 'content'),
+      });
+      const log = completed.querySelector('.play-log')?.textContent ?? '';
+      const people = completed.querySelector('.play-people-involved')?.textContent ?? '';
+
+      expect(log).toContain(trustResponse);
+      expect(log).toContain(coordinationResponse);
+      expect(log).toContain(treatmentResponse);
+      expect(people).toContain(testimony);
+      expect(completed.querySelector('.play-authored-ending')?.textContent)
+        .toContain(ending);
+      expect(completed.querySelector('.play-authored-ending')?.textContent)
+        .not.toContain(otherEnding);
+      expect(completed.textContent).not.toMatch(
+        /relationship score|morality|predict|pip-trust|pip-coordination|choice \d/i,
+      );
+      expect(trustLabel).not.toBe(coordinationLabel);
+      expect(coordinationLabel).not.toBe(treatmentLabel);
+    },
+    15_000,
+  );
+
   it('keeps public Story-purpose names while hiding undiscovered entities', () => {
     mockFixedAdventure(tinyWorld, {
       ...tinyPack,

@@ -106,12 +106,13 @@ content-name replay mode for every command.
 World rules and checks for mutually exclusive choices and early win or failure endings
 are prepared ([issue #79](https://github.com/juadielon/textQuest/issues/79)),
 building on [pull request #89](https://github.com/juadielon/textQuest/pull/89).
-Play supports choices and winning endings in those worlds, but no adventure
-generates them. All three Borrowed Honey Ledger runs now use authored early
-trust, mid-story handling and final treatment choices in Character
-Conversations. They alter testimony, later prose and Ending tone through normal
-PlayState while the culprit, Objective, proof and fixed share identity stay
-unchanged.
+Play supports choices and winning endings in those worlds. All three Borrowed
+Honey Ledger runs and all three Jam-and-Jingles runs use authored early trust,
+coordination and final treatment choices in Character Conversations.
+Jam-and-Jingles connects those choices at each length while keeping the
+disrupted-event cause, repair proof and fixed share identities unchanged. They
+alter testimony, later prose and Ending tone through normal PlayState while the
+culprit, Objective and logical proof stay unchanged.
 Failure endings stay refused until checkpoint recovery
 ([issue #82](https://github.com/juadielon/textQuest/issues/82)). This play
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
@@ -259,11 +260,11 @@ clicked choices follow the same action as typed aliases. Conversation responses
 stay in the response log and do not create found-clue entries; undo and replay
 keep their state coherent. All three supported genres use the same authored
 conversation format.
-Every Borrowed Honey Ledger run presents consequential topics with those same
-controls and records each one as a normal mutually exclusive choice. Their
-People involved section lists only the selected, disclosed testimony summaries.
-Scene prose and Ending tone update from the same saved PlayState, without showing
-scores, predictions or hidden branch names.
+Every Borrowed Honey Ledger and Jam-and-Jingles run presents consequential
+topics with those same controls and records each one as a normal mutually
+exclusive choice. Their People involved sections list only the selected,
+disclosed testimony summaries. Scene prose and Ending tone update from the same
+saved PlayState, without showing scores, predictions or hidden branch names.
 Puzzle completions and the authored Ending are appended to the response log.
 The current location, history and command form share one workspace, with a
 separately labelled Ending. The sidebar separates things carried from recorded

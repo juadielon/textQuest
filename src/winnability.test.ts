@@ -76,6 +76,36 @@ describe('checkWinnability', () => {
     });
   });
 
+  it('collapses equivalent presentation-only choice branches', () => {
+    const steps = Array.from({ length: 12 }, (_, index) => [
+      {
+        id: `kind-${index}`,
+        placeId: 'gate',
+        choiceId: `tone-${index}`,
+        conditions: {},
+        effects: [],
+      },
+      {
+        id: `formal-${index}`,
+        placeId: 'gate',
+        choiceId: `tone-${index}`,
+        conditions: {},
+        effects: [],
+      },
+    ]).flat();
+    const checked = world({
+      solution: {
+        steps,
+        goal: { placeId: 'goal', conditions: {} },
+      },
+    });
+
+    expect(checkWinnability(checked)).toMatchObject({
+      winnable: true,
+      unreachableStepIds: [],
+    });
+  }, 20_000);
+
   it('does not settle an automatic step until its choice group is complete', () => {
     const checked = world({
       exits: [],
