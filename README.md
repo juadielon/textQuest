@@ -37,8 +37,12 @@ A short adventure has 8 places and 4 required puzzle steps. A medium one has
 optional discoveries. The screen shows your inventory, found clues and turn
 count. A newly found Clue is announced in the same response and is recorded in
 **Clues found**. Repeated visits do not announce it as new. **Case progress**
-shows each Story fact after it is proved and keeps pending claims hidden. Each
-Hint stage adds detail: first the missing case requirements, then a useful
+shows each Story fact after it is proved and keeps pending claims hidden.
+**Visited Places** map shows every Place you have visited and the open routes
+between them. Arrows show the direction of travel; the layout is schematic,
+not a compass. Select a directly reachable Place to travel there, or keep
+using typed commands. Unvisited Places and locked routes stay off the map.
+Each Hint stage adds detail: first the missing case requirements, then a useful
 discovered item, Clue, Character or Place, and finally one valid action.
 Repeated Hints cycle through those stages without changing progress. Clues are
 recorded evidence, not takeable room objects.
