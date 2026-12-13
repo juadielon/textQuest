@@ -849,7 +849,7 @@ describe('fixed Adventures', () => {
       expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
       expect(target.querySelector('.play-case-progress')?.textContent).toContain('4 of 4 facts proved');
     },
-    30_000,
+    15_000,
   );
 
   it.each([
@@ -1037,7 +1037,7 @@ describe('fixed Adventures', () => {
       commandModes: resumed.commandModes,
     });
     expectReadableRenderedCopy(target);
-  }, 30_000);
+  }, 15_000);
 
   it.each([
     'bramblebell-short',
@@ -2034,7 +2034,7 @@ describe('fixed Adventures', () => {
       winnable: true,
       unreachableStepIds: [],
       canGetStuck: false,
-    }, 15_000);
+    });
     expect(selected.id).toBe('altered-ledger-medium');
     expect(selected.shareWord).toBe('alteredledger-medium');
     expect(selected.plot.endingIds).toHaveLength(3);
@@ -2060,7 +2060,7 @@ describe('fixed Adventures', () => {
         }
       }
     }
-  });
+  }, 15_000);
 
   it('keeps every Borrowed Honey long choice branch on the same proof and identity', () => {
     const selected = selectFixedAdventure(parseShareWord('alteredledger-long'));
@@ -2105,7 +2105,7 @@ describe('fixed Adventures', () => {
         }
       }
     }
-  }, 15_000);
+  }, 30_000);
 
   it.each(['medium', 'long'] as const)(
     'keeps Borrowed Honey %s choices in public PlayState through undo and replay',
@@ -2233,7 +2233,7 @@ describe('fixed Adventures', () => {
         /relationship score|morality|predict|hear-clara-out|let-nell-explain|clara-treatment|choice \d/i,
       );
     },
-    15_000,
+    30_000,
   );
 
   it('keeps the existing Borrowed Honey short completed save route working', () => {
