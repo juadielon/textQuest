@@ -27,6 +27,9 @@ inside a selected run.
    `ask Mabel about the teapot`, `compare X with Y`, `return X to a stand`,
    `ring X`, and `use X with Y` use the same deterministic game rules. Discovered
    Characters accept a unique first name, their full name or an authored alias.
+   `check`, `grab`, `speak` and `travel` are also accepted. A single-character
+   typo in a name of at least four letters, digits or spaces can match one
+   discovered target; if several match, the game asks which one you mean.
    Visible room details described by the Adventure can be examined by `look at`,
    `examine` or `inspect`. Use the names shown in the game.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
@@ -59,7 +62,9 @@ topic aliases; unknown topics receive a safe in-world response. Conversation
 text stays in the response log and does not add found clues. Successful puzzle
 completions and the authored Ending also appear in that log. Current location,
 history and Ending have separate labelled sections. Unknown commands and names
-suggest nearby visible actions or discovered names. Recovery checkpoints are
+suggest nearby visible actions or discovered names. Failed commands remain in
+the input so they can be corrected; they do not enter the saved history.
+Recovery checkpoints are
 still planned.
 The 15-run cosy-mystery pool still needs one independent blind playtest per
 Scenario bundle. The checklist and required record evidence are in
@@ -161,8 +166,8 @@ explicit suffix.
 The game tracks your commands, location and discoveries. A save holds the
 starting details and the commands you entered. When you resume, the game
 recreates the adventure and replays those commands to restore your progress.
-Each saved command keeps whether it used internal ID names or authored names,
-so histories keep their original meaning.
+Each saved command keeps its matching mode, so older exact ID and authored-name
+histories keep their original meaning and newer forgiving commands replay.
 
 The world rules support mutually exclusive choices and early endings.
 The play engine supports these choices and winning endings

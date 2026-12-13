@@ -175,7 +175,10 @@ comparison, return, ring, place and `use ... with ...` forms. Discovered
 Characters accept unique first names, full names and authored aliases, while
 meaningful visible room details can use `look at`, `examine` or `inspect`.
 Unknown names and unsupported commands offer recovery using the current
-authored prompt and currently discovered targets. A pure play module runs those actions against a
+authored prompt and currently discovered targets. Unique one-character name
+typos can resolve to discovered targets; ambiguous matches ask the player to
+choose. Failed input stays in the command field and out of new saved histories.
+Older saved commands retain exact matching. A pure play module runs those actions against a
 world with turn counting, hints and undo, following the winnability checker's
 rules. It can show and accept content-pack names and aliases, and lets the
 player talk to people at their place. Hint stages now state what the next

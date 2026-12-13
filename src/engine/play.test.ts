@@ -992,6 +992,18 @@ describe('playing with typed commands', () => {
     expect(JSON.parse(JSON.stringify(first))).toEqual(first);
   });
 
+  it('keeps old failed commands inert while replaying new forgiving commands', () => {
+    const world = sampleWorld();
+    const start = startPlay(world);
+    for (const mode of ['id', 'content'] as const) {
+      expect(replayCommands(world, ['take pebbl', 'grab pebble', 'take pebble,'], [mode, mode, mode]))
+        .toEqual(start);
+    }
+    const replayed = replayCommands(world, ['grab pebbl'], ['content-forgiving']);
+    expect(replayed.itemsHeld).toContain('pebble');
+    expect(replayed.turns).toBe(1);
+  });
+
   it('never changes the input state or world', () => {
     const world = deepFreeze(sampleWorld());
     const states: PlayState[] = [deepFreeze(startPlay(world))];

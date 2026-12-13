@@ -113,6 +113,80 @@ describe('parseCommand', () => {
     }
   });
 
+  it('accepts curated verbs and unique one-character name corrections', () => {
+    const people: readonly CommandTarget[] = [
+      { id: 'mara', name: 'Mara Vale', aliases: ['organiser'], kind: 'person' },
+      { id: 'note', name: 'Paper note', kind: 'item' },
+      { id: 'garden', name: 'Garden', kind: 'place' },
+    ];
+    expect(parseCommand(' SPEAK to mara! ', people)).toMatchObject({
+      ok: true, action: { kind: 'talk', targetId: 'mara' },
+    });
+    expect(parseCommand('check marra', people)).toMatchObject({
+      ok: true, action: { kind: 'examine', targetId: 'mara' },
+    });
+    expect(parseCommand('grab the paper not', people)).toMatchObject({
+      ok: true, action: { kind: 'take', targetId: 'note' },
+    });
+    expect(parseCommand('travel to gardn', people)).toMatchObject({
+      ok: true, action: { kind: 'move', targetId: 'garden' },
+    });
+    expect(parseCommand('speak to mara', people, false)).toMatchObject({ ok: false });
+    expect(parseCommand('talk to marra', people, false)).toMatchObject({ ok: false });
+  });
+
+  it('corrects a deleted letter in a four-character discovered name', () => {
+    const door: readonly CommandTarget[] = [{ id: 'door', name: 'Door', kind: 'object' }];
+
+    expect(parseCommand('examine dor', door)).toMatchObject({
+      ok: true, action: { kind: 'examine', targetId: 'door' },
+    });
+    expect(parseCommand('examine dor', door, false)).toMatchObject({ ok: false });
+  });
+
+  it('asks instead of guessing when a near-name matches more than one discovered target', () => {
+    const people: readonly CommandTarget[] = [
+      { id: 'mara', name: 'Mara Vale', kind: 'person' },
+      { id: 'mary', name: 'Mary Lane', kind: 'person' },
+    ];
+    expect(parseCommand('speak to maru', people)).toMatchObject({
+      ok: false, problem: 'ambiguous', options: people,
+    });
+    expect(parseCommand('speak to mara', people)).toMatchObject({
+      ok: true, action: { targetId: 'mara' },
+    });
+  });
+
+  it('resolves or disambiguates a typo in an item name containing a use separator', () => {
+    const namedTargets: readonly CommandTarget[] = [
+      { id: 'ribbon-badge', name: 'Badge on ribbon', kind: 'item' },
+      { id: 'wall', name: 'Wall', kind: 'object' },
+    ];
+    expect(parseCommand('use badg on ribbon on wall', namedTargets)).toEqual({
+      ok: true, action: { kind: 'use', itemId: 'ribbon-badge', targetId: 'wall', targetKind: 'object' },
+    });
+    const alternatives: readonly CommandTarget[] = [
+      ...namedTargets,
+      { id: 'badge', name: 'Badge', kind: 'item' },
+      { id: 'ribbon-wall', name: 'Ribbon on wall', kind: 'object' },
+    ];
+    expect(parseCommand('use badg on ribbon on wall', alternatives)).toMatchObject({
+      ok: false, problem: 'ambiguous',
+    });
+  });
+
+  it('handles a near item name with generic destinations without guessing', () => {
+    for (const input of ['return brass kee to stand', 'compare brass kee with evidence']) {
+      expect(parseCommand(input, targets)).toEqual({
+        ok: true, action: { kind: 'use', itemId: 'brass-key' },
+      });
+      expect(parseCommand(input, targets, false)).toMatchObject({ ok: false });
+      expect(parseCommand(input, [
+        ...targets, { id: 'keg', name: 'Brass keg', kind: 'item' },
+      ])).toMatchObject({ ok: false, problem: 'ambiguous' });
+    }
+  });
+
   it('asks which discovered Character a shared first name means', () => {
     const people: readonly CommandTarget[] = [
       { id: 'etta-mallow', name: 'Etta Mallow', kind: 'person' },
@@ -149,8 +223,17 @@ describe('parseCommand', () => {
     ['use brass key on the lock .', 'use brass key on the lock'],
     ['help?', 'help'],
     ['??', '?'],
+    ['take brass key,', 'take brass key'],
+    ['talk to keeper;', 'talk to keeper'],
+    ['go north:', 'go north'],
   ])('ignores trailing punctuation in %j', (input, plain) => {
     expect(parseCommand(input, targets)).toEqual(parseCommand(plain, targets));
+  });
+
+  it('keeps new punctuation out of exact historical replay', () => {
+    expect(parseCommand('take brass key,', targets, false)).toMatchObject({
+      ok: false, problem: 'unknown-target',
+    });
   });
 
   it('keeps punctuation inside a command', () => {
@@ -191,7 +274,7 @@ describe('parseCommand', () => {
   );
 
   it('offers nearby discovered names after an unknown target', () => {
-    const result = parseCommand('take oil lam', targets);
+    const result = parseCommand('take oil lam', targets, false);
     expect(result).toMatchObject({ ok: false, problem: 'unknown-target' });
     if (!result.ok) expect(result.message).toContain('Oil Lamp');
   });
@@ -241,7 +324,7 @@ describe('parseCommand', () => {
   it.each(['take oil', 'x oil lamps', 'x lam', 'talk keeper please', 'choose 2'])(
     'requires a complete discovered name or alias in %j',
     (input) => {
-      expect(parseCommand(input, targets)).toMatchObject({ ok: false, problem: 'unknown-target' });
+      expect(parseCommand(input, targets, false)).toMatchObject({ ok: false, problem: 'unknown-target' });
     },
   );
 
@@ -442,6 +525,9 @@ describe('parseCommand', () => {
 
   it('does not report item ambiguity when there is no valid target', () => {
     expect(parseCommand('use key on moon', targets)).toMatchObject({
+      ok: false, problem: 'unknown-target',
+    });
+    expect(parseCommand('use key on moon', targets, false)).toMatchObject({
       ok: false, problem: 'unknown-target',
     });
     expect(parseCommand('use key on', targets)).toMatchObject({

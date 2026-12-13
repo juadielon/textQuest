@@ -158,8 +158,9 @@ describe('saves', () => {
   });
 
   it('keeps mixed replay modes when re-saving', () => {
-    const mixed = createSave('Mixed history', settings, ['look', 'go north'], createdTime, ['id', 'content']);
-    expect(importSaveFile(exportSaveFile(mixed)).commandModes).toEqual(['id', 'content']);
+    const mixed = createSave('Mixed history', settings, ['look', 'go north', 'grab key'], createdTime,
+      ['id', 'content', 'content-forgiving']);
+    expect(importSaveFile(exportSaveFile(mixed)).commandModes).toEqual(['id', 'content', 'content-forgiving']);
   });
   it('copies validated replay mode arrays', () => {
     const createModes: CommandReplayMode[] = ['id', 'content'];

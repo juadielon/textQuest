@@ -102,8 +102,8 @@ export interface PlayStoryFact {
   readonly sourceStepId: string;
 }
 
-/** How a saved command is matched when its history is replayed. */
-export type CommandReplayMode = 'id' | 'content';
+/** Match old ID or authored names exactly, or use forgiving authored-name matching. */
+export type CommandReplayMode = 'id' | 'content' | 'content-forgiving';
 
 /** The new state after an action, and what to tell the player. */
 export interface PlayTurn {
@@ -158,7 +158,7 @@ function usableAliases(targets: readonly CommandTarget[]): CommandTarget[] {
   return targets.map((target) => {
     const aliases = [...new Set(target.aliases ?? [])].filter((alias) => {
       if (names.has(normaliseTargetName(alias))) return false;
-      const result = parseCommand(`go ${alias}`, [{ id: target.id, kind: 'place', name: alias }]);
+      const result = parseCommand(`go ${alias}`, [{ id: target.id, kind: 'place', name: alias }], false);
       return result.ok && 'targetId' in result.action;
     });
     const { id, kind, name } = target;
@@ -187,7 +187,7 @@ function nameTargets(world: PlayWorld): CommandTarget[] {
     const verbs = target.kind === 'item' ? ['examine', 'use']
       : target.kind === 'place' || target.kind === 'exit' ? ['examine', 'go'] : ['examine'];
     return verbs.every((verb) => {
-      const result = parseCommand(`${verb} ${target.name}`, list);
+      const result = parseCommand(`${verb} ${target.name}`, list, false);
       if (!result.ok) return false;
       if (result.action.kind === 'use') {
         return result.action.itemId === target.id && !('targetId' in result.action);
@@ -206,7 +206,7 @@ function nameTargets(world: PlayWorld): CommandTarget[] {
       const name = attempt === 0 ? `${target.name} (${target.kind} ${index + 1})`
         : `${target.kind} ${index + 1}${attempt > 1 ? ` ${attempt - 1}` : ''}`;
       const named = { ...target, name, aliases: [target.name, ...target.aliases ?? []] };
-      const candidate = parseCommand(`examine ${name}`, targets);
+      const candidate = parseCommand(`examine ${name}`, targets, false);
       const withCandidate = targets.map((entry, position) => position === index ? named : entry);
       if (!candidate.ok && candidate.problem === 'unknown-target'
         && reachable(named, withCandidate)) {
@@ -301,7 +301,7 @@ function disambiguateExitTargets(targets: readonly CommandTarget[], protectItems
         : target.kind === 'person' ? ['examine', 'talk to']
           : target.kind === 'choice' ? ['examine', 'choose'] : ['examine'];
     return verbs.every((verb) => {
-      const parsed = parseCommand(`${verb} ${target.name}`, list);
+      const parsed = parseCommand(`${verb} ${target.name}`, list, false);
       if (!parsed.ok) return false;
       if (parsed.action.kind === 'use') {
         return parsed.action.itemId === target.id && !('targetId' in parsed.action);
@@ -324,7 +324,7 @@ function disambiguateExitTargets(targets: readonly CommandTarget[], protectItems
       const name = attempt === 0 ? `${target.name} (${target.kind} ${index + 1})`
         : `${target.kind} ${index + 1}${attempt > 1 ? ` ${attempt - 1}` : ''}`;
       const renamed = { ...target, name, aliases: [] };
-      const candidate = parseCommand(`examine ${name}`, result);
+      const candidate = parseCommand(`examine ${name}`, result, false);
       const withCandidate = result.map((entry, position) => position === index ? renamed : entry);
       if (!candidate.ok && candidate.problem === 'unknown-target'
         && reachable(renamed, withCandidate)) {
@@ -1231,14 +1231,16 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
  * @param input - The typed command to parse.
  * @param responseWorld - An optional world whose authored names format a successful response.
  * It must contain the same world IDs as `world`.
+ * @param forgiving - Allow the current grammar and near-name matches. False replays older commands exactly.
  */
 export function playCommand(
   world: PlayWorld,
   state: PlayState,
   input: string,
   responseWorld: PlayWorld = world,
+  forgiving = true,
 ): PlayTurn {
-  const result = parseCommand(input, discoveredTargets(world, state));
+  const result = parseCommand(input, discoveredTargets(world, state), forgiving);
   return result.ok
     ? runAction(responseWorld, state, result.action)
     : { state, message: result.message };
@@ -1246,7 +1248,8 @@ export function playCommand(
 
 /**
  * Starts a world and plays typed commands in order, preserving the naming
- * rules that applied to each command. ID-name histories use ID names.
+ * rules that applied to each command. ID and content histories match exactly;
+ * content-forgiving histories use the current forgiving grammar.
  *
  * @throws RangeError when `modes` does not match the number of commands.
  */
@@ -1261,6 +1264,6 @@ export function replayCommands(
   const idWorld = world.names ? { ...world, names: undefined } : world;
   return inputs.reduce((state, input, index) => {
     const commandWorld = modes[index] === 'id' ? idWorld : world;
-    return playCommand(commandWorld, state, input).state;
+    return playCommand(commandWorld, state, input, commandWorld, modes[index] === 'content-forgiving').state;
   }, startPlay(world));
 }
