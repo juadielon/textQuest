@@ -1054,7 +1054,7 @@ describe('renderPlayScreen', () => {
     },
     {
       length: 'medium',
-      approach: 'Give Mabel a fair hearing',
+      approach: 'Give the borrower a fair hearing',
       handling: 'Let Mabel explain the loan',
       treatment: 'Credit Mabel’s care',
       laterTopic: 'The borrowing card',
@@ -1095,7 +1095,7 @@ describe('renderPlayScreen', () => {
       };
       const route = findWinningCommands(world);
       const commands = route.flatMap((command) => {
-        const chosen = command.includes('about Give Mabel a fair hearing')
+        const chosen = command.includes('about Give the borrower a fair hearing')
           ? `talk to Mrs Finch about ${approach}`
           : command.includes('about Let Mabel explain')
             ? `talk to Mabel about ${handling}`
@@ -1127,6 +1127,29 @@ describe('renderPlayScreen', () => {
       );
     },
     60_000,
+  );
+
+  it.each(['short', 'medium', 'long'] as const)(
+    'keeps the Silver Teapot %s approach topic spoiler-safe',
+    (length) => {
+      const target = document.createElement('main');
+      renderPlayScreen(target, parseShareWord(`silverteapot-${length}`));
+
+      type(target, 'talk to Mrs Finch');
+
+      const topicButtons = [...target.querySelectorAll<HTMLButtonElement>(
+        '.play-conversation-topic',
+      )];
+      const hearing = topicButtons.find(({ textContent }) =>
+        textContent?.includes('fair hearing'));
+      expect(hearing?.textContent).toBe('Give the borrower a fair hearing');
+      expect(hearing?.getAttribute('aria-label'))
+        .toBe('Ask Mrs Finch about Give the borrower a fair hearing');
+      expect(topicButtons.map(({ textContent }) => textContent).join(' '))
+        .not.toContain('Mabel');
+      expect(topicButtons.map((button) => button.getAttribute('aria-label')).join(' '))
+        .not.toContain('Mabel');
+    },
   );
 
   it('keeps public Story-purpose names while hiding undiscovered entities', () => {

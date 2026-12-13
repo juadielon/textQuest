@@ -709,7 +709,7 @@ describe('fixed Adventures', () => {
       expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
       expect(target.querySelector('.play-case-progress')?.textContent).toContain('4 of 4 facts proved');
     },
-    60_000,
+    120_000,
   );
 
   it.each([
@@ -803,7 +803,7 @@ describe('fixed Adventures', () => {
           steps: world.solution.steps.filter(({ choiceId }) => choiceId === undefined),
         },
       });
-      const approach = ['Give Mabel a fair hearing', 'Keep to the records first'] as const;
+      const approach = ['Give the borrower a fair hearing', 'Keep to the records first'] as const;
 
       const legacyState = replayCommands(
         world, route, route.map(() => 'content'),

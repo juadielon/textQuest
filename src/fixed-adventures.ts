@@ -134,7 +134,8 @@ const silverTeapotPack = {
       conversations: [
         { id: 'stand', label: 'The missing Silver Teapot', aliases: ['teapot', 'stand'], response: ['Go to the Lending library and inspect the borrowing register. Then visit the Primrose tea room and compare the signatures.'] },
         {
-          id: 'hearing', label: 'Give Mabel a fair hearing', aliases: ['hear Mabel', 'fair hearing'],
+          id: 'hearing', label: 'Give the borrower a fair hearing',
+          aliases: ['Give Mabel a fair hearing', 'hear Mabel', 'fair hearing'],
           choiceStepId: 'give-mabel-a-hearing',
           response: ['Ask Mabel directly when you reach the tea room. I want the truth, not a shortcut around her.'],
         },
@@ -529,7 +530,8 @@ const silverTeapotMediumPack = {
       conversations: [
         { id: 'rumour', label: 'The sale rumour', aliases: ['auction', 'rumour'], response: ['Check the auction story against the official ledger. A rumour is not proof that the missing prize was sold.'] },
         {
-          id: 'hearing', label: 'Give Mabel a fair hearing', aliases: ['hear Mabel', 'fair hearing'],
+          id: 'hearing', label: 'Give the borrower a fair hearing',
+          aliases: ['Give Mabel a fair hearing', 'hear Mabel', 'fair hearing'],
           choiceStepId: 'give-mabel-a-hearing',
           response: ['Ask Mabel for her account after you have compared the signatures. A fair check can include her voice.'],
         },
@@ -1020,7 +1022,8 @@ const silverTeapotLongPack = {
       conversations: [
         { id: 'theories', label: 'The three theories', aliases: ['theories', 'rumours'], response: ['Theft, a secret sale, or a replacement. Ask the people involved, compare the records, and follow the evidence instead of guessing.'] },
         {
-          id: 'hearing', label: 'Give Mabel a fair hearing', aliases: ['hear Mabel', 'fair hearing'],
+          id: 'hearing', label: 'Give the borrower a fair hearing',
+          aliases: ['Give Mabel a fair hearing', 'hear Mabel', 'fair hearing'],
           choiceStepId: 'give-mabel-a-hearing',
           response: ['Let Mabel explain the loan when the first records agree. A fair check still asks how the fault reached her.'],
         },
