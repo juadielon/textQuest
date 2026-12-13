@@ -607,6 +607,21 @@ describe('renderPlayScreen', () => {
     expect(text(target, '.play-sidebar ul')[0]).toBe('brass key');
   });
 
+  it('accepts a near item name when returning it to a generic destination', () => {
+    mockFixedAdventure(tinyWorld);
+    const target = document.createElement('main');
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+
+    type(target, 'take brass key');
+    type(target, 'return brass kee to stand');
+    expect(target.querySelector<HTMLInputElement>('#play-command')?.value).toBe('');
+    expect(target.querySelector('.play-log')?.textContent).toContain('The way is open.');
+    expect(onCommand).toHaveBeenLastCalledWith(
+      ['take brass key', 'return brass kee to stand'], ['content-forgiving', 'content-forgiving'],
+    );
+  });
+
   it('replays old failed commands exactly and new forgiving commands with their saved mode', () => {
     mockFixedAdventure(tinyWorld);
     const target = document.createElement('main');

@@ -166,6 +166,18 @@ describe('parseCommand', () => {
     });
   });
 
+  it('handles a near item name with generic destinations without guessing', () => {
+    for (const input of ['return brass kee to stand', 'compare brass kee with evidence']) {
+      expect(parseCommand(input, targets)).toEqual({
+        ok: true, action: { kind: 'use', itemId: 'brass-key' },
+      });
+      expect(parseCommand(input, targets, false)).toMatchObject({ ok: false });
+      expect(parseCommand(input, [
+        ...targets, { id: 'keg', name: 'Brass keg', kind: 'item' },
+      ])).toMatchObject({ ok: false, problem: 'ambiguous' });
+    }
+  });
+
   it('asks which discovered Character a shared first name means', () => {
     const people: readonly CommandTarget[] = [
       { id: 'etta-mallow', name: 'Etta Mallow', kind: 'person' },
@@ -504,6 +516,9 @@ describe('parseCommand', () => {
 
   it('does not report item ambiguity when there is no valid target', () => {
     expect(parseCommand('use key on moon', targets)).toMatchObject({
+      ok: false, problem: 'unknown-target',
+    });
+    expect(parseCommand('use key on moon', targets, false)).toMatchObject({
       ok: false, problem: 'unknown-target',
     });
     expect(parseCommand('use key on', targets)).toMatchObject({

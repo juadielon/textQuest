@@ -412,8 +412,9 @@ export function parseCommand(
           .some((target) => target.kind === 'item'),
       ) ?? separators[0];
       const itemName = separator === undefined ? rest : words.slice(0, separator).join(' ');
-      if (separator !== undefined && matchingTargets(itemName, targets, forgiving)
-        .some((target) => target.kind === 'item')) {
+      const item = find(itemName, ['item']);
+      if (separator !== undefined && (item.found || matchingTargets(itemName, targets, forgiving)
+        .some((target) => target.kind === 'item'))) {
         const target = find(words.slice(separator + 1).join(' '));
         if (!target.found) {
           const collective = words.slice(separator + 1).join(' ').replace(/^the\s+/, '');
@@ -423,13 +424,11 @@ export function parseCommand(
             && /^(?:(?:the|its|their|his|her|our|my)\s+)?(?:stand|platform|shelf|table|display|place|position|holder|home)$/
               .test(words.slice(separator + 1).join(' '));
           if ((!forgiving || target.error.problem === 'unknown-target') && (collectiveCompare || genericDestination)) {
-            const item = find(itemName, ['item']);
             return !item.found ? item.error : action({ kind: 'use', itemId: item.target.id });
           }
           return target.error;
         }
       }
-      const item = find(itemName, ['item']);
       if (!item.found) {
         return item.error;
       }
