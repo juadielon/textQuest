@@ -80,13 +80,16 @@ The 15-run cosy-mystery pool still needs one independent blind playtest per
 Scenario bundle. The checklist and required record evidence are in
 [`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
 Hand-built worlds support mutually exclusive choices and winning endings.
-Every Silver Teapot, Borrowed Honey Ledger, Marmalade Spoon, Jam-and-Jingles
-and Bramble Bell Adventure uses three connected, consequential Character
-Conversation choices. They change disclosed testimony, later prose and Ending
-tone while keeping the same responsible Character, proof, Objective and share
-word. The **People involved** list shows only neutral summaries of testimony
-the player has disclosed. Older typed topic aliases still work, but the play
-log uses the authored spoiler-safe label while a hidden name is undiscovered.
+The implemented Silver Teapot, Borrowed Honey Ledger, Marmalade Spoon,
+Jam-and-Jingles and Bramble Bell Adventures use three connected, consequential
+Character Conversation choices. They change disclosed testimony, later prose
+and Ending tone while keeping the same responsible Character, proof, Objective
+and share word. The **People involved** list shows only neutral summaries of
+testimony the player has disclosed. Older typed topic aliases still work, but
+the play log uses the authored spoiler-safe label while a hidden name is
+undiscovered. Automated checks and exact-revision desktop browser acceptance
+cover the implemented branches. Release acceptance still awaits the required
+human blind playtests and checks with a real screen reader.
 Failure endings remain blocked until checkpoint recovery is available. There
 is no turn-based combat.
 
