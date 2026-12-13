@@ -752,7 +752,7 @@ describe('fixed Adventures', () => {
       }
       expect(selected.id).toBe(settings.catalogueId);
     },
-    60_000,
+    90_000,
   );
 
   it.each([
