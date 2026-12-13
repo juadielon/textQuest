@@ -221,7 +221,7 @@ export function renderPlayScreen(
     description.textContent = authoredPlace
       ? renderProse(authoredPlace.description, pack, world, state, targets, knownPlaces) : '';
     description.hidden = !authoredPlace;
-    placeText.textContent = view.placeText;
+    placeText.textContent = playerLanguage(view.placeText);
     const presentPeople = pack.characters.filter(({ placeId }) =>
       placeId === state.placeId && world.places.some(({ id }) => id === placeId));
     people.replaceChildren(...presentPeople.map((person) => {
@@ -402,7 +402,8 @@ export function renderPlayScreen(
     }
     const newFacts = storyFacts.filter(({ sourceStepId }) =>
       state.stepsDone.includes(sourceStepId) && !previousState.stepsDone.includes(sourceStepId));
-    const additionalFacts = newFacts.map(({ claim }) => claim).filter((claim) => !response.includes(claim));
+    const additionalFacts = newFacts.map(({ claim }) => claim)
+      .filter((claim) => !responseExplainsFact(response, claim, pack));
     if (additionalFacts.length) response += ` ${additionalFacts.join(' ')}`;
     if (!previousState.goalReached && state.goalReached) {
       const endingState = automaticOptionalSteps.size
@@ -417,7 +418,7 @@ export function renderPlayScreen(
       }
     }
     const safeResponse = hideUndiscoveredNames(
-      response.replace(/Clues found/g, 'Evidence found'),
+      playerLanguage(response),
       pack, world, state, discoveredTargets(world, state), knownPlaces, true,
     );
     log.append(element('li', 'play-entry',
@@ -719,6 +720,21 @@ function fillDetails(
     element('li', undefined, element('strong', undefined, name), element('p', undefined, text)));
   if (!rows.length && empty) rows.push(element('li', undefined, empty));
   list.replaceChildren(...rows);
+}
+
+function playerLanguage(text: string): string {
+  return text.replace(/Clues found/g, 'Evidence found');
+}
+
+function responseExplainsFact(response: string, claim: string, pack: ContentPack): boolean {
+  const normalise = (text: string) => text.toLowerCase().trim().replace(/[.!?]+$/, '');
+  const statement = normalise(claim);
+  const text = normalise(response);
+  if (text.includes(statement)) return true;
+  // A completion can name the item where its proof claim says "it".
+  return /\bit\b/i.test(statement) && pack.items.some(({ name }) =>
+    [name, `the ${name}`].some((item) =>
+      text.includes(statement.replace(/\bit\b/gi, item.toLowerCase()))));
 }
 
 function renderProse(

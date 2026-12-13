@@ -830,6 +830,8 @@ describe('renderPlayScreen', () => {
       .toContain('1 of 1 facts proved');
     expect(target.querySelector('.play-case-progress')?.textContent)
       .toContain('The secret path is now open.');
+    expect(target.querySelector('#play-response')?.textContent)
+      .toContain('The secret path is now open.');
   });
 
   it('keeps undiscovered names out of newly proved facts and live responses', () => {
@@ -1009,6 +1011,27 @@ describe('renderPlayScreen', () => {
     });
     expect(replayed.querySelector('.play-case-progress')?.textContent).toBe(questions().textContent);
     expect(replayed.querySelector('#play-response')?.textContent).toBe('');
+  });
+
+  it('uses Evidence found in the Silver Teapot scene and explains a fact once', () => {
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+    [
+      'go Lending library', 'take Signed borrowing card', 'go Village green',
+      'go Primrose tea room',
+    ].forEach((command) => type(target, command));
+    expect(target.querySelector('.play-place')?.textContent).toContain('Evidence found');
+    expect(target.querySelector('.play-place')?.textContent).not.toContain('Clues found');
+    [
+      'compare Signed borrowing card with Mabel’s tea order',
+      'go Village green', 'go Lending library', 'go Post office', 'take Repair ticket',
+      'go Bramble antique shop', 'compare Repair ticket with Polish sample',
+    ].forEach((command) => type(target, command));
+    const response = target.querySelector('#play-response')?.textContent;
+    expect(response).toContain('Mabel borrowed the Silver Teapot to repair its loose spout before the festival.');
+    expect(response).not.toContain('Mabel borrowed it to repair its loose spout.');
+    expect(target.querySelector('.play-case-progress')?.textContent)
+      .toContain('Mabel borrowed it to repair its loose spout.');
   });
 
   it('says "1 turn" for a one-move win', () => {
