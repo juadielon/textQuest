@@ -946,6 +946,50 @@ describe('renderPlayScreen', () => {
   it.each([
     {
       shareWord: 'disruptedevent-short',
+      label: 'Hear the baker out',
+      aliases: ['Hear Pip out', 'listen to Pip', 'trust Pip'],
+    },
+    {
+      shareWord: 'disruptedevent-medium',
+      label: 'Hear the baker’s account',
+      aliases: ['Hear Pip’s account', 'hear Pip out', 'trust Pip'],
+    },
+    {
+      shareWord: 'disruptedevent-long',
+      label: 'Give the baker room to explain',
+      aliases: ['Give Pip room to explain', 'hear Pip out', 'trust Pip'],
+    },
+  ] as const)(
+    'replays $shareWord trust aliases without logging the hidden Character name',
+    ({ shareWord, label, aliases }) => {
+      for (const alias of aliases) {
+        const command = `talk to Etta Mallow about ${alias}`;
+        const typed = document.createElement('main');
+        renderPlayScreen(typed, parseShareWord(shareWord));
+        type(typed, command);
+        expect(typed.querySelector('.play-log')?.textContent)
+          .not.toMatch(/\bPip(?: Alder)?\b/i);
+        expect(typed.querySelector('.play-typed')?.textContent)
+          .toBe(`> talk to Etta Mallow about ${label}`);
+
+        const replayed = document.createElement('main');
+        renderPlayScreen(replayed, parseShareWord(shareWord), {
+          commands: [command],
+          commandModes: ['content'],
+        });
+        expect(replayed.querySelector('.play-log')?.textContent)
+          .not.toMatch(/\bPip(?: Alder)?\b/i);
+        expect(replayed.querySelector('.play-typed')?.textContent)
+          .toBe(`> talk to Etta Mallow about ${label}`);
+        expect(replayed.querySelector('.play-people-involved')?.textContent)
+          .toContain('someone');
+      }
+    },
+  );
+
+  it.each([
+    {
+      shareWord: 'disruptedevent-short',
       topic: 'Hear the baker out',
       path: ['go Bandstand', 'go Bakehouse'],
     },

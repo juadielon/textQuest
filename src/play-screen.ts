@@ -458,9 +458,12 @@ export function renderPlayScreen(
       playerLanguage(response),
       pack, world, state, discoveredTargets(world, state), knownPlaces, true,
     );
+    const loggedCommand = person && conversation
+      ? `talk to ${person.name} about ${conversation.label}`
+      : command;
     log.append(element('li', 'play-entry',
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
-        command, pack, world, state, discoveredTargets(world, state), knownPlaces,
+        loggedCommand, pack, world, state, discoveredTargets(world, state), knownPlaces,
       )}`), element('p', undefined, safeResponse)));
     return { message: safeResponse, accepted };
   };
