@@ -274,6 +274,7 @@ main {
 }
 
 .play-map-scroll {
+  max-height: min(28rem, 55vh);
   overflow: auto;
   border: 1px solid rgb(128 128 128 / 30%);
   border-radius: 0.5rem;

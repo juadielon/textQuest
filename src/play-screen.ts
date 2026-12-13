@@ -660,7 +660,10 @@ function renderVisitedMap(
     scroll);
   requestAnimationFrame(() => {
     const current = positions.get(state.placeId);
-    if (current) scroll.scrollLeft = Math.max(0, current.x - scroll.clientWidth / 2);
+    if (current) {
+      scroll.scrollLeft = Math.max(0, current.x - scroll.clientWidth / 2);
+      scroll.scrollTop = Math.max(0, current.y - scroll.clientHeight / 2);
+    }
   });
 }
 
