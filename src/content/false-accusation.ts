@@ -117,6 +117,7 @@ const shortPack = {
     {
       id: 'accusation-card', placeId: 'village-green', name: 'Accusation card',
       description: ['Mr Bramble’s note says Ada left at about 10:15 with a basket and must have taken the spoon.'],
+      reading: ['Mr Bramble’s accusation: Ada left with a basket at about 10:15 and must have taken the spoon.'],
     },
     {
       id: 'jam-cloth', placeId: 'wash-room', name: 'Jam cloth',
@@ -466,6 +467,7 @@ const mediumPack = {
     {
       id: 'accusation-card', placeId: 'village-green', name: 'Accusation card',
       description: ['Mr Bramble’s note says Ada left with a basket at about 10:15 and must have taken the spoon.'],
+      reading: ['Mr Bramble’s accusation: Ada left with a basket at about 10:15 and must have taken the spoon.'],
     },
     {
       id: 'jam-cloth', placeId: 'wash-tent', name: 'Jam cloth',
@@ -482,6 +484,7 @@ const mediumPack = {
     {
       id: 'pantry-sheet', placeId: 'pantry', name: 'Pantry sheet',
       description: ['The signed pantry sheet has no record of Mr Bramble’s spoon being moved there.'],
+      reading: ['Pantry sheet: Mr Bramble’s spoon was not recorded as moved here.'],
     },
     {
       id: 'evidence-folio', placeId: 'evidence-room', name: 'Evidence folio',
@@ -957,10 +960,12 @@ const longPack = {
     {
       id: 'accusation-card', placeId: 'village-green', name: 'Accusation card',
       description: ['Mr Bramble’s note says Ada left the cake tent with a basket near the time the spoon went missing.'],
+      reading: ['Mr Bramble’s note: Ada left the cake tent with a basket near the time the spoon went missing.'],
     },
     {
       id: 'key-register', placeId: 'pantry', name: 'Key register',
       description: ['The numbered pantry register records every key issued and returned.'],
+      reading: ['The numbered register lists every pantry key issued and returned.'],
     },
     {
       id: 'jam-cloth', placeId: 'wash-tent', name: 'Jam cloth',

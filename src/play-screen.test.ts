@@ -5,6 +5,7 @@ import {
 } from './adventure-settings';
 import type { AdventureWorld } from './adventure-world';
 import type { ContentPack } from './content/format';
+import { resolveProse } from './content/story';
 import { commandHelp } from './engine/commands';
 import * as play from './engine/play';
 import { selectFixedAdventure } from './fixed-adventures';
@@ -458,6 +459,21 @@ describe('renderPlayScreen', () => {
     }
   });
 
+  it('keeps an awarded written item readable in Inventory', () => {
+    const target = document.createElement('main');
+    const commands = [
+      'go bandstand', 'take jammy note', 'go bakehouse', 'use jammy note',
+      'go orchard lane', 'go repair bench', 'use broken caster',
+    ];
+    renderPlayScreen(target, parseShareWord('disruptedevent-short'), {
+      commands, commandModes: commands.map(() => 'id'),
+    });
+    const row = [...target.querySelectorAll('.play-sidebar ul li')]
+      .find((entry) => entry.querySelector('strong')?.textContent === 'Equipment-shed chit');
+    expect(row?.querySelector('p')?.textContent)
+      .toBe('Equipment-shed chit: borrowed crank left in the crisis box. Signed by Pip.');
+  });
+
   it('supports help, hint and undo, and ignores blank input', () => {
     const target = renderTiny();
 
@@ -865,6 +881,54 @@ describe('renderPlayScreen', () => {
     expect(resumed.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent)
       .toBe(target.querySelector('#play-response')?.textContent);
     expect(resumed.querySelector('.play-sidebar')?.textContent).toContain(card?.reading?.[0]);
+  });
+
+  it.each([
+    ['silverteapot-short', ['signed-card', 'repair-ticket']],
+    ['silverteapot-medium', ['signed-card', 'auction-slip', 'repair-label', 'handover-receipt', 'storage-tag']],
+    ['silverteapot-long', ['signed-card', 'witness-note', 'repair-label', 'auction-slip', 'intake-docket', 'repair-seal', 'maker-sketch', 'handover-slip', 'storage-tag']],
+    ['disruptedevent-short', ['jammy-note', 'prop-chit']],
+    ['disruptedevent-medium', ['delivery-slip', 'lock-register', 'prop-chit']],
+    ['disruptedevent-long', ['delivery-slip', 'clock-tag', 'witness-card', 'prop-chit', 'programme-bundle', 'corrected-labels']],
+    ['falseaccusation-short', ['accusation-card']],
+    ['falseaccusation-medium', ['accusation-card', 'pantry-sheet']],
+    ['falseaccusation-long', ['accusation-card', 'key-register']],
+    ['bramblebell-short', ['motive-notes', 'parcel-card', 'work-ticket']],
+    ['bramblebell-medium', ['motive-notes', 'repair-file']],
+    ['bramblebell-long', ['motive-dossier', 'repair-dossier']],
+    ['alteredledger-short', ['official-tally', 'dispatch-note', 'transfer-slip', 'correction-copy']],
+    ['alteredledger-medium', []],
+    ['alteredledger-long', []],
+  ])('offers the written items in %s for reading', (word, itemIds) => {
+    const settings = parseShareWord(word);
+    const selected = selectFixedAdventure(settings);
+    expect(selected.pack.items.filter(({ reading }) => reading).map(({ id }) => id))
+      .toEqual(itemIds);
+
+    for (const id of itemIds) {
+      const item = selected.pack.items.find((entry) => entry.id === id)!;
+      expect(item.reading?.length).toBeGreaterThan(0);
+      expect(resolveProse(selected.pack, item.reading!)).not.toBe('');
+      const location = selected.world.items.find((entry) => entry.id === id)?.placeId
+        ?? selected.world.startPlaceId;
+      vi.mocked(selectFixedAdventure).mockReturnValueOnce({
+        ...selected,
+        world: {
+          ...selected.world,
+          startPlaceId: location,
+          items: selected.world.items.map((entry) => entry.id === id ? { ...entry, placeId: location } : entry),
+        },
+      });
+      const target = document.createElement('main');
+      expect(renderPlayScreen(target, settings)).toBe(true);
+      type(target, `take ${item.name}`);
+      const row = [...target.querySelectorAll('.play-sidebar ul li')]
+        .find((entry) => entry.querySelector('strong')?.textContent === item.name);
+      const reading = row?.querySelector('p')?.textContent;
+      expect(reading).toBeTruthy();
+      expect(target.querySelector('#play-response')?.textContent).toContain(reading);
+      expect(reading).not.toMatch(/\bsome evidence\b|\b(?:an?|the) item\b|\b(?:an?|the) something\b/i);
+    }
   });
 
   it('keeps a non-canonical command verb when it is also a hidden Clue alias', () => {

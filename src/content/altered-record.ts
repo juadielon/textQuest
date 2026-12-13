@@ -67,10 +67,10 @@ const alteredLedgerShortPack = {
     },
   ],
   items: [
-    { id: 'official-tally', placeId: 'pantry-office', name: 'Official pantry tally', description: ['The total now says fourteen jars arrived, with the first digit written over darker.'] },
-    { id: 'dispatch-note', placeId: 'bee-yard', name: 'Dispatch note', description: ['Idris Bloom recorded eighteen sealed jars leaving the bee yard.'] },
-    { id: 'transfer-slip', placeId: 'school-kitchen', name: 'Transfer slip', description: ['Nell Mallow signed for four jars collected from the delivery cart.'] },
-    { id: 'correction-copy', placeId: 'print-shop', name: 'Carbon correction copy', description: ['The faint original says eighteen beneath the later fourteen written on the pantry page.'] },
+    { id: 'official-tally', placeId: 'pantry-office', name: 'Official pantry tally', description: ['The total now says fourteen jars arrived, with the first digit written over darker.'], reading: ['Pantry tally: fourteen jars arrived. The first digit is written over in darker ink.'] },
+    { id: 'dispatch-note', placeId: 'bee-yard', name: 'Dispatch note', description: ['Idris Bloom recorded eighteen sealed jars leaving the bee yard.'], reading: ['Dispatch: eighteen sealed jars left the bee yard. Recorded by Idris Bloom.'] },
+    { id: 'transfer-slip', placeId: 'school-kitchen', name: 'Transfer slip', description: ['Nell Mallow signed for four jars collected from the delivery cart.'], reading: ['Transfer: four jars collected from the delivery cart. Signed by Nell Mallow.'] },
+    { id: 'correction-copy', placeId: 'print-shop', name: 'Carbon correction copy', description: ['The faint original says eighteen beneath the later fourteen written on the pantry page.'], reading: ['Carbon copy: eighteen jars. The later pantry page says fourteen over the original number.'] },
   ],
   clues: [
     { id: 'shelf-count', placeId: 'pantry-office', name: 'Pantry shelf count', text: ['Fourteen jars are still on the pantry shelf. That count does not say how many were delivered before the school collected its share.'] },

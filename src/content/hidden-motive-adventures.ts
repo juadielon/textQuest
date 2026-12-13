@@ -88,9 +88,9 @@ const brambleBellShortPack = {
     },
   ],
   items: [
-    { id: 'motive-notes', placeId: 'committee-room', name: 'Motive notes', description: ['Three cards collect the claims you need to compare with the records.'] },
-    { id: 'parcel-card', placeId: 'loading-yard', name: 'Parcel card', description: ['The card records a short handcart trip from Bramble Hall with the handbell.'] },
-    { id: 'work-ticket', placeId: 'clock-shop', name: 'Work ticket', description: ['The repair ticket carries Kit’s initials, a cracked-grip note and a same-day payment.'] },
+    { id: 'motive-notes', placeId: 'committee-room', name: 'Motive notes', description: ['Three cards collect the claims you need to compare with the records.'], reading: ['Three cards list the possible reasons and questions to check against the records.'] },
+    { id: 'parcel-card', placeId: 'loading-yard', name: 'Parcel card', description: ['The card records a short handcart trip from Bramble Hall with the handbell.'], reading: ['Parcel card: handbell carried by handcart on a short trip from Bramble Hall.'] },
+    { id: 'work-ticket', placeId: 'clock-shop', name: 'Work ticket', description: ['The repair ticket carries Kit’s initials, a cracked-grip note and a same-day payment.'], reading: ['Work ticket: cracked grip. Same-day payment. Initialled by Kit.'] },
     { id: 'repaired-handbell', name: 'Repaired handbell', description: ['The Bramble Hall handbell is polished and fitted with a solid new wooden grip.'] },
   ],
   clues: [
@@ -293,8 +293,8 @@ const brambleBellMediumPack = {
     },
   ],
   items: [
-    { id: 'motive-notes', placeId: 'village-hall', name: 'Motive notes', description: ['Three cards list the possible reasons you need to test against the hall records.'] },
-    { id: 'repair-file', placeId: 'loading-yard', name: 'Repair file', description: ['The folder brings together the parcel, witness, inspection and storage records.'] },
+    { id: 'motive-notes', placeId: 'village-hall', name: 'Motive notes', description: ['Three cards list the possible reasons you need to test against the hall records.'], reading: ['Three cards list the possible reasons and questions to check against the hall records.'] },
+    { id: 'repair-file', placeId: 'loading-yard', name: 'Repair file', description: ['The folder brings together the parcel, witness, inspection and storage records.'], reading: ['This folder holds papers for following the handbell and its repair.'] },
     { id: 'repaired-handbell', name: 'Repaired handbell', description: ['The old handbell now has a solid grip and no loose brass.'] },
   ],
   clues: [
@@ -550,8 +550,8 @@ const brambleBellLongPack = {
     },
   ],
   items: [
-    { id: 'motive-dossier', placeId: 'village-hall', name: 'Motive dossier', description: ['This folder holds the three possible reasons and the questions needed to test each one.'] },
-    { id: 'repair-dossier', placeId: 'loading-yard', name: 'Repair dossier', description: ['This folder brings together the handcart, booking, witness and safety records.'] },
+    { id: 'motive-dossier', placeId: 'village-hall', name: 'Motive dossier', description: ['This folder holds the three possible reasons and the questions needed to test each one.'], reading: ['This folder lists the three possible reasons and questions to check against the records.'] },
+    { id: 'repair-dossier', placeId: 'loading-yard', name: 'Repair dossier', description: ['This folder brings together the handcart, booking, witness and safety records.'], reading: ['This folder holds papers for following the handbell and its repair.'] },
     { id: 'repaired-handbell', name: 'Repaired handbell', description: ['The Bramble Hall handbell is safe to use after its grip repair.'] },
   ],
   clues: [
