@@ -1139,13 +1139,36 @@ describe('renderPlayScreen', () => {
     expect(target.querySelector('.play-introduction')?.textContent).toBe('We gather in the hall.');
   });
 
-  it('keeps hidden item aliases grammatical inside authored object descriptions', () => {
+  it('keeps ordinary marks in the Wash room while the Rail mark is hidden', () => {
+    const target = document.createElement('main');
+    renderPlayScreen(target, parseShareWord('falseaccusation-short'));
+
+    for (const command of ['go Cake tent', 'go Records desk', 'go Witness bench', 'go Wash room']) {
+      type(target, command);
+    }
+
+    expect(target.querySelector('.play-description')?.textContent)
+      .toContain('One has a curved mark of red jam and a small silver scrape.');
+    type(target, 'take Jam cloth');
+    expect(target.querySelector('.play-sidebar')?.textContent)
+      .toContain('A cloth with a curved red mark and a thin silver scrape along one edge.');
+    expect(target.querySelector('.play-sidebar')?.textContent)
+      .toContain('The silver scrape and curved jam mark point in the same direction as the tilted table rail.');
+    expect(target.querySelector('.play-sidebar')?.textContent).not.toContain('Rail mark');
+  });
+
+  it('keeps generic aliases in prose but hides full names and multi-word aliases', () => {
     const pack: ContentPack = {
       ...tinyPack,
       places: tinyPack.places.map((place) =>
         place.id === 'gate'
-          ? { ...place, description: ['The empty gem stand makes everyone whisper.'] }
+          ? { ...place, description: [
+            'The empty gem stand makes everyone whisper. The quiet gem is missing.',
+            ' A hidden note points to the gem.',
+          ] }
           : place),
+      items: tinyPack.items.map((item) =>
+        item.id === 'hidden-gem' ? { ...item, name: 'very quiet gem' } : item),
     };
     mockFixedAdventure(tinyWorld, pack);
     const target = document.createElement('main');
@@ -1153,9 +1176,24 @@ describe('renderPlayScreen', () => {
     renderPlayScreen(target, settingsFor());
 
     expect(target.querySelector('.play-description')?.textContent)
-      .toBe('The empty stand makes everyone whisper.');
+      .toBe('The empty gem stand makes everyone whisper. something is missing. some evidence points to the gem.');
+  });
+
+  it('still hides a complete one-word name in authored prose', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      clues: tinyPack.clues.map((clue) =>
+        clue.id === 'hidden-note' ? { ...clue, name: 'Hush' } : clue),
+      places: tinyPack.places.map((place) =>
+        place.id === 'gate' ? { ...place, description: ['Hush is not yet known.'] } : place),
+    };
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+
+    renderPlayScreen(target, settingsFor());
+
     expect(target.querySelector('.play-description')?.textContent)
-      .not.toMatch(/an item|the item|something stand/i);
+      .toBe('some evidence is not yet known.');
   });
 
   it('does not hide a word shared by a discovered item and a hidden Place', () => {

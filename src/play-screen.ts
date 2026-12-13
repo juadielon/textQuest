@@ -286,7 +286,7 @@ export function renderPlayScreen(
         : 'What remains to be proved in this case?';
       return element('li', proved ? 'case-fact-proved' : 'case-fact-pending',
         proved
-          ? hideUndiscoveredNames(fact.claim, pack, world, state, targets, knownPlaces)
+          ? hideUndiscoveredNames(fact.claim, pack, world, state, targets, knownPlaces, true)
           : question);
     });
     const caseList = element('ol');
@@ -387,7 +387,7 @@ export function renderPlayScreen(
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
         command, pack, world, state, discoveredTargets(world, state), knownPlaces,
       )}`), element('p', undefined, hideUndiscoveredNames(
-        response, pack, world, state, discoveredTargets(world, state), knownPlaces,
+        response, pack, world, state, discoveredTargets(world, state), knownPlaces, true,
       ))));
     return response;
   };
@@ -556,12 +556,13 @@ function renderProse(
 ): string {
   const text = prose.map((part) => typeof part === 'string'
     ? part : entityName(part, pack, world, state, targets, knownPlaces)).join('');
-  return hideNames ? hideUndiscoveredNames(text, pack, world, state, targets, knownPlaces) : text;
+  return hideNames ? hideUndiscoveredNames(text, pack, world, state, targets, knownPlaces, true) : text;
 }
 
 function hideUndiscoveredNames(
   text: string, pack: ContentPack, world: PlayWorld, state: PlayState,
   targets: readonly CommandTarget[], knownPlaces: ReadonlySet<string>,
+  authoredProse = false,
 ): string {
   const discovered = new Set(targets.map(({ kind, id }) => `${kind}:${id}`));
   for (const id of world.publicEntityIds ?? []) discovered.add(id);
@@ -606,8 +607,10 @@ function hideUndiscoveredNames(
   const hidden = entities.filter((entity) => !isVisible(entity))
     .flatMap(({ name, replacement }) => [
       { name, replacement },
+      // Short command aliases can also be ordinary words in authored prose.
       ...aliasesFor(name).filter((alias) =>
         aliasOwners.get(alias.toLowerCase())?.size === 1
+        && (!authoredProse || /\s/.test(alias))
         && !commandWords.has(alias.toLowerCase())
         && !overlapsVisibleEntityName(alias))
         .map((alias) => ({ name: alias, replacement })),
