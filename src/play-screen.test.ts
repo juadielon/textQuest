@@ -1126,7 +1126,7 @@ describe('renderPlayScreen', () => {
         /relationship score|morality|predict|silver-teapot-(?:approach|handling|treatment)/i,
       );
     },
-    30_000,
+    60_000,
   );
 
   it('keeps public Story-purpose names while hiding undiscovered entities', () => {

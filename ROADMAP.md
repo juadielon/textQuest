@@ -107,11 +107,11 @@ World rules and checks for mutually exclusive choices and early win or failure e
 are prepared ([issue #79](https://github.com/juadielon/textQuest/issues/79)),
 building on [pull request #89](https://github.com/juadielon/textQuest/pull/89).
 Play supports choices and winning endings in those worlds, but no adventure
-generates them. Every Silver Teapot length and the Borrowed Honey Ledger short
-use authored early trust, mid-story handling and final treatment choices in
-Character Conversations. They alter testimony, later prose and Ending tone
-through normal PlayState while the culprit, Objective, proof and fixed share
-identity stay unchanged.
+generates them. Every Silver Teapot and Borrowed Honey Ledger run uses authored
+early trust, mid-story handling and final treatment choices in Character
+Conversations. They alter testimony, later prose and Ending tone through normal
+PlayState while the culprit, Objective, proof and fixed share identity stay
+unchanged.
 Failure endings stay refused until checkpoint recovery
 ([issue #82](https://github.com/juadielon/textQuest/issues/82)). This play
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
@@ -259,9 +259,9 @@ clicked choices follow the same action as typed aliases. Conversation responses
 stay in the response log and do not create found-clue entries; undo and replay
 keep their state coherent. All three supported genres use the same authored
 conversation format.
-Every Silver Teapot length and the Borrowed Honey Ledger short present
-consequential topics with those same controls and record each one as a normal
-mutually exclusive choice. The People involved section lists only the selected,
+Every Silver Teapot and Borrowed Honey Ledger run presents consequential
+topics with those same controls and records each one as a normal mutually
+exclusive choice. The People involved section lists only the selected,
 disclosed testimony summaries. Scene prose and Ending tone update from the same
 saved PlayState, without showing scores, predictions or hidden branch names.
 Puzzle completions and the authored Ending are appended to the response log.

@@ -473,7 +473,20 @@ const alteredLedgerMediumPack = {
     { id: 'cart-shed', name: 'Cart shed', description: ['Pip Rook has pinned up a route board showing each stop.'] },
     { id: 'market-lane', name: 'Market lane', description: ['The honey stall was closed, and no sale is listed for delivery day.'] },
     { id: 'print-shop', name: 'Print shop', description: ['The printer’s clean copy still shows the tally’s original total.'] },
-    { id: 'cobb-study', name: 'Cobb study', description: ['Clara Cobb’s working notes hold crossed-out sums and a hurried explanation.'] },
+    {
+      id: 'cobb-study', name: 'Cobb study',
+      description: ['Clara Cobb’s working notes hold crossed-out sums and a hurried explanation.'],
+      descriptionVariants: [
+        {
+          conditions: { stepsDone: ['hear-clara-out'] },
+          text: ['Clara has left the delayed school form open beside her working sums, ready to explain the sequence.'],
+        },
+        {
+          conditions: { stepsDone: ['keep-to-records'] },
+          text: ['Clara has separated the filed tally from the delayed school form and waits for each page to be checked.'],
+        },
+      ],
+    },
     { id: 'bridge-path', name: 'Bridge path', description: ['The handcart tracks show the cart crossing the bridge on its way out and back.'] },
     { id: 'honey-store', name: 'Honey store', description: ['Fourteen jars remain in the pantry, matching the end of the delivery route.'] },
     { id: 'council-room', name: 'Council room', description: ['A notice says transfers must be added to the delivery record before the final pantry count is filed.'] },
@@ -519,6 +532,26 @@ const alteredLedgerMediumPack = {
       motive: ['She needs a clear account without turning a wrong entry into a village argument.'],
       conversations: [
         { id: 'records', label: 'Independent records', aliases: ['ledger', 'proof'], response: ['Do not trust one page on its own. Compare the delivery, school, cart and print records before correcting the pantry book.'] },
+        {
+          id: 'hear-clara', label: 'Hear Clara out', aliases: ['hear Clara out', 'trust Clara'],
+          choiceStepId: 'hear-clara-out',
+          response: ['Give Clara room to explain how the school form arrived late. Then check her account against the separate delivery, route and print records.'],
+        },
+        {
+          id: 'records-first', label: 'Keep to the records', aliases: ['records first', 'check Clara'],
+          choiceStepId: 'keep-to-records',
+          response: ['Keep every record separate until the delivery, school, cart and print counts agree. Clara’s account can be checked after the papers.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'hear-clara-out',
+          summary: ['Mina said Clara should explain the filing sequence while the separate records are checked.'],
+        },
+        {
+          sourceStepId: 'keep-to-records',
+          summary: ['Mina said the separate records should be checked before relying on Clara’s account.'],
+        },
       ],
     },
     {
@@ -526,7 +559,42 @@ const alteredLedgerMediumPack = {
       description: ['Clara keeps her council ribbon straight, but she looks worried about the wrong total.'],
       motive: ['She wants to explain what she changed and put the missing school transfer on the record.'],
       conversations: [
-        { id: 'balance', label: 'The balanced page', aliases: ['altered', 'total'], response: ['Fourteen matched the jars left after the school collection. I changed the total before I added the school form, so I need to put the transfer beside the original delivery count.'] },
+        {
+          id: 'balance', label: 'The balanced page', aliases: ['altered', 'total'],
+          response: ['Fourteen matched the jars left after the school collection. I changed the total before I added the school form, so I need to put the transfer beside the original delivery count.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['let-nell-explain'] },
+              text: ['Nell’s account matches the delayed collection. I changed the shelf total first, then the school form gave us the missing four jars to add beside it.'],
+            },
+            {
+              conditions: { stepsDone: ['ask-nell-record-facts'] },
+              text: ['The record facts are clear: fourteen were left at the pantry and the school transfer added four. The correction must show both stages.'],
+            },
+          ],
+        },
+        {
+          id: 'room-for-correction', label: 'Give Clara room to put it right',
+          aliases: ['give Clara room', 'shared correction'],
+          choiceStepId: 'give-clara-room',
+          response: ['Let me explain the late transfer and help write the correction beside the original total. I will name my part plainly.'],
+        },
+        {
+          id: 'formal-correction', label: 'Keep the correction formal',
+          aliases: ['formal correction', 'formal'],
+          choiceStepId: 'keep-correction-formal',
+          response: ['I will follow the usual correction checks and record the fourteen-jar shelf count, the four-jar transfer and the original eighteen.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'give-clara-room',
+          summary: ['Clara said she wanted to explain the late transfer and help write its correction beside the original total.'],
+        },
+        {
+          sourceStepId: 'keep-correction-formal',
+          summary: ['Clara said she would correct all three stages through the usual record checks.'],
+        },
       ],
     },
     {
@@ -550,7 +618,40 @@ const alteredLedgerMediumPack = {
       description: ['Nell is the school cook, and she keeps food records beside her recipes.'],
       motive: ['She needs the school’s four jars entered as part of the delivery.'],
       conversations: [
-        { id: 'school', label: 'The school jars', aliases: ['four', 'transfer'], response: ['Four jars arrived here, and the meal list accounts for all four. Record them as a school transfer, not as missing stock.'] },
+        {
+          id: 'school', label: 'The school jars', aliases: ['four', 'transfer'],
+          response: ['Four jars arrived here, and the meal list accounts for all four. Record them as a school transfer, not as missing stock.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['hear-clara-out'] },
+              text: ['Clara asked me to keep the signed transfer with the correction. I can tell you how the form reached the ledger late.'],
+            },
+            {
+              conditions: { stepsDone: ['keep-to-records'] },
+              text: ['The signed form gives us four jars and a filing sequence. Check the transfer record before assigning responsibility.'],
+            },
+          ],
+        },
+        {
+          id: 'full-account', label: 'Ask for Nell’s full account', aliases: ['full account', 'Clara explanation'],
+          choiceStepId: 'let-nell-explain',
+          response: ['Clara asked for the school form as soon as it was signed, but the first collection had already left. I brought the four-jar transfer across later and kept a copy.'],
+        },
+        {
+          id: 'record-facts', label: 'Keep Nell to the record facts', aliases: ['record facts', 'bare facts'],
+          choiceStepId: 'ask-nell-record-facts',
+          response: ['The school signed for four jars. The pantry page did not yet include that transfer when it was taken to be filed.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'let-nell-explain',
+          summary: ['Nell said Clara’s school form arrived after the first collection, and Nell kept a copy of the four-jar transfer.'],
+        },
+        {
+          sourceStepId: 'ask-nell-record-facts',
+          summary: ['Nell said the school signed for four jars before that transfer appeared on the pantry page.'],
+        },
       ],
     },
     {
@@ -656,7 +757,11 @@ const alteredLedgerMediumPack = {
         'recover-original': ['compare-tally'],
         'file-correction': ['confirm-dispatch', 'confirm-weight', 'trace-school', 'account-school-use', 'trace-cart', 'recover-original'],
       },
-      endingIds: ['ledger-set-right-medium'],
+      endingIds: [
+        'ledger-set-right-medium',
+        'ledger-set-right-medium-room',
+        'ledger-set-right-medium-formal',
+      ],
     },
   ],
   endings: [
@@ -681,6 +786,50 @@ const alteredLedgerMediumPack = {
         ' changed the tally to fourteen so it matched the shelf before she added the school transfer. Eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry. You file the correction, and the honey-cake class starts on time.',
       ],
     },
+    {
+      id: 'ledger-set-right-medium-room',
+      conditions: { stepsDone: ['give-clara-room'] },
+      text: [
+        'The separate records fit one delivery. ',
+        { kind: 'character', id: 'idris' },
+        ' sent eighteen honey jars, and ',
+        { kind: 'character', id: 'orla' },
+        ' confirmed the full load at the scale. Four went to ',
+        { kind: 'character', id: 'nell' },
+        ' at the ',
+        { kind: 'place', id: 'school-kitchen' },
+        ', and ',
+        { kind: 'character', id: 'pip' },
+        ' recorded that stop on the cart route. ',
+        { kind: 'clue', id: 'press-copy' },
+        ' proves the original eighteen, while ',
+        { kind: 'character', id: 'clara' },
+        ' changed the tally to fourteen so it matched the shelf before she added the school transfer. Eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry. You file the correction, and the honey-cake class starts on time.',
+        ' Clara is thanked for explaining the delay and is given a clear place in correcting the record.',
+      ],
+    },
+    {
+      id: 'ledger-set-right-medium-formal',
+      conditions: { stepsDone: ['keep-correction-formal'] },
+      text: [
+        'The separate records fit one delivery. ',
+        { kind: 'character', id: 'idris' },
+        ' sent eighteen honey jars, and ',
+        { kind: 'character', id: 'orla' },
+        ' confirmed the full load at the scale. Four went to ',
+        { kind: 'character', id: 'nell' },
+        ' at the ',
+        { kind: 'place', id: 'school-kitchen' },
+        ', and ',
+        { kind: 'character', id: 'pip' },
+        ' recorded that stop on the cart route. ',
+        { kind: 'clue', id: 'press-copy' },
+        ' proves the original eighteen, while ',
+        { kind: 'character', id: 'clara' },
+        ' changed the tally to fourteen so it matched the shelf before she added the school transfer. Eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry. You file the correction, and the honey-cake class starts on time.',
+        ' Clara completes the correction through the usual record checks, with the delay and total set out plainly.',
+      ],
+    },
   ],
   solution: {
     steps: [
@@ -692,6 +841,40 @@ const alteredLedgerMediumPack = {
       { id: 'trace-cart', placeId: 'cart-shed', conditions: { itemsHeld: ['evidence-folio'], cluesRevealed: ['cart-manifest', 'route-mark'], stepsDone: ['confirm-dispatch'] }, effects: [{ kind: 'unlock-exit', exitId: 'cart-market' }] },
       { id: 'recover-original', placeId: 'print-shop', conditions: { itemsHeld: ['evidence-folio'], cluesRevealed: ['press-copy', 'printer-proof'], stepsDone: ['compare-tally'] }, effects: [{ kind: 'unlock-exit', exitId: 'print-study' }] },
       { id: 'file-correction', placeId: 'record-desk', conditions: { itemsHeld: ['evidence-folio'], cluesRevealed: ['correction-counterfoil', 'clara-memo'], stepsDone: ['confirm-dispatch', 'confirm-weight', 'trace-school', 'account-school-use', 'trace-cart', 'recover-original'] }, effects: [] },
+      {
+        id: 'hear-clara-out', placeId: 'village-hall',
+        conditions: {}, effects: [], choiceId: 'clara-trust',
+      },
+      {
+        id: 'keep-to-records', placeId: 'village-hall',
+        conditions: {}, effects: [], choiceId: 'clara-trust',
+      },
+      {
+        id: 'let-nell-explain', placeId: 'school-kitchen',
+        conditions: { choicesMade: ['clara-trust'] },
+        effects: [], choiceId: 'transfer-handling',
+      },
+      {
+        id: 'ask-nell-record-facts', placeId: 'school-kitchen',
+        conditions: { choicesMade: ['clara-trust'] },
+        effects: [], choiceId: 'transfer-handling',
+      },
+      {
+        id: 'give-clara-room', placeId: 'cobb-study',
+        conditions: {
+          stepsDone: ['recover-original'],
+          choicesMade: ['clara-trust', 'transfer-handling'],
+        },
+        effects: [], choiceId: 'clara-treatment',
+      },
+      {
+        id: 'keep-correction-formal', placeId: 'cobb-study',
+        conditions: {
+          stepsDone: ['recover-original'],
+          choicesMade: ['clara-trust', 'transfer-handling'],
+        },
+        effects: [], choiceId: 'clara-treatment',
+      },
     ],
     goal: {
       placeId: 'record-desk',
@@ -721,6 +904,20 @@ const alteredLedgerMedium: FixedAdventure = {
       { id: 'cart-divided-load', claim: 'Pip Rook delivered four jars to the school and fourteen to the pantry.', sourceStepId: 'trace-cart', entityRefs: [{ kind: 'place', id: 'cart-shed' }, { kind: 'character', id: 'pip' }, { kind: 'clue', id: 'cart-manifest' }] },
       { id: 'original-eighteen', claim: 'Bram Quill’s original press copy shows eighteen before Clara changed the total.', sourceStepId: 'recover-original', entityRefs: [{ kind: 'place', id: 'print-shop' }, { kind: 'character', id: 'bram' }, { kind: 'clue', id: 'press-copy' }] },
       { id: 'clara-explained-correction', claim: 'Clara changed the total from eighteen to fourteen before adding the school transfer, and you filed the complete correction.', sourceStepId: 'file-correction', entityRefs: [{ kind: 'place', id: 'record-desk' }, { kind: 'character', id: 'clara' }, { kind: 'clue', id: 'correction-counterfoil' }, { kind: 'clue', id: 'clara-memo' }] },
+    ],
+    consequenceFacts: [
+      {
+        id: 'clara-room-given-medium',
+        claim: 'Clara is thanked for explaining the delay and is given a clear place in correcting the record.',
+        sourceStepId: 'give-clara-room',
+        entityRefs: [{ kind: 'character', id: 'clara' }],
+      },
+      {
+        id: 'clara-formal-correction-medium',
+        claim: 'Clara completes the correction through the usual record checks, with the delay and total set out plainly.',
+        sourceStepId: 'keep-correction-formal',
+        entityRefs: [{ kind: 'character', id: 'clara' }],
+      },
     ],
     storyPurpose: {
       text: 'Explain why the pantry tally does not match the delivery records.',
@@ -760,6 +957,76 @@ const alteredLedgerMedium: FixedAdventure = {
         ],
       },
     ]),
+    endingVariants: [
+      linkEndingProof('ledger-set-right-medium-room', [
+        {
+          prose: 'The separate records fit one delivery. ',
+          factIds: [
+            'pantry-total-fourteen', 'dispatch-eighteen', 'weight-eighteen',
+            'school-received-four', 'school-used-four', 'cart-divided-load',
+            'original-eighteen', 'clara-explained-correction',
+          ],
+        },
+        { prose: { kind: 'character', id: 'idris' }, factIds: ['dispatch-eighteen'] },
+        { prose: ' sent eighteen honey jars, and ', factIds: ['dispatch-eighteen', 'weight-eighteen'] },
+        { prose: { kind: 'character', id: 'orla' }, factIds: ['weight-eighteen'] },
+        { prose: ' confirmed the full load at the scale. Four went to ', factIds: ['weight-eighteen', 'school-received-four'] },
+        { prose: { kind: 'character', id: 'nell' }, factIds: ['school-received-four'] },
+        { prose: ' at the ', factIds: ['school-received-four'] },
+        { prose: { kind: 'place', id: 'school-kitchen' }, factIds: ['school-received-four'] },
+        { prose: ', and ', factIds: ['cart-divided-load'] },
+        { prose: { kind: 'character', id: 'pip' }, factIds: ['cart-divided-load'] },
+        { prose: ' recorded that stop on the cart route. ', factIds: ['cart-divided-load', 'school-used-four'] },
+        { prose: { kind: 'clue', id: 'press-copy' }, factIds: ['original-eighteen'] },
+        { prose: ' proves the original eighteen, while ', factIds: ['original-eighteen'] },
+        { prose: { kind: 'character', id: 'clara' }, factIds: ['clara-explained-correction'] },
+        {
+          prose: ' changed the tally to fourteen so it matched the shelf before she added the school transfer. Eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry. You file the correction, and the honey-cake class starts on time.',
+          factIds: [
+            'pantry-total-fourteen', 'school-received-four', 'school-used-four',
+            'clara-explained-correction',
+          ],
+        },
+        {
+          prose: ' Clara is thanked for explaining the delay and is given a clear place in correcting the record.',
+          factIds: ['clara-room-given-medium'],
+        },
+      ]),
+      linkEndingProof('ledger-set-right-medium-formal', [
+        {
+          prose: 'The separate records fit one delivery. ',
+          factIds: [
+            'pantry-total-fourteen', 'dispatch-eighteen', 'weight-eighteen',
+            'school-received-four', 'school-used-four', 'cart-divided-load',
+            'original-eighteen', 'clara-explained-correction',
+          ],
+        },
+        { prose: { kind: 'character', id: 'idris' }, factIds: ['dispatch-eighteen'] },
+        { prose: ' sent eighteen honey jars, and ', factIds: ['dispatch-eighteen', 'weight-eighteen'] },
+        { prose: { kind: 'character', id: 'orla' }, factIds: ['weight-eighteen'] },
+        { prose: ' confirmed the full load at the scale. Four went to ', factIds: ['weight-eighteen', 'school-received-four'] },
+        { prose: { kind: 'character', id: 'nell' }, factIds: ['school-received-four'] },
+        { prose: ' at the ', factIds: ['school-received-four'] },
+        { prose: { kind: 'place', id: 'school-kitchen' }, factIds: ['school-received-four'] },
+        { prose: ', and ', factIds: ['cart-divided-load'] },
+        { prose: { kind: 'character', id: 'pip' }, factIds: ['cart-divided-load'] },
+        { prose: ' recorded that stop on the cart route. ', factIds: ['cart-divided-load', 'school-used-four'] },
+        { prose: { kind: 'clue', id: 'press-copy' }, factIds: ['original-eighteen'] },
+        { prose: ' proves the original eighteen, while ', factIds: ['original-eighteen'] },
+        { prose: { kind: 'character', id: 'clara' }, factIds: ['clara-explained-correction'] },
+        {
+          prose: ' changed the tally to fourteen so it matched the shelf before she added the school transfer. Eighteen honey jars arrived, four went to the school kitchen, and fourteen stayed at the pantry. You file the correction, and the honey-cake class starts on time.',
+          factIds: [
+            'pantry-total-fourteen', 'school-received-four', 'school-used-four',
+            'clara-explained-correction',
+          ],
+        },
+        {
+          prose: ' Clara completes the correction through the usual record checks, with the delay and total set out plainly.',
+          factIds: ['clara-formal-correction-medium'],
+        },
+      ]),
+    ],
   },
 };
 
@@ -783,7 +1050,20 @@ const alteredLedgerLongPack = {
     { id: 'print-shop', name: 'Print shop', description: ['Bram Quill’s clean print copy shows eighteen beneath the later darker writing.'] },
     { id: 'press-room', name: 'Press room', description: ['A dated print record shows when the clean copy left the press.'] },
     { id: 'clerk-passage', name: 'Clerk passage', description: ['Transfer forms wait in a tray under a note about the final collection of the day.'] },
-    { id: 'cobb-study', name: 'Cobb study', description: ['Clara Cobb’s notes include a set of sums and an unfinished explanation.'] },
+    {
+      id: 'cobb-study', name: 'Cobb study',
+      description: ['Clara Cobb’s notes include a set of sums and an unfinished explanation.'],
+      descriptionVariants: [
+        {
+          conditions: { stepsDone: ['hear-clara-out'] },
+          text: ['Clara has set the delayed transfer beside her sums and the route records, ready to explain the order of the work.'],
+        },
+        {
+          conditions: { stepsDone: ['keep-to-records'] },
+          text: ['Clara has numbered each record and kept the delayed transfer separate until the full route is proved.'],
+        },
+      ],
+    },
     { id: 'bridge-path', name: 'Bridge path', description: ['The tracks show the cart crossing once with the full load and later with the pantry share.'] },
     { id: 'honey-store', name: 'Honey store', description: ['The fourteen pantry jars stand in plain view. They are not hidden among the stores.'] },
     { id: 'rose-garden', name: 'Rose garden', description: ['A bench gives a clear view of the pantry and the path towards the school.'] },
@@ -847,6 +1127,26 @@ const alteredLedgerLongPack = {
       motive: ['She wants the full delivery explained before anyone blames a neighbour.'],
       conversations: [
         { id: 'threads', label: 'The evidence threads', aliases: ['records', 'ledger'], response: ['Start with the delivery count. Then compare the school, cart and print records to work out whether they counted the same jars at different stages.'] },
+        {
+          id: 'hear-clara', label: 'Hear Clara out', aliases: ['hear Clara out', 'trust Clara'],
+          choiceStepId: 'hear-clara-out',
+          response: ['Give Clara room to explain the delayed form, then lay that account beside the delivery, route and print records. Every part still has to agree.'],
+        },
+        {
+          id: 'records-first', label: 'Keep to the records', aliases: ['records first', 'check Clara'],
+          choiceStepId: 'keep-to-records',
+          response: ['Keep the jar counts, transfer, route and print stages separate until the papers agree. Clara’s account should meet the same test.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'hear-clara-out',
+          summary: ['Mina said Clara should explain the delayed form while its account is checked against the separate records.'],
+        },
+        {
+          sourceStepId: 'keep-to-records',
+          summary: ['Mina said every record stage should be checked before relying on Clara’s account.'],
+        },
       ],
     },
     {
@@ -878,7 +1178,40 @@ const alteredLedgerLongPack = {
       description: ['Nell keeps the school kitchen’s recipes, forms and meal records together.'],
       motive: ['She wants the four jars recorded as a transfer, not as missing stock.'],
       conversations: [
-        { id: 'transfer', label: 'The school transfer', aliases: ['four', 'jars'], response: ['We received four jars for the cooking class. The meal record and class list account for every jar.'] },
+        {
+          id: 'transfer', label: 'The school transfer', aliases: ['four', 'jars'],
+          response: ['We received four jars for the cooking class. The meal record and class list account for every jar.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['hear-clara-out'] },
+              text: ['Clara asked me to keep the signed transfer with the correction. I can explain how the first collection missed it without losing the school’s copy.'],
+            },
+            {
+              conditions: { stepsDone: ['keep-to-records'] },
+              text: ['The class, receipt and filing records all account for four jars. Check each stage before deciding who handled the late form.'],
+            },
+          ],
+        },
+        {
+          id: 'full-account', label: 'Ask for Nell’s full account', aliases: ['full account', 'Clara explanation'],
+          choiceStepId: 'let-nell-explain',
+          response: ['Clara asked for the school form with the first collection, but that messenger left before I had signed it. I sent it and kept a copy after the jars were counted into the class.'],
+        },
+        {
+          id: 'record-facts', label: 'Keep Nell to the record facts', aliases: ['record facts', 'bare facts'],
+          choiceStepId: 'ask-nell-record-facts',
+          response: ['The signed transfer records four jars. The filing copy reached the pantry after the shelf count had been written, while the school copy remained here.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'let-nell-explain',
+          summary: ['Nell said the first messenger left before the four-jar transfer was signed, so she sent the form later and kept a copy.'],
+        },
+        {
+          sourceStepId: 'ask-nell-record-facts',
+          summary: ['Nell said the signed four-jar transfer reached the pantry after the shelf count was written.'],
+        },
       ],
     },
     {
@@ -918,7 +1251,42 @@ const alteredLedgerLongPack = {
       description: ['Clara has a neat apology hidden under a page of rushed sums.'],
       motive: ['She wants to explain why the pantry page was changed before the school form was added.'],
       conversations: [
-        { id: 'change', label: 'The changed tally', aliases: ['fourteen', 'transfer'], response: ['The school form arrived late. I changed eighteen to fourteen to match the jars on the shelf, planning to add the transfer note later.'] },
+        {
+          id: 'change', label: 'The changed tally', aliases: ['fourteen', 'transfer'],
+          response: ['The school form arrived late. I changed eighteen to fourteen to match the jars on the shelf, planning to add the transfer note later.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['let-nell-explain'] },
+              text: ['Nell’s account matches the delivery route. I changed the shelf total while the signed form was still on its way, then kept the transfer copy beside the unfinished correction.'],
+            },
+            {
+              conditions: { stepsDone: ['ask-nell-record-facts'] },
+              text: ['The school form reached the pantry after the shelf count. I can now set that late transfer beside the original eighteen without changing what either record counted.'],
+            },
+          ],
+        },
+        {
+          id: 'room-for-correction', label: 'Give Clara room to put it right',
+          aliases: ['give Clara room', 'shared correction'],
+          choiceStepId: 'give-clara-room',
+          response: ['Let me set the delayed transfer beside the route and print records and help explain the correction to everyone who relies on it.'],
+        },
+        {
+          id: 'formal-correction', label: 'Keep the correction formal',
+          aliases: ['formal correction', 'formal'],
+          choiceStepId: 'keep-correction-formal',
+          response: ['I will file the correction through the usual checks, with the delivery, school transfer, route and pantry count kept in their own stages.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'give-clara-room',
+          summary: ['Clara said she wanted to explain the delayed transfer beside the route and print records.'],
+        },
+        {
+          sourceStepId: 'keep-correction-formal',
+          summary: ['Clara said she would keep each delivery stage explicit through the formal correction checks.'],
+        },
       ],
     },
   ],
@@ -1040,7 +1408,11 @@ const alteredLedgerLongPack = {
         'recover-original': ['rule-out-sale'],
         'file-correction': ['recover-original'],
       },
-      endingIds: ['ledger-set-right-long'],
+      endingIds: [
+        'ledger-set-right-long',
+        'ledger-set-right-long-room',
+        'ledger-set-right-long-formal',
+      ],
     },
   ],
   endings: [
@@ -1072,6 +1444,64 @@ const alteredLedgerLongPack = {
         ' to fourteen to match the pantry shelf because the school transfer form reached her late. The correction proves that eighteen jars left the bee yard, four went to the school, and fourteen stayed at the pantry. You file the full delivery record and the missing transfer.',
       ],
     },
+    {
+      id: 'ledger-set-right-long-room',
+      conditions: { stepsDone: ['give-clara-room'] },
+      text: [
+        { kind: 'character', id: 'idris' },
+        ' sent eighteen honey jars. ',
+        { kind: 'character', id: 'orla' },
+        ' and ',
+        { kind: 'character', id: 'kit' },
+        ' independently confirm the full load. ',
+        { kind: 'character', id: 'nell' },
+        ' and ',
+        { kind: 'character', id: 'tavi' },
+        ' account for the four jars used at the school. ',
+        { kind: 'character', id: 'pip' },
+        ' records the divided route, while ',
+        { kind: 'character', id: 'ada' },
+        ' proves there was no market sale. ',
+        { kind: 'character', id: 'bram' },
+        ' preserved ',
+        { kind: 'clue', id: 'press-copy' },
+        ' with the original total of eighteen. ',
+        { kind: 'character', id: 'clara' },
+        ' changed the ',
+        { kind: 'clue', id: 'official-tally' },
+        ' to fourteen to match the pantry shelf because the school transfer form reached her late. The correction proves that eighteen jars left the bee yard, four went to the school, and fourteen stayed at the pantry. You file the full delivery record and the missing transfer.',
+        ' Clara is thanked for explaining the delayed transfer and is given a clear place in the final filing.',
+      ],
+    },
+    {
+      id: 'ledger-set-right-long-formal',
+      conditions: { stepsDone: ['keep-correction-formal'] },
+      text: [
+        { kind: 'character', id: 'idris' },
+        ' sent eighteen honey jars. ',
+        { kind: 'character', id: 'orla' },
+        ' and ',
+        { kind: 'character', id: 'kit' },
+        ' independently confirm the full load. ',
+        { kind: 'character', id: 'nell' },
+        ' and ',
+        { kind: 'character', id: 'tavi' },
+        ' account for the four jars used at the school. ',
+        { kind: 'character', id: 'pip' },
+        ' records the divided route, while ',
+        { kind: 'character', id: 'ada' },
+        ' proves there was no market sale. ',
+        { kind: 'character', id: 'bram' },
+        ' preserved ',
+        { kind: 'clue', id: 'press-copy' },
+        ' with the original total of eighteen. ',
+        { kind: 'character', id: 'clara' },
+        ' changed the ',
+        { kind: 'clue', id: 'official-tally' },
+        ' to fourteen to match the pantry shelf because the school transfer form reached her late. The correction proves that eighteen jars left the bee yard, four went to the school, and fourteen stayed at the pantry. You file the full delivery record and the missing transfer.',
+        ' Clara completes the correction through the usual record checks, with every delivery stage kept explicit.',
+      ],
+    },
   ],
   solution: {
     steps: [
@@ -1087,6 +1517,40 @@ const alteredLedgerLongPack = {
       { id: 'rule-out-sale', placeId: 'honey-stall', conditions: { itemsHeld: ['evidence-folio'], cluesRevealed: ['stall-book', 'stall-board'], stepsDone: ['confirm-track'] }, effects: [{ kind: 'unlock-exit', exitId: 'stall-print' }] },
       { id: 'recover-original', placeId: 'print-shop', conditions: { itemsHeld: ['evidence-folio'], cluesRevealed: ['press-copy', 'ink-pressure'], stepsDone: ['rule-out-sale'] }, effects: [{ kind: 'unlock-exit', exitId: 'print-press' }] },
       { id: 'file-correction', placeId: 'record-desk', conditions: { itemsHeld: ['evidence-folio'], cluesRevealed: ['delayed-transfer', 'clara-memo'], stepsDone: ['recover-original'] }, effects: [] },
+      {
+        id: 'hear-clara-out', placeId: 'village-hall',
+        conditions: {}, effects: [], choiceId: 'clara-trust',
+      },
+      {
+        id: 'keep-to-records', placeId: 'village-hall',
+        conditions: {}, effects: [], choiceId: 'clara-trust',
+      },
+      {
+        id: 'let-nell-explain', placeId: 'school-kitchen',
+        conditions: { choicesMade: ['clara-trust'] },
+        effects: [], choiceId: 'transfer-handling',
+      },
+      {
+        id: 'ask-nell-record-facts', placeId: 'school-kitchen',
+        conditions: { choicesMade: ['clara-trust'] },
+        effects: [], choiceId: 'transfer-handling',
+      },
+      {
+        id: 'give-clara-room', placeId: 'cobb-study',
+        conditions: {
+          stepsDone: ['recover-original'],
+          choicesMade: ['clara-trust', 'transfer-handling'],
+        },
+        effects: [], choiceId: 'clara-treatment',
+      },
+      {
+        id: 'keep-correction-formal', placeId: 'cobb-study',
+        conditions: {
+          stepsDone: ['recover-original'],
+          choicesMade: ['clara-trust', 'transfer-handling'],
+        },
+        effects: [], choiceId: 'clara-treatment',
+      },
     ],
     goal: {
       placeId: 'record-desk',
@@ -1120,6 +1584,20 @@ const alteredLedgerLong: FixedAdventure = {
       { id: 'market-no-sale', claim: 'Ada Purl’s independent market records show no honey sale.', sourceStepId: 'rule-out-sale', entityRefs: [{ kind: 'place', id: 'honey-stall' }, { kind: 'character', id: 'ada' }, { kind: 'clue', id: 'stall-book' }] },
       { id: 'original-total-eighteen', claim: 'Bram Quill preserved an original total of eighteen before Clara wrote fourteen over it.', sourceStepId: 'recover-original', entityRefs: [{ kind: 'place', id: 'print-shop' }, { kind: 'character', id: 'bram' }, { kind: 'clue', id: 'press-copy' }] },
       { id: 'clara-corrected-record', claim: 'Clara changed the total to fourteen to match the pantry shelf because the school transfer form reached her late, and you filed the full correction.', sourceStepId: 'file-correction', entityRefs: [{ kind: 'place', id: 'record-desk' }, { kind: 'character', id: 'clara' }, { kind: 'clue', id: 'delayed-transfer' }, { kind: 'clue', id: 'clara-memo' }] },
+    ],
+    consequenceFacts: [
+      {
+        id: 'clara-room-given-long',
+        claim: 'Clara is thanked for explaining the delayed transfer and is given a clear place in the final filing.',
+        sourceStepId: 'give-clara-room',
+        entityRefs: [{ kind: 'character', id: 'clara' }],
+      },
+      {
+        id: 'clara-formal-correction-long',
+        claim: 'Clara completes the correction through the usual record checks, with every delivery stage kept explicit.',
+        sourceStepId: 'keep-correction-formal',
+        entityRefs: [{ kind: 'character', id: 'clara' }],
+      },
     ],
     storyPurpose: {
       text: 'Explain why the records give different counts for one honey delivery.',
@@ -1160,6 +1638,78 @@ const alteredLedgerLong: FixedAdventure = {
         ],
       },
     ]),
+    endingVariants: [
+      linkEndingProof('ledger-set-right-long-room', [
+        { prose: { kind: 'character', id: 'idris' }, factIds: ['dispatch-count-eighteen'] },
+        { prose: ' sent eighteen honey jars. ', factIds: ['dispatch-count-eighteen'] },
+        { prose: { kind: 'character', id: 'orla' }, factIds: ['weight-count-eighteen'] },
+        { prose: ' and ', factIds: ['weight-count-eighteen', 'seal-count-eighteen'] },
+        { prose: { kind: 'character', id: 'kit' }, factIds: ['seal-count-eighteen'] },
+        { prose: ' independently confirm the full load. ', factIds: ['weight-count-eighteen', 'seal-count-eighteen'] },
+        { prose: { kind: 'character', id: 'nell' }, factIds: ['school-received-four'] },
+        { prose: ' and ', factIds: ['school-received-four', 'school-used-four', 'class-used-four'] },
+        { prose: { kind: 'character', id: 'tavi' }, factIds: ['class-used-four'] },
+        { prose: ' account for the four jars used at the school. ', factIds: ['school-received-four', 'school-used-four', 'class-used-four'] },
+        { prose: { kind: 'character', id: 'pip' }, factIds: ['cart-divided-eighteen', 'track-confirmed-route'] },
+        { prose: ' records the divided route, while ', factIds: ['cart-divided-eighteen', 'track-confirmed-route'] },
+        { prose: { kind: 'character', id: 'ada' }, factIds: ['market-no-sale'] },
+        { prose: ' proves there was no market sale. ', factIds: ['market-no-sale'] },
+        { prose: { kind: 'character', id: 'bram' }, factIds: ['original-total-eighteen'] },
+        { prose: ' preserved ', factIds: ['original-total-eighteen'] },
+        { prose: { kind: 'clue', id: 'press-copy' }, factIds: ['original-total-eighteen'] },
+        { prose: ' with the original total of eighteen. ', factIds: ['original-total-eighteen'] },
+        { prose: { kind: 'character', id: 'clara' }, factIds: ['clara-corrected-record'] },
+        { prose: ' changed the ', factIds: ['clara-corrected-record', 'pantry-count-fourteen'] },
+        { prose: { kind: 'clue', id: 'official-tally' }, factIds: ['clara-corrected-record', 'pantry-count-fourteen'] },
+        {
+          prose: ' to fourteen to match the pantry shelf because the school transfer form reached her late. The correction proves that eighteen jars left the bee yard, four went to the school, and fourteen stayed at the pantry. You file the full delivery record and the missing transfer.',
+          factIds: [
+            'pantry-count-fourteen', 'dispatch-count-eighteen', 'school-received-four',
+            'cart-divided-eighteen', 'track-confirmed-route', 'market-no-sale',
+            'original-total-eighteen', 'clara-corrected-record',
+          ],
+        },
+        {
+          prose: ' Clara is thanked for explaining the delayed transfer and is given a clear place in the final filing.',
+          factIds: ['clara-room-given-long'],
+        },
+      ]),
+      linkEndingProof('ledger-set-right-long-formal', [
+        { prose: { kind: 'character', id: 'idris' }, factIds: ['dispatch-count-eighteen'] },
+        { prose: ' sent eighteen honey jars. ', factIds: ['dispatch-count-eighteen'] },
+        { prose: { kind: 'character', id: 'orla' }, factIds: ['weight-count-eighteen'] },
+        { prose: ' and ', factIds: ['weight-count-eighteen', 'seal-count-eighteen'] },
+        { prose: { kind: 'character', id: 'kit' }, factIds: ['seal-count-eighteen'] },
+        { prose: ' independently confirm the full load. ', factIds: ['weight-count-eighteen', 'seal-count-eighteen'] },
+        { prose: { kind: 'character', id: 'nell' }, factIds: ['school-received-four'] },
+        { prose: ' and ', factIds: ['school-received-four', 'school-used-four', 'class-used-four'] },
+        { prose: { kind: 'character', id: 'tavi' }, factIds: ['class-used-four'] },
+        { prose: ' account for the four jars used at the school. ', factIds: ['school-received-four', 'school-used-four', 'class-used-four'] },
+        { prose: { kind: 'character', id: 'pip' }, factIds: ['cart-divided-eighteen', 'track-confirmed-route'] },
+        { prose: ' records the divided route, while ', factIds: ['cart-divided-eighteen', 'track-confirmed-route'] },
+        { prose: { kind: 'character', id: 'ada' }, factIds: ['market-no-sale'] },
+        { prose: ' proves there was no market sale. ', factIds: ['market-no-sale'] },
+        { prose: { kind: 'character', id: 'bram' }, factIds: ['original-total-eighteen'] },
+        { prose: ' preserved ', factIds: ['original-total-eighteen'] },
+        { prose: { kind: 'clue', id: 'press-copy' }, factIds: ['original-total-eighteen'] },
+        { prose: ' with the original total of eighteen. ', factIds: ['original-total-eighteen'] },
+        { prose: { kind: 'character', id: 'clara' }, factIds: ['clara-corrected-record'] },
+        { prose: ' changed the ', factIds: ['clara-corrected-record', 'pantry-count-fourteen'] },
+        { prose: { kind: 'clue', id: 'official-tally' }, factIds: ['clara-corrected-record', 'pantry-count-fourteen'] },
+        {
+          prose: ' to fourteen to match the pantry shelf because the school transfer form reached her late. The correction proves that eighteen jars left the bee yard, four went to the school, and fourteen stayed at the pantry. You file the full delivery record and the missing transfer.',
+          factIds: [
+            'pantry-count-fourteen', 'dispatch-count-eighteen', 'school-received-four',
+            'cart-divided-eighteen', 'track-confirmed-route', 'market-no-sale',
+            'original-total-eighteen', 'clara-corrected-record',
+          ],
+        },
+        {
+          prose: ' Clara completes the correction through the usual record checks, with every delivery stage kept explicit.',
+          factIds: ['clara-formal-correction-long'],
+        },
+      ]),
+    ],
   },
 };
 
