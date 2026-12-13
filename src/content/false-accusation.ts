@@ -12,6 +12,16 @@ const shortPlaces = [
   {
     id: 'cake-tent', name: 'Cake tent',
     description: ['Mr Bramble stands beside the marmalade display and repeats that Ada took the missing judging spoon.'],
+    descriptionVariants: [
+      {
+        conditions: { stepsDone: ['hear-ada-first'] },
+        text: ['Mr Bramble has the empty spoon holder in front of him, while Ada’s account keeps the room from settling on a culprit.'],
+      },
+      {
+        conditions: { stepsDone: ['check-records-first'] },
+        text: ['Mr Bramble has the empty spoon holder in front of him, but the written count is still being treated as the next witness.'],
+      },
+    ],
   },
   {
     id: 'records-desk', name: 'Records desk',
@@ -77,6 +87,26 @@ const shortPack = {
           id: 'accusation', label: 'The missing spoon', aliases: ['spoon', 'accusation'],
           response: ['I carried the empty baskets away at 10:10. Mr Bramble noticed the spoon later, so check when it was last counted.'],
         },
+        {
+          id: 'hear-first', label: 'Give Ada the first word', aliases: ['hear Ada first', 'listen to Ada'],
+          choiceStepId: 'hear-ada-first',
+          response: ['I will tell you what happened, but please keep checking the records even when my account makes sense.'],
+        },
+        {
+          id: 'records-first', label: 'Check the records first', aliases: ['records first', 'written records'],
+          choiceStepId: 'check-records-first',
+          response: ['Start with the count and the route. My account should stand or fall beside them.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'hear-ada-first',
+          summary: ['Ada asked for her account to be heard while the records were still checked.'],
+        },
+        {
+          sourceStepId: 'check-records-first',
+          summary: ['Ada asked for the written records to be checked beside her account.'],
+        },
       ],
     },
     {
@@ -87,6 +117,36 @@ const shortPack = {
         {
           id: 'claim', label: 'His claim', aliases: ['ada', 'spoon'],
           response: ['Take the Accusation card to the Records desk. The written times there will show whether my claim makes sense.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['hear-ada-first'] },
+              text: ['Ada has given you an account. I still made the claim, so check the written times before anyone settles it.'],
+            },
+            {
+              conditions: { stepsDone: ['check-records-first'] },
+              text: ['Keep to the written times. I made the claim from the basket, not from a checked count.'],
+            },
+          ],
+        },
+        {
+          id: 'explain-claim', label: 'Ask Bramble to explain his claim',
+          aliases: ['explain the claim', 'why accuse Ada'], choiceStepId: 'explain-bramble-claim',
+          response: ['I saw Ada leave with a basket and filled the gap with my suspicion. I should explain where the facts ended and my guess began.'],
+        },
+        {
+          id: 'written-facts', label: 'Ask Bramble for the written facts',
+          aliases: ['written facts', 'facts behind the claim'], choiceStepId: 'ask-bramble-for-facts',
+          response: ['The only written fact is the later spoon count. The basket was my assumption, not a second record.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'explain-bramble-claim',
+          summary: ['Mr Bramble said his accusation filled a gap with suspicion after Ada left with a basket.'],
+        },
+        {
+          sourceStepId: 'ask-bramble-for-facts',
+          summary: ['Mr Bramble said the later count was written fact and the basket was his assumption.'],
         },
       ],
     },
@@ -98,6 +158,36 @@ const shortPack = {
         {
           id: 'timing', label: 'Ada’s route', aliases: ['ada', 'basket', 'time'],
           response: ['Ada passed me in the lane before the preserve table tipped. I saw the jam cloth move after she had gone.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['explain-bramble-claim'] },
+              text: ['Mr Bramble has separated his guess from the records. Ada passed me before the table tipped, and I saw the jam cloth move later.'],
+            },
+            {
+              conditions: { stepsDone: ['ask-bramble-for-facts'] },
+              text: ['The written count and my sighting agree on the order: Ada passed first, and the jam cloth moved later.'],
+            },
+          ],
+        },
+        {
+          id: 'include-ada', label: 'Include Ada in the ruling',
+          aliases: ['include Ada', 'let Ada be heard'], choiceStepId: 'include-ada-in-ruling',
+          response: ['Bring Ada into the explanation. She can hear how her route fits the count and table trail without becoming a suspect again.'],
+        },
+        {
+          id: 'formal-ruling', label: 'Let the ruling stay formal',
+          aliases: ['formal ruling', 'records only'], choiceStepId: 'keep-ruling-formal',
+          response: ['Present the count and table trail in order. Keep the ruling calm and separate from any judgement about Ada’s character.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'include-ada-in-ruling',
+          summary: ['Kit asked for Ada to hear how her route fitted the count and table trail.'],
+        },
+        {
+          sourceStepId: 'keep-ruling-formal',
+          summary: ['Kit asked for the count and table trail to be presented without judging Ada’s character.'],
         },
       ],
     },
@@ -192,7 +282,11 @@ const shortPack = {
         'recover-spoon': ['trace-spoon'],
         'clear-ada': ['recover-spoon'],
       },
-      endingIds: ['fair-reveal-short'],
+      endingIds: [
+        'fair-reveal-short',
+        'fair-reveal-short-voice',
+        'fair-reveal-short-formal',
+      ],
     },
   ],
   endings: [
@@ -200,6 +294,22 @@ const shortPack = {
       id: 'fair-reveal-short',
       conditions: {},
       text: ['The signed count shows the spoon was still at the cake tent after Ada left. The jam marks lead under the loose table, where you recover it. With the spoon returned and the timing proved, the judges rule that Ada did not take it.'],
+    },
+    {
+      id: 'fair-reveal-short-voice',
+      conditions: { stepsDone: ['include-ada-in-ruling'] },
+      text: [
+        'The signed count shows the spoon was still at the cake tent after Ada left. The jam marks lead under the loose table, where you recover it. With the spoon returned and the timing proved, the judges rule that Ada did not take it.',
+        ' Ada is thanked for helping check the accusation, and Mr Bramble is asked to hear the ruling with care.',
+      ],
+    },
+    {
+      id: 'fair-reveal-short-formal',
+      conditions: { stepsDone: ['keep-ruling-formal'] },
+      text: [
+        'The signed count shows the spoon was still at the cake tent after Ada left. The jam marks lead under the loose table, where you recover it. With the spoon returned and the timing proved, the judges rule that Ada did not take it.',
+        ' Ada receives the clear ruling in calm, direct terms, with the correction kept separate from blame.',
+      ],
     },
   ],
   solution: {
@@ -234,6 +344,40 @@ const shortPack = {
           stepsDone: ['recover-spoon'],
         },
         effects: [],
+      },
+      {
+        id: 'hear-ada-first', placeId: 'village-green',
+        conditions: {}, effects: [], choiceId: 'ada-fairness',
+      },
+      {
+        id: 'check-records-first', placeId: 'village-green',
+        conditions: {}, effects: [], choiceId: 'ada-fairness',
+      },
+      {
+        id: 'explain-bramble-claim', placeId: 'cake-tent',
+        conditions: { choicesMade: ['ada-fairness'] },
+        effects: [], choiceId: 'bramble-handling',
+      },
+      {
+        id: 'ask-bramble-for-facts', placeId: 'cake-tent',
+        conditions: { choicesMade: ['ada-fairness'] },
+        effects: [], choiceId: 'bramble-handling',
+      },
+      {
+        id: 'include-ada-in-ruling', placeId: 'witness-bench',
+        conditions: {
+          stepsDone: ['test-accusation'],
+          choicesMade: ['ada-fairness', 'bramble-handling'],
+        },
+        effects: [], choiceId: 'ada-treatment',
+      },
+      {
+        id: 'keep-ruling-formal', placeId: 'witness-bench',
+        conditions: {
+          stepsDone: ['test-accusation'],
+          choicesMade: ['ada-fairness', 'bramble-handling'],
+        },
+        effects: [], choiceId: 'ada-treatment',
       },
     ],
     goal: {
@@ -293,6 +437,20 @@ const falseAccusationShort: FixedAdventure = {
         sourceStepId: 'clear-ada',
       },
     ],
+    consequenceFacts: [
+      {
+        id: 'ada-included',
+        claim: 'Ada is thanked for helping check the accusation, and Mr Bramble is asked to hear the ruling with care.',
+        sourceStepId: 'include-ada-in-ruling',
+        entityRefs: [{ kind: 'character', id: 'ada' }, { kind: 'character', id: 'bramble' }],
+      },
+      {
+        id: 'ada-formal-ruling',
+        claim: 'Ada receives the clear ruling in calm, direct terms, with the correction kept separate from blame.',
+        sourceStepId: 'keep-ruling-formal',
+        entityRefs: [{ kind: 'character', id: 'ada' }],
+      },
+    ],
     storyPurpose: {
       text: 'Test the accusation against Ada, establish what happened to the spoon and give the judges enough evidence to rule fairly.',
       factIds: ['timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared'],
@@ -306,6 +464,28 @@ const falseAccusationShort: FixedAdventure = {
       'The signed count shows the spoon was still at the cake tent after Ada left. The jam marks lead under the loose table, where you recover it. With the spoon returned and the timing proved, the judges rule that Ada did not take it.',
       ['timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared'],
     ),
+    endingVariants: [
+      linkEndingProof('fair-reveal-short-voice', [
+        {
+          prose: 'The signed count shows the spoon was still at the cake tent after Ada left. The jam marks lead under the loose table, where you recover it. With the spoon returned and the timing proved, the judges rule that Ada did not take it.',
+          factIds: ['timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared'],
+        },
+        {
+          prose: ' Ada is thanked for helping check the accusation, and Mr Bramble is asked to hear the ruling with care.',
+          factIds: ['ada-included'],
+        },
+      ]),
+      linkEndingProof('fair-reveal-short-formal', [
+        {
+          prose: 'The signed count shows the spoon was still at the cake tent after Ada left. The jam marks lead under the loose table, where you recover it. With the spoon returned and the timing proved, the judges rule that Ada did not take it.',
+          factIds: ['timing-disproved', 'spoon-route', 'spoon-recovered', 'ada-cleared'],
+        },
+        {
+          prose: ' Ada receives the clear ruling in calm, direct terms, with the correction kept separate from blame.',
+          factIds: ['ada-formal-ruling'],
+        },
+      ]),
+    ],
   },
 };
 
@@ -317,6 +497,16 @@ const mediumPlaces = [
   {
     id: 'cake-tent', name: 'Cake tent',
     description: ['The judging spoon holder is empty. A nearby cake leans slightly to one side.'],
+    descriptionVariants: [
+      {
+        conditions: { stepsDone: ['hear-ada-first'] },
+        text: ['The judging spoon holder is empty. Ada’s account has kept her route open as a question instead of a settled answer.'],
+      },
+      {
+        conditions: { stepsDone: ['check-records-first'] },
+        text: ['The judging spoon holder is empty. Ada’s basket is set aside while the route and count are checked as separate records.'],
+      },
+    ],
   },
   {
     id: 'records-hall', name: 'Records hall',
@@ -417,6 +607,26 @@ const mediumPack = {
           id: 'route', label: 'Her route', aliases: ['clock lane', 'basket', 'spoon'],
           response: ['I left by the clock lane after the 10:10 basket run. The signed delivery record should show where I went next.'],
         },
+        {
+          id: 'hear-first', label: 'Give Ada the first word', aliases: ['hear Ada first', 'listen to Ada'],
+          choiceStepId: 'hear-ada-first',
+          response: ['Hear my route before you decide what the missing spoon means. I still want each record checked beside it.'],
+        },
+        {
+          id: 'records-first', label: 'Check the records first', aliases: ['records first', 'written records'],
+          choiceStepId: 'check-records-first',
+          response: ['Follow the signed route and the table marks first. A calm account should never be treated as proof on its own.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'hear-ada-first',
+          summary: ['Ada asked for her route to be heard before the missing spoon was explained.'],
+        },
+        {
+          sourceStepId: 'check-records-first',
+          summary: ['Ada asked for the signed route and table marks to be checked before judging her account.'],
+        },
       ],
     },
     {
@@ -427,6 +637,36 @@ const mediumPack = {
         {
           id: 'claim', label: 'Ada and the spoon', aliases: ['ada', 'spoon', 'claim'],
           response: ['Ada left with a basket at about 10:15. The spoon was gone when I looked again, so I believe she took it.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['hear-ada-first'] },
+              text: ['Ada has explained her route. I put a basket and a missing spoon together, but that is not the same as proving she carried it.'],
+            },
+            {
+              conditions: { stepsDone: ['check-records-first'] },
+              text: ['My claim used the basket and a rough time. Check both against the route and spoon count.'],
+            },
+          ],
+        },
+        {
+          id: 'explain-claim', label: 'Ask Bramble to explain his claim',
+          aliases: ['explain the claim', 'why accuse Ada'], choiceStepId: 'explain-bramble-claim',
+          response: ['I joined the missing spoon to Ada’s basket because I wanted an answer quickly. I need to mark that as my assumption, not part of the record.'],
+        },
+        {
+          id: 'written-facts', label: 'Ask Bramble for the written facts',
+          aliases: ['written facts', 'facts behind the claim'], choiceStepId: 'ask-bramble-for-facts',
+          response: ['The count and route are written down. My statement about the basket was only an inference.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'explain-bramble-claim',
+          summary: ['Mr Bramble said he joined the spoon and basket because he wanted a quick answer.'],
+        },
+        {
+          sourceStepId: 'ask-bramble-for-facts',
+          summary: ['Mr Bramble said the count and route were written facts, while the basket link was an inference.'],
         },
       ],
     },
@@ -460,6 +700,36 @@ const mediumPack = {
         {
           id: 'table', label: 'The loose table', aliases: ['hinge', 'rail', 'spoon'],
           response: ['The cake table tipped at one corner. A spoon could slide through the jam towards the loose rail without anyone carrying it.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['explain-bramble-claim'] },
+              text: ['Bramble has named his quick assumption. That leaves the tipped table and rail to explain the spoon without guessing at a carrier.'],
+            },
+            {
+              conditions: { stepsDone: ['ask-bramble-for-facts'] },
+              text: ['The claim has no transfer record behind it. The tipped table and rail give a physical route that the marks can test.'],
+            },
+          ],
+        },
+        {
+          id: 'include-ada-review', label: 'Give Ada a place in the review',
+          aliases: ['include Ada', 'Ada in the review'], choiceStepId: 'give-ada-review-place',
+          response: ['Invite Ada to hear the route and table checks together. Her account can be tested in the same open way as every record.'],
+        },
+        {
+          id: 'formal-review', label: 'Keep the review formal',
+          aliases: ['formal review', 'records only'], choiceStepId: 'keep-review-formal',
+          response: ['Keep the ruling to the route, count and table checks. That gives Ada a clear answer without asking anyone to judge her manner.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'give-ada-review-place',
+          summary: ['Rowan asked for Ada to hear the route and table checks together.'],
+        },
+        {
+          sourceStepId: 'keep-review-formal',
+          summary: ['Rowan asked for the ruling to stay with the route, count and table checks.'],
         },
       ],
     },
@@ -598,7 +868,11 @@ const mediumPack = {
         'assemble-case': ['verify-ada-route', 'rule-out-pantry'],
         'clear-ada': ['assemble-case'],
       },
-      endingIds: ['fair-reveal-medium'],
+      endingIds: [
+        'fair-reveal-medium',
+        'fair-reveal-medium-voice',
+        'fair-reveal-medium-formal',
+      ],
     },
   ],
   endings: [
@@ -606,6 +880,22 @@ const mediumPack = {
       id: 'fair-reveal-medium',
       conditions: {},
       text: ['The signed route and later count show Ada had left before the spoon went missing. The cloth, loose rail and empty transfer records explain how it slipped under the table. You return the spoon and present both lines of proof; the judges clear Ada.'],
+    },
+    {
+      id: 'fair-reveal-medium-voice',
+      conditions: { stepsDone: ['give-ada-review-place'] },
+      text: [
+        'The signed route and later count show Ada had left before the spoon went missing. The cloth, loose rail and empty transfer records explain how it slipped under the table. You return the spoon and present both lines of proof; the judges clear Ada.',
+        ' Ada is thanked for helping check the accusation, and the fair hears her route as part of the shared record.',
+      ],
+    },
+    {
+      id: 'fair-reveal-medium-formal',
+      conditions: { stepsDone: ['keep-review-formal'] },
+      text: [
+        'The signed route and later count show Ada had left before the spoon went missing. The cloth, loose rail and empty transfer records explain how it slipped under the table. You return the spoon and present both lines of proof; the judges clear Ada.',
+        ' Ada receives the clear ruling in calm, direct terms, with the route and table checks entered separately from blame.',
+      ],
     },
   ],
   solution: {
@@ -667,6 +957,40 @@ const mediumPack = {
         conditions: { itemsHeld: ['silver-spoon'], stepsDone: ['assemble-case'] },
         effects: [],
       },
+      {
+        id: 'hear-ada-first', placeId: 'village-green',
+        conditions: {}, effects: [], choiceId: 'ada-fairness',
+      },
+      {
+        id: 'check-records-first', placeId: 'village-green',
+        conditions: {}, effects: [], choiceId: 'ada-fairness',
+      },
+      {
+        id: 'explain-bramble-claim', placeId: 'cake-tent',
+        conditions: { choicesMade: ['ada-fairness'] },
+        effects: [], choiceId: 'bramble-handling',
+      },
+      {
+        id: 'ask-bramble-for-facts', placeId: 'cake-tent',
+        conditions: { choicesMade: ['ada-fairness'] },
+        effects: [], choiceId: 'bramble-handling',
+      },
+      {
+        id: 'give-ada-review-place', placeId: 'hinge-bench',
+        conditions: {
+          stepsDone: ['test-table-theory'],
+          choicesMade: ['ada-fairness', 'bramble-handling'],
+        },
+        effects: [], choiceId: 'ada-treatment',
+      },
+      {
+        id: 'keep-review-formal', placeId: 'hinge-bench',
+        conditions: {
+          stepsDone: ['test-table-theory'],
+          choicesMade: ['ada-fairness', 'bramble-handling'],
+        },
+        effects: [], choiceId: 'ada-treatment',
+      },
     ],
     goal: {
       placeId: 'judging-table',
@@ -715,6 +1039,20 @@ const falseAccusationMedium: FixedAdventure = {
       { id: 'threads-converged', claim: 'The timing and table records support the same explanation.', sourceStepId: 'assemble-case' },
       { id: 'ada-cleared', claim: 'You returned the spoon and asked the judges to clear Ada.', sourceStepId: 'clear-ada' },
     ],
+    consequenceFacts: [
+      {
+        id: 'ada-included',
+        claim: 'Ada is thanked for helping check the accusation, and the fair hears her route as part of the shared record.',
+        sourceStepId: 'give-ada-review-place',
+        entityRefs: [{ kind: 'character', id: 'ada' }],
+      },
+      {
+        id: 'ada-formal-ruling',
+        claim: 'Ada receives the clear ruling in calm, direct terms, with the route and table checks entered separately from blame.',
+        sourceStepId: 'keep-review-formal',
+        entityRefs: [{ kind: 'character', id: 'ada' }],
+      },
+    ],
     storyPurpose: {
       text: 'Test the accusation against Ada, establish what happened to the spoon and give the judges enough evidence to rule fairly.',
       factIds: [
@@ -737,6 +1075,34 @@ const falseAccusationMedium: FixedAdventure = {
         'spoon-recovered', 'pantry-route-ruled-out', 'threads-converged', 'ada-cleared',
       ],
     ),
+    endingVariants: [
+      linkEndingProof('fair-reveal-medium-voice', [
+        {
+          prose: 'The signed route and later count show Ada had left before the spoon went missing. The cloth, loose rail and empty transfer records explain how it slipped under the table. You return the spoon and present both lines of proof; the judges clear Ada.',
+          factIds: [
+            'time-contradicted', 'route-verified', 'jam-trail-proved', 'table-moved-spoon',
+            'spoon-recovered', 'pantry-route-ruled-out', 'threads-converged', 'ada-cleared',
+          ],
+        },
+        {
+          prose: ' Ada is thanked for helping check the accusation, and the fair hears her route as part of the shared record.',
+          factIds: ['ada-included'],
+        },
+      ]),
+      linkEndingProof('fair-reveal-medium-formal', [
+        {
+          prose: 'The signed route and later count show Ada had left before the spoon went missing. The cloth, loose rail and empty transfer records explain how it slipped under the table. You return the spoon and present both lines of proof; the judges clear Ada.',
+          factIds: [
+            'time-contradicted', 'route-verified', 'jam-trail-proved', 'table-moved-spoon',
+            'spoon-recovered', 'pantry-route-ruled-out', 'threads-converged', 'ada-cleared',
+          ],
+        },
+        {
+          prose: ' Ada receives the clear ruling in calm, direct terms, with the route and table checks entered separately from blame.',
+          factIds: ['ada-formal-ruling'],
+        },
+      ]),
+    ],
   },
 };
 
@@ -748,6 +1114,16 @@ const longPlaces = [
   {
     id: 'cake-tent', name: 'Cake tent',
     description: ['Mr Bramble stands beside the empty spoon holder and insists that Ada took it.'],
+    descriptionVariants: [
+      {
+        conditions: { stepsDone: ['hear-ada-first'] },
+        text: ['Mr Bramble stands beside the empty spoon holder while Ada’s full account remains one question in the three-part check.'],
+      },
+      {
+        conditions: { stepsDone: ['check-records-first'] },
+        text: ['Mr Bramble stands beside the empty spoon holder. Ada’s route, the storage access and the table marks are still separate lines to prove.'],
+      },
+    ],
   },
   {
     id: 'records-office', name: 'Records office',
@@ -899,6 +1275,26 @@ const longPack = {
           id: 'claim', label: 'Her account', aliases: ['route', 'spoon', 'accusation'],
           response: ['I took one empty basket to the allotment gate. Check my signed route, the storage access and what happened to the table afterwards.'],
         },
+        {
+          id: 'hear-first', label: 'Give Ada the first word', aliases: ['hear Ada first', 'listen to Ada'],
+          choiceStepId: 'hear-ada-first',
+          response: ['Let me set out the route, then check it as carefully as the storage and table records. I want the whole case tested, not a faster guess.'],
+        },
+        {
+          id: 'records-first', label: 'Check the records first', aliases: ['records first', 'written records'],
+          choiceStepId: 'check-records-first',
+          response: ['Keep the three records separate at first: route, storage access and table movement. I will stand beside those checks, not replace them.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'hear-ada-first',
+          summary: ['Ada asked for the whole route, storage and table case to be tested after she gave her account.'],
+        },
+        {
+          sourceStepId: 'check-records-first',
+          summary: ['Ada asked for the route, storage and table records to be checked as three separate threads.'],
+        },
       ],
     },
     {
@@ -909,6 +1305,36 @@ const longPack = {
         {
           id: 'claim', label: 'His accusation', aliases: ['ada', 'spoon', 'timing'],
           response: ['Ada left with a basket around the time I noticed the spoon was missing. If the records disagree, show me what they prove.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['hear-ada-first'] },
+              text: ['Ada has described one route. My accusation tied that route to a missing spoon without checking the storage or table records.'],
+            },
+            {
+              conditions: { stepsDone: ['check-records-first'] },
+              text: ['My basket claim is not a record. Test the route, access and table movement before treating it as evidence.'],
+            },
+          ],
+        },
+        {
+          id: 'explain-claim', label: 'Ask Bramble to explain his claim',
+          aliases: ['explain the claim', 'why accuse Ada'], choiceStepId: 'explain-bramble-claim',
+          response: ['I wanted one visible person to explain an unexplained gap. I skipped over the other routes the spoon might have taken, and that was not fair.'],
+        },
+        {
+          id: 'written-facts', label: 'Ask Bramble for the written facts',
+          aliases: ['written facts', 'facts behind the claim'], choiceStepId: 'ask-bramble-for-facts',
+          response: ['The written case begins with the later count. The basket and my timing are observations, not proof that Ada carried the spoon.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'explain-bramble-claim',
+          summary: ['Mr Bramble said he chose a visible explanation before checking the other routes.'],
+        },
+        {
+          sourceStepId: 'ask-bramble-for-facts',
+          summary: ['Mr Bramble said the later count was a written fact, not his observation of Ada’s basket.'],
         },
       ],
     },
@@ -953,6 +1379,36 @@ const longPack = {
         {
           id: 'angle', label: 'The measured table', aliases: ['rail', 'hinge', 'spoon'],
           response: ['Use the Table photograph with the Hinge gauge and Hinge measure. They show whether the rail could guide a spoon under the table.'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['explain-bramble-claim'] },
+              text: ['Bramble has admitted that his visible-person answer skipped the table route. These measurements can now test that route on its own.'],
+            },
+            {
+              conditions: { stepsDone: ['ask-bramble-for-facts'] },
+              text: ['The basket was observation, not written proof. The photograph and hinge measures give this route a checkable form.'],
+            },
+          ],
+        },
+        {
+          id: 'ada-present', label: 'Let Ada help present the evidence',
+          aliases: ['Ada presents', 'include Ada'], choiceStepId: 'let-ada-present',
+          response: ['Ask Ada to present her route beside the storage and table records. All three threads still have to stand on the measurements, not on trust alone.'],
+        },
+        {
+          id: 'records-speak', label: 'Let the records speak',
+          aliases: ['records speak', 'keep it formal'], choiceStepId: 'let-records-speak',
+          response: ['Present the three threads in the record order. That lets Ada hear a complete ruling without making the moment depend on her manner.'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'let-ada-present',
+          summary: ['Rowan asked for Ada to present her route beside the tested storage and table records.'],
+        },
+        {
+          sourceStepId: 'let-records-speak',
+          summary: ['Rowan asked for the three threads to be presented in record order.'],
         },
       ],
     },
@@ -1150,7 +1606,11 @@ const longPack = {
         'converge-evidence': ['confirm-allotment-arrival', 'close-access-route', 'recover-spoon'],
         'clear-ada': ['converge-evidence'],
       },
-      endingIds: ['fair-reveal-long'],
+      endingIds: [
+        'fair-reveal-long',
+        'fair-reveal-long-voice',
+        'fair-reveal-long-formal',
+      ],
     },
   ],
   endings: [
@@ -1158,6 +1618,22 @@ const longPack = {
       id: 'fair-reveal-long',
       conditions: {},
       text: ['Ada’s signed route puts her away before the last count. The access records show no spoon crossed a storage route, and the jam marks and measured rail show it slipped under the table. You return the spoon and the judges clear Ada.'],
+    },
+    {
+      id: 'fair-reveal-long-voice',
+      conditions: { stepsDone: ['let-ada-present'] },
+      text: [
+        'Ada’s signed route puts her away before the last count. The access records show no spoon crossed a storage route, and the jam marks and measured rail show it slipped under the table. You return the spoon and the judges clear Ada.',
+        ' Ada is thanked for helping check the accusation, and her tested route is placed beside the storage and table records in the final account.',
+      ],
+    },
+    {
+      id: 'fair-reveal-long-formal',
+      conditions: { stepsDone: ['let-records-speak'] },
+      text: [
+        'Ada’s signed route puts her away before the last count. The access records show no spoon crossed a storage route, and the jam marks and measured rail show it slipped under the table. You return the spoon and the judges clear Ada.',
+        ' Ada receives the clear ruling in calm, direct terms, with each of the three records entered before any judgement about blame.',
+      ],
     },
   ],
   solution: {
@@ -1262,6 +1738,40 @@ const longPack = {
         conditions: { itemsHeld: ['silver-spoon'], stepsDone: ['converge-evidence'] },
         effects: [],
       },
+      {
+        id: 'hear-ada-first', placeId: 'village-green',
+        conditions: {}, effects: [], choiceId: 'ada-fairness',
+      },
+      {
+        id: 'check-records-first', placeId: 'village-green',
+        conditions: {}, effects: [], choiceId: 'ada-fairness',
+      },
+      {
+        id: 'explain-bramble-claim', placeId: 'cake-tent',
+        conditions: { choicesMade: ['ada-fairness'] },
+        effects: [], choiceId: 'bramble-handling',
+      },
+      {
+        id: 'ask-bramble-for-facts', placeId: 'cake-tent',
+        conditions: { choicesMade: ['ada-fairness'] },
+        effects: [], choiceId: 'bramble-handling',
+      },
+      {
+        id: 'let-ada-present', placeId: 'hinge-bench',
+        conditions: {
+          stepsDone: ['measure-hinge-path'],
+          choicesMade: ['ada-fairness', 'bramble-handling'],
+        },
+        effects: [], choiceId: 'ada-treatment',
+      },
+      {
+        id: 'let-records-speak', placeId: 'hinge-bench',
+        conditions: {
+          stepsDone: ['measure-hinge-path'],
+          choicesMade: ['ada-fairness', 'bramble-handling'],
+        },
+        effects: [], choiceId: 'ada-treatment',
+      },
     ],
     goal: {
       placeId: 'judging-table',
@@ -1316,6 +1826,20 @@ const falseAccusationLong: FixedAdventure = {
       { id: 'evidence-converged', claim: 'Ada’s route, the storage records and the table evidence support one explanation.', sourceStepId: 'converge-evidence' },
       { id: 'ada-cleared', claim: 'You returned the spoon and gave the judges the evidence that cleared Ada.', sourceStepId: 'clear-ada' },
     ],
+    consequenceFacts: [
+      {
+        id: 'ada-included',
+        claim: 'Ada is thanked for helping check the accusation, and her tested route is placed beside the storage and table records in the final account.',
+        sourceStepId: 'let-ada-present',
+        entityRefs: [{ kind: 'character', id: 'ada' }],
+      },
+      {
+        id: 'ada-formal-ruling',
+        claim: 'Ada receives the clear ruling in calm, direct terms, with each of the three records entered before any judgement about blame.',
+        sourceStepId: 'let-records-speak',
+        entityRefs: [{ kind: 'character', id: 'ada' }],
+      },
+    ],
     storyPurpose: {
       text: 'Test the accusation against Ada, establish what happened to the spoon and give the judges enough evidence to rule fairly.',
       factIds: [
@@ -1341,6 +1865,36 @@ const falseAccusationLong: FixedAdventure = {
         'hinge-path-proved', 'spoon-recovered', 'evidence-converged', 'ada-cleared',
       ],
     ),
+    endingVariants: [
+      linkEndingProof('fair-reveal-long-voice', [
+        {
+          prose: 'Ada’s signed route puts her away before the last count. The access records show no spoon crossed a storage route, and the jam marks and measured rail show it slipped under the table. You return the spoon and the judges clear Ada.',
+          factIds: [
+            'timing-disproved', 'route-confirmed', 'arrival-confirmed', 'key-route-closed',
+            'transfer-ruled-out', 'access-route-closed', 'jam-route-proved', 'table-change-proved',
+            'hinge-path-proved', 'spoon-recovered', 'evidence-converged', 'ada-cleared',
+          ],
+        },
+        {
+          prose: ' Ada is thanked for helping check the accusation, and her tested route is placed beside the storage and table records in the final account.',
+          factIds: ['ada-included'],
+        },
+      ]),
+      linkEndingProof('fair-reveal-long-formal', [
+        {
+          prose: 'Ada’s signed route puts her away before the last count. The access records show no spoon crossed a storage route, and the jam marks and measured rail show it slipped under the table. You return the spoon and the judges clear Ada.',
+          factIds: [
+            'timing-disproved', 'route-confirmed', 'arrival-confirmed', 'key-route-closed',
+            'transfer-ruled-out', 'access-route-closed', 'jam-route-proved', 'table-change-proved',
+            'hinge-path-proved', 'spoon-recovered', 'evidence-converged', 'ada-cleared',
+          ],
+        },
+        {
+          prose: ' Ada receives the clear ruling in calm, direct terms, with each of the three records entered before any judgement about blame.',
+          factIds: ['ada-formal-ruling'],
+        },
+      ]),
+    ],
   },
 };
 
