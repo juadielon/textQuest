@@ -1148,12 +1148,12 @@ describe('renderPlayScreen', () => {
     }
 
     expect(target.querySelector('.play-description')?.textContent)
-      .toContain('One has a curved mark of red jam and a small silver scrape.');
+      .toContain('One has a curved red mark of jam and a small silver scrape.');
     type(target, 'take Jam cloth');
     expect(target.querySelector('.play-sidebar')?.textContent)
       .toContain('A cloth with a curved red mark and a thin silver scrape along one edge.');
     expect(target.querySelector('.play-sidebar')?.textContent)
-      .toContain('The silver scrape and curved jam mark point in the same direction as the tilted table rail.');
+      .toContain('The silver scrape and curved red mark point in the same direction as the tilted table rail.');
     expect(target.querySelector('.play-sidebar')?.textContent).not.toContain('Rail mark');
   });
 

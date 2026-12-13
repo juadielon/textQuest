@@ -23,7 +23,7 @@ const shortPlaces = [
   },
   {
     id: 'wash-room', name: 'Wash room',
-    description: ['Clean cloths hang on the drying rack. One has a curved mark of red jam and a small silver scrape.'],
+    description: ['Clean cloths hang on the drying rack. One has a curved red mark of jam and a small silver scrape.'],
   },
   {
     id: 'tool-cupboard', name: 'Tool cupboard',
@@ -143,7 +143,7 @@ const shortPack = {
     },
     {
       id: 'jam-trail', placeId: 'wash-room', name: 'Jam trail',
-      text: ['The silver scrape and curved jam mark point in the same direction as the tilted table rail.'],
+      text: ['The silver scrape and curved red mark point in the same direction as the tilted table rail.'],
     },
     {
       id: 'rail-mark', placeId: 'folding-table-bay', name: 'Rail mark',
