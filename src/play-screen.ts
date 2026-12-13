@@ -265,7 +265,7 @@ export function renderPlayScreen(
     fillDetails(inventory, state.itemsHeld.flatMap((id) => {
       const item = pack.items.find((entry) => entry.id === id);
       return item ? [{
-        name: item.name, text: renderProse(item.description, pack, world, state, targets, knownPlaces),
+        name: item.name, text: renderProse(item.reading ?? item.description, pack, world, state, targets, knownPlaces),
       }] : [];
     }), 'You are not carrying anything.');
     fillDetails(clues, state.cluesRevealed.flatMap((id) => {
@@ -348,6 +348,17 @@ export function renderPlayScreen(
             person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
           )}`
       : turn.message;
+    if (parsed.ok && parsed.action.kind === 'take' && parsed.action.targetKind === 'item'
+      && !previousState.itemsHeld.includes(parsed.action.targetId)
+      && state.itemsHeld.includes(parsed.action.targetId)) {
+      const itemId = parsed.action.targetId;
+      const item = pack.items.find(({ id }) => id === itemId);
+      if (item?.reading) {
+        response += ` ${renderProse(
+          item.reading, pack, world, state, discoveredTargets(world, state), knownPlaces,
+        )}`;
+      }
+    }
     if (!parsed.ok && ['unknown-command', 'unknown-target'].includes(parsed.problem)) {
       response += ` ${actionRecovery(
         pack, world, state, commandWorld, knownPlaces,

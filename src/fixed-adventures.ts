@@ -132,7 +132,11 @@ const silverTeapotPack = {
     },
   ],
   items: [
-    { id: 'signed-card', placeId: 'library', name: 'Signed borrowing card', description: ['The card records a loan for the missing festival prize in bold handwriting and gives the festival date.'] },
+    {
+      id: 'signed-card', placeId: 'library', name: 'Signed borrowing card',
+      description: ['The card records a loan for the missing festival prize in bold handwriting and gives the festival date.'],
+      reading: ['Festival borrowing card. Loan: festival prize. Date: festival day. Signature: written in bold handwriting.'],
+    },
     { id: 'repair-ticket', placeId: 'post-office', name: 'Repair ticket', description: ['The ticket asks for the loose spout on the missing festival prize to be repaired before judging.'] },
     { id: 'cupboard-key', placeId: 'antique-shop', name: 'Potting-shed key', description: ['The green key opens the clean cupboard in the allotment potting shed.'] },
     { id: 'silver-teapot', name: 'Silver Teapot', description: ['The polished festival teapot has a firm spout and a fresh repair mark.'] },

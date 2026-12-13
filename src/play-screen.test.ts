@@ -11,7 +11,7 @@ import { selectFixedAdventure } from './fixed-adventures';
 import { worldNamesFrom } from './content/world-names';
 import { describePlay, playScreenTitle, renderPlayScreen, unplayableMessage } from './play-screen';
 import {
-  createSave, exportSaveFile, MAX_COMMAND_LENGTH, MAX_SAVE_COMMANDS,
+  createSave, exportSaveFile, importSaveFile, MAX_COMMAND_LENGTH, MAX_SAVE_COMMANDS,
   MAX_SAVE_FILE_LENGTH, MAX_SAVE_NAME_LENGTH,
 } from './saves';
 
@@ -776,6 +776,95 @@ describe('renderPlayScreen', () => {
       [...saved, 'go to old tower'], [...saved.map(() => 'id'), 'content'],
     );
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+  });
+
+  it('reads a taken item aloud and keeps it available until undo, including after replay', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      items: tinyPack.items.map((item) => item.id === 'brass-key'
+        ? { ...item, description: ['A folded note.'], reading: ['Read this: ', { kind: 'item', id: 'hidden-gem' }, ' is safe.'] }
+        : item),
+    };
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+    expect(target.querySelector('.play-items-here')?.textContent).toContain('A folded note.');
+    expect(target.querySelector('.play-items-here')?.textContent).not.toContain('Read this:');
+
+    type(target, 'take brass key');
+    const response = target.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent;
+    expect(response).toBe('You take the brass key. Read this: something is safe.');
+    expect(response).not.toContain('quiet gem');
+    expect(target.querySelector('#play-response')?.textContent).toBe(response);
+    expect(target.querySelector('.play-sidebar')?.textContent).toContain('Read this: something is safe.');
+
+    mockFixedAdventure(tinyWorld, pack);
+    const replayed = document.createElement('main');
+    renderPlayScreen(replayed, settingsFor(), { commands: ['take brass key'], commandModes: ['id'] });
+    expect(replayed.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent).toBe(response);
+    expect(replayed.querySelector('.play-sidebar')?.textContent).toContain('Read this:');
+    expect(replayed.querySelector('#play-response')?.textContent).toBe('');
+
+    type(target, 'undo');
+    expect(target.querySelector('.play-sidebar')?.textContent).not.toContain('Read this:');
+    expect(target.querySelector('#play-response')?.textContent).toBe('You undo your last turn.');
+    mockFixedAdventure(tinyWorld, pack);
+    const undone = document.createElement('main');
+    renderPlayScreen(undone, settingsFor(), {
+      commands: ['take brass key', 'undo'], commandModes: ['content', 'content'],
+    });
+    expect(undone.querySelector('.play-sidebar')?.textContent).not.toContain('Read this:');
+    expect(undone.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent)
+      .toBe('You undo your last turn.');
+  });
+
+  it('does not read an ordinary item or read a held item again when used or retaken', () => {
+    const pack: ContentPack = {
+      ...tinyPack,
+      items: tinyPack.items.map((item) => item.id === 'brass-key'
+        ? { ...item, description: ['A small key.'], reading: ['A message on the key.'] }
+        : item),
+    };
+    const ordinary = renderTiny();
+    type(ordinary, 'take brass key');
+    expect(ordinary.querySelector('#play-response')?.textContent).toBe('You take the brass key.');
+
+    mockFixedAdventure(tinyWorld, pack);
+    const target = document.createElement('main');
+    renderPlayScreen(target, settingsFor());
+    type(target, 'take brass key');
+    type(target, 'take brass key');
+    expect(target.querySelector('#play-response')?.textContent).not.toContain('A message on the key.');
+    type(target, 'use brass key');
+    expect(target.querySelector('#play-response')?.textContent).toContain('The way is open.');
+    expect(target.querySelector('#play-response')?.textContent).not.toContain('A message on the key.');
+  });
+
+  it('reads the fixed Silver Teapot borrowing card without changing its share identity', () => {
+    const settings = settingsFor();
+    const selected = selectFixedAdventure(settings);
+    const card = selected.pack.items.find(({ id }) => id === 'signed-card');
+    expect(card?.reading).toEqual([
+      'Festival borrowing card. Loan: festival prize. Date: festival day. Signature: written in bold handwriting.',
+    ]);
+    expect(selected.shareWord).toBe('silverteapot-short');
+    const target = document.createElement('main');
+    renderPlayScreen(target, settings);
+    type(target, 'go lending library');
+    type(target, 'take signed borrowing card');
+    expect(target.querySelector('#play-response')?.textContent).toContain(card?.reading?.[0]);
+    expect(target.querySelector('.play-sidebar')?.textContent).toContain(card?.reading?.[0]);
+    const saved = importSaveFile(exportSaveFile(createSave(
+      'Card', settings, ['go lending library', 'take signed borrowing card'], new Date(),
+      ['content', 'content'],
+    )));
+    const resumed = document.createElement('main');
+    renderPlayScreen(resumed, saved.settings, {
+      commands: saved.commands, commandModes: saved.commandModes,
+    });
+    expect(resumed.querySelector('.play-entry:last-child p:not(.play-typed)')?.textContent)
+      .toBe(target.querySelector('#play-response')?.textContent);
+    expect(resumed.querySelector('.play-sidebar')?.textContent).toContain(card?.reading?.[0]);
   });
 
   it('keeps a non-canonical command verb when it is also a hidden Clue alias', () => {

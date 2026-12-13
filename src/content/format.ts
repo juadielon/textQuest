@@ -50,6 +50,8 @@ export interface ContentCharacter {
 export interface ContentItem extends Item {
   readonly name: string;
   readonly description: Prose;
+  /** Full text read when taken and available while carried. */
+  readonly reading?: Prose;
 }
 
 /** A clue, either placed initially or revealed by a step. */
