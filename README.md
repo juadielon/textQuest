@@ -85,7 +85,8 @@ and Bramble Bell Adventure uses three connected, consequential Character
 Conversation choices. They change disclosed testimony, later prose and Ending
 tone while keeping the same responsible Character, proof, Objective and share
 word. The **People involved** list shows only neutral summaries of testimony
-the player has disclosed. Other fixed runs still do not use these choices.
+the player has disclosed. Older typed topic aliases still work, but the play
+log uses the authored spoiler-safe label while a hidden name is undiscovered.
 Failure endings remain blocked until checkpoint recovery is available. There
 is no turn-based combat.
 
@@ -192,7 +193,8 @@ Consequential Conversation topics use the same deterministic choice steps as
 other choices, so undo, saves and command replay restore them through normal
 PlayState. Jam-and-Jingles connects an early trust choice, a coordination choice
 and a final treatment choice at each length without changing its logical route
-or repair proof.
+or repair proof. Successful legacy aliases are logged with the canonical topic
+label, so replaying an older save cannot expose an undiscovered Character.
 Choices appear only when they are available, can be undone, and do not reveal
 hidden outcomes or puzzle answers. The final Hint can name a currently
 available Conversation choice only after the checker finds a winning
