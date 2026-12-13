@@ -186,10 +186,22 @@ it('proves the complete fixed browser story loop', () => {
       const alias = person.aliases?.[0] ?? person.name;
       const character = pack.characters.find(({ id }) => id === person.id);
       expect(character?.conversations?.length).toBeGreaterThan(0);
+      expect(app.querySelector('.play-conversation-topic')).toBeNull();
+
+      get<HTMLInputElement>('#play-command').value = `talk to ${alias}`;
+      get<HTMLFormElement>('.play-command').requestSubmit();
+      expect(get('.play-log').lastElementChild?.lastElementChild?.textContent)
+        .toContain('greets you');
+
       const topics = [...app.querySelectorAll<HTMLButtonElement>('.play-conversation-topic')]
         .map((button) => button.textContent);
       expect(topics.length).toBeGreaterThan(0);
       expect(topics.every((topic) => Boolean(topic))).toBe(true);
+
+      get<HTMLInputElement>('#play-command').value = `talk to ${alias} about unknown topic`;
+      get<HTMLFormElement>('.play-command').requestSubmit();
+      expect(get('.play-log').lastElementChild?.lastElementChild?.textContent)
+        .toContain('Try asking about The missing Silver Teapot');
 
       const topic = character?.conversations?.[0];
       if (topic) {
@@ -199,16 +211,6 @@ it('proves the complete fixed browser story loop', () => {
         expect(get('.play-log').lastElementChild?.lastElementChild?.textContent)
           .toContain('discusses that topic');
       }
-
-      get<HTMLInputElement>('#play-command').value = `talk to ${alias}`;
-      get<HTMLFormElement>('.play-command').requestSubmit();
-      expect(get('.play-log').lastElementChild?.lastElementChild?.textContent)
-        .toContain('greets you');
-
-      get<HTMLInputElement>('#play-command').value = `talk to ${alias} about unknown topic`;
-      get<HTMLFormElement>('.play-command').requestSubmit();
-      expect(get('.play-log').lastElementChild?.lastElementChild?.textContent)
-        .toContain('Try asking about The missing Silver Teapot');
     }
 
     const hintResponses: string[] = [];

@@ -28,10 +28,15 @@ export interface PlayState {
   readonly turns: number;
   /** True once the player has reached the goal or a winning ending. */
   readonly goalReached: boolean;
-  /** The state before the last turn, for undo. Null at the start. */
+  /** The state before the last undoable world or Conversation action. Null at the start. */
   readonly previous: PlayState | null;
   /** The last of the three progressive hint stages shown at this state. */
   readonly hintStage?: number;
+  /** The active Character Conversation and pure topics already selected. */
+  readonly conversation?: {
+    readonly personId: string;
+    readonly topicIdsUsed: readonly string[];
+  };
 }
 
 /** A player-facing name for a place, item, clue or choice, plus other names to accept. */
@@ -767,27 +772,53 @@ function isPresent(world: PlayWorld, progress: Progress, { kind, id }: Target): 
   }
 }
 
-function talk(world: PlayWorld, progress: Progress, { kind, id }: Target, topic?: string): string {
+function talk(
+  world: PlayWorld,
+  state: PlayState,
+  progress: Progress,
+  { kind, id }: Target,
+  topic?: string,
+): PlayTurn {
+  const reply = (message: string): PlayTurn => ({ state, message });
   const people = peopleHere(world, progress);
-  if (!people.length) return 'There is no one here to talk to.';
-  if (kind !== 'person') return 'You can only talk to people.';
-  if (!people.includes(id)) return 'They are not here.';
+  if (!people.length) return reply('There is no one here to talk to.');
+  if (kind !== 'person') return reply('You can only talk to people.');
+  if (!people.includes(id)) return reply('They are not here.');
   const targets = stateTargets(world, progress);
   const personName = stateNameOf(world, progress, 'person', id, targets);
+  const conversations = world.names?.people.find((person) => person.id === id)?.conversations ?? [];
+  const topicIdsUsed = state.conversation?.personId === id
+    ? state.conversation.topicIdsUsed : [];
   if (!topic) {
-    return `${capitalise(personName.replace(/^The\s/, 'the '))} greets you.`;
+    return {
+      state: {
+        ...state,
+        conversation: { personId: id, topicIdsUsed },
+        previous: state,
+      },
+      message: `${capitalise(personName.replace(/^The\s/, 'the '))} greets you.`,
+    };
   }
-  const conversation = world.names?.people.find((person) => person.id === id)
-    ?.conversations?.find((entry) =>
-      [entry.label, ...(entry.aliases ?? [])].some((label) =>
-        normaliseName(label) === normaliseName(topic)));
-  const topics = world.names?.people.find((person) => person.id === id)?.conversations
-    ?.map(({ label }) => label) ?? [];
-  return conversation
-    ? `${capitalise(personName.replace(/^The\s/, 'the '))} discusses that topic.`
-    : `${capitalise(personName.replace(/^The\s/, 'the '))} does not know about that. ${
+  const conversation = conversations.find((entry) =>
+    !topicIdsUsed.includes(entry.id)
+    && [entry.label, ...(entry.aliases ?? [])].some((label) =>
+      normaliseName(label) === normaliseName(topic)));
+  const topics = conversations
+    .filter(({ id }) => !topicIdsUsed.includes(id))
+    .map(({ label }) => label);
+  if (!conversation) {
+    return reply(`${capitalise(personName.replace(/^The\s/, 'the '))} does not know about that. ${
       topics.length ? `Try asking about ${listOf(topics)}.` : 'Try another question or type help.'
-    }`;
+    }`);
+  }
+  return {
+    state: {
+      ...state,
+      conversation: { personId: id, topicIdsUsed: [...topicIdsUsed, conversation.id] },
+      previous: state,
+    },
+    message: `${capitalise(personName.replace(/^The\s/, 'the '))} discusses that topic.`,
+  };
 }
 
 interface Change {
@@ -1145,10 +1176,12 @@ function hintStageMessage(world: PlayWorld, progress: Progress, state: PlayState
  *
  * @remarks
  * Moves, takes, successful uses and choices count as turns and can be undone. Look,
- * examine, inventory, hint, help and talking are free. People from
+ * examine, inventory, hint, help and Conversation actions are turn-free. People from
  * `world.names` can be talked to and examined at their place. A step that needs items happens
  * when the player uses one of those items at its place; other steps happen by
- * themselves once their conditions hold. These match the winnability
+ * themselves once their conditions hold. Opening a Conversation and selecting
+ * pure topics update replayable state without affecting turns or evidence.
+ * These match the winnability
  * checker's rules, so any winnable world can be won with typed commands.
  *
  * Decisions, meaning steps with a `choiceId` or an
@@ -1174,8 +1207,8 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
     case 'examine':
       return reply(examine(world, progress, { kind: action.targetKind, id: action.targetId }));
     case 'talk':
-      return reply(talk(world, progress,
-        { kind: action.targetKind, id: action.targetId }, 'topic' in action ? action.topic : undefined));
+      return talk(world, state, progress,
+        { kind: action.targetKind, id: action.targetId }, 'topic' in action ? action.topic : undefined);
     case 'inventory':
       return reply(state.itemsHeld.length
         ? `You are carrying ${stateListNames(world, progress, 'item', state.itemsHeld)}.`

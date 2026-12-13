@@ -113,6 +113,30 @@ describe('parseCommand', () => {
     }
   });
 
+  it('selects the only present Character for talk without a name', () => {
+    const people: readonly CommandTarget[] = [
+      { id: 'etta', name: 'Etta Mallow', kind: 'person' },
+      { id: 'lamp', name: 'Oil lamp', kind: 'item' },
+    ];
+
+    expect(parseCommand('talk', people)).toEqual({
+      ok: true, action: { kind: 'talk', targetId: 'etta', targetKind: 'person' },
+    });
+  });
+
+  it('asks which Character to talk to when several are present', () => {
+    const people: readonly CommandTarget[] = [
+      { id: 'etta', name: 'Etta Mallow', kind: 'person' },
+      { id: 'pip', name: 'Pip Alder', kind: 'person' },
+    ];
+
+    expect(parseCommand('talk', people)).toMatchObject({
+      ok: false,
+      problem: 'ambiguous',
+      options: people,
+    });
+  });
+
   it('accepts curated verbs and unique one-character name corrections', () => {
     const people: readonly CommandTarget[] = [
       { id: 'mara', name: 'Mara Vale', aliases: ['organiser'], kind: 'person' },
@@ -259,7 +283,7 @@ describe('parseCommand', () => {
     expect(parseCommand(input, targets)).toMatchObject({ ok: false, problem: 'unknown-command' });
   });
 
-  it.each(['', '   ', 'take', 'take the', 'x', 'look at', 'go', 'go to', 'talk', 'talk to', 'talk to keeper about', 'choose', 'use', 'use lamp on', 'use on lock'])(
+  it.each(['', '   ', 'take', 'take the', 'x', 'look at', 'go', 'go to', 'talk to', 'talk to keeper about', 'choose', 'use', 'use lamp on', 'use on lock'])(
     'reports incomplete input %j',
     (input) => {
       expect(parseCommand(input, targets)).toMatchObject({ ok: false, problem: 'incomplete' });
