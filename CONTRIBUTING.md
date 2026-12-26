@@ -101,6 +101,28 @@ ESLint checks all TypeScript in `src/`, including tests. See the README for
 the development server and the linter's TypeScript version requirements.
 Report the exact commands and results in the pull request.
 
+## Line endings
+
+The repository stores text files with LF line endings. `.gitattributes`
+controls what Git stores, and `.editorconfig` gives editors the same rule.
+These repository files take priority over a contributor's personal editor or
+Git settings.
+
+Optional personal Git settings can prevent a local checkout from writing CRLF
+into the Git index:
+
+```sh
+# Linux and macOS
+git config --global core.autocrlf input
+
+# Windows
+git config --global core.autocrlf true
+```
+
+Keep the repository rules in place even when the global setting differs. Check
+`git diff --check` before committing if an editor or checkout reports line
+ending changes.
+
 ## Unit tests
 
 Every code change must include a unit test that checks the behaviour it
