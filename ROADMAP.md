@@ -71,6 +71,13 @@ Adventure. New Adventures come directly from the fixed catalogue rather than
 from seed-based generation. Light fantasy and science fiction are shown as
 deferred until fixed content exists. The 65,280 seed-derived share-word space,
 seeded placement and old save branches are removed by issue #135.
+The replacement release model is prepared by the privately authored story in
+[issue #170](https://github.com/juadielon/textQuest/issues/170) and the
+title-selected catalogue boundary in
+[issue #171](https://github.com/juadielon/textQuest/issues/171). This boundary
+uses a private stable story ID and spoiler-safe card metadata without genre,
+duration, random or share-word settings. The current browser start screen still
+uses the legacy pool until the later retirement and UI migration steps.
 Fixed share, link and save replay tests cover the supported path.
 Shareable links ([issue #80](https://github.com/juadielon/textQuest/issues/80))
 now open the exact starting adventure without player progress.

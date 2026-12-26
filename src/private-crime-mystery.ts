@@ -1,19 +1,11 @@
 import { linkEndingProof } from './adventure-proof';
-import type { AdventureStoryFact, AuthoredAdventure } from './fixed-adventures';
+import type { AdventureStoryFact } from './fixed-adventures';
 import type { ContentPack } from './content/format';
 import type { AdventureWorld } from './adventure-world';
+import type { PrivateStory } from './story-catalogue';
 
-/** Spoiler-safe information shown when a player chooses a story. */
-export interface StoryCardMetadata {
-  /** The authored story title. */
-  readonly title: string;
-  /** One or two sentences that invite play without exposing the case. */
-  readonly description: string;
-  /** The player-facing genre label. */
-  readonly genre: 'Crime mystery';
-  /** The qualitative length label, not a selectable duration. */
-  readonly qualitativeLength: 'Brief' | 'Standard' | 'Immersive';
-}
+/** Story metadata and identity types exported with their authored story. */
+export type { PrivateStory, StoryCardMetadata } from './story-catalogue';
 
 /** Two reachable evidence actions that independently support one key deduction. */
 export interface StoryEvidenceRoute {
@@ -23,22 +15,6 @@ export interface StoryEvidenceRoute {
   readonly sourceStepId: string;
   /** Another step that reaches the same conclusion through different evidence. */
   readonly corroboratingStepId: string;
-}
-
-/** One complete privately identified story and its player-facing metadata. */
-export interface PrivateStory extends AuthoredAdventure {
-  /** The stable ID used by internal saves and catalogue selection. */
-  readonly id: `story-${string}`;
-  /** Metadata safe to show before the player starts. */
-  readonly metadata: StoryCardMetadata;
-  /** Hidden authoring evidence proving each critical deduction is redundant. */
-  readonly evidenceRoutes: readonly StoryEvidenceRoute[];
-  /** Safe labels and feedback for player-facing conclusion choices. */
-  readonly decisionChoices: readonly {
-    readonly stepId: string;
-    readonly label: string;
-    readonly response: string;
-  }[];
 }
 
 const pack = {
