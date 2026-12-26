@@ -26,6 +26,23 @@ describe('story catalogue', () => {
     expect(selected.proof).toBeDefined();
   });
 
+  it('returns detached cards and complete stories', () => {
+    const catalogue = createStoryCatalogue([privateCrimeMystery]);
+    const originalTitle = privateCrimeMystery.metadata.title;
+    const originalDescription = privateCrimeMystery.pack.places[0].description[0];
+    const card = catalogue.storyCards()[0];
+    const selected = catalogue.select(originalTitle);
+
+    (card as { title: string }).title = 'Changed card';
+    (selected.pack.places[0].description as string[])[0] = 'Changed scene';
+
+    expect(privateCrimeMystery.metadata.title).toBe(originalTitle);
+    expect(privateCrimeMystery.pack.places[0].description[0]).toBe(originalDescription);
+    expect(catalogue.storyCards()[0].title).toBe(originalTitle);
+    expect(catalogue.select(originalTitle).pack.places[0].description[0])
+      .toBe(originalDescription);
+  });
+
   it('rejects an unknown title without exposing another selection code', () => {
     const catalogue = createStoryCatalogue([privateCrimeMystery]);
 
@@ -48,9 +65,23 @@ describe('story catalogue', () => {
     }],
     ['legacy settings on the story', { settings: { length: 'medium' } }],
     ['a public catalogue ID on the story', { catalogueId: 'last-broadcast' }],
+    ['a genre setting on the story', { genre: 'cosy-mystery' }],
+    ['a length setting on the story', { length: 'medium' }],
+    ['a random-start setting on the story', { random: true }],
   ])('rejects %s', (_label, changes) => {
     expect(() => createStoryCatalogue([invalidStory(changes)]))
       .toThrow(/valid story metadata|retired start settings/);
+  });
+
+  it('rejects incomplete Adventure content', () => {
+    expect(() => createStoryCatalogue([
+      invalidStory({
+        pack: {},
+        world: {},
+        plot: {},
+        proof: {},
+      }),
+    ])).toThrow();
   });
 
   it('rejects unstable IDs and ambiguous titles', () => {

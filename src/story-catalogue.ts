@@ -1,4 +1,7 @@
-import type { AuthoredAdventure } from './fixed-adventures';
+import {
+  validateAuthoredAdventure,
+  type AuthoredAdventure,
+} from './fixed-adventures';
 import { privateCrimeMystery } from './private-crime-mystery';
 
 const metadataKeys = [
@@ -9,7 +12,15 @@ const metadataKeys = [
 ] as const;
 const qualitativeLengths = ['Brief', 'Standard', 'Immersive'] as const;
 const storyIdPattern = /^story-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const retiredStartFields = ['settings', 'catalogueId', 'shareWord'] as const;
+const retiredStartFields = [
+  'settings',
+  'catalogueId',
+  'shareWord',
+  'genre',
+  'length',
+  'random',
+] as const;
+const validatedStories = new WeakSet<AuthoredAdventure>();
 
 /** Spoiler-safe information shown when a player chooses a story. */
 export interface StoryCardMetadata {
@@ -89,7 +100,7 @@ function validateMetadata(value: unknown): asserts value is StoryCardMetadata {
   }
 }
 
-function validateStory(story: PrivateStory): void {
+function validateStoryBoundary(story: PrivateStory): void {
   if (!isRecord(story) || !storyIdPattern.test(story.id)) {
     throw new RangeError('Each story needs a stable private ID.');
   }
@@ -107,6 +118,12 @@ function validateStory(story: PrivateStory): void {
   }
 }
 
+function validateCompleteStory(story: PrivateStory): void {
+  if (validatedStories.has(story)) return;
+  validateAuthoredAdventure(story);
+  validatedStories.add(story);
+}
+
 /**
  * Creates a private story catalogue with strict identity and metadata checks.
  *
@@ -120,7 +137,7 @@ export function createStoryCatalogue(
   const ids = new Set<string>();
   const titles = new Set<string>();
   for (const story of stories) {
-    validateStory(story);
+    validateStoryBoundary(story);
     if (ids.has(story.id)) {
       throw new RangeError('Private story IDs must be unique.');
     }
@@ -129,6 +146,7 @@ export function createStoryCatalogue(
     }
     ids.add(story.id);
     titles.add(story.metadata.title);
+    validateCompleteStory(story);
   }
 
   return {

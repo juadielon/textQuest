@@ -15,8 +15,9 @@ One complete authored **Adventure** selected from a stable catalogue. Its
 Scenario, world, proof, story and identity do not change at runtime.
 
 **Private story ID**:
-The stable `story-*` identity used inside one authored story and its save data.
-It is not a share word, link token or parseable player-facing selection code.
+The stable `story-*` identity used inside one authored story and intended for
+save data after private-save migration. It is not a share word, link token or
+parseable player-facing selection code.
 
 **Story card metadata**:
 The spoiler-safe title, description, genre label and qualitative length shown
