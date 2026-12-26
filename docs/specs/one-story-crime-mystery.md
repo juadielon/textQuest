@@ -336,7 +336,7 @@ Story metadata exposes:
 PlayState must represent everything needed to replay:
 
 - current Place;
-- successful commands and their replay mode;
+- successful commands;
 - discovered Clues and items;
 - completed deterministic steps;
 - knowledge-gated state;

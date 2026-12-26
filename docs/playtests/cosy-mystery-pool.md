@@ -1,48 +1,62 @@
-# Private crime mystery blind playtest
+# Private story blind playtest
 
-This is a historical hand-testing procedure for the one released story,
-**The Last Broadcast**. Automated tests cover deterministic play, winnability,
-save/replay behaviour and the browser wiring. They do not prove that a new
-player understands the mystery or that the rendered experience works with a
-real screen reader.
+This procedure is the human quality gate for the one released private story.
+It checks whether a fresh player can understand and enjoy the investigation
+without a walkthrough. Keep every public record free of the solution, hidden
+story content and a winning command route.
 
-Use a fresh tester who has not read the solution data, proof, content source,
-another tester's route or the expected Ending. The tester should choose the
-story from its card and play without author help.
+This is separate from the automated release checks in `CONTRIBUTING.md`.
+Tests can prove that authored content, commands, saves, recovery and UI wiring
+behave consistently, but they cannot show whether a new player understands the
+case or feels able to continue. A screen-reader check is also separate and is
+not satisfied by this playtest.
 
-## Automated acceptance
+## Prepare
 
-Before a blind playtest, run the Docker checks recorded in `CONTRIBUTING.md`.
-The current checks that matter to this playtest include:
+Use a tester who has not read the story source, proof data, expected ending,
+another tester's notes or prior playthrough. Record the tested commit, date,
+browser and screen size. The tester should receive only:
 
-- `src/private-crime-mystery.test.ts` for deterministic content and winnability;
-- `src/play-screen.test.ts` for rendered commands, replay, disclosure, Ending
-  and save limits;
-- `src/main.test.ts` for start, save, resume and return wiring.
+- the built game;
+- its normal Help and Hint behaviour;
+- a request to report confusion and moments that stand out.
 
-These checks reduce regression risk. None replaces an independent human run.
+Do not coach the tester, reveal a plot fact or provide a walkthrough. If a
+reviewer must stop the run to prevent repeated access to solution data, record
+the intervention and mark the run incomplete.
 
-## Blind playtest record
+## Play and observe
 
-Record:
+Ask the tester to select the story by title and play through normal commands.
+Let them choose whether and when to use Hints. Do not steer them towards a
+route or tell them that an untested theory is right or wrong.
 
-- tester name or initials, date and tested commit;
-- browser, screen size and assistive technology if used;
-- full route or every command used before the tester stopped;
-- tester's explanation of what happened;
-- tester's explanation of why it happened;
-- where the tester needed Hints, guessed, felt blocked or misunderstood prose;
-- pass, fail or follow-up needed, with a linked issue for each problem.
+Record the following without publishing solution details:
 
-Do not mark a run complete from an automated test, source review or a
-playthrough by the author.
+- the point where the player first understood the Objective;
+- the player's explanation of what happened and why, in their own words;
+- commands, prose or interactions that caused confusion or avoidable
+  friction;
+- each Hint requested, the stage reached and the reason given for using it;
+- any wrong theory the player could not test or recover from;
+- memorable, surprising or emotionally effective moments;
+- where the player stopped, if they did not finish;
+- any separate issue filed for a comprehension, progression or usability
+  problem.
 
-## Acceptance decision
+## Decide
 
-| Story | Record status |
-| --- | --- |
-| The Last Broadcast | Pending independent human tester |
+Choose one result:
 
-Replace the row status only after the evidence above is linked. An unresolved
-accessibility, comprehension or progression failure keeps the story from
-being accepted.
+- **Pass** — the tester finishes without a walkthrough and can explain the case
+  from in-game evidence, with no unresolved comprehension or progression
+  failure.
+- **Fail** — the tester cannot finish, the investigation gives misleading
+  evidence, or the final explanation cannot be understood from play.
+- **Revise** — the tester finishes or remains able to continue, but confusion,
+  friction or Hint use shows that the story needs a focused improvement.
+
+Record the result, the evidence above and links to any follow-up issues in a
+spoiler-free playtest note. Keep private solution analysis in a separate
+reviewer-only place when it is needed. Do not mark the human gate complete
+until an independent pass exists for the current story.

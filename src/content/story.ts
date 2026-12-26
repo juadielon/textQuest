@@ -1,92 +1,12 @@
-import type { PrivateStory } from '../story-catalogue';
 import type { Conditions } from '../adventure-world';
-import type { PlayState } from '../engine/play';
-import type { ContentPack, ContentEnding, PlotStructure, Prose } from './format';
-
-/** The story information the play screen can show for an adventure. */
-export interface StoryView {
-  /** The plot title. */
-  readonly title: string;
-  /** The readable opening that explains what is wrong. */
-  readonly introduction: string;
-  /** The player's clear objective. */
-  readonly objective: string;
-  /** The matching authored ending after the goal is reached. */
-  readonly ending?: string;
-}
+import type { ContentPack, ContentEnding, PlotStructure } from './format';
 
 /** State fields used to choose the last matching authored ending. */
-export interface StoryState {
+interface StoryState {
   readonly itemsHeld: readonly string[];
   readonly placesVisited: readonly string[];
   readonly stepsDone: readonly string[];
   readonly cluesRevealed: readonly string[];
-}
-
-/**
- * Returns authored completion text for puzzle steps newly completed by a turn.
- *
- * @param pack - Matching content pack.
- * @param before - State before the turn.
- * @param after - State after the turn.
- * @returns Newly completed puzzle text in pack order.
- */
-export function puzzleCompletions(
-  pack: ContentPack,
-  before: StoryState,
-  after: StoryState,
-): readonly string[] {
-  const previous = new Set(before.stepsDone);
-  return [...pack.puzzles, ...pack.optionalDiscoveries]
-    .filter((puzzle) => after.stepsDone.includes(puzzle.id) && !previous.has(puzzle.id))
-    .map((puzzle) => resolveProse(pack, puzzle.completion));
-}
-
-/**
- * Resolves authored prose into one plain, accessible string.
- *
- * @param pack - Content pack that owns the entity names and prose.
- * @param prose - Literal text and entity references.
- * @throws RangeError if a reference names an entity absent from the pack.
- */
-export function resolveProse(pack: ContentPack, prose: Prose): string {
-  const nameOf = (kind: 'place' | 'character' | 'item' | 'clue', id: string): string => {
-    const entries = kind === 'place' ? pack.places
-      : kind === 'character' ? pack.characters
-        : kind === 'item' ? pack.items : pack.clues;
-    const entry = entries.find((candidate) => candidate.id === id);
-    if (!entry) throw new RangeError(`The ${pack.genre} pack has no ${kind} "${id}".`);
-    return entry.name;
-  };
-  return prose.map((part) => typeof part === 'string' ? part : nameOf(part.kind, part.id)).join('');
-}
-
-/**
- * Returns the view for one exact PrivateStory and its matching content pack.
- *
- * @param pack - Matching content pack.
- * @param story - The exact private story that owns the pack and plot.
- * @param state - Optional play state used to select an authored ending.
- * @throws RangeError if the story or references are invalid.
- */
-export function storyView(
-  pack: ContentPack,
-  story: PrivateStory,
-  state?: PlayState | StoryState,
-): StoryView {
-  if (JSON.stringify(pack) !== JSON.stringify(story.pack)) {
-    throw new RangeError('The content pack does not match this story.');
-  }
-  const plot = story.plot;
-  const ending = state && 'goalReached' in state && state.goalReached
-    ? matchingEnding(pack, plot, state)
-    : undefined;
-  return {
-    title: plot.name,
-    introduction: resolveProse(pack, plot.introduction),
-    objective: story.proof.objective.text,
-    ...(ending ? { ending: resolveProse(pack, ending.text) } : {}),
-  };
 }
 
 /**

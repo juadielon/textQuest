@@ -9,7 +9,6 @@ import {
   type SaveListEntry,
   type SaveStore,
 } from './saves';
-import type { CommandReplayMode } from './engine/play';
 
 /** Shown when a typed save name can't be used. */
 export const saveNameMessage = `Give your save a name of 1 to ${MAX_SAVE_NAME_LENGTH} characters on one line.`;
@@ -121,8 +120,6 @@ export interface SaveFormOptions {
   readonly storyId: `story-${string}`;
   /** Every command typed so far, oldest first. */
   readonly commands: () => readonly string[];
-  /** Replay mode for each command, oldest first. Defaults to ID names. */
-  readonly commandModes?: () => readonly CommandReplayMode[];
   /** The save this adventure was resumed from, so saving updates it. */
   readonly resumed?: StoredSave;
   /** The name to suggest for a new save. */
@@ -207,8 +204,6 @@ export function buildSaveForm(options: SaveFormOptions): HTMLFormElement {
     savedMessage = '';
     // Take the commands now, so a save matches the moment the player chose.
     const commands = [...options.commands()];
-    const commandModes = [...(options.commandModes?.()
-      ?? commands.map((): CommandReplayMode => 'id'))];
     const time = now();
     const conflictsAtSubmit = conflictCount;
     const validationAtSubmit = validationCount;
@@ -226,7 +221,7 @@ export function buildSaveForm(options: SaveFormOptions): HTMLFormElement {
     withSaveLock(locks, () => {
       try {
         if (conflictsAtSubmit !== conflictCount) return;
-        const fresh = createSave(name, options.storyId, commands, time, commandModes);
+        const fresh = createSave(name, options.storyId, commands, time);
         if (current && locks) {
           // A clock set backwards must not make the update look older than the save.
           const createdAt = current.save.createdAt;

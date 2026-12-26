@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { worldNamesFrom } from './content/world-names';
-import type { CommandReplayMode, PlayWorld } from './engine/play';
+import type { PlayWorld } from './engine/play';
 import { privateCrimeMystery } from './private-crime-mystery';
 import { renderPlayScreen } from './play-screen';
 import {
@@ -70,7 +70,6 @@ describe('the private story play screen', () => {
     );
     expect(onCommand).toHaveBeenCalledWith(
       ['go Control room'],
-      ['content-forgiving'],
     );
   });
 
@@ -98,7 +97,6 @@ describe('the private story play screen', () => {
     const commands = [...route.slice(0, firstTopic), openConversation];
     const target = render({
       commands,
-      commandModes: commands.map(() => 'content'),
     });
     const topics = [
       ...target.querySelectorAll<HTMLButtonElement>('.play-conversation-topic'),
@@ -118,7 +116,6 @@ describe('the private story play screen', () => {
     expect(route.at(-1)).toBe('choose Present the complete case');
     const target = render({
       commands: route,
-      commandModes: route.map(() => 'content'),
     });
 
     expect([...target.querySelectorAll('.play-typed')].map(
@@ -141,7 +138,6 @@ describe('the private story play screen', () => {
     const route = findWinningCommands(world());
     const target = render({
       commands: route,
-      commandModes: route.map(() => 'content'),
       onCommand,
     });
     const restore = target.querySelector<HTMLButtonElement>('.play-restore-recovery');
@@ -159,7 +155,6 @@ describe('the private story play screen', () => {
       .toContain('> restore');
     expect(onCommand).toHaveBeenCalledWith(
       [...route, 'restore'],
-      [...route.map(() => 'content'), 'content-forgiving'],
     );
   }, 20_000);
 
@@ -189,7 +184,6 @@ describe('the private story play screen', () => {
     const onCommand = vi.fn();
     const target = render({
       commands,
-      commandModes: Array<CommandReplayMode>(MAX_SAVE_COMMANDS).fill('id'),
       onCommand,
     });
 
@@ -214,23 +208,13 @@ describe('the private story play screen', () => {
     const name = '\ud800'.repeat(MAX_SAVE_NAME_LENGTH);
     const fullCommand = '\ud800'.repeat(MAX_COMMAND_LENGTH);
     const commands = Array<string>(900).fill(fullCommand);
-    const modes = Array<CommandReplayMode>(commands.length).fill('id');
-    const size = (
-      values: readonly string[],
-      replayModes: readonly CommandReplayMode[],
-    ) => JSON.stringify(
-      createSave(name, privateCrimeMystery.id, values, new Date(), replayModes),
+    const size = (values: readonly string[]) => JSON.stringify(
+      createSave(name, privateCrimeMystery.id, values, new Date()),
       null,
       2,
     ).length;
-    const baseSize = size(
-      [...commands, '', 'look'],
-      [...modes, 'id', 'content-forgiving'],
-    );
-    const nextSize = size(
-      [...commands, fullCommand, '', 'look'],
-      [...modes, 'id', 'id', 'content-forgiving'],
-    );
+    const baseSize = size([...commands, '', 'look']);
+    const nextSize = size([...commands, fullCommand, '', 'look']);
     expect(baseSize).toBeLessThan(MAX_SAVE_FILE_LENGTH);
     const entrySize = nextSize - baseSize;
     const fullEntries = Math.floor(
@@ -238,12 +222,8 @@ describe('the private story play screen', () => {
     );
     for (let index = 0; index < fullEntries; index += 1) {
       commands.push(fullCommand);
-      modes.push('id');
     }
-    let fillerSize = MAX_SAVE_FILE_LENGTH - size(
-      [...commands, '', 'look'],
-      [...modes, 'id', 'content-forgiving'],
-    );
+    let fillerSize = MAX_SAVE_FILE_LENGTH - size([...commands, '', 'look']);
     const exactContent = (length: number): string | undefined => {
       for (
         let surrogateCount = 0;
@@ -269,23 +249,14 @@ describe('the private story play screen', () => {
       return undefined;
     };
     let filler = exactContent(fillerSize);
-    while (filler === undefined) {
-      const modeIndex = modes.lastIndexOf('id');
-      if (modeIndex < 0) {
-        throw new Error('Could not construct an exact-size save fixture.');
-      }
-      modes[modeIndex] = 'content';
-      fillerSize -= 5;
-      filler = exactContent(fillerSize);
-    }
+    if (filler === undefined) throw new Error('Could not construct an exact-size save fixture.');
     if (filler === '') {
       commands[0] = `a${commands[0].slice(1)}`;
       fillerSize += 5;
       filler = exactContent(fillerSize)!;
     }
     commands.push(filler);
-    modes.push('id');
-    expect(size([...commands, 'look'], [...modes, 'content-forgiving']))
+    expect(size([...commands, 'look']))
       .toBe(MAX_SAVE_FILE_LENGTH);
 
     const append = vi.spyOn(
@@ -293,18 +264,16 @@ describe('the private story play screen', () => {
       'append',
     ).mockImplementation(() => undefined);
     const onCommand = vi.fn();
-    const target = render({ commands, commandModes: modes, onCommand });
+    const target = render({ commands, onCommand });
 
     type(target, 'look');
     expect(onCommand).toHaveBeenCalledOnce();
     const recorded = onCommand.mock.calls[0][0];
-    const recordedModes = onCommand.mock.calls[0][1];
     expect(exportSaveFile(createSave(
       name,
       privateCrimeMystery.id,
       recorded,
       new Date(),
-      recordedModes,
     ))).toHaveLength(MAX_SAVE_FILE_LENGTH);
     type(target, 'look');
 

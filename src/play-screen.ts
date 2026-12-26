@@ -3,7 +3,7 @@ import type { CommandTarget } from './engine/commands';
 import { commandKeywords, normaliseName, parseCommand } from './engine/commands';
 import {
   availableConversationTopics, discoveredTargets, playCommand, startPlay,
-  type CommandReplayMode, type PlayState, type PlayWorld,
+  type PlayState, type PlayWorld,
 } from './engine/play';
 import type {
   ConditionalProse, ContentPack, EntityReference, PlotStructure, Prose,
@@ -21,10 +21,8 @@ import {
 export interface PlayScreenOptions {
   /** Commands to replay first, such as a save's. They fill the log without being announced. */
   readonly commands?: readonly string[];
-  /** Replay mode for each initial command. Missing modes use ID-name behaviour. */
-  readonly commandModes?: readonly CommandReplayMode[];
-  /** Called after each accepted typed command, including map moves, with the full history and matching modes. */
-  readonly onCommand?: (commands: readonly string[], modes: readonly CommandReplayMode[]) => void;
+  /** Called after each accepted typed command, including map moves, with the full history. */
+  readonly onCommand?: (commands: readonly string[]) => void;
 }
 
 /** What the play screen shows for one moment of play, without any DOM. */
@@ -393,18 +391,11 @@ export function renderPlayScreen(
   };
 
   const commands = [...options.commands ?? []];
-  const commandModes = [...options.commandModes ?? commands.map((): CommandReplayMode => 'id')];
-  if (commands.length !== commandModes.length) {
-    throw new RangeError('There must be one replay mode for each command.');
-  }
-  const idWorld: PlayWorld = world.names ? { ...world, names: undefined } : world;
   const seenClues = new Set(state.cluesRevealed);
-  const run = (command: string, mode: CommandReplayMode): { message: string; accepted: boolean } => {
-    const commandWorld = mode === 'id' ? idWorld : world;
-    const forgiving = mode === 'content-forgiving';
-    const parsed = parseCommand(command, discoveredTargets(commandWorld, state), forgiving);
+  const run = (command: string): { message: string; accepted: boolean } => {
+    const parsed = parseCommand(command, discoveredTargets(world, state));
     const previousState = state;
-    const turn = playCommand(commandWorld, state, command, { ...world, previouslySeenClues: seenClues }, forgiving);
+    const turn = playCommand(world, state, command, { ...world, previouslySeenClues: seenClues });
     state = turn.state;
     const newClues = state.cluesRevealed.filter((id) => !seenClues.has(id));
     for (const id of state.cluesRevealed) seenClues.add(id);
@@ -470,7 +461,7 @@ export function renderPlayScreen(
     }
     if (!parsed.ok && ['unknown-command', 'unknown-target'].includes(parsed.problem)) {
       response += ` ${actionRecovery(
-        pack, world, state, commandWorld, knownPlaces,
+        pack, world, state, knownPlaces,
       )}`;
     }
     const completedSteps = [...pack.puzzles, ...pack.optionalDiscoveries]
@@ -511,7 +502,7 @@ export function renderPlayScreen(
       )}`), element('p', undefined, safeResponse)));
     return { message: safeResponse, accepted };
   };
-  commands.forEach((command, index) => run(command, commandModes[index]));
+  commands.forEach(run);
 
   restore.addEventListener('click', () => {
     input.value = 'restore';
@@ -540,7 +531,6 @@ export function renderPlayScreen(
         // Unpaired surrogates use six JSON characters each: the largest valid name.
         exportSaveFile(createSave(
           '\ud800'.repeat(MAX_SAVE_NAME_LENGTH), selectedStory.id, [...commands, command], new Date(),
-          [...commandModes, 'content-forgiving'],
         ));
       } catch (error) {
         if (!(error instanceof SaveError)) throw error;
@@ -556,7 +546,7 @@ export function renderPlayScreen(
       input.focus();
       return;
     }
-    const { message, accepted } = run(command, 'content-forgiving');
+    const { message, accepted } = run(command);
     announcer.className = accepted ? 'visually-hidden' : 'error';
     log.scrollTop = log.scrollHeight;
     historyEmpty.hidden = true;
@@ -580,11 +570,10 @@ export function renderPlayScreen(
       return;
     }
     commands.push(command);
-    commandModes.push('content-forgiving');
     input.value = '';
     input.focus();
     update();
-    options.onCommand?.([...commands], [...commandModes]);
+    options.onCommand?.([...commands]);
   });
 
   update();
@@ -629,7 +618,7 @@ export function renderPlayScreen(
       if (solutionRouteIndex >= solutionRoute.length) return;
       const before = state;
       const command = solutionRoute[solutionRouteIndex];
-      run(command, 'content');
+      run(command);
       if (state === before) {
         solutionRoute = findWinningCommands(world, state);
         solutionRouteIndex = 0;
@@ -650,7 +639,7 @@ export function renderPlayScreen(
       solutionRouteIndex = 0;
       while (solutionRouteIndex < solutionRoute.length && !state.goalReached) {
         const before = state;
-        run(solutionRoute[solutionRouteIndex], 'content');
+        run(solutionRoute[solutionRouteIndex]);
         if (state === before) break;
         solutionRouteIndex += 1;
       }
@@ -974,8 +963,7 @@ function publicEntityIds(pack: ContentPack, text: string): string[] {
 }
 
 function actionRecovery(
-  pack: ContentPack, world: PlayWorld, state: PlayState, commandWorld: PlayWorld,
-  knownPlaces: ReadonlySet<string>,
+  pack: ContentPack, world: PlayWorld, state: PlayState, knownPlaces: ReadonlySet<string>,
 ): string {
   const current = [...pack.puzzles, ...pack.optionalDiscoveries].find(({ id }) => {
     const step = world.solution.steps.find((candidate) => candidate.id === id);
@@ -996,7 +984,7 @@ function actionRecovery(
   if (person) return `Try: talk to ${person.name}.`;
   const item = targets.find(({ kind, id }) => kind === 'item' && !state.itemsHeld.includes(id));
   if (item) return `Try: take ${item.name}.`;
-  const place = discoveredTargets(commandWorld, state)
+  const place = discoveredTargets(world, state)
     .find(({ kind, id }) => kind === 'place' && id !== state.placeId);
   return place ? `Try: go ${place.name}.` : 'Try: look around or type help.';
 }

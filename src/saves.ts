@@ -1,4 +1,3 @@
-import type { CommandReplayMode } from './engine/play';
 import { storyCatalogue } from './story-catalogue';
 
 /*
@@ -27,8 +26,6 @@ export interface AdventureSave {
   readonly storyId: `story-${string}`;
   /** Every command the player typed, oldest first, exactly as entered. */
   readonly commands: readonly string[];
-  /** Naming rules used for each command, so replay keeps its original meaning. */
-  readonly commandModes: readonly CommandReplayMode[];
   /** When the save was first made, as an ISO 8601 UTC time. */
   readonly createdAt: string;
   /** When the save last changed, as an ISO 8601 UTC time. */
@@ -72,6 +69,7 @@ export class SaveError extends Error {
 }
 
 const isoTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const saveKeys = ['name', 'storyId', 'commands', 'createdAt', 'updatedAt'] as const;
 // Typed commands and names are single lines, so control characters only
 // appear in damaged or crafted files.
 const controlCharacterPattern = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
@@ -129,22 +127,6 @@ function readCommands(value: unknown): string[] {
   });
 }
 
-function isCommandReplayMode(value: unknown): value is CommandReplayMode {
-  return value === 'id' || value === 'content' || value === 'content-forgiving';
-}
-
-function readCommandModes(value: unknown, commandCount: number): CommandReplayMode[] {
-  if (!Array.isArray(value) || value.length !== commandCount) {
-    throw damaged('the command replay modes are not valid.');
-  }
-  return Array.from(value, (mode) => {
-    if (!isCommandReplayMode(mode)) {
-      throw damaged('the command replay modes are not valid.');
-    }
-    return mode;
-  });
-}
-
 function isIsoTime(value: unknown): value is string {
   if (typeof value !== 'string' || !isoTimePattern.test(value)) return false;
   const time = new Date(value);
@@ -163,7 +145,7 @@ function readTime(value: unknown, label: string): string {
  * Checks untrusted data, such as a parsed import file, and builds a clean save.
  *
  * @remarks
- * Only known fields are copied, so extra fields in the input are dropped.
+ * Every field must match the current private-story save format.
  *
  * @param value - The data to check.
  * @returns A new save holding only checked values.
@@ -172,6 +154,10 @@ function readTime(value: unknown, label: string): string {
 export function validateSave(value: unknown): AdventureSave {
   if (!isPlainObject(value)) {
     throw damaged('it does not hold a save.');
+  }
+  const keys = Object.keys(value);
+  if (keys.length !== saveKeys.length || saveKeys.some((key) => !keys.includes(key))) {
+    throw damaged('it does not match the current save format.');
   }
 
   const createdAt = readTime(value.createdAt, 'created');
@@ -185,7 +171,6 @@ export function validateSave(value: unknown): AdventureSave {
     name: readName(value.name),
     storyId: readStoryId(value.storyId),
     commands,
-    commandModes: readCommandModes(value.commandModes, commands.length),
     createdAt,
     updatedAt,
   };
@@ -198,7 +183,6 @@ export function validateSave(value: unknown): AdventureSave {
  * @param storyId - The private stable ID of the selected story.
  * @param commands - Commands typed so far. Defaults to none.
  * @param now - The current time. Used for both timestamps.
- * @param commandModes - How each command matched names. Defaults to ID names.
  * @returns A checked save.
  * @throws {@link SaveError} if the name, story ID or commands are not valid.
  */
@@ -207,14 +191,12 @@ export function createSave(
   storyId: `story-${string}`,
   commands: readonly string[] = [],
   now: Date = new Date(),
-  commandModes: readonly CommandReplayMode[] = commands.map((): CommandReplayMode => 'id'),
 ): AdventureSave {
   const time = now.toISOString();
   return validateSave({
     name,
     storyId,
     commands,
-    commandModes,
     createdAt: time,
     updatedAt: time,
   });

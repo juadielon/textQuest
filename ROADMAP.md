@@ -5,9 +5,9 @@ Features stay marked as planned until they are built and checked.
 
 ## Goal
 
-Make a text adventure game that builds replayable, shareable adventures from
-authored content and game rules. It must work without an LLM at runtime, and
-all development tools must run in Docker.
+Make one privately identified, replayable text adventure from authored content
+and game rules. It must work without an LLM at runtime, and all development
+tools must run in Docker.
 
 ## Milestones
 
@@ -88,75 +88,24 @@ data. Earlier generated packs and placement work remain part of project history,
 they are not a live product path. The current release pool is fixed authored
 content: every selected world is complete before play starts, and item and Clue
 placement cannot vary at runtime. The browser resolves names and story text
-from that selected pack after an entity is discovered. Saves keep an ID or
-content-name replay mode for every command.
+from that selected pack after an entity is discovered. Saves keep the command
+history and replay it through the current private-story parser.
 
 World rules and checks for mutually exclusive choices and early win or failure endings
 are prepared ([issue #79](https://github.com/juadielon/textQuest/issues/79)),
 building on [pull request #89](https://github.com/juadielon/textQuest/pull/89).
-Play supports choices and winning endings in those worlds. All three Borrowed
-Honey Ledger, Marmalade Spoon, Jam-and-Jingles and Bramble Bell runs use
-authored early trust, mid-story handling and final treatment choices in
-Character Conversations ([issues #154](https://github.com/juadielon/textQuest/issues/154),
-[#156](https://github.com/juadielon/textQuest/issues/156),
-[#157](https://github.com/juadielon/textQuest/issues/157) and
-[#158](https://github.com/juadielon/textQuest/issues/158)).
-Jam-and-Jingles connects those choices at each length while keeping the
-disrupted-event cause, repair proof and fixed share identities unchanged. They
-alter testimony, later prose and Ending tone through normal PlayState while the
-culprit, Objective, logical proof and fixed share identity stay unchanged.
-The Bramble Bell short, medium and long runs now apply that model to three
-connected choices about suspicion, testimony and Kit’s final treatment. Longer
-runs deepen the same decisions while preserving Kit’s responsibility, the
-safety motive, required evidence, safe final action, Objective and share words.
-Every Silver Teapot run uses the same model for connected trust, testimony and
-treatment choices ([issue #155](https://github.com/juadielon/textQuest/issues/155)).
-Failure endings stay refused until checkpoint recovery
+Play supports choices and winning endings in those worlds. Failure endings stay
+refused until checkpoint recovery
 ([issue #82](https://github.com/juadielon/textQuest/issues/82)). This play
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
 The private crime mystery now uses deterministic Conversation choices to
 change later testimony, scene prose and Ending treatment without changing its
 required proof. Wrong and incomplete conclusions remain ordinary, replayable
-progress rather than endings, so the player can keep investigating.
-
-The complete fixed Silver Teapot Scenario bundle is built from
-[issue #125](https://github.com/juadielon/textQuest/issues/125) and
-[issue #131](https://github.com/juadielon/textQuest/issues/131). Its
-separately authored short, medium and long catalogue entries own complete
-worlds and stories, causal Adventure proofs and direct share identities.
-Longer runs add broader, converging evidence and never move or substitute
-content at runtime. Selection validates that every winning route establishes
-the Story facts claimed by each Objective and Ending.
-
-The disrupted-event Scenario bundle from
-[issue #126](https://github.com/juadielon/textQuest/issues/126) adds complete
-short, medium and long Jam-and-Jingles Adventures. They explain the cake
-trolley accident, prove why the bandstand crank moved and require explicit
-repair and restoration actions. The longer runs add programme, timing and
-Character-coordination threads rather than extra unconnected travel.
-[Issue #127](https://github.com/juadielon/textQuest/issues/127) adds the
-Marmalade Spoon false-accusation Scenario bundle. Its short, medium and long
-Adventures have separately authored routes: a compact proof, two converging
-evidence threads, and three converging threads. All clear Ada only after the
-player explicitly tests Mr Bramble's accusation, recovers the spoon and makes
-the fair ruling.
-
-The hidden-motive Bramble Bell Scenario bundle is implemented for
-[issue #130](https://github.com/juadielon/textQuest/issues/130). It adds
-complete short, medium and long runs. The medium and long plans test separate
-motive threads before the evidence converges on the responsible Character,
-the reason for the action and an explicit final player action.
-
-The Borrowed Honey Ledger altered-record Scenario bundle from
-[issue #129](https://github.com/juadielon/textQuest/issues/129) adds complete
-short, medium and long cosy mysteries. Longer runs converge independent
-delivery, recipient, route and print records before the player files the
-correction. Proof validation also keeps every named Ending entity reachable
-and attached to an established Story fact.
-
-These five historical Scenario bundles are now retired from active product
-data and the production entry point. The private story catalogue replaces
-their genre, length, random and public sharing model.
+progress rather than endings, so the player can keep investigating. The
+catalogue and proof validation keep every required Story fact reachable and
+every displayed Ending claim linked to supporting facts. Historical generated
+packs and the former multi-length scenario bundles are retired from product
+data and the production entry point.
 
 ### 5. Commands and recovery
 
@@ -183,15 +132,18 @@ Unknown names and unsupported commands offer recovery using the current
 authored prompt and currently discovered targets. Unique one-character name
 typos can resolve to discovered targets; ambiguous matches ask the player to
 choose. Failed input stays in the command field and out of new saved histories.
-Older saved commands retain exact matching. A pure play module runs those actions against a
-world with turn counting, hints and undo, following the winnability checker's
-rules. It can show and accept content-pack names and aliases, and lets the
-player talk to people at their place. Hint stages now state what the next
-case fact still needs, point to useful discovered evidence or a Place, then
-name one valid action. Asking again cycles those useful stages. Hints stay
-optional, free, undo-safe and spoiler-free. The play screen presents open
-questions linked to required Story facts and shows those facts as they are
-proved. Authored irreversible choices and failure endings create recovery
+Current-schema saves replay their accepted commands through the current
+private-story parser. Retired save schemas and old catalogue saves are
+rejected rather than supported through a compatibility mode. A pure play
+module runs those actions against a world with turn counting, hints and undo,
+following the winnability checker's rules. It can show and accept content-pack
+names and aliases, and lets the player talk to people at their place. Hint
+stages now state what the next case fact still needs, point to useful
+discovered evidence or a Place, then name one valid action. Asking again cycles
+those useful stages. Hints stay optional, free, undo-safe and spoiler-free. The
+play screen presents open questions linked to required Story facts and shows
+those facts as they are proved. Authored irreversible choices and failure
+endings create recovery
 points before their state change. The play screen keeps those points visible
 and offers an explicit restore control; command replay, undo and local saves
 retain the history. Restoring uses the existing checked-save path, so another
@@ -210,8 +162,8 @@ or import save files. Invalid files and storage errors are reported clearly.
 
 **Depends on:** Milestones 3 and 5.
 
-A save stores the private story ID, typed commands and one replay mode per
-command. Replaying commands into the selected story is covered by unit tests.
+A save stores the private story ID and typed commands. Replaying commands into
+the selected story is covered by unit tests.
 Successful commands autosave during play, including undo and restore, while failed
 commands leave the save unchanged. Players see their saves listed and resume
 one by replaying its commands. Delete
@@ -258,15 +210,12 @@ Conversations start with the Character's opening response before showing story
 topic controls. Those controls replace themselves as pure topics are used, and
 clicked choices follow the same action as typed aliases. Conversation responses
 stay in the response log and do not create found-clue entries; undo and replay
-keep their state coherent. All three supported genres use the same authored
-conversation format.
-Every Silver Teapot, Borrowed Honey Ledger, Marmalade Spoon, Jam-and-Jingles
-and Bramble Bell run presents consequential topics with those same controls
-and records each as a normal mutually exclusive choice. Their People involved
-sections list only the selected, disclosed testimony summaries. Scene prose
-and Ending tone update from the same saved PlayState, without showing scores,
-predictions or hidden branch names. Typed legacy aliases still resolve, while
-replayed command history records the canonical spoiler-safe topic label.
+keep their state coherent. The private story's consequential topics use the
+same controls and are recorded as normal mutually exclusive choices. People
+involved lists only selected, disclosed testimony. Scene prose and Ending tone
+update from the same saved PlayState, without showing scores, predictions or
+hidden branch names. Replayed command history records the canonical
+spoiler-safe topic label.
 Puzzle completions and the authored Ending are appended to the response log.
 The current location, history and command form share one workspace, with a
 separately labelled Ending. The sidebar separates things carried from recorded
@@ -287,7 +236,7 @@ uses the same live announcement and save replay as other commands.
 The play heading uses the selected plot's authored name. The play screen shows
 matching pack names and prose, withholding hidden
 references until discovered. The saves screen resumes, deletes, exports and
-imports saved adventures, while preserving each command's replay mode. Issue
+imports saved adventures using the current command grammar. Issue
 #174 replaces the old multi-panel shell with one Experience-focused visual
 world: the story card, current scene and command field lead, while evidence,
 inventory, map, saves and recovery remain secondary. Keyboard semantics and

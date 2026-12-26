@@ -12,14 +12,6 @@ const metadataKeys = [
 ] as const;
 const qualitativeLengths = ['Brief', 'Standard', 'Immersive'] as const;
 const storyIdPattern = /^story-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const retiredStartFields = [
-  'settings',
-  'catalogueId',
-  'shareWord',
-  'genre',
-  'length',
-  'random',
-] as const;
 const validatedStories = new WeakMap<AuthoredAdventure, string>();
 
 /** Spoiler-safe information shown when a player chooses a story. */
@@ -120,9 +112,6 @@ function validateMetadata(value: unknown): asserts value is StoryCardMetadata {
 function validateStoryBoundary(story: PrivateStory): void {
   if (!isRecord(story) || !storyIdPattern.test(story.id)) {
     throw new RangeError('Each story needs a stable private ID.');
-  }
-  if (retiredStartFields.some((field) => field in story)) {
-    throw new RangeError('A story cannot require retired start settings.');
   }
   validateMetadata(story.metadata);
   if (

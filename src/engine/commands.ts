@@ -258,10 +258,10 @@ function findTarget(
 
 /** Parse typed input using only caller-supplied discovered names, without changing them.
  * Trailing `.`, `!`, `?`, `,`, `;` and `:` are ignored after the first character,
- * so `?` and `??` ask for help. Exact historical replay keeps its original punctuation rules.
+ * so `?` and `??` ask for help. Strict parser checks keep the narrower punctuation rules.
  * Names and aliases match after case, whitespace, trailing punctuation and article normalisation.
  * By default, a one-character typo in a name of at least four characters can match
- * a unique discovered target. Pass `false` for exact historical replay.
+ * a unique discovered target. Pass `false` for strict name-shape checks.
  * `talk` selects a Character automatically only when exactly one is present.
  * Distinct complete use actions are ambiguous; repeated aliases for one action are not.
  * The caller must exclude hidden names, hidden aliases and unavailable story options.

@@ -133,7 +133,6 @@ it('autosaves accepted commands with the private story and keeps undo replayable
   });
   expect(createSaveStore(localStorage).load(entry.id)).toMatchObject({
     commands: ['go Control room', 'undo'],
-    commandModes: ['content-forgiving', 'content-forgiving'],
   });
 
   get<HTMLButtonElement>('header button').click();
@@ -191,7 +190,6 @@ it('does not overwrite a run changed in another tab', async () => {
     ...original,
     name: 'Other tab run',
     commands: ['look'],
-    commandModes: ['content-forgiving'] as const,
   };
   store.put(entry.id, otherRun);
 
@@ -251,7 +249,6 @@ it('preserves recovery history on resume and protects a changed run when restori
     ...originalRun,
     name: 'Other tab with this run',
     commands: ['look'],
-    commandModes: ['content-forgiving'] as const,
   };
   store.put(saved.id, otherRun);
   get<HTMLButtonElement>('.play-restore-recovery').click();

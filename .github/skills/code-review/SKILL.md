@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: 'Review a textQuest pull request, branch or diff against the project rules and report real problems in plain English. Use when asked to "review this", "review my PR", "check this change", "code review" or "/code-review". Checks correctness, unit tests, focused scope, Docker-only tooling, fixed Adventure identity, saves and share words, spoiler-free hints, accessibility and honest documentation. Reports findings only and never edits, commits or merges.'
+description: 'Review a textQuest pull request, branch or diff against the project rules and report real problems in plain English. Use when asked to "review this", "review my PR", "check this change", "code review" or "/code-review". Checks correctness, unit tests, focused scope, Docker-only tooling, fixed Adventure identity, saves, spoiler-free hints, accessibility and honest documentation. Reports findings only and never edits, commits or merges.'
 ---
 
 # Code review
@@ -104,15 +104,15 @@ changed part so you can judge whether the change actually works.
 - The same catalogue identity must always select the same starting Adventure.
 - Flag `Math.random()`, the current date or time, object key order that may
   vary, or any other hidden source of change inside fixed selection.
-- Changing a pinned fixed share word breaks links and saves. It needs an
-  explicit compatibility decision and a note in the pull request.
+- Changing the private story ID breaks current saves. It needs an explicit
+  breaking decision and a note in the pull request.
 
-**Saves and share codes**
+**Saves**
 
-- Old saves must still load, or fail with a clear message. Never overwrite a
-  player's save without warning.
-- Imported saves and share codes are untrusted input. Check they are
-  validated before use and cannot inject HTML into the page.
+- Current private-story saves must load or fail with a clear message. Never
+  overwrite a player's save without warning.
+- Imported saves are untrusted input. Check they match the current schema before
+  use and cannot inject HTML into the page.
 
 **Fair play**
 

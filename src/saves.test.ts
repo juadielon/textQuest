@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { privateCrimeMystery } from './private-crime-mystery';
 import { storyCatalogue } from './story-catalogue';
-import { replayCommands, type CommandReplayMode } from './engine/play';
+import { replayCommands } from './engine/play';
 import { worldNamesFrom } from './content/world-names';
 import {
   MAX_COMMAND_LENGTH,
@@ -107,7 +107,6 @@ describe('saves', () => {
       name: 'Lighthouse trip',
       storyId,
       commands: ['look', 'go north'],
-      commandModes: ['id', 'id'],
       createdAt: '2026-10-12T04:00:00.000Z',
       updatedAt: '2026-10-12T04:00:00.000Z',
     });
@@ -148,31 +147,6 @@ describe('saves', () => {
     selectById.mockRestore();
   });
 
-  it('keeps mixed replay modes when re-saving', () => {
-    const mixed = createSave('Mixed history', storyId, ['look', 'go north', 'grab key'], createdTime,
-      ['id', 'content', 'content-forgiving']);
-    expect(importSaveFile(exportSaveFile(mixed)).commandModes).toEqual(['id', 'content', 'content-forgiving']);
-  });
-  it('copies validated replay mode arrays', () => {
-    const createModes: CommandReplayMode[] = ['id', 'content'];
-    const created = createSave('Copied modes', storyId, ['look', 'go north'], createdTime, createModes);
-    createModes[0] = 'content';
-    expect(created.commandModes).toEqual(['id', 'content']);
-
-    const validateModes: CommandReplayMode[] = ['content', 'id'];
-    const validated = validateSave({ ...sampleSave(), commandModes: validateModes });
-    validateModes[0] = 'id';
-    expect(validated.commandModes).toEqual(['content', 'id']);
-  });
-
-  it('rejects sparse replay-mode arrays', () => {
-    const modes = new Array<CommandReplayMode>(1);
-    expect(problemOf(() => createSave('Sparse modes', storyId, ['look'], createdTime, modes)))
-      .toBe('malformed');
-    expect(problemOf(() => validateSave({ ...sampleSave(), commands: ['look'], commandModes: modes })))
-      .toBe('malformed');
-  });
-
   it.each(['\u0080', '\u0085', '\u009f', '\u2028', '\u2029'])(
     'rejects names and commands containing %j',
     (character) => {
@@ -198,13 +172,11 @@ describe('saves', () => {
     expect(problemOf(() => exportSaveFile({ ...sampleSave(), commands }))).toBe('malformed');
   });
 
-  it('keeps only known fields, so a file cannot slip in extra data', () => {
+  it('rejects fields outside the current private-story format', () => {
     const file = exportSaveFile(sampleSave());
-    const extra = `{"__proto__":{"polluted":true},"solution":{"secret":true},${file.slice(1)}`;
-    const imported = importSaveFile(extra);
-    expect(Object.keys(imported).sort()).toEqual(
-      ['commandModes', 'commands', 'createdAt', 'name', 'storyId', 'updatedAt'],
-    );
+    const extra = `{"__proto__":{"polluted":true},"solution":{"secret":true},`
+      + `"unexpected":true,${file.slice(1)}`;
+    expect(problemOf(() => importSaveFile(extra))).toBe('malformed');
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });
@@ -220,20 +192,8 @@ describe('importing untrusted save files', () => {
     ['an unsupported story ID', JSON.stringify({
       ...good(), storyId: 'story-retired-adventure',
     })],
-    ['legacy settings', JSON.stringify({
-      ...good(),
-      storyId: undefined,
-      settings: {
-        genre: 'cosy-mystery',
-        length: 'short',
-        catalogueId: 'silver-teapot-short',
-      },
-    })],
     ['commands that are not a list', JSON.stringify({ ...good(), commands: 'look' })],
     ['a command that is not text', JSON.stringify({ ...good(), commands: ['look', 7] })],
-    ['command modes with the wrong length', JSON.stringify({ ...good(), commandModes: ['id'] })],
-    ['missing command modes', JSON.stringify({ ...good(), commandModes: undefined })],
-    ['an unknown command mode', JSON.stringify({ ...good(), commandModes: ['id', 'unsupported'] })],
     ['a command with a line break', JSON.stringify({ ...good(), commands: ['look\nnorth'] })],
     ['an overlong command', JSON.stringify({ ...good(), commands: ['x'.repeat(MAX_COMMAND_LENGTH + 1)] })],
     ['a missing time', JSON.stringify({ ...good(), createdAt: undefined })],
@@ -283,7 +243,7 @@ describe('save store', () => {
     return { storage, store: createSaveStore(storage, countingSource()) };
   }
 
-  it('preserves failed and mixed-name commands', () => {
+  it('replays the current parser behaviour without a naming mode', () => {
       const world = {
         ...privateCrimeMystery.world,
         names: worldNamesFrom(
@@ -292,14 +252,12 @@ describe('save store', () => {
         ),
       };
       const commands = ['go Control room', 'go unknown place'];
-      const modes: CommandReplayMode[] = ['content', 'id'];
-      const expected = replayCommands(world, commands, modes);
+      const expected = replayCommands(world, commands);
       expect(expected.placeId).toBe('control-room');
 
-      const save = createSave('Mixed commands', storyId, commands, createdTime, modes);
+      const save = createSave('Mixed commands', storyId, commands, createdTime);
       const restored = importSaveFile(exportSaveFile(save));
-      expect(restored.commandModes).toEqual(modes);
-      expect(replayCommands(world, restored.commands, restored.commandModes)).toEqual(expected);
+      expect(replayCommands(world, restored.commands)).toEqual(expected);
     },
   );
 
@@ -319,9 +277,9 @@ describe('save store', () => {
       const restored = store.load(copy);
       expect(restored.storyId).toBe(storyId);
       expect(replayCommands(
-        privateCrimeMystery.world, restored.commands, restored.commandModes,
+        privateCrimeMystery.world, restored.commands,
       )).toEqual(replayCommands(
-        privateCrimeMystery.world, save.commands, save.commandModes,
+        privateCrimeMystery.world, save.commands,
       ));
     }
     expect(store.list()).toHaveLength(names.length * 2);
@@ -370,7 +328,6 @@ describe('save store', () => {
     const updated = {
       ...store.load(id),
       commands: ['look', 'go north', 'take lamp'],
-      commandModes: ['id', 'id', 'content'] as const,
       updatedAt: '2026-10-12T05:00:00.000Z',
     };
     store.put(id, updated);
@@ -382,17 +339,17 @@ describe('save store', () => {
     const { storage, store } = setUp();
     const original = sampleSave();
     const id = store.add(original);
-    const mine = { ...original, commands: ['look', 'go north'], commandModes: ['id', 'id'] as const };
+    const mine = { ...original, commands: ['look', 'go north'] };
     store.replace(id, original, mine);
     expect(store.load(id)).toEqual(mine);
 
     // Another tab saved different commands with the very same timestamp.
-    const theirs = { ...mine, commands: ['look', 'go south'], commandModes: ['id', 'content'] as const };
+    const theirs = { ...mine, commands: ['look', 'go south'] };
     store.put(id, theirs);
     const key = SAVE_KEY_PREFIX + id;
     const before = storage.items.get(key);
     expect(problemOf(() => store.replace(id, mine, {
-      ...mine, commands: ['look'], commandModes: ['id'],
+      ...mine, commands: ['look'],
     }))).toBe('changed');
     expect(storage.items.get(key)).toBe(before);
 
@@ -418,7 +375,7 @@ describe('save store', () => {
     const id = store.add(save);
     const key = SAVE_KEY_PREFIX + id;
     const [listed] = store.list();
-    store.put(id, { ...save, commands: ['look', 'hint'], commandModes: ['id', 'id'] });
+    store.put(id, { ...save, commands: ['look', 'hint'] });
     const changed = storage.items.get(key);
 
     expect(problemOf(() => store.remove(id, listed.snapshot))).toBe('changed');
@@ -487,7 +444,7 @@ describe('save store', () => {
     storage.failWrites = quotaError();
 
     expect(problemOf(() => store.put(id, {
-      ...sampleSave(), commands: ['look'], commandModes: ['id'],
+      ...sampleSave(), commands: ['look'],
     }))).toBe('storage-full');
     expect(problemOf(() => store.add(sampleSave()))).toBe('storage-full');
     expect(problemOf(() => store.importSave(store.exportSave(id)))).toBe('storage-full');
@@ -550,7 +507,7 @@ describe('save store', () => {
         id, snapshot: text, updatedAt: save.updatedAt, lastPlayedAt: played.toISOString(),
       })]);
       // Another tab's open save form still updates, since progress did not change.
-      const next = { ...save, commands: ['look'], commandModes: ['id'] as const };
+      const next = { ...save, commands: ['look'] };
       store.replace(id, save, next);
       expect(store.load(id)).toEqual(next);
       // Import makes a new save with no play recorded.
