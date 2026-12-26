@@ -282,9 +282,8 @@ save experience when hosting it online.
 
 By default, the same build can be hosted at the root of a site or in a folder
 such as `https://example.com/textQuest/`. Serve `index.html` at that address
-and keep `assets/` beside it. Shared links use the same page, so no special
-redirect is needed. The host must serve the page even when its address
-includes something like `?adventure=silverteapot-short`.
+and keep `assets/` beside it. No special route, query-string handler or
+redirect is needed because story selection happens inside the page.
 
 To build specifically for a folder, pass its path with a leading and
 trailing slash:

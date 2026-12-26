@@ -1,55 +1,48 @@
-# Cosy-mystery blind playtest checklist
+# Private crime mystery blind playtest
 
-The five Scenario bundles are not release-complete until a fresh player has
-tested one run from each Story purpose without seeing the solution data,
-proofs or expected commands.
+This is a historical hand-testing procedure for the one released story,
+**The Last Broadcast**. Automated tests cover deterministic play, winnability,
+save/replay behaviour and the browser wiring. They do not prove that a new
+player understands the mystery or that the rendered experience works with a
+real screen reader.
 
-Automated checks prove that the 15 fixed Adventures are deterministic,
-shareable, saveable and winnable. `src/release-loop.test.ts` also checks one
-complete three-choice route for every fixed Adventure, including coherent
-Conversation, map, case, testimony, Ending, save/resume and undo state.
-Exact desktop browser checks do not replace testing with a real screen reader.
+Use a fresh tester who has not read the solution data, proof, content source,
+another tester's route or the expected Ending. The tester should choose the
+story from its card and play without author help.
 
-These checks do not prove that a new player can understand the mystery and
-explain what happened and why. A coding agent cannot provide that independent
-evidence. Generated development stories, shares and saves are not supported
-release paths and are excluded from this playtest.
+## Automated acceptance
 
-## Record requirements
+Before a blind playtest, run the Docker checks recorded in `CONTRIBUTING.md`.
+The current checks that matter to this playtest include:
 
-For each record, use a fresh tester who has not read the solution data, proof,
-content source or another tester's expected Ending. Record:
+- `src/private-crime-mystery.test.ts` for deterministic content and winnability;
+- `src/play-screen.test.ts` for rendered commands, replay, disclosure, Ending
+  and save limits;
+- `src/main.test.ts` for start, save, resume and return wiring.
+
+These checks reduce regression risk. None replaces an independent human run.
+
+## Blind playtest record
+
+Record:
 
 - tester name or initials, date and tested commit;
-- share word and length;
 - browser, screen size and assistive technology if used;
-- full route or any commands the tester abandoned;
+- full route or every command used before the tester stopped;
 - tester's explanation of what happened;
 - tester's explanation of why it happened;
 - where the tester needed Hints, guessed, felt blocked or misunderstood prose;
 - pass, fail or follow-up needed, with a linked issue for each problem.
 
-Do not mark a record complete from an automated test, source review or a
+Do not mark a run complete from an automated test, source review or a
 playthrough by the author.
-
-## Scenario bundle records
-
-| Scenario bundle | Blind playtest share word | Record status |
-| --- | --- | --- |
-| Silver Teapot | `silverteapot-short` | Pending human tester |
-| Jam-and-Jingles disrupted event | `disruptedevent-short` | Pending human tester |
-| Marmalade Spoon false accusation | `falseaccusation-short` | Pending human tester |
-| Bramble Bell hidden motive | `bramblebell-short` | Pending human tester |
-| Borrowed Honey Ledger altered record | `alteredledger-short` | Pending human tester |
-
-Each row needs one completed record with the evidence above. A medium or long
-run may replace the suggested short run when the tester chooses it before
-reading the expected route. Add completed records below the table and replace
-the row status only after the evidence is linked.
 
 ## Acceptance decision
 
-The code and automated checks for the 15-Adventure pool are complete. The
-remaining acceptance check is five independent blind playtest records, one
-for each Scenario bundle. Issue #132 must stay open until all five records
-pass or any linked fixes are resolved.
+| Story | Record status |
+| --- | --- |
+| The Last Broadcast | Pending independent human tester |
+
+Replace the row status only after the evidence above is linked. An unresolved
+accessibility, comprehension or progression failure keeps the story from
+being accepted.
