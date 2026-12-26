@@ -1596,7 +1596,11 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
     && JSON.stringify(adventure.pack.plots[0]) !== JSON.stringify(adventure.plot)) {
     throw new RangeError('The fixed plot does not belong to its content pack.');
   }
-  const result = checkWinnability(adventure.world);
+  const endingConditions = adventure.plot.endingIds.flatMap((endingId) => {
+    const ending = adventure.pack.endings.find(({ id }) => id === endingId);
+    return ending ? [ending.conditions] : [];
+  });
+  const result = checkWinnability(adventure.world, endingConditions);
   if ('tooLarge' in result || !result.winnable) {
     throw new RangeError('The fixed Adventure is not winnable.');
   }
