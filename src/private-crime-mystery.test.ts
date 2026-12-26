@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateAuthoredAdventure } from './fixed-adventures';
+import { validateAuthoredAdventure } from './authored-adventure';
 import { checkWinnability } from './winnability';
 import { worldNamesFrom } from './content/world-names';
 import { matchingEnding, matchesStoryConditions, resolveProse } from './content/story';

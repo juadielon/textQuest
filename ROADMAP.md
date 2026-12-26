@@ -43,47 +43,28 @@ The lint dependency patch for
 version-scoped minimatch overrides and regression checks, pending an upstream
 dependency update. It does not change adventure generation or player saves.
 
-### 3. Repeatable adventures and sharing
+### 3. Repeatable private story selection
 
-**Status:** In progress — adventure settings and share words merged in
+**Status:** In progress — the historical adventure settings and share words from
 [pull request #11](https://github.com/juadielon/textQuest/pull/11)
 ([issue #3](https://github.com/juadielon/textQuest/issues/3)). Follow-up fixes merged:
 exact large-count picks in [pull request #17](https://github.com/juadielon/textQuest/pull/17) and pinned
 share-word lists in [pull request #18](https://github.com/juadielon/textQuest/pull/18).
 
-**Outcome:** A shared game code recreates the same starting adventure. The
-creator's personal progress stays in their own save.
+**Outcome:** A title selection starts the exact private story. Personal
+progress stays in the player's own save.
 
 **Depends on:** Milestone 2.
 
-The first step introduced Adventure settings and share words. Issue #135
-simplifies that system to one fixed catalogue identity per complete Adventure.
-Canonical words are readable and hyphenated, such as `silverteapot-short`.
-They accept case, space and hyphen variations on input. The start screen
-([issue #41](https://github.com/juadielon/textQuest/issues/41)) opens play for
-new Adventures or share words, and play shows the word
-([issue #54](https://github.com/juadielon/textQuest/issues/54)).
-Play also shows the selected plot's readable title beside the share word
-([issue #81](https://github.com/juadielon/textQuest/issues/81)).
-Names containing a hidden name or alias use a generic genre title instead.
-Titles can repeat, so only the share word identifies the exact starting
-Adventure. New Adventures come directly from the fixed catalogue rather than
-from seed-based generation. Light fantasy and science fiction are shown as
-deferred until fixed content exists. The 65,280 seed-derived share-word space,
-seeded placement and old save branches are removed by issue #135.
-The replacement release model is prepared by the privately authored story in
+The historical settings and sharing model has been retired. The release model
+contains the privately authored story from
 [issue #170](https://github.com/juadielon/textQuest/issues/170) and the
 title-selected catalogue boundary in
 [issue #171](https://github.com/juadielon/textQuest/issues/171). This boundary
 uses a private stable story ID and spoiler-safe card metadata without genre,
-duration, random or share-word settings. The current browser start screen still
-uses the legacy pool until the later retirement and UI migration steps.
-Fixed share, link and save replay tests cover the supported path.
-Shareable links ([issue #80](https://github.com/juadielon/textQuest/issues/80))
-now open the exact starting adventure without player progress.
-They keep the hosting sub-path and report invalid or unsupported words through
-the start screen. A labelled link field, clipboard feedback and a normal
-new-tab link keep sharing usable when clipboard access is unavailable.
+duration, random or share-word settings. The browser start screen now offers
+the exact private story as a card. Save replay tests cover the supported
+private-ID path.
 
 ### 4. Stories, places and puzzles
 
@@ -173,13 +154,9 @@ delivery, recipient, route and print records before the player files the
 correction. Proof validation also keeps every named Ending entity reachable
 and attached to an established Story fact.
 
-Together, these five Scenario bundles provide 15 complete fixed cosy-mystery
-Adventures. Genre selection includes a random option, and a random new start
-avoids the immediately previous fixed Adventure. Every fixed run has catalogue,
-proof, winnability, share, save replay and story-view tests. The pool still
-needs one independent blind playtest for each Scenario bundle; the records
-and acceptance steps are in
-[`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
+These five historical Scenario bundles are now retired from active product
+data and the production entry point. The private story catalogue replaces
+their genre, length, random and public sharing model.
 
 ### 5. Commands and recovery
 
@@ -248,30 +225,26 @@ stored progress or exported files.
 ([issue #54](https://github.com/juadielon/textQuest/issues/54)); authored
 names and prose are implemented for
 [issue #56](https://github.com/juadielon/textQuest/issues/56).
-A start screen for new adventures and share words
+The historical start screen for new adventures and share words
 ([issue #41](https://github.com/juadielon/textQuest/issues/41)) is implemented
 in [pull request #46](https://github.com/juadielon/textQuest/pull/46).
-Players can choose cosy mystery or random genre. Fantasy and science fiction
-are visibly deferred. Random new starts avoid the immediately previous fixed
-Adventure when another run is available, while shares open their exact entry
-([issue #128](https://github.com/juadielon/textQuest/issues/128)).
+is now retired. The active screen presents the available story as a card
+without genre, length, random or sharing controls.
 The play screen is implemented in
 [pull request #52](https://github.com/juadielon/textQuest/pull/52).
 Play can be saved, and saves can be listed, resumed, deleted, exported and imported.
 
-**Outcome:** A responsive, accessible browser app brings together adventure
-creation, play, clues, inventory, sharing and saves.
+**Outcome:** A responsive, accessible browser app brings together story
+selection, play, clues, inventory and saves.
 
 **Depends on:** Milestones 2–6.
 
-`renderPlayScreen` generates a world and plays typed commands with a response
+`renderPlayScreen` starts the selected story and plays typed commands with a response
 log, inventory, found clues, help, hint, undo and an ending. It works by
 keyboard, announces responses to screen readers and fits narrow and wide
-screens. New adventures and share words open play directly; play shows the
-share word and a way back to start. Navigation focuses the new heading.
-Returning to start ends the session, and reopening a word starts fresh.
-Play also offers an adventure link with accessible copy feedback and manual
-copying. Incoming links open fresh play, never a save. Production assets use
+screens. A story card opens play directly, with a way back to start.
+Navigation focuses the new heading. Returning to start ends the session.
+Production assets use
 relative URLs for static sub-path hosting.
 Named characters appear at their authored places, offer keyboard-accessible
 conversation topics and answer typed topic aliases without an LLM. Unknown
@@ -306,15 +279,15 @@ errors while opening play are rethrown
 Readable items show their authored reading text when taken and keep it in
 Inventory; ordinary items retain their concise take response. The response
 uses the same live announcement and save replay as other commands.
-The play heading uses the selected plot's authored name beside the exact
-share word. The play screen shows matching pack names and prose, withholding hidden
+The play heading uses the selected plot's authored name. The play screen shows
+matching pack names and prose, withholding hidden
 references until discovered. The saves screen resumes, deletes, exports and
 imports saved adventures, while preserving each command's replay mode.
 
 ### 8. Release checks and hosting guide
 
-**Status:** In progress — fixed-catalogue release-loop integration is
-implemented for [issue #159](https://github.com/juadielon/textQuest/issues/159).
+**Status:** In progress — the historical fixed-catalogue checks are being
+replaced by private-story release coverage.
 
 **Outcome:** Docker checks cover repeatable generation, puzzle solvability,
 saves and main browser flows. The README explains how to run and host the
@@ -324,20 +297,14 @@ finished static app.
 
 The README explains how to build, preview and host the static app, including
 from a sub-path ([issue #49](https://github.com/juadielon/textQuest/issues/49)).
-The complete fixed cosy-mystery pool has automated proof, replay, share, save and
-winnability coverage. `src/release-loop.test.ts` renders each of the 15 fixed
-Adventures, completes one representative branch from each of its three Character
-choice groups, and checks Conversation controls, side panels, the visited-Place
-map, Ending tone, save/resume and undo against the same replayed state. Exact
-browser checks cover the current desktop flow, but a real screen reader has not
-yet been used. Generated development stories, shares and saves remain
-unsupported product paths and are not part of release compatibility, as
-recorded by the accepted fixed-catalogue decision in
+The private story has proof, replay, save and winnability coverage. Its
+catalogue and save boundaries reject retired IDs, sharing data and old
+settings. A real screen reader check is still needed. Generated development
+stories, shares and saves remain unsupported product paths, as recorded by
+the accepted fixed-catalogue decision in
 [`docs/adr/0001-fixed-authored-adventure-catalogue.md`](docs/adr/0001-fixed-authored-adventure-catalogue.md).
-Release acceptance for
-[issue #132](https://github.com/juadielon/textQuest/issues/132) remains blocked
-on five human blind playtests, one for each Scenario bundle. The checklist is in
-[`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
+Release acceptance still needs the blind human playtest required by the
+one-story specification.
 
 ## Out of scope for launch
 

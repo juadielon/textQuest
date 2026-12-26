@@ -1,4 +1,3 @@
-import type { AdventureSettings } from './adventure-settings';
 import type { AdventureWorld } from './adventure-world';
 import type { CommandTarget } from './engine/commands';
 import { commandKeywords, normaliseName, parseCommand } from './engine/commands';
@@ -11,9 +10,9 @@ import type {
 } from './content/format';
 import { matchingEnding, matchesStoryConditions } from './content/story';
 import { aliasesFor, worldNamesFrom } from './content/world-names';
-import { genreLabels } from './start-screen-model';
 import { findWinningCommands, solutionModeEnabled } from './solution';
-import { selectFixedAdventure, type AdventureStoryFact } from './fixed-adventures';
+import type { AdventureStoryFact } from './authored-adventure';
+import type { PrivateStory } from './story-catalogue';
 import {
   createSave, exportSaveFile, MAX_COMMAND_LENGTH, MAX_SAVE_COMMANDS, MAX_SAVE_NAME_LENGTH, SaveError,
 } from './saves';
@@ -49,7 +48,7 @@ export interface PlayView {
  */
 export const playScreenTitle = 'Your adventure';
 
-/** Shown instead of the game when a world can't be made from the settings. */
+/** Shown instead of the game when the selected story cannot be started. */
 export const unplayableMessage =
   'Sorry, this adventure can’t be played. Please try a different adventure.';
 
@@ -79,8 +78,8 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
 }
 
 /**
- * Selects the fixed world for `settings` and replaces the contents of `target`
- * with a playable screen: the current place, a response log, a command box,
+ * Uses one selected story and replaces the contents of `target` with a
+ * playable screen: the current place, a response log, a command box,
  * inventory, found clues, active Conversation topics and a map of visited
  * Places and open routes. Typed commands and map travel run through the play module,
  * including help, hint and undo. The ending shows once the goal is reached.
@@ -88,7 +87,6 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
  * @remarks
  * The screen starts with the authored plot name as a focusable `h1` heading,
  * or {@link playScreenTitle} when the adventure cannot be played. Titles can
- * repeat; the share word remains the exact adventure identifier.
  * A plot name containing a hidden name or alias uses a generic genre title.
  * Starting discoveries keep the title stable during play and saved replay.
  * Player and world text is only ever inserted with `textContent`. New
@@ -106,7 +104,7 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
  * @returns False when the world can't be played, so there is nothing to save.
  */
 export function renderPlayScreen(
-  target: HTMLElement, settings: AdventureSettings, options: PlayScreenOptions = {},
+  target: HTMLElement, selectedStory: PrivateStory, options: PlayScreenOptions = {},
 ): boolean {
   const title = element('h1', 'play-title', playScreenTitle);
   title.tabIndex = -1;
@@ -117,20 +115,24 @@ export function renderPlayScreen(
   let storyFacts: readonly AdventureStoryFact[];
   let state: PlayState;
   try {
-    const fixed = selectFixedAdventure(settings);
-    pack = fixed.pack;
-    objectiveText = fixed.proof.objective.text;
+    pack = selectedStory.pack;
+    objectiveText = selectedStory.proof.objective.text;
     world = {
-      ...fixed.world,
-      names: worldNamesFrom(pack, fixed.world),
-      storyFacts: fixed.proof.facts,
+      ...selectedStory.world,
+      names: worldNamesFrom(pack, selectedStory.world),
+      storyFacts: selectedStory.proof.facts,
+      choiceNames: selectedStory.decisionChoices.map(({ stepId, label, response }) => ({
+        id: stepId,
+        name: label,
+        response,
+      })),
       publicEntityIds: publicEntityIds(
         pack,
-        `${fixed.proof.storyPurpose.text} ${objectiveText} ${proseText(fixed.plot.introduction)}`,
+        `${selectedStory.proof.storyPurpose.text} ${objectiveText} ${proseText(selectedStory.plot.introduction)}`,
       ),
     };
-    plot = fixed.plot;
-    storyFacts = fixed.proof.facts;
+    plot = selectedStory.plot;
+    storyFacts = selectedStory.proof.facts;
     state = startPlay(world);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
@@ -142,7 +144,7 @@ export function renderPlayScreen(
 
   title.textContent = hideUndiscoveredNames(plot.name, pack, world, state,
     discoveredTargets(world, state), new Set()) === plot.name
-    ? plot.name : `${genreLabels[settings.genre]} adventure`;
+    ? plot.name : `${selectedStory.metadata.genre} adventure`;
   const currentLocationHeading = element('h2', undefined, 'Current location');
   currentLocationHeading.id = 'play-current-location-heading';
   const placeName = element('h3', 'play-place-name');
@@ -500,7 +502,7 @@ export function renderPlayScreen(
       try {
         // Unpaired surrogates use six JSON characters each: the largest valid name.
         exportSaveFile(createSave(
-          '\ud800'.repeat(MAX_SAVE_NAME_LENGTH), settings, [...commands, command], new Date(),
+          '\ud800'.repeat(MAX_SAVE_NAME_LENGTH), selectedStory.id, [...commands, command], new Date(),
           [...commandModes, 'content-forgiving'],
         ));
       } catch (error) {

@@ -1,0 +1,72 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it } from 'vitest';
+import { privateCrimeMystery } from './private-crime-mystery';
+import { renderPlayScreen } from './play-screen';
+import { renderStartScreen } from './start-screen';
+import { storyCatalogue } from './story-catalogue';
+import { createSave, exportSaveFile, importSaveFile, validateSave } from './saves';
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+describe('the private story boundary', () => {
+  it('selects the exact story by its private ID for deterministic replay', () => {
+    expect(storyCatalogue.selectById(privateCrimeMystery.id))
+      .toEqual(privateCrimeMystery);
+    expect(() => storyCatalogue.selectById('story-retired-adventure'))
+      .toThrow('Choose a story from the catalogue.');
+  });
+
+  it('offers the one story as a selectable card without retired controls', () => {
+    const target = document.createElement('main');
+    document.body.append(target);
+    let selected: string | undefined;
+
+    renderStartScreen(target, {
+      onStart: (title) => { selected = title; },
+    });
+
+    expect(target.querySelector('[data-story-title]')?.textContent)
+      .toBe(privateCrimeMystery.metadata.title);
+    expect(target.textContent).toContain('Crime mystery · Standard');
+    expect(target.querySelector('#new-adventure')).toBeNull();
+    expect(target.querySelector('#open-share-word')).toBeNull();
+    expect(target.querySelector('#adventure-link')).toBeNull();
+    target.querySelector<HTMLButtonElement>('[data-start-story]')?.click();
+    expect(selected).toBe(privateCrimeMystery.metadata.title);
+  });
+
+  it('starts the private story without public sharing controls', () => {
+    const target = document.createElement('main');
+    document.body.append(target);
+
+    expect(renderPlayScreen(target, privateCrimeMystery)).toBe(true);
+    expect(target.querySelector('h1')?.textContent)
+      .toBe(privateCrimeMystery.metadata.title);
+    expect(target.textContent).not.toContain('Share word');
+    expect(target.querySelector('#adventure-link')).toBeNull();
+  });
+
+  it('round-trips saves with only the private story ID and rejects old saves', () => {
+    const save = createSave(
+      'Broadcast notes',
+      privateCrimeMystery.id,
+      ['look'],
+      new Date('2026-12-26T00:00:00.000Z'),
+    );
+
+    expect(save).not.toHaveProperty('settings');
+    expect(save.storyId).toBe(privateCrimeMystery.id);
+    expect(importSaveFile(exportSaveFile(save))).toEqual(save);
+    expect(() => validateSave({
+      ...save,
+      storyId: undefined,
+      settings: {
+        genre: 'cosy-mystery',
+        length: 'short',
+        catalogueId: 'silver-teapot-short',
+      },
+    })).toThrow(/private story ID|damaged/);
+  });
+});

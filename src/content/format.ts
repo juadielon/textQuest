@@ -1,4 +1,3 @@
-import type { AdventureGenre, AdventureLength } from '../adventure-settings';
 import type { Clue, Conditions, Exit, Goal, Item, Place, PuzzleStep } from '../adventure-world';
 
 /** A name reference, resolved only from entities included in the adventure. */
@@ -104,25 +103,18 @@ export interface ContentEnding {
   readonly conditions: Conditions;
 }
 
-/** An authored selection, not a promise about arbitrary subsets of the pack. */
-export interface LengthPlan {
-  readonly placeIds: readonly string[];
-  readonly requiredStepIds: readonly string[];
-}
-
 /** Merge dependencies into local conditions; the goal requires every selected step. */
 export interface PlotStructure {
   readonly id: string;
   readonly name: string;
   readonly introduction: Prose;
-  readonly lengths: Readonly<Record<AdventureLength, LengthPlan>>;
   readonly dependencies: Readonly<Record<string, readonly string[]>>;
   readonly endingIds: readonly string[];
 }
 
 /** Released authored data for one fixed content pack. */
 export interface ContentPack {
-  readonly genre: AdventureGenre;
+  readonly genre: 'crime-mystery';
   readonly startPlaceId: string;
   readonly places: readonly ContentPlace[];
   readonly exits: readonly Exit[];

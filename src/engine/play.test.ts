@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parseShareWord } from '../adventure-settings';
 import type { AdventureWorld, PuzzleStep } from '../adventure-world';
 import { worldNamesFrom } from '../content/world-names';
-import { selectFixedAdventure } from '../fixed-adventures';
+import { privateCrimeMystery } from '../private-crime-mystery';
 import { checkWinnability } from '../winnability';
 import { commandHelp } from './commands';
 import {
@@ -1349,7 +1348,7 @@ describe('undo', () => {
 describe('replaying a long save', () => {
   // Regression: repeated target resolution made large saves slow to resume.
   it('replays thousands of commands on a long named world quickly', () => {
-    const selected = selectFixedAdventure(parseShareWord('silverteapot-long'));
+    const selected = privateCrimeMystery;
     const world: PlayWorld = {
       ...selected.world,
       names: worldNamesFrom(selected.pack, selected.world),
@@ -1636,22 +1635,6 @@ function namedWorld(): PlayWorld {
 }
 
 describe('play with content-pack names', () => {
-  it('projects and accepts authored conversation topics through world names', () => {
-    const selected = selectFixedAdventure(parseShareWord('silverteapot-short'));
-    const names = worldNamesFrom(selected.pack, selected.world);
-    const finch = names.people.find(({ id }) => id === 'finch');
-    expect(finch?.conversations).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        id: 'stand',
-        label: 'The missing Silver Teapot',
-        aliases: expect.arrayContaining(['teapot', 'stand']),
-      }),
-    ]));
-    const world: PlayWorld = { ...selected.world, names };
-    expect(playCommand(world, startPlay(world), 'talk to mrs finch about stand').message)
-      .toBe('Mrs Finch discusses that topic.');
-  });
-
   it('describes places with pack names and people, without naming unknown places', () => {
     const world = namedWorld();
     const look = playCommand(world, startPlay(world), 'look').message;
@@ -1957,66 +1940,6 @@ describe('play with content-pack names', () => {
     });
   });
 
-  it('replays connected Silver Teapot choices through public PlayState', () => {
-    const selected = selectFixedAdventure(parseShareWord('silverteapot-short'));
-    const world: PlayWorld = {
-      ...selected.world,
-      names: worldNamesFrom(selected.pack, selected.world),
-    };
-    const choiceCommands = [
-      'talk to Mrs Finch about Give Mabel a fair hearing',
-      'go Primrose tea room',
-      'talk to Mabel about Let Mabel explain',
-      'go Village green',
-      'go Lending library',
-      'take Signed borrowing card',
-      'go Village green',
-      'go Primrose tea room',
-      'use Signed borrowing card',
-      'go Village green',
-      'go Lending library',
-      'go Post office',
-      'take Repair ticket',
-      'go Bramble antique shop',
-      'use Repair ticket',
-    ] as const;
-    let state = startPlay(world);
-
-    for (const command of choiceCommands) {
-      state = playCommand(world, state, command).state;
-    }
-    const beforeTreatment = state;
-    const treated = playCommand(
-      world, state, 'talk to Mr Pells about Thank Mabel openly',
-    );
-    const unavailable = playCommand(
-      world, treated.state, 'talk to Mr Pells about Keep the handover quiet',
-    );
-
-    expect(treated.state).toMatchObject({
-      turns: beforeTreatment.turns + 1,
-      goalReached: false,
-      stepsDone: expect.arrayContaining([
-        'give-mabel-a-hearing', 'let-mabel-explain', 'thank-mabel-openly',
-      ]),
-    });
-    expect(unavailable.state).toBe(treated.state);
-    expect(playCommand(world, treated.state, 'undo').state).toBe(beforeTreatment);
-
-    state = treated.state;
-    for (const command of [
-      'take Potting-shed key',
-      'go Allotment potting shed',
-      'use Potting-shed key',
-      'go Garden path',
-      'go Fete tent',
-      'use Silver Teapot',
-    ]) {
-      state = playCommand(world, state, command).state;
-    }
-    expect(state.goalReached).toBe(true);
-  });
-
   it('does not start a Conversation when talk has several present Characters', () => {
     const world = namedWorld();
     const withGardener: PlayWorld = {
@@ -2101,49 +2024,6 @@ describe('play with content-pack names', () => {
       .toBe('The note is already recorded in Clues found.');
   });
 
-  it('announces a newly found Clue once with its discovered content name', () => {
-    const selected = selectFixedAdventure(parseShareWord('disruptedevent-short'));
-    const world: PlayWorld = {
-      ...selected.world,
-      names: worldNamesFrom(selected.pack, selected.world),
-    };
-    let state = startPlay(world);
-    state = playCommand(world, state, 'go bandstand').state;
-    state = playCommand(world, state, 'take jammy repair note').state;
-
-    const arrival = playCommand(world, state, 'go bakehouse');
-    expect(arrival.message).toContain(
-      'New Clue recorded in Clues found: Flour print match.',
-    );
-    expect(arrival.message).not.toContain('some evidence');
-
-    const revisit = playCommand(
-      world,
-      playCommand(world, arrival.state, 'go bandstand').state,
-      'go bakehouse',
-    );
-    expect(revisit.message).toContain(
-      'Flour print match is already recorded in Clues found.',
-    );
-    expect(revisit.message).not.toContain('New Clue recorded in Clues found');
-  });
-
-  it('does not announce a previously seen clue as new after undo', () => {
-    const selected = selectFixedAdventure(parseShareWord('disruptedevent-short'));
-    const world: PlayWorld = {
-      ...selected.world,
-      names: worldNamesFrom(selected.pack, selected.world),
-      previouslySeenClues: new Set(['flour-sample']),
-    };
-    let state = startPlay(world);
-    state = playCommand(world, state, 'go bandstand').state;
-    state = playCommand(world, state, 'take jammy repair note').state;
-    const arrival = playCommand(world, state, 'go bakehouse');
-    expect(arrival.state.cluesRevealed).toContain('flour-sample');
-    expect(arrival.message).toContain('Flour print match is recorded in Clues found.');
-    expect(arrival.message).not.toContain('New Clue recorded');
-  });
-
   it('does not announce a clue effect as new when arrival already found it', () => {
     const base = sampleWorld();
     const world: AdventureWorld = {
@@ -2197,23 +2077,5 @@ describe('play with content-pack names', () => {
     expect(named).toEqual(replayCommands(sampleWorld(), ['go study', 'take token', 'use token']));
   });
 
-  it('wins a fixed short Adventure by hints using only pack names', () => {
-    const selected = selectFixedAdventure(parseShareWord('silverteapot-short'));
-    const world: PlayWorld = {
-      ...selected.world,
-      names: worldNamesFrom(selected.pack, selected.world),
-    };
-    expect(playByHints(world).goalReached).toBe(true);
-    const packNames = new Set([
-      ...selected.pack.places,
-      ...selected.pack.items,
-      ...selected.pack.clues,
-      ...selected.pack.characters,
-      ...selected.pack.places.flatMap(({ details = [] }) => details),
-    ].map(({ name }) => name));
-    for (const target of discoveredTargets(world, startPlay(world))
-      .filter(({ kind }) => kind !== 'exit')) {
-      expect(packNames).toContain(target.name);
-    }
-  });
+
 });

@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  encodeShareWord, parseShareWord, type RandomValueSource,
-} from './adventure-settings';
-import type { AdventureWorld } from './adventure-world';
-import { selectFixedAdventure } from './fixed-adventures';
+import { privateCrimeMystery } from './private-crime-mystery';
 import { replayCommands, type CommandReplayMode } from './engine/play';
 import { worldNamesFrom } from './content/world-names';
 import {
@@ -19,15 +15,16 @@ import {
   exportSaveFile,
   importSaveFile,
   validateSave,
+  type RandomValueSource,
   type SaveProblem,
   type StorageLike,
 } from './saves';
 
-const settings = parseShareWord('silverteapot-medium');
+const storyId = privateCrimeMystery.id;
 const createdTime = new Date('2026-10-12T04:00:00.000Z');
 
 function sampleSave(name = 'Lighthouse trip', commands: string[] = ['look', 'go north']) {
-  return createSave(name, settings, commands, createdTime);
+  return createSave(name, storyId, commands, createdTime);
 }
 
 /** An in-memory `Storage` that can be told to fail. */
@@ -103,28 +100,11 @@ function messageOf(action: () => unknown): string {
   throw new Error('Expected an error.');
 }
 
-function commandsToPlace(world: AdventureWorld, destination: string): string[] {
-  const paths = new Map<string, string[]>([[world.startPlaceId, [world.startPlaceId]]]);
-  const queue = [world.startPlaceId];
-  for (let index = 0; index < queue.length; index += 1) {
-    const placeId = queue[index];
-    if (placeId === destination) {
-      return paths.get(placeId)!.slice(1).map((id) => `go ${id.replace(/[-_]+/g, ' ')}`);
-    }
-    for (const exit of world.exits) {
-      if (exit.fromPlaceId !== placeId || exit.locked || paths.has(exit.toPlaceId)) continue;
-      paths.set(exit.toPlaceId, [...paths.get(placeId)!, exit.toPlaceId]);
-      queue.push(exit.toPlaceId);
-    }
-  }
-  throw new Error(`No open route to ${destination}.`);
-}
-
 describe('saves', () => {
-  it('holds a name, settings, commands and timestamps', () => {
+  it('holds a name, storyId, commands and timestamps', () => {
     expect(sampleSave()).toEqual({
       name: 'Lighthouse trip',
-      settings,
+      storyId,
       commands: ['look', 'go north'],
       commandModes: ['id', 'id'],
       createdAt: '2026-10-12T04:00:00.000Z',
@@ -158,13 +138,13 @@ describe('saves', () => {
   });
 
   it('keeps mixed replay modes when re-saving', () => {
-    const mixed = createSave('Mixed history', settings, ['look', 'go north', 'grab key'], createdTime,
+    const mixed = createSave('Mixed history', storyId, ['look', 'go north', 'grab key'], createdTime,
       ['id', 'content', 'content-forgiving']);
     expect(importSaveFile(exportSaveFile(mixed)).commandModes).toEqual(['id', 'content', 'content-forgiving']);
   });
   it('copies validated replay mode arrays', () => {
     const createModes: CommandReplayMode[] = ['id', 'content'];
-    const created = createSave('Copied modes', settings, ['look', 'go north'], createdTime, createModes);
+    const created = createSave('Copied modes', storyId, ['look', 'go north'], createdTime, createModes);
     createModes[0] = 'content';
     expect(created.commandModes).toEqual(['id', 'content']);
 
@@ -176,7 +156,7 @@ describe('saves', () => {
 
   it('rejects sparse replay-mode arrays', () => {
     const modes = new Array<CommandReplayMode>(1);
-    expect(problemOf(() => createSave('Sparse modes', settings, ['look'], createdTime, modes)))
+    expect(problemOf(() => createSave('Sparse modes', storyId, ['look'], createdTime, modes)))
       .toBe('malformed');
     expect(problemOf(() => validateSave({ ...sampleSave(), commands: ['look'], commandModes: modes })))
       .toBe('malformed');
@@ -212,10 +192,7 @@ describe('saves', () => {
     const extra = `{"__proto__":{"polluted":true},"solution":{"secret":true},${file.slice(1)}`;
     const imported = importSaveFile(extra);
     expect(Object.keys(imported).sort()).toEqual(
-      ['commandModes', 'commands', 'createdAt', 'name', 'settings', 'updatedAt'],
-    );
-    expect(Object.keys(imported.settings).sort()).toEqual(
-      ['catalogueId', 'genre', 'length'],
+      ['commandModes', 'commands', 'createdAt', 'name', 'storyId', 'updatedAt'],
     );
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
@@ -228,17 +205,18 @@ describe('importing untrusted save files', () => {
     ['not JSON', 'not a save'],
     ['a number', '42'],
     ['an array', '[]'],
-    ['no settings', JSON.stringify({ ...good(), settings: null })],
-    ['a missing catalogue ID', JSON.stringify({
-      ...good(), settings: { ...settings, catalogueId: undefined },
+    ['a missing story ID', JSON.stringify({ ...good(), storyId: undefined })],
+    ['an unsupported story ID', JSON.stringify({
+      ...good(), storyId: 'story-retired-adventure',
     })],
-    ['an unknown catalogue ID', JSON.stringify({
-      ...good(), settings: { ...settings, catalogueId: 'not-a-fixed-adventure' },
-    })],
-    ['an unknown length', JSON.stringify({ ...good(), settings: { ...settings, length: 'epic' } })],
-    ['a genre that does not match the catalogue entry', JSON.stringify({
+    ['legacy settings', JSON.stringify({
       ...good(),
-      settings: { ...settings, genre: settings.genre === 'cosy-mystery' ? 'light-fantasy' : 'cosy-mystery' },
+      storyId: undefined,
+      settings: {
+        genre: 'cosy-mystery',
+        length: 'short',
+        catalogueId: 'silver-teapot-short',
+      },
     })],
     ['commands that are not a list', JSON.stringify({ ...good(), commands: 'look' })],
     ['a command that is not text', JSON.stringify({ ...good(), commands: ['look', 7] })],
@@ -295,22 +273,19 @@ describe('save store', () => {
   }
 
   it('preserves failed and mixed-name commands', () => {
-      const selected = selectFixedAdventure(settings);
       const world = {
-        ...selected.world,
-        names: worldNamesFrom(selected.pack, selected.world),
+        ...privateCrimeMystery.world,
+        names: worldNamesFrom(
+          privateCrimeMystery.pack,
+          privateCrimeMystery.world,
+        ),
       };
-      const route = commandsToPlace(world, 'library');
-      const commands = [...route, 'go tea room', 'go unknown place'];
-      const modes: CommandReplayMode[] = [
-        ...route.map((): CommandReplayMode => 'id'),
-        'content',
-        'id',
-      ];
+      const commands = ['go Control room', 'go unknown place'];
+      const modes: CommandReplayMode[] = ['content', 'id'];
       const expected = replayCommands(world, commands, modes);
-      expect(expected.placeId).toBe('tea-room');
+      expect(expected.placeId).toBe('control-room');
 
-      const save = createSave('Mixed commands', settings, commands, createdTime, modes);
+      const save = createSave('Mixed commands', storyId, commands, createdTime, modes);
       const restored = importSaveFile(exportSaveFile(save));
       expect(restored.commandModes).toEqual(modes);
       expect(replayCommands(world, restored.commands, restored.commandModes)).toEqual(expected);
@@ -319,38 +294,32 @@ describe('save store', () => {
 
   it('stores saves and imports copies without changing existing saves', () => {
     const { storage, store } = setUp();
-    const words = [
-      'silverteapot-short',
-      'disruptedevent-medium',
-      'alteredledger-long',
-    ];
-    for (const word of words) {
-      const settings = parseShareWord(word);
-      const save = createSave('Shared trip', settings, ['look', 'take unknown item', 'undo'], createdTime);
+    const names = ['First trip', 'Second trip', 'Third trip'];
+    for (const name of names) {
+      const save = createSave(name, storyId, ['look', 'take unknown item', 'undo'], createdTime);
       const id = store.add(save);
       const file = store.exportSave(id);
       const before = new Map(storage.items);
       const copy = store.importSave(file);
       expect(copy).not.toBe(id);
       expect(store.load(copy)).toEqual(save);
-      expect(store.list()).toContainEqual(expect.objectContaining({ id: copy, status: 'ready', settings }));
+      expect(store.list()).toContainEqual(expect.objectContaining({ id: copy, status: 'ready', storyId }));
       for (const [key, text] of before) expect(storage.items.get(key)).toBe(text);
       const restored = store.load(copy);
-      expect(parseShareWord(encodeShareWord(restored.settings))).toEqual(settings);
-      const selected = selectFixedAdventure(settings);
+      expect(restored.storyId).toBe(storyId);
       expect(replayCommands(
-        selected.world, restored.commands, restored.commandModes,
+        privateCrimeMystery.world, restored.commands, restored.commandModes,
       )).toEqual(replayCommands(
-        selected.world, save.commands, save.commandModes,
+        privateCrimeMystery.world, save.commands, save.commandModes,
       ));
     }
-    expect(store.list()).toHaveLength(words.length * 2);
+    expect(store.list()).toHaveLength(names.length * 2);
   });
 
   it('saves, lists, loads and deletes several adventures', () => {
     const { storage, store } = setUp();
     const first = store.add(sampleSave('First'));
-    const second = store.add(createSave('Second', settings, [], new Date('2026-10-13T00:00:00.000Z')));
+    const second = store.add(createSave('Second', storyId, [], new Date('2026-10-13T00:00:00.000Z')));
 
     expect([first, second]).toEqual([idFor(1), idFor(2)]);
     expect([...storage.items.keys()]).toEqual([SAVE_KEY_PREFIX + first, SAVE_KEY_PREFIX + second]);
@@ -361,7 +330,7 @@ describe('save store', () => {
         snapshot: storage.items.get(SAVE_KEY_PREFIX + first),
         status: 'ready',
         name: 'First',
-        settings,
+        storyId,
         commandCount: 2,
         createdAt: '2026-10-12T04:00:00.000Z',
         updatedAt: '2026-10-12T04:00:00.000Z',
@@ -371,7 +340,7 @@ describe('save store', () => {
         snapshot: storage.items.get(SAVE_KEY_PREFIX + second),
         status: 'ready',
         name: 'Second',
-        settings,
+        storyId,
         commandCount: 0,
         createdAt: '2026-10-13T00:00:00.000Z',
         updatedAt: '2026-10-13T00:00:00.000Z',
@@ -628,7 +597,7 @@ describe('save store', () => {
     it('lists the most recently played save first', () => {
       const { store } = setUp();
       const older = store.add(sampleSave('Older'));
-      const newer = store.add(createSave('Newer', settings, [], new Date('2026-10-13T00:00:00.000Z')));
+      const newer = store.add(createSave('Newer', storyId, [], new Date('2026-10-13T00:00:00.000Z')));
       expect(store.list().map((entry) => entry.id)).toEqual([older, newer]);
       store.markPlayed(older, played);
       expect(store.list().map((entry) => entry.id)).toEqual([older, newer]);

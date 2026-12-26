@@ -1,14 +1,8 @@
-import {
-  adventureGenres,
-  adventureLengths,
-  encodeShareWord,
-  type AdventureSettings,
-  type RandomValueSource,
-} from './adventure-settings';
 import type { CommandReplayMode } from './engine/play';
+import { storyCatalogue } from './story-catalogue';
 
 /*
- * A save holds the starting settings and the commands the player typed.
+ * A save holds the private story ID and the commands the player typed.
  * Progress is rebuilt later by replaying those commands, so saves never depend
  * on engine internals and never hold puzzle solutions.
  */
@@ -29,8 +23,8 @@ export const MAX_SAVE_NAME_LENGTH = 60;
 export interface AdventureSave {
   /** The name the player gave this adventure. */
   readonly name: string;
-  /** The settings the adventure started with. */
-  readonly settings: AdventureSettings;
+  /** The private stable ID for the one authored story in this save. */
+  readonly storyId: `story-${string}`;
   /** Every command the player typed, oldest first, exactly as entered. */
   readonly commands: readonly string[];
   /** Naming rules used for each command, so replay keeps its original meaning. */
@@ -104,30 +98,16 @@ function readName(value: unknown): string {
   return name;
 }
 
-function readSettings(value: unknown): AdventureSettings {
-  if (!isPlainObject(value)) {
-    throw damaged('the adventure settings are missing.');
+function readStoryId(value: unknown): `story-${string}` {
+  if (typeof value !== 'string' || !value.startsWith('story-')) {
+    throw damaged('the private story ID is missing.');
   }
-  const { length, genre, catalogueId } = value;
-  if (
-    !adventureLengths.includes(length as AdventureSettings['length']) ||
-    !adventureGenres.includes(genre as AdventureSettings['genre']) ||
-    typeof catalogueId !== 'string'
-  ) {
-    throw damaged('the adventure settings are not valid.');
-  }
-
-  const settings = {
-    length,
-    genre,
-    catalogueId,
-  } as AdventureSettings;
   try {
-    encodeShareWord(settings);
+    storyCatalogue.selectById(value);
   } catch {
-    throw damaged('the adventure settings are not valid.');
+    throw damaged('the private story ID is not supported.');
   }
-  return settings;
+  return value as `story-${string}`;
 }
 
 function readCommands(value: unknown): string[] {
@@ -205,7 +185,7 @@ export function validateSave(value: unknown): AdventureSave {
   const commands = readCommands(value.commands);
   return {
     name: readName(value.name),
-    settings: readSettings(value.settings),
+    storyId: readStoryId(value.storyId),
     commands,
     commandModes: readCommandModes(value.commandModes, commands.length),
     createdAt,
@@ -217,16 +197,16 @@ export function validateSave(value: unknown): AdventureSave {
  * Starts a new save for an adventure.
  *
  * @param name - The name the player chose. Spaces at either end are removed.
- * @param settings - The adventure's starting settings.
+ * @param storyId - The private stable ID of the selected story.
  * @param commands - Commands typed so far. Defaults to none.
  * @param now - The current time. Used for both timestamps.
  * @param commandModes - How each command matched names. Defaults to ID names.
  * @returns A checked save.
- * @throws {@link SaveError} if the name, settings or commands are not valid.
+ * @throws {@link SaveError} if the name, story ID or commands are not valid.
  */
 export function createSave(
   name: string,
-  settings: AdventureSettings,
+  storyId: `story-${string}`,
   commands: readonly string[] = [],
   now: Date = new Date(),
   commandModes: readonly CommandReplayMode[] = commands.map((): CommandReplayMode => 'id'),
@@ -234,7 +214,7 @@ export function createSave(
   const time = now.toISOString();
   return validateSave({
     name,
-    settings,
+    storyId,
     commands,
     commandModes,
     createdAt: time,
@@ -290,6 +270,12 @@ export function importSaveFile(text: string): AdventureSave {
  */
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
+/** Source of unpredictable values for browser save IDs. */
+export interface RandomValueSource {
+  /** Fills `array` with random 32-bit values. */
+  getRandomValues(array: Uint32Array<ArrayBuffer>): unknown;
+}
+
 /** A listed save and its exact stored text, used to confirm deletion without losing later changes. */
 export type SaveListEntry =
   | {
@@ -297,7 +283,7 @@ export type SaveListEntry =
       readonly snapshot: string;
       readonly status: 'ready';
       readonly name: string;
-      readonly settings: AdventureSettings;
+      readonly storyId: `story-${string}`;
       readonly commandCount: number;
       readonly createdAt: string;
       readonly updatedAt: string;
@@ -566,7 +552,7 @@ export function createSaveStore(
           snapshot,
           status: 'ready',
           name: save.name,
-          settings: save.settings,
+          storyId: save.storyId,
           commandCount: save.commands.length,
           createdAt: save.createdAt,
           updatedAt: save.updatedAt,

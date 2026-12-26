@@ -1,4 +1,4 @@
-import type { AdventureSettings } from './adventure-settings';
+import { storyCatalogue } from './story-catalogue';
 import {
   createSave,
   exportSaveFile,
@@ -10,7 +10,6 @@ import {
   type SaveStore,
 } from './saves';
 import type { CommandReplayMode } from './engine/play';
-import { genreLabels, lengthLabels } from './start-screen-model';
 
 /** Shown when a typed save name can't be used. */
 export const saveNameMessage = `Give your save a name of 1 to ${MAX_SAVE_NAME_LENGTH} characters on one line.`;
@@ -118,8 +117,8 @@ export interface StoredSave {
 export interface SaveFormOptions {
   /** Where saves are kept. */
   readonly store: SaveStore;
-  /** The adventure's starting settings. */
-  readonly settings: AdventureSettings;
+  /** The private stable ID for the story being saved. */
+  readonly storyId: `story-${string}`;
   /** Every command typed so far, oldest first. */
   readonly commands: () => readonly string[];
   /** Replay mode for each command, oldest first. Defaults to ID names. */
@@ -227,7 +226,7 @@ export function buildSaveForm(options: SaveFormOptions): HTMLFormElement {
     withSaveLock(locks, () => {
       try {
         if (conflictsAtSubmit !== conflictCount) return;
-        const fresh = createSave(name, options.settings, commands, time, commandModes);
+        const fresh = createSave(name, options.storyId, commands, time, commandModes);
         if (current && locks) {
           // A clock set backwards must not make the update look older than the save.
           const createdAt = current.save.createdAt;
@@ -445,9 +444,11 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
     const actions = create('div', { className: 'save-actions' });
 
     if (entry.status === 'ready') {
+      const story = storyCatalogue.selectById(entry.storyId);
       item.append(details([
-        ['Genre', genreLabels[entry.settings.genre]],
-        ['Length', lengthLabels[entry.settings.length]],
+        ['Story', story.metadata.title],
+        ['Genre', story.metadata.genre],
+        ['Length', story.metadata.qualitativeLength],
         [
           'Last played',
           entry.lastPlayedUnavailable
