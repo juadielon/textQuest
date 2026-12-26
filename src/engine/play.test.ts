@@ -82,6 +82,47 @@ it('keeps item use unambiguous after a visible place is renamed', () => {
   expect(playCommand(world, taken, `use ${target.name}`).state.goalReached).toBe(true);
 });
 
+it('shows discovered evidence to a present Character without changing progress', () => {
+  const world: PlayWorld = {
+    startPlaceId: 'room', places: [{ id: 'room' }, { id: 'finish' }],
+    exits: [{ id: 'way-out', fromPlaceId: 'room', toPlaceId: 'finish', locked: false }],
+    items: [{ id: 'ledger', placeId: 'room' }],
+    clues: [{ id: 'note', placeId: 'room' }, { id: 'record', placeId: 'room' }],
+    solution: { steps: [], goal: { placeId: 'finish', conditions: {} } },
+    names: {
+      places: [{ id: 'room', name: 'Reading room' }, { id: 'finish', name: 'Hall' }],
+      items: [{ id: 'ledger', name: 'Station ledger' }],
+      clues: [{ id: 'note', name: 'Torn note' }, { id: 'record', name: 'Service record' }],
+      people: [{
+        id: 'keeper', name: 'Gate Keeper', placeId: 'room',
+        aliases: ['keeper'],
+      }],
+    },
+  };
+  const state = startPlay(world);
+
+  const turn = playCommand(world, state, 'show torn note to keeper');
+
+  expect(turn.state).toBe(state);
+  expect(turn.message).toBe('You show the torn note to the Gate Keeper.');
+  expect(turn.state.turns).toBe(0);
+  expect(turn.state.stepsDone).toEqual([]);
+
+  const comparison = playCommand(world, state, 'compare torn note with service record');
+  expect(comparison.state).toBe(state);
+  expect(comparison.message).toBe(
+    'You compare the torn note with the service record.',
+  );
+
+  const holdingLedger = playCommand(world, state, 'take station ledger').state;
+  const itemComparison = playCommand(world, holdingLedger, 'compare station ledger with torn note');
+  expect(itemComparison.state).toBe(holdingLedger);
+  expect(itemComparison.state.stepsDone).toEqual([]);
+  expect(itemComparison.message).toBe(
+    'You compare the station ledger with the torn note.',
+  );
+});
+
 it('suggests a winning place instead of search-limit advice', () => {
   const world: AdventureWorld = {
      startPlaceId: 'entry',

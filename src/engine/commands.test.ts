@@ -159,6 +159,111 @@ describe('parseCommand', () => {
     expect(parseCommand('talk to marra', people, false)).toMatchObject({ ok: false });
   });
 
+  it('shows a discovered Clue to a Character with a safe name correction', () => {
+    const found: readonly CommandTarget[] = [
+      { id: 'keeper', name: 'Gate Keeper', aliases: ['keeper'], kind: 'person' },
+      { id: 'note', name: 'Torn Note', kind: 'clue' },
+      { id: 'lamp', name: 'Oil Lamp', kind: 'item' },
+    ];
+
+    for (const input of [
+      'show torn note to keeper',
+      'show torn not to gate keeper',
+      'present torn note to the keeper',
+    ]) {
+      expect(parseCommand(input, found)).toEqual({
+        ok: true,
+        action: {
+          kind: 'show',
+          evidenceId: 'note',
+          evidenceKind: 'clue',
+          personId: 'keeper',
+        },
+      });
+    }
+    expect(parseCommand('show oil lamp to keeper', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'show',
+        evidenceId: 'lamp',
+        evidenceKind: 'item',
+        personId: 'keeper',
+      },
+    });
+    expect(parseCommand('show torn note to keeper', found, false)).toMatchObject({
+      ok: false,
+      problem: 'unknown-command',
+    });
+  });
+
+  it('asks which evidence or Character is meant and keeps hidden evidence out of suggestions', () => {
+    const found: readonly CommandTarget[] = [
+      { id: 'keeper', name: 'Keeper', kind: 'person' },
+      { id: 'brass-note', name: 'Brass note', aliases: ['note'], kind: 'clue' },
+      { id: 'silver-note', name: 'Silver note', aliases: ['note'], kind: 'clue' },
+    ];
+
+    expect(parseCommand('show note to keeper', found)).toMatchObject({
+      ok: false,
+      problem: 'ambiguous',
+      options: found.slice(1),
+    });
+    const hidden = parseCommand('show secret note to keeper', found);
+    expect(hidden).toMatchObject({ ok: false, problem: 'unknown-target' });
+    if (!hidden.ok) {
+      expect(hidden.message).not.toContain('secret note');
+      expect(hidden.message).toMatch(/not one you have discovered/);
+    }
+  });
+
+  it('returns to a discovered Place without confusing an item return', () => {
+    const found: readonly CommandTarget[] = [
+      { id: 'hall', name: 'The Great Hall', aliases: ['hall'], kind: 'place' },
+      { id: 'lamp', name: 'Oil lamp', kind: 'item' },
+    ];
+
+    for (const input of ['return to the great hall', 'return to hall', 'go back to hall']) {
+      expect(parseCommand(input, found)).toEqual({
+        ok: true, action: { kind: 'move', targetId: 'hall', targetKind: 'place' },
+      });
+    }
+    expect(parseCommand('return oil lamp to the stand', found)).toEqual({
+      ok: true, action: { kind: 'use', itemId: 'lamp' },
+    });
+  });
+
+  it('compares discovered items and Clues with safe name corrections', () => {
+    const found: readonly CommandTarget[] = [
+      { id: 'note', name: 'Torn note', kind: 'clue' },
+      { id: 'record', name: 'Service record', kind: 'clue' },
+      { id: 'ledger', name: 'Station ledger', kind: 'item' },
+    ];
+
+    expect(parseCommand('compare torn not with service recod', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'compare',
+        firstId: 'note',
+        firstKind: 'clue',
+        secondId: 'record',
+        secondKind: 'clue',
+      },
+    });
+    expect(parseCommand('compare station ledgr with torn note', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'compare',
+        firstId: 'ledger',
+        firstKind: 'item',
+        secondId: 'note',
+        secondKind: 'clue',
+      },
+    });
+    expect(parseCommand('compare torn note with service record', found, false)).toMatchObject({
+      ok: false,
+    });
+  });
+
   it('corrects a deleted letter in a four-character discovered name', () => {
     const door: readonly CommandTarget[] = [{ id: 'door', name: 'Door', kind: 'object' }];
 
@@ -580,7 +685,10 @@ describe('parseCommand', () => {
   });
 
   it('keeps help about grammar rather than puzzles or undiscovered names', () => {
-    for (const verb of ['go', 'look', 'examine', 'inventory', 'take', 'use', 'talk', 'choose', 'hint', 'undo', 'help']) {
+    for (const verb of [
+      'go', 'look', 'examine', 'inventory', 'take', 'use', 'show', 'return to', 'talk',
+      'choose', 'hint', 'undo', 'help',
+    ]) {
       expect(commandHelp).toContain(verb);
     }
     expect(commandHelp).not.toContain('Brass Key');

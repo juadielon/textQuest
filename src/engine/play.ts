@@ -1006,6 +1006,36 @@ function use(
   };
 }
 
+function showEvidence(
+  world: PlayWorld,
+  progress: Progress,
+  action: CommandAction & { kind: 'show' },
+): string {
+  const evidence: Target = { kind: action.evidenceKind, id: action.evidenceId };
+  if (!isPresent(world, progress, evidence)) {
+    return 'That evidence is not available here.';
+  }
+  if (!isPresent(world, progress, { kind: 'person', id: action.personId })) {
+    return 'That Character is not here.';
+  }
+  return `You show ${stateThe(world, progress, evidence.kind, evidence.id)} `
+    + `to ${stateThe(world, progress, 'person', action.personId)}.`;
+}
+
+function compareEvidence(
+  world: PlayWorld,
+  progress: Progress,
+  action: CommandAction & { kind: 'compare' },
+): string {
+  const first: Target = { kind: action.firstKind, id: action.firstId };
+  const second: Target = { kind: action.secondKind, id: action.secondId };
+  if (!isPresent(world, progress, first) || !isPresent(world, progress, second)) {
+    return 'That evidence is not available here.';
+  }
+  return `You compare ${stateThe(world, progress, first.kind, first.id)} `
+    + `with ${stateThe(world, progress, second.kind, second.id)}.`;
+}
+
 function choose(world: PlayWorld, progress: Progress, { kind, id }: Target): Change {
   const choice = kind === 'choice' ? choicesHere(world, progress).find((entry) => entry.id === id) : undefined;
   if (!choice) {
@@ -1355,6 +1385,9 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
       return reply(state.itemsHeld.length
         ? `You are carrying ${stateListNames(world, progress, 'item', state.itemsHeld)}.`
         : 'You are not carrying anything.');
+    case 'show':
+      return reply(showEvidence(world, progress, action));
+    case 'compare': break;
     case 'hint':
       if (state.goalReached) {
         return reply('You have already finished this adventure.');
@@ -1383,6 +1416,19 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
       change = take(world, progress, { kind: action.targetKind, id: action.targetId });
       break;
     case 'use': change = use(world, progress, action); break;
+    case 'compare':
+      if (action.firstKind === 'item'
+        && useStepOptions(actionsReadyHere(world, progress)).byItem.has(action.firstId)) {
+        change = use(world, progress, {
+          kind: 'use',
+          itemId: action.firstId,
+          targetId: action.secondId,
+          targetKind: action.secondKind,
+        });
+      } else {
+        return reply(compareEvidence(world, progress, action));
+      }
+      break;
     case 'choose':
       change = choose(world, progress, { kind: action.targetKind, id: action.targetId });
       break;

@@ -25,9 +25,11 @@ inside a selected run.
    where you are, `go` followed by a place's name to move, or `pick up` (or
    `take`) followed by an item's name. Natural forms such as `look at`,
    `ask Mabel about the teapot`, `compare X with Y`, `return X to a stand`,
-   `ring X`, and `use X with Y` use the same deterministic game rules. Discovered
-   Characters accept a unique first name, their full name or an authored alias.
-   `check`, `grab`, `speak` and `travel` are also accepted. A single-character
+   `ring X`, `show or present X to a Character`, and `use X with Y` use the same
+   deterministic game rules. Use `return to X` or `go back to X` to revisit a
+   discovered Place. Discovered Characters accept a unique first name, their
+   full name or an authored alias. `check`, `grab`, `speak` and `travel` are
+   also accepted. A single-character
    typo in a name of at least four letters, digits or spaces can match one
    discovered target; if several match, the game asks which one you mean.
    Type `talk` to speak to the only Character present, or `talk to` followed by
