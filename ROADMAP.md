@@ -187,7 +187,8 @@ choices can change the story; there is no turn-based combat system.
 The parser returns structured actions or clear errors using only discovered
 names supplied by its caller. It handles the planned verbs and common short
 forms without changing state. It also accepts natural pickup, conversation,
-comparison, return, ring, place and `use ... with ...` forms. Discovered
+evidence presentation, comparison, Place return, item return, ring, place and
+`use ... with ...` forms. Discovered
 Characters accept unique first names, full names and authored aliases, while
 meaningful visible room details can use `look at`, `examine` or `inspect`.
 Unknown names and unsupported commands offer recovery using the current

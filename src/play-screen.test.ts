@@ -611,6 +611,29 @@ describe('renderPlayScreen', () => {
     expect(text(target, '.play-sidebar ul')[0]).toBe('brass key');
   });
 
+  it('records a shown Clue while keeping hidden evidence requests recoverable', () => {
+    mockFixedAdventure(tinyWorld);
+    const target = document.createElement('main');
+    const onCommand = vi.fn();
+    renderPlayScreen(target, settingsFor(), { onCommand });
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
+
+    type(target, 'show carved not to old keeper');
+    expect(input.value).toBe('');
+    expect(target.querySelector('#play-response')?.textContent)
+      .toContain('show the carved note to the old keeper');
+    expect(target.querySelector('.play-sidebar > p')?.textContent).toBe('Turns taken: 0');
+    expect(onCommand).toHaveBeenCalledWith(
+      ['show carved not to old keeper'], ['content-forgiving'],
+    );
+
+    type(target, 'show hidden note to keeper');
+    expect(input.value).toBe('show hidden note to keeper');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(target.querySelector('#play-response')?.textContent).not.toContain('hidden note');
+    expect(onCommand).toHaveBeenCalledTimes(1);
+  });
+
   it('accepts a near item name when returning it to a generic destination', () => {
     mockFixedAdventure(tinyWorld);
     const target = document.createElement('main');

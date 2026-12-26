@@ -22,6 +22,19 @@ export type CommandAction =
     readonly targetKind: CommandTarget['kind'];
     readonly topic?: string;
   }
+  | {
+    readonly kind: 'show';
+    readonly evidenceId: string;
+    readonly evidenceKind: 'item' | 'clue';
+    readonly personId: string;
+  }
+  | {
+    readonly kind: 'compare';
+    readonly firstId: string;
+    readonly firstKind: 'clue';
+    readonly secondId: string;
+    readonly secondKind: 'item' | 'clue';
+  }
   | { readonly kind: 'use'; readonly itemId: string }
   | {
     readonly kind: 'use';
@@ -49,6 +62,7 @@ export type CommandResult =
 export const commandHelp =
   'Try north (n), go/move/walk/travel <place or exit>, look (l), examine/inspect/check <name> (x), inventory (i), '
   + 'take/get/grab or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
+  + 'show/present <item or clue> to <person>, return to <place> or go back to <place>, '
   + 'return/place/put <item> [to or on <name>], ring <item>, '
   + 'ask, talk or speak [to <person>] [about <topic>], choose <option>, '
   + 'hint (h), undo (u) or help (?). Use names you have discovered.';
@@ -71,9 +85,9 @@ export const commandKeywords = [
   ...directions.keys(),
   ...simpleCommands.keys(),
   'look', 'l', 'around', 'at', 'examine', 'inspect', 'check', 'x',
-  'go', 'move', 'walk', 'travel', 'to', 'take', 'get', 'grab', 'pick', 'up',
+  'go', 'move', 'walk', 'travel', 'to', 'back', 'take', 'get', 'grab', 'pick', 'up',
   'talk', 'speak', 't', 'ask', 'about', 'choose', 'c',
-  'use', 'compare', 'return', 'ring', 'place', 'put',
+  'use', 'show', 'present', 'compare', 'return', 'ring', 'place', 'put',
   'with', 'against', 'on', 'by',
 ] as const;
 
@@ -98,6 +112,21 @@ function error(
 
 function action(value: CommandAction): CommandResult {
   return { ok: true, action: value };
+}
+
+function showAction(evidence: CommandTarget, person: CommandTarget): CommandResult {
+  if (evidence.kind !== 'item' && evidence.kind !== 'clue') {
+    return error('invalid', 'Show a discovered item or Clue.');
+  }
+  if (person.kind !== 'person') {
+    return error('invalid', 'Show it to a discovered Character.');
+  }
+  return action({
+    kind: 'show',
+    evidenceId: evidence.id,
+    evidenceKind: evidence.kind,
+    personId: person.id,
+  });
 }
 
 function matchingTargets(input: string, targets: readonly CommandTarget[], forgiving = false): CommandTarget[] {
@@ -249,7 +278,7 @@ export function parseCommand(
   const rest = words.join(' ');
   const find = (name: string, kinds?: readonly CommandTarget['kind'][]) =>
     findTarget(name, targets, kinds, forgiving);
-  if (!forgiving && ['check', 'travel', 'grab', 'speak'].includes(verb)) {
+  if (!forgiving && ['check', 'travel', 'grab', 'speak', 'show', 'present'].includes(verb)) {
     return error('unknown-command', 'That command is not supported. Type help for commands.');
   }
   const direction = directions.get(verb);
@@ -281,6 +310,7 @@ export function parseCommand(
       break;
     case 'go': case 'move': case 'walk': case 'travel': {
       name = rest.replace(/^to(?: |$)/, '');
+      if (forgiving) name = name.replace(/^back(?:\s+to)?\s+/, '');
       const movement = directions.get(normaliseName(name));
       if (movement) {
         return action({ kind: 'move', direction: movement });
@@ -334,7 +364,100 @@ export function parseCommand(
       kind = 'choose';
       kinds = ['choice'];
       break;
+    case 'show': case 'present': {
+      const separators = words.flatMap((word, index) => word === 'to' ? [index] : []);
+      if (!separators.length) {
+        const evidence = find(rest, ['item', 'clue']);
+        if (!evidence.found) return evidence.error;
+        const people = targets.filter(({ kind: targetKind }) => targetKind === 'person');
+        if (!people.length) return error('incomplete', 'Add the Character you want to show it to.');
+        if (people.length > 1) {
+          return {
+            ok: false,
+            problem: 'ambiguous',
+            message: `Which person do you mean? ${targetLabels(people).join(', ')}.`,
+            options: people,
+          };
+        }
+        return showAction(evidence.target, people[0]);
+      }
+      const possibilities: {
+        evidence: CommandTarget;
+        person: CommandTarget;
+      }[] = [];
+      const lookup = (name: string, acceptedKinds: readonly CommandTarget['kind'][]) => {
+        const result = find(name, acceptedKinds);
+        if (result.found) return [result.target];
+        return result.error.problem === 'ambiguous' ? result.error.options : [];
+      };
+      for (const index of separators) {
+        const evidenceTargets = lookup(words.slice(0, index).join(' '), ['item', 'clue']);
+        const people = lookup(words.slice(index + 1).join(' '), ['person']);
+        for (const evidence of evidenceTargets) {
+          for (const person of people) possibilities.push({ evidence, person });
+        }
+      }
+      const unique = [...new Map(possibilities.map((possibility) => [
+        JSON.stringify([possibility.evidence.kind, possibility.evidence.id,
+          possibility.person.kind, possibility.person.id]),
+        possibility,
+      ])).values()];
+      if (unique.length === 1) {
+        return showAction(unique[0].evidence, unique[0].person);
+      }
+      if (unique.length > 1) {
+        const sameEvidence = unique.every(({ evidence }) =>
+          evidence.kind === unique[0].evidence.kind && evidence.id === unique[0].evidence.id);
+        const candidates = sameEvidence
+          ? unique.map(({ person }) => person)
+          : unique.map(({ evidence }) => evidence);
+        const options = [...new Map(candidates.map((target) => [
+          JSON.stringify([target.kind, target.id]), target,
+        ])).values()];
+        return {
+          ok: false,
+          problem: 'ambiguous',
+          message: `Which ${sameEvidence ? 'person' : 'evidence'} do you mean? ${targetLabels(options).join(', ')}.`,
+          options,
+        };
+      }
+      const index = separators[0];
+      const evidence = find(words.slice(0, index).join(' '), ['item', 'clue']);
+      if (!evidence.found) return evidence.error;
+      const person = find(words.slice(index + 1).join(' '), ['person']);
+      return !person.found ? person.error : showAction(evidence.target, person.target);
+    }
     case 'use': case 'compare': case 'return': case 'ring': case 'place': case 'put': {
+      if (verb === 'compare' && forgiving) {
+        for (const index of words.flatMap((word, position) =>
+          ['with', 'against'].includes(word) ? [position] : [])) {
+          const first = find(words.slice(0, index).join(' '), ['clue']);
+          if (!first.found) {
+            if (first.error.problem === 'ambiguous') return first.error;
+            continue;
+          }
+          const second = find(words.slice(index + 1).join(' '), ['item', 'clue']);
+          if (!second.found) return second.error;
+          if (second.target.kind !== 'item' && second.target.kind !== 'clue') {
+            return error('invalid', 'Compare two discovered items or Clues.');
+          }
+          return action({
+            kind: 'compare',
+            firstId: first.target.id,
+            firstKind: 'clue',
+            secondId: second.target.id,
+            secondKind: second.target.kind,
+          });
+        }
+      }
+      if (verb === 'return' && forgiving && /^to(?: |$)/.test(rest)) {
+        const destination = find(rest.replace(/^to(?: |$)/, ''), ['place']);
+        return !destination.found ? destination.error : action({
+          kind: 'move',
+          targetId: destination.target.id,
+          targetKind: destination.target.kind,
+        });
+      }
       if (verb === 'ring') {
         const item = find(rest, ['item']);
         return !item.found ? item.error : action({ kind: 'use', itemId: item.target.id });
