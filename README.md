@@ -65,6 +65,11 @@ readers. They have not yet been checked with a real screen reader.
 
 ### What's unfinished
 
+The replacement release model now has one privately identified authored story
+and a title-selected catalogue boundary with spoiler-safe metadata. The
+current start screen still uses the legacy 15-run catalogue until the focused
+retirement and interface migration steps are complete.
+
 The play screen shows the authored names and story text. References
 to hidden places, people, items and clues stay generic until they are
 discovered. Named characters offer authored conversation topics and answer typed

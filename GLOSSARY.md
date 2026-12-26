@@ -14,6 +14,20 @@ and an ending.
 One complete authored **Adventure** selected from a stable catalogue. Its
 Scenario, world, proof, story and identity do not change at runtime.
 
+**Private story ID**:
+The stable `story-*` identity used inside one authored story and intended for
+save data after private-save migration. It is not a share word, link token or
+parseable player-facing selection code.
+
+**Story card metadata**:
+The spoiler-safe title, description, genre label and qualitative length shown
+when a player selects a story. It does not include minutes or a public story
+code.
+
+**Qualitative length**:
+One of **Brief**, **Standard** or **Immersive**. It describes a story's intended
+scale without exposing a number of minutes or steps.
+
 **Share word**:
 The readable, lower-case, hyphenated identity for one **Fixed Adventure**, such
 as `silverteapot-short`. Input may vary in case, spaces and hyphens, but output
