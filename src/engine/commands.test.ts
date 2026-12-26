@@ -232,10 +232,11 @@ describe('parseCommand', () => {
     });
   });
 
-  it('compares two discovered Clues with safe name corrections', () => {
+  it('compares discovered items and Clues with safe name corrections', () => {
     const found: readonly CommandTarget[] = [
       { id: 'note', name: 'Torn note', kind: 'clue' },
       { id: 'record', name: 'Service record', kind: 'clue' },
+      { id: 'ledger', name: 'Station ledger', kind: 'item' },
     ];
 
     expect(parseCommand('compare torn not with service recod', found)).toEqual({
@@ -245,6 +246,16 @@ describe('parseCommand', () => {
         firstId: 'note',
         firstKind: 'clue',
         secondId: 'record',
+        secondKind: 'clue',
+      },
+    });
+    expect(parseCommand('compare station ledgr with torn note', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'compare',
+        firstId: 'ledger',
+        firstKind: 'item',
+        secondId: 'note',
         secondKind: 'clue',
       },
     });

@@ -31,7 +31,7 @@ export type CommandAction =
   | {
     readonly kind: 'compare';
     readonly firstId: string;
-    readonly firstKind: 'clue';
+    readonly firstKind: 'item' | 'clue';
     readonly secondId: string;
     readonly secondKind: 'item' | 'clue';
   }
@@ -431,22 +431,22 @@ export function parseCommand(
       if (verb === 'compare' && forgiving) {
         for (const index of words.flatMap((word, position) =>
           ['with', 'against'].includes(word) ? [position] : [])) {
-          const first = find(words.slice(0, index).join(' '), ['clue']);
+          const first = find(words.slice(0, index).join(' '), ['item', 'clue']);
           if (!first.found) {
             if (first.error.problem === 'ambiguous') return first.error;
             continue;
           }
           const second = find(words.slice(index + 1).join(' '), ['item', 'clue']);
-          if (!second.found) return second.error;
-          if (second.target.kind !== 'item' && second.target.kind !== 'clue') {
-            return error('invalid', 'Compare two discovered items or Clues.');
+          if (!second.found) {
+            if (first.target.kind === 'clue') return second.error;
+            continue;
           }
           return action({
             kind: 'compare',
             firstId: first.target.id,
-            firstKind: 'clue',
+            firstKind: first.target.kind === 'item' ? 'item' : 'clue',
             secondId: second.target.id,
-            secondKind: second.target.kind,
+            secondKind: second.target.kind === 'item' ? 'item' : 'clue',
           });
         }
       }

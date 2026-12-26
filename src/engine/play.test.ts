@@ -86,11 +86,12 @@ it('shows discovered evidence to a present Character without changing progress',
   const world: PlayWorld = {
     startPlaceId: 'room', places: [{ id: 'room' }, { id: 'finish' }],
     exits: [{ id: 'way-out', fromPlaceId: 'room', toPlaceId: 'finish', locked: false }],
-    items: [], clues: [{ id: 'note', placeId: 'room' }, { id: 'record', placeId: 'room' }],
+    items: [{ id: 'ledger', placeId: 'room' }],
+    clues: [{ id: 'note', placeId: 'room' }, { id: 'record', placeId: 'room' }],
     solution: { steps: [], goal: { placeId: 'finish', conditions: {} } },
     names: {
       places: [{ id: 'room', name: 'Reading room' }, { id: 'finish', name: 'Hall' }],
-      items: [],
+      items: [{ id: 'ledger', name: 'Station ledger' }],
       clues: [{ id: 'note', name: 'Torn note' }, { id: 'record', name: 'Service record' }],
       people: [{
         id: 'keeper', name: 'Gate Keeper', placeId: 'room',
@@ -111,6 +112,14 @@ it('shows discovered evidence to a present Character without changing progress',
   expect(comparison.state).toBe(state);
   expect(comparison.message).toBe(
     'You compare the torn note with the service record.',
+  );
+
+  const holdingLedger = playCommand(world, state, 'take station ledger').state;
+  const itemComparison = playCommand(world, holdingLedger, 'compare station ledger with torn note');
+  expect(itemComparison.state).toBe(holdingLedger);
+  expect(itemComparison.state.stepsDone).toEqual([]);
+  expect(itemComparison.message).toBe(
+    'You compare the station ledger with the torn note.',
   );
 });
 

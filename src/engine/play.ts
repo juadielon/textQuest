@@ -1387,8 +1387,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
         : 'You are not carrying anything.');
     case 'show':
       return reply(showEvidence(world, progress, action));
-    case 'compare':
-      return reply(compareEvidence(world, progress, action));
+    case 'compare': break;
     case 'hint':
       if (state.goalReached) {
         return reply('You have already finished this adventure.');
@@ -1417,6 +1416,19 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
       change = take(world, progress, { kind: action.targetKind, id: action.targetId });
       break;
     case 'use': change = use(world, progress, action); break;
+    case 'compare':
+      if (action.firstKind === 'item'
+        && useStepOptions(actionsReadyHere(world, progress)).byItem.has(action.firstId)) {
+        change = use(world, progress, {
+          kind: 'use',
+          itemId: action.firstId,
+          targetId: action.secondId,
+          targetKind: action.secondKind,
+        });
+      } else {
+        return reply(compareEvidence(world, progress, action));
+      }
+      break;
     case 'choose':
       change = choose(world, progress, { kind: action.targetKind, id: action.targetId });
       break;
