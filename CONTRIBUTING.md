@@ -36,7 +36,9 @@ catalogue and development saves need no compatibility.
 
 The private crime mystery has a human acceptance gate. Keep the release
 playtest requirement open until an independent blind player records the result.
-Automated proof, winnability, save and story-view tests do not replace that
+Automated proof and winnability coverage in `private-crime-mystery.test.ts`,
+private save/play boundary coverage in `private-story-boundary.test.ts`, and
+replay coverage in `play-screen.test.ts` and `saves.test.ts` do not replace that
 evidence.
 
 ## Commit messages

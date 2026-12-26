@@ -132,15 +132,18 @@ Unknown names and unsupported commands offer recovery using the current
 authored prompt and currently discovered targets. Unique one-character name
 typos can resolve to discovered targets; ambiguous matches ask the player to
 choose. Failed input stays in the command field and out of new saved histories.
-Older saved commands retain exact matching. A pure play module runs those actions against a
-world with turn counting, hints and undo, following the winnability checker's
-rules. It can show and accept content-pack names and aliases, and lets the
-player talk to people at their place. Hint stages now state what the next
-case fact still needs, point to useful discovered evidence or a Place, then
-name one valid action. Asking again cycles those useful stages. Hints stay
-optional, free, undo-safe and spoiler-free. The play screen presents open
-questions linked to required Story facts and shows those facts as they are
-proved. Authored irreversible choices and failure endings create recovery
+Current-schema saves replay their accepted commands through the current
+private-story parser. Retired save schemas and old catalogue saves are
+rejected rather than supported through a compatibility mode. A pure play
+module runs those actions against a world with turn counting, hints and undo,
+following the winnability checker's rules. It can show and accept content-pack
+names and aliases, and lets the player talk to people at their place. Hint
+stages now state what the next case fact still needs, point to useful
+discovered evidence or a Place, then name one valid action. Asking again cycles
+those useful stages. Hints stay optional, free, undo-safe and spoiler-free. The
+play screen presents open questions linked to required Story facts and shows
+those facts as they are proved. Authored irreversible choices and failure
+endings create recovery
 points before their state change. The play screen keeps those points visible
 and offers an explicit restore control; command replay, undo and local saves
 retain the history. Restoring uses the existing checked-save path, so another
