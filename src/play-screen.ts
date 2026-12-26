@@ -89,9 +89,9 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
  *
  * @remarks
  * The screen starts with the authored plot name as a focusable `h1` heading,
- * or {@link playScreenTitle} when the adventure cannot be played. Titles can
- * A plot name containing a hidden name or alias uses a generic genre title.
- * Starting discoveries keep the title stable during play and saved replay.
+ * or {@link playScreenTitle} when the adventure cannot be played. A plot name
+ * containing a hidden name or alias uses a generic genre title. Starting
+ * discoveries keep the title stable during play and saved replay.
  * Player and world text is only ever inserted with `textContent`. New
  * responses are announced through a polite live region. If the world can't
  * be selected or started because of a validation `RangeError`, a plain

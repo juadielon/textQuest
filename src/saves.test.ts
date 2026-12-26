@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { privateCrimeMystery } from './private-crime-mystery';
+import { storyCatalogue } from './story-catalogue';
 import { replayCommands, type CommandReplayMode } from './engine/play';
 import { worldNamesFrom } from './content/world-names';
 import {
@@ -135,6 +136,16 @@ describe('saves', () => {
   it('round-trips through export and import', () => {
     const save = sampleSave();
     expect(importSaveFile(exportSaveFile(save))).toEqual(save);
+  });
+
+  it('validates a story ID without selecting and cloning the story', () => {
+    const save = sampleSave();
+    const selectById = vi.spyOn(storyCatalogue, 'selectById');
+
+    expect(validateSave(save)).toEqual(save);
+    expect(selectById).not.toHaveBeenCalled();
+
+    selectById.mockRestore();
   });
 
   it('keeps mixed replay modes when re-saving', () => {

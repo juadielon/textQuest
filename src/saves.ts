@@ -102,9 +102,7 @@ function readStoryId(value: unknown): `story-${string}` {
   if (typeof value !== 'string' || !value.startsWith('story-')) {
     throw damaged('the private story ID is missing.');
   }
-  try {
-    storyCatalogue.selectById(value);
-  } catch {
+  if (!storyCatalogue.hasId(value)) {
     throw damaged('the private story ID is not supported.');
   }
   return value as `story-${string}`;

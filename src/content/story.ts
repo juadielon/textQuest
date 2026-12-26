@@ -62,7 +62,7 @@ export function resolveProse(pack: ContentPack, prose: Prose): string {
 }
 
 /**
- * Returns the story information selected for these settings.
+ * Returns the view for one exact PrivateStory and its matching content pack.
  *
  * @param pack - Matching content pack.
  * @param story - The exact private story that owns the pack and plot.

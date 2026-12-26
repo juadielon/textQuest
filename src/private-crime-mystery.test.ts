@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { validateAuthoredAdventure } from './authored-adventure';
 import { checkWinnability } from './winnability';
 import { worldNamesFrom } from './content/world-names';
-import { matchingEnding, matchesStoryConditions, resolveProse } from './content/story';
+import {
+  matchingEnding,
+  matchesStoryConditions,
+  resolveProse,
+  storyView,
+} from './content/story';
 import {
   availableConversationTopics,
   playCommand,
@@ -15,6 +20,48 @@ import { privateCrimeMystery } from './private-crime-mystery';
 import { proseForState } from './play-screen';
 
 describe('the private crime mystery', () => {
+  it('creates a view from the exact story and content pack', () => {
+    expect(storyView(privateCrimeMystery.pack, privateCrimeMystery)).toEqual({
+      title: privateCrimeMystery.plot.name,
+      introduction: resolveProse(
+        privateCrimeMystery.pack,
+        privateCrimeMystery.plot.introduction,
+      ),
+      objective: privateCrimeMystery.proof.objective.text,
+    });
+  });
+
+  it('rejects a content pack that does not belong to the story', () => {
+    const otherPack = {
+      ...privateCrimeMystery.pack,
+      places: privateCrimeMystery.pack.places.map((place, index) => index === 0
+        ? { ...place, name: 'A different place' }
+        : place),
+    };
+
+    expect(() => storyView(otherPack, privateCrimeMystery))
+      .toThrow('The content pack does not match this story.');
+  });
+
+  it('selects the authored ending from replayed progress', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const commands = findWinningCommands(world);
+    const replayed = replayCommands(world, commands);
+
+    expect(storyView(
+      privateCrimeMystery.pack,
+      privateCrimeMystery,
+      replayed,
+    ).ending).toBe(resolveProse(
+      privateCrimeMystery.pack,
+      privateCrimeMystery.pack.endings
+        .find(({ id }) => id === 'case-closed-heard')!.text,
+    ));
+  }, 15_000);
+
   it('has deterministic private identity and spoiler-safe story-card metadata', () => {
     expect(privateCrimeMystery.id).toMatch(/^story-[a-z0-9]+(?:-[a-z0-9]+)*$/);
     expect(privateCrimeMystery.metadata).toEqual({

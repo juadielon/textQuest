@@ -64,6 +64,14 @@ export interface StoryCatalogue {
   storyCards(): readonly StoryCardMetadata[];
 
   /**
+   * Checks whether the private story ID belongs to the catalogue.
+   *
+   * @param id - The private stable story ID to check.
+   * @returns True when the catalogue owns that ID.
+   */
+  hasId(id: string): boolean;
+
+  /**
    * Resolves a card title to one detached, complete authored story.
    *
    * @param title - The exact title shown on a story card.
@@ -163,6 +171,9 @@ export function createStoryCatalogue(
   return {
     storyCards: () => catalogueStories.map(({ metadata }) =>
       structuredClone(metadata)),
+    hasId(id) {
+      return catalogueStories.some((entry) => entry.id === id);
+    },
     select(title) {
       const story = catalogueStories.find((entry) =>
         entry.metadata.title === title);
