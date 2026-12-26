@@ -43,6 +43,30 @@ describe('story catalogue', () => {
       .toBe(originalDescription);
   });
 
+  it('keeps a private snapshot of registered stories', () => {
+    const registered = [structuredClone(privateCrimeMystery)];
+    const catalogue = createStoryCatalogue(registered);
+    const originalDescription = registered[0].pack.places[0].description[0];
+    const another = invalidStory({
+      id: 'story-another-broadcast',
+      metadata: {
+        ...privateCrimeMystery.metadata,
+        title: 'Another Broadcast',
+      },
+    });
+
+    registered.push(another);
+    (registered[0].pack.places[0].description as string[])[0] = 'Changed source';
+    (registered[0].metadata as { title: string }).title = 'Changed source title';
+
+    expect(catalogue.storyCards()).toHaveLength(1);
+    expect(catalogue.select(privateCrimeMystery.metadata.title)
+      .pack.places[0].description[0]).toBe(originalDescription);
+    expect(() => catalogue.select('Changed source title')).toThrow(
+      'Choose a story from the catalogue.',
+    );
+  }, 20_000);
+
   it('rejects an unknown title without exposing another selection code', () => {
     const catalogue = createStoryCatalogue([privateCrimeMystery]);
 

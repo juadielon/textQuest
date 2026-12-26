@@ -20,7 +20,7 @@ const retiredStartFields = [
   'length',
   'random',
 ] as const;
-const validatedStories = new WeakSet<AuthoredAdventure>();
+const validatedStories = new WeakMap<AuthoredAdventure, string>();
 
 /** Spoiler-safe information shown when a player chooses a story. */
 export interface StoryCardMetadata {
@@ -119,9 +119,10 @@ function validateStoryBoundary(story: PrivateStory): void {
 }
 
 function validateCompleteStory(story: PrivateStory): void {
-  if (validatedStories.has(story)) return;
+  const serialised = JSON.stringify(story);
+  if (validatedStories.get(story) === serialised) return;
   validateAuthoredAdventure(story);
-  validatedStories.add(story);
+  validatedStories.set(story, serialised);
 }
 
 /**
@@ -148,11 +149,14 @@ export function createStoryCatalogue(
     titles.add(story.metadata.title);
     validateCompleteStory(story);
   }
+  const catalogueStories = structuredClone(stories);
 
   return {
-    storyCards: () => stories.map(({ metadata }) => structuredClone(metadata)),
+    storyCards: () => catalogueStories.map(({ metadata }) =>
+      structuredClone(metadata)),
     select(title) {
-      const story = stories.find((entry) => entry.metadata.title === title);
+      const story = catalogueStories.find((entry) =>
+        entry.metadata.title === title);
       if (!story) {
         throw new RangeError('Choose a story from the catalogue.');
       }
