@@ -89,6 +89,26 @@ describe('the private story play screen', () => {
       .toBe('status');
   });
 
+  it('shows only established case facts, not unresolved questions or counts', () => {
+    const pending = privateCrimeMystery.proof.facts[0];
+    const unopened = render();
+
+    expect(unopened.querySelector('.play-case-progress')?.textContent)
+      .not.toContain('Open questions');
+    expect(unopened.querySelector('.play-case-progress')?.textContent)
+      .not.toContain(pending.question ?? '');
+    expect(unopened.querySelector('.play-case-summary')).toBeNull();
+
+    const established = render({
+      commands: ['take Evidence notebook', 'go Control room', 'use Evidence notebook'],
+    });
+    const progress = established.querySelector('.play-case-progress')?.textContent ?? '';
+
+    expect(progress).toContain(pending.claim);
+    expect(progress).not.toContain(pending.question ?? '');
+    expect(progress).not.toMatch(/\d+ of \d+ facts proved/);
+  });
+
   it('composes a clear opening without repeating the location or objective', () => {
     const target = render();
     const scene = target.querySelector('.play-place')!;
@@ -111,8 +131,25 @@ describe('the private story play screen', () => {
     expect(scene.querySelectorAll('.play-description')).toHaveLength(1);
   });
 
-  it('offers accessible read controls for carried items and discovered clues', () => {
-    const target = render({ commands: ['take Evidence notebook'] });
+  it('offers accessible read controls only for carried items and discovered evidence', () => {
+    const target = render();
+    const [, initialEvidence] = target.querySelectorAll('.play-sidebar > ul');
+    const thingsHere = target.querySelector('.play-items-here')?.textContent ?? '';
+
+    expect(thingsHere).toContain('Duty log');
+    expect(thingsHere).toContain('Evidence notebook');
+    expect(thingsHere).not.toContain('20:17 — Service key 3');
+    expect(initialEvidence.textContent).not.toContain('Duty log');
+    expect(target.querySelector('[aria-label="Read Duty log"]')).toBeNull();
+    target.querySelector<HTMLButtonElement>('[aria-label="Inspect Duty log"]')?.click();
+    type(target, 'take Duty log');
+    expect(target.querySelector('.play-entry:last-child p:last-child')?.textContent)
+      .toContain('already recorded evidence');
+    type(target, 'take Evidence notebook');
+    expect(target.querySelector('.play-entry:last-child p:last-child')?.textContent)
+      .toBe('You take the evidence notebook.');
+    expect(target.querySelector('.play-entry:last-child p:last-child')?.textContent)
+      .not.toMatch(/21:23|Duty log|service key 3/i);
 
     const notebook = target.querySelector<HTMLButtonElement>(
       'button[aria-label="Read Evidence notebook"]',
@@ -122,13 +159,27 @@ describe('the private story play screen', () => {
     );
     expect(notebook?.type).toBe('button');
     expect(dutyLog?.type).toBe('button');
+    const [inventory, evidence] = target.querySelectorAll('.play-sidebar > ul');
+    expect(inventory.textContent).toContain('Evidence notebook');
+    expect(inventory.textContent).not.toContain('Duty log');
+    expect(inventory.textContent)
+      .not.toContain('The first page is labelled “Evidence notebook”');
+    expect(evidence.textContent).toContain('Duty log');
+    expect(evidence.textContent)
+      .toContain('The signed station staff schedule records who carried the service kit.');
+    expect(evidence.textContent)
+      .not.toContain('20:17 — Service key 3 issued to the station producer');
 
     dutyLog?.click();
     expect(target.querySelector('.play-entry:last-child p:last-child')?.textContent)
-      .toContain('signed station rota records who carried the service kit');
+      .toContain('20:17 — Service key 3 issued to the station producer for a mast check.');
+    expect(target.querySelector('.play-entry:last-child p:last-child')?.textContent)
+      .not.toContain('The signed station staff schedule records who carried the service kit.');
     notebook?.click();
     expect(target.querySelector('.play-entry:last-child p:last-child')?.textContent)
-      .toContain('compare independent records');
+      .toBe('The first page is labelled “Evidence notebook”. The remaining pages are blank.');
+    expect(target.querySelector('.play-entry:last-child p:last-child')?.textContent)
+      .not.toMatch(/21:23|Duty log|service key 3/i);
   });
 
   it('does not repeat the opening in the first response log', () => {

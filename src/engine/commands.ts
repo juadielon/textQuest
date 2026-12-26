@@ -4,9 +4,9 @@ export interface CommandTarget {
   readonly name: string;
   readonly kind: 'place' | 'exit' | 'item' | 'person' | 'clue' | 'object' | 'choice';
   readonly aliases?: readonly string[];
-  /** Safe inspect text carried with an authored item or clue target. */
+  /** Safe inspect summary carried with an authored item or clue target. */
   readonly description?: string;
-  /** Longer inspect text available while an authored item is carried. */
+  /** Longer text available while an item is carried or a Clue is discovered. */
   readonly reading?: string;
 }
 

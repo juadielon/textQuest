@@ -63,10 +63,12 @@ export interface NamedThing {
   readonly name: string;
   /** Other names the player can type. Aliases that clash with a name are ignored. */
   readonly aliases?: readonly string[];
-  /** Safe text to show when the player inspects this thing. */
+  /** Safe summary text to show when the player inspects this thing. */
   readonly description?: string;
-  /** Longer safe text to show while this item is carried. */
+  /** Longer safe text to read after this item is carried or Clue is discovered. */
   readonly reading?: string;
+  /** True when entering the Place must not reveal this Clue. */
+  readonly requiresExamination?: boolean;
 }
 
 /** A player-facing choice label with optional feedback after selection. */
@@ -89,6 +91,8 @@ export interface NamedSceneDetail extends NamedThing {
   readonly placeId: string;
   /** The response shown when the player examines the detail. */
   readonly description: string;
+  /** A Clue that examination adds to discovered evidence. */
+  readonly revealClueId?: string;
 }
 
 /** A conversation topic and all authored words that select it. */
@@ -408,7 +412,9 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
       .map(target('item')),
     ...[...progress.cluesRevealed].map(target('clue')),
     ...peopleHere(world, progress).map(target('person')),
-    ...(world.names?.details ?? []).filter(({ placeId }) => placeId === progress.placeId)
+    ...(world.names?.details ?? []).filter(({ placeId, revealClueId }) =>
+      placeId === progress.placeId
+      && (!revealClueId || !progress.cluesRevealed.has(revealClueId)))
       .map((detail) => target('object')(detail.id)),
     ...choices,
   ];
@@ -524,7 +530,9 @@ function arrive(world: PlayWorld, progress: Progress, placeId: string): string[]
   progress.placeId = placeId;
   progress.placesVisited.add(placeId);
   const found = world.clues.filter((clue) => clue.placeId === placeId
-    && !progress.cluesRevealed.has(clue.id)).map(({ id }) => id);
+    && !progress.cluesRevealed.has(clue.id)
+    && !world.names?.clues.find(({ id }) => id === clue.id)?.requiresExamination)
+    .map(({ id }) => id);
   for (const id of found) progress.cluesRevealed.add(id);
   return found;
 }
@@ -805,8 +813,11 @@ function examine(world: PlayWorld, progress: Progress, { kind, id }: Target): st
       return 'That is not here.';
     case 'clue':
       if (!progress.cluesRevealed.has(id)) return 'You have not found that.';
-      return targets.find((target) => target.kind === 'clue' && target.id === id)
-        ?.description ?? `${capitalise(name)} is already recorded in Clues found.`;
+      {
+        const clue = targets.find((target) => target.kind === 'clue' && target.id === id);
+        return clue?.reading ?? clue?.description
+          ?? `${capitalise(name)} is already recorded in Clues found.`;
+      }
     case 'person':
       return peopleHere(world, progress).includes(id) ? `${name} is here.` : 'They are not here.';
     case 'object': {
@@ -1448,7 +1459,30 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
     case 'help': return reply(commandHelp);
     case 'look': return reply(describePlace(world, progress));
     case 'examine':
-      return reply(examine(world, progress, { kind: action.targetKind, id: action.targetId }));
+      {
+        const target = { kind: action.targetKind, id: action.targetId };
+        const detail = action.targetKind === 'object'
+          ? world.names?.details?.find(({ id }) => id === action.targetId)
+          : undefined;
+        const message = examine(world, progress, target);
+        if (!detail?.revealClueId || progress.cluesRevealed.has(detail.revealClueId)
+          || detail.placeId !== progress.placeId) {
+          return reply(message);
+        }
+        progress.cluesRevealed.add(detail.revealClueId);
+        return {
+          state: {
+            ...stateFrom(world, progress),
+            turns: state.turns,
+            goalReached: state.goalReached,
+            failureReached: state.failureReached,
+            previous: state,
+            recoveryPoints: state.recoveryPoints,
+            hintStage: 0,
+          },
+          message,
+        };
+      }
     case 'talk':
       return talk(world, state, progress,
         { kind: action.targetKind, id: action.targetId }, 'topic' in action ? action.topic : undefined);

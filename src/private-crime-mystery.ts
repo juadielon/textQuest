@@ -13,7 +13,7 @@ const pack = {
       name: 'Receiving room',
       description: [
         'Rain needles the tall windows. An ON AIR sign is dark above the desk, while the watched corridor toward the Control room stays in everyone’s sight. ',
-        'The Duty log is recorded in evidence, while an evidence notebook waits on the night desk. ',
+        'A Duty log lies open on the night desk, beside an evidence notebook. ',
         'Open doors lead to the Control room, Tape archive and Station office.',
       ],
       details: [{
@@ -21,6 +21,11 @@ const pack = {
         name: 'Night desk',
         aliases: ['desk'],
         description: 'A log book has been pulled open at tonight’s handover. The ink is still damp.',
+      }, {
+        id: 'duty-log-on-desk',
+        name: 'Duty log',
+        description: 'The open log is signed at the night desk and ready to examine.',
+        revealClueId: 'duty-log-record',
       }],
     },
     {
@@ -283,17 +288,35 @@ const pack = {
     },
   ],
   items: [
-    { id: 'transmission-log', placeId: 'control-room', name: 'Transmission log', description: ['A timed list of tonight’s live and recorded feeds.'] },
-    { id: 'voice-note', placeId: 'tape-archive', name: 'Recorded voice note', description: ['A private tape Elias prepared for the solicitor.'], reading: ['Elias names the person he expects to confront and explains the announcement he planned after the broadcast.'] },
-    { id: 'royalty-sheet', placeId: 'station-office', name: 'Royalty sheet', description: ['An amended statement with one approval line cut and pasted.'] },
-    { id: 'service-key-tag', placeId: 'staff-room', name: 'Service key tag', description: ['A numbered tag signed out from the night desk.'] },
+    {
+      id: 'transmission-log', placeId: 'control-room', name: 'Transmission log',
+      description: ['A timed list of tonight’s live and recorded feeds.'],
+      reading: ['21:20 — Final bulletin. Source: reel 7. Mode: playback.'],
+    },
+    {
+      id: 'voice-note', placeId: 'tape-archive', name: 'Recorded voice note',
+      description: ['A private tape Elias prepared for the solicitor.'],
+      reading: ['“I found the altered rights account. After the broadcast, I’m taking it to the person who approved it. If they will not explain, I’ll name them on air.”'],
+    },
+    {
+      id: 'royalty-sheet', placeId: 'station-office', name: 'Royalty sheet',
+      description: ['An amended statement with one approval line cut and pasted.'],
+      reading: ['Rights payment: Station Broadcast Trust — crossed out. Replacement account: 4B-17. Approval line: pasted copy.'],
+    },
+    {
+      id: 'service-key-tag', placeId: 'staff-room', name: 'Service key tag',
+      description: ['A numbered tag signed out from the night desk.'],
+      reading: ['Service key 3. Out: 20:17. Holder: station producer. Reason: mast check. Return: blank.'],
+    },
     { id: 'green-thread', placeId: 'transmitter-walk', name: 'Green thread', description: ['A short green fibre caught in the fresh tool mark.'] },
     {
       id: 'evidence-notebook',
       placeId: 'reception',
       name: 'Evidence notebook',
       description: ['A ruled notebook ready for an investigator to make notes.'],
-      reading: ['Use this notebook to compare independent records without altering the originals. Keep each source separate, then test what every source can prove.'],
+      reading: [
+        'The first page is labelled “Evidence notebook”. The remaining pages are blank.',
+      ],
     },
   ],
   clues: [
@@ -322,7 +345,12 @@ const pack = {
     { id: 'console-printout-record', placeId: 'control-room', name: 'Console printout', text: ['A machine-source strip independently marks the final speech as recorded.'] },
     { id: 'rebroadcast-slip-record', placeId: 'control-room', name: 'Rebroadcast slip', text: ['A second timestamp record fixes when the final speech was sent.'] },
     { id: 'bank-advice-record', placeId: 'station-office', name: 'Bank advice', text: ['A bank notice names the account that received the diverted payment.'] },
-    { id: 'duty-log-record', placeId: 'reception', name: 'Duty log', text: ['The signed station rota records who carried the service kit.'] },
+    {
+      id: 'duty-log-record', placeId: 'reception', name: 'Duty log',
+      description: ['The signed station staff schedule records who carried the service kit.'],
+      discoveryText: ['The open station staff schedule records the service key handover.'],
+      text: ['20:17 — Service key 3 issued to the station producer for a mast check. Night-desk counter-sign: E. Moss. Return time: blank.'],
+    },
     { id: 'locker-photo-record', placeId: 'staff-room', name: 'Locker photograph', text: ['A photograph shows the issued green coat in Nia Bell’s locker before the shift.'] },
     { id: 'solicitor-letter-record', placeId: 'tape-archive', name: 'Solicitor’s letter', text: ['A sealed letter records the person Elias planned to name and why.'] },
   ],
@@ -590,7 +618,7 @@ export const privateCrimeMystery: PrivateStory = {
   id: 'story-the-last-broadcast',
   metadata: {
     title: 'The Last Broadcast',
-    description: 'A remote station has gone quiet after a final, impossible transmission. Step inside, question those who heard it, and work out what happened before the truth is lost.',
+    description: 'A remote radio station has gone quiet after a final, impossible transmission. Step inside, question those who heard it, and work out what happened before the truth is lost.',
     genre: 'Crime mystery',
     qualitativeLength: 'Standard',
   },

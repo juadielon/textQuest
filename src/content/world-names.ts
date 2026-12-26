@@ -32,6 +32,8 @@ export function worldNamesFrom(
 ): WorldNames {
   const textOf = (prose: readonly (string | { readonly kind: string; readonly id: string })[]): string | undefined =>
     prose.every((part) => typeof part === 'string') ? prose.join('') : undefined;
+  const examinationClues = new Set(pack.places.flatMap((place) =>
+    (place.details ?? []).flatMap(({ revealClueId }) => revealClueId ? [revealClueId] : [])));
   const named = (kind: 'place' | 'item' | 'clue', entries: readonly {
     readonly id: string;
     readonly name: string;
@@ -43,12 +45,15 @@ export function worldNamesFrom(
       const entry = entries.find((candidate) => candidate.id === id);
       if (!entry) throw new RangeError(`The ${pack.genre} pack has no ${kind} "${id}".`);
       const description = entry.description ? textOf(entry.description)
-        : entry.text ? textOf(entry.text) : undefined;
-      const reading = entry.reading ? textOf(entry.reading) : undefined;
+        : kind !== 'clue' && entry.text ? textOf(entry.text) : undefined;
+      const reading = kind === 'clue'
+        ? entry.text ? textOf(entry.text) : undefined
+        : entry.reading ? textOf(entry.reading) : undefined;
       return {
         id, name: entry.name, aliases: aliasesFor(entry.name),
         ...(description ? { description } : {}),
         ...(reading ? { reading } : {}),
+        ...(kind === 'clue' && examinationClues.has(id) ? { requiresExamination: true } : {}),
       };
     });
   const placeIds = new Set(world.places.map(({ id }) => id));

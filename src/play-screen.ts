@@ -312,9 +312,28 @@ export function renderPlayScreen(
         name: item.name, text: renderProse(item.description, pack, world, state, targets, knownPlaces),
       }] : [];
     });
-    fillDetails(itemsHere, presentItems);
-    itemsHeading.hidden = !presentItems.length;
-    itemsHere.hidden = !presentItems.length;
+    const visibleEvidence = (authoredPlace?.details ?? []).flatMap((detail) => {
+      if (!detail.revealClueId || state.cluesRevealed.includes(detail.revealClueId)) return [];
+      const button = element('button', 'play-inspect-control', `Inspect ${detail.name}`);
+      button.type = 'button';
+      button.setAttribute('aria-label', `Inspect ${detail.name}`);
+      button.addEventListener('click', () => {
+        input.value = `examine ${detail.name}`;
+        form.requestSubmit();
+      });
+      return [element('li', undefined,
+        element('strong', undefined, detail.name),
+        element('p', undefined, `${detail.description} This remains part of the room until recorded.`),
+        button)];
+    });
+    const thingCount = presentItems.length + visibleEvidence.length;
+    itemsHere.replaceChildren(
+      ...presentItems.map(({ name, text }) =>
+        element('li', undefined, element('strong', undefined, name), element('p', undefined, text))),
+      ...visibleEvidence,
+    );
+    itemsHeading.hidden = !thingCount;
+    itemsHere.hidden = !thingCount;
 
     const placeStory = [...pack.puzzles, ...pack.optionalDiscoveries]
       .filter(({ id, placeId }) => placeId === state.placeId
@@ -344,8 +363,10 @@ export function renderPlayScreen(
     const foundEvidence = state.cluesRevealed.flatMap((id) => {
       const clue = pack.clues.find((entry) => entry.id === id);
       return clue ? [{
-        name: clue.name, text: `Recorded evidence: ${renderProse(
-          clue.text, pack, world, state, targets, knownPlaces,
+        name: clue.name,
+        text: `Recorded evidence: ${renderProse(
+          clue.description ?? clue.discoveryText ?? clue.text,
+          pack, world, state, targets, knownPlaces,
         ).replace(/^Recorded evidence:\s*/i, '')}`,
       }] : [];
     });
@@ -359,25 +380,13 @@ export function renderPlayScreen(
       : [element('li', undefined, 'No evidence found yet.')]));
     const provedFacts = storyFacts.filter((fact) =>
       storyFactIsProved(fact, state.stepsDone));
-    const caseSummary = `${provedFacts.length} of ${storyFacts.length} facts proved`;
-    const caseRows = storyFacts.filter((fact) => !storyFactIsProved(fact, state.stepsDone))
-      .map((fact) => {
-        if (!fact.question) throw new RangeError(`The Story fact "${fact.id}" needs an open question.`);
-        return element('li', 'case-fact-pending',
-          hideUndiscoveredNames(fact.question, pack, world, state, targets, knownPlaces, true));
-      });
-    const caseList = element('ol');
-    caseList.replaceChildren(...caseRows);
     const factsList = element('ul');
     factsList.replaceChildren(...provedFacts.map((fact) =>
       element('li', 'case-fact-proved',
         hideUndiscoveredNames(fact.claim, pack, world, state, targets, knownPlaces, true))));
-    caseProgress.replaceChildren(
-      element('h2', undefined, 'Open questions'),
-      element('p', 'play-case-summary', caseSummary),
-      ...(caseRows.length ? [caseList] : [element('p', undefined, 'No open questions remain.')]),
-      ...(provedFacts.length ? [element('h3', undefined, 'Facts established'), factsList] : []),
-    );
+    caseProgress.replaceChildren(...(provedFacts.length
+      ? [element('h2', undefined, 'Facts established'), factsList]
+      : []));
     fillDetails(peopleInvolved, pack.characters.flatMap((person) =>
       (person.testimony ?? []).flatMap((entry) =>
         state.stepsDone.includes(entry.sourceStepId) ? [{
@@ -475,17 +484,6 @@ export function renderPlayScreen(
       if (clue) response += ` ${renderProse(
         clue.discoveryText ?? clue.text, pack, world, state, discoveredTargets(world, state), knownPlaces,
       )}`;
-    }
-    if (parsed.ok && parsed.action.kind === 'take' && parsed.action.targetKind === 'item'
-      && !previousState.itemsHeld.includes(parsed.action.targetId)
-      && state.itemsHeld.includes(parsed.action.targetId)) {
-      const itemId = parsed.action.targetId;
-      const item = pack.items.find(({ id }) => id === itemId);
-      if (item?.reading) {
-        response += ` ${renderProse(
-          item.reading, pack, world, state, discoveredTargets(world, state), knownPlaces,
-        )}`;
-      }
     }
     if (!parsed.ok && ['unknown-command', 'unknown-target'].includes(parsed.problem)) {
       response += ` ${actionRecovery(

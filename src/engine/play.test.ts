@@ -2079,6 +2079,32 @@ describe('play with content-pack names', () => {
       .toBe('The note is already recorded in Clues found.');
   });
 
+  it('reads authored evidence contents instead of its inspect summary', () => {
+    const base = sampleWorld();
+    const world: PlayWorld = {
+      ...base,
+      names: {
+        places: base.places.map(({ id }) => ({ id, name: id })),
+        items: base.items.map(({ id }) => ({ id, name: id })),
+        clues: base.clues.map(({ id }) => ({
+          id,
+          name: id,
+          description: 'A short note.',
+          reading: 'Entry 7: the west door was locked at midnight.',
+        })),
+        people: [],
+      },
+    };
+    const state = playCommand(world, startPlay(world), 'go study').state;
+
+    expect(playCommand(world, state, 'read note').message)
+      .toBe('Entry 7: the west door was locked at midnight.');
+    expect(playCommand(world, state, 'look at note').message)
+      .toBe('Entry 7: the west door was locked at midnight.');
+    expect(playCommand(world, state, 'examine note').message)
+      .toBe('Entry 7: the west door was locked at midnight.');
+  });
+
   it('does not announce a clue effect as new when arrival already found it', () => {
     const base = sampleWorld();
     const world: AdventureWorld = {

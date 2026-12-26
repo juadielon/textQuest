@@ -59,6 +59,10 @@ it('mounts the private story catalogue and focuses its heading', () => {
     .toBe(get('[data-story-title]').id);
   expect(get('.story-card .story-description').textContent)
     .toBe(privateCrimeMystery.metadata.description);
+  expect(get('.story-card .story-description').textContent)
+    .toMatch(/remote radio station/i);
+  expect(get('.story-card .story-description').textContent)
+    .not.toMatch(/Nia Bell|service key|diverted/i);
   expect(get('[data-start-story]').textContent).toBe('Start story');
   expect(get('#open-saves')).not.toBeNull();
   expect(document.activeElement).toBe(get('h1'));

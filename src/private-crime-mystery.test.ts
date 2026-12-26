@@ -37,6 +37,7 @@ describe('the private crime mystery', () => {
     const start = startPlay(world);
 
     expect(start.itemsHeld).toEqual([]);
+    expect(start.cluesRevealed).not.toContain('duty-log-record');
 
     const holding = playCommand(world, start, 'take Evidence notebook').state;
     expect(holding.itemsHeld).toEqual(['evidence-notebook']);
@@ -48,12 +49,32 @@ describe('the private crime mystery', () => {
       names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
     };
     const start = startPlay(world);
-    const holding = playCommand(world, start, 'take Evidence notebook').state;
+    const examined = playCommand(world, start, 'examine Duty log');
+    const holding = playCommand(world, examined.state, 'take Evidence notebook').state;
+    const notebookText = resolveProse(
+      privateCrimeMystery.pack,
+      privateCrimeMystery.pack.items.find(({ id }) => id === 'evidence-notebook')!.reading!,
+    );
+    const dutyLogText = resolveProse(
+      privateCrimeMystery.pack,
+      privateCrimeMystery.pack.clues.find(({ id }) => id === 'duty-log-record')!.text,
+    );
 
-    expect(playCommand(world, holding, 'read Evidence notebook').message)
-      .toContain('compare independent records');
-    expect(playCommand(world, start, 'look at Duty log').message)
-      .toContain('signed station rota records who carried the service kit');
+    expect(examined.state.cluesRevealed).toContain('duty-log-record');
+    expect(examined.state.itemsHeld).toEqual([]);
+    expect(playCommand(world, holding, 'read Evidence notebook').message).toBe(notebookText);
+    expect(notebookText)
+      .toBe('The first page is labelled “Evidence notebook”. The remaining pages are blank.');
+    expect(notebookText).not.toMatch(/21:23|Duty log|service key 3/i);
+    expect(playCommand(world, holding, 'read Duty log').message).toBe(dutyLogText);
+    expect(dutyLogText)
+      .toContain('20:17 — Service key 3 issued to the station producer for a mast check.');
+    expect(dutyLogText)
+      .toContain('Night-desk counter-sign: E. Moss. Return time: blank.');
+    expect(dutyLogText.match(/20:17/g)).toHaveLength(1);
+    expect(dutyLogText).not.toBe(
+      'The signed station staff schedule records who carried the service kit.',
+    );
   });
 
   it('selects the authored ending from replayed progress', () => {
@@ -88,6 +109,9 @@ describe('the private crime mystery', () => {
     });
     expect(privateCrimeMystery.metadata.title.trim()).not.toBe('');
     expect(privateCrimeMystery.metadata.description.trim()).not.toBe('');
+    expect(privateCrimeMystery.metadata.description).toMatch(/remote radio station/i);
+    expect(privateCrimeMystery.metadata.description)
+      .not.toMatch(/Nia Bell|service key|diverted/i);
     expect(Object.keys(privateCrimeMystery.metadata)).toEqual([
       'title',
       'description',
@@ -378,6 +402,7 @@ describe('the private crime mystery', () => {
     const proofCommands = [
       'use Evidence notebook',
       'go Receiving room',
+      'examine Duty log',
       'go Control room',
       'go Staff room',
       'go Transmitter walk',
@@ -439,6 +464,7 @@ describe('the private crime mystery', () => {
       'go Station office',
       'go Receiving room',
       'take Evidence notebook',
+      'examine Duty log',
       'go Control room',
       'talk to Nia Bell about Hear Nia’s account first',
       ...proofCommands,
@@ -473,6 +499,7 @@ describe('the private crime mystery', () => {
     };
     const commands = [
       'take Evidence notebook',
+      'examine Duty log',
       'go Control room',
       'use Evidence notebook',
       'go Receiving room',
