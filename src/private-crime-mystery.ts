@@ -33,6 +33,12 @@ export interface PrivateStory extends AuthoredAdventure {
   readonly metadata: StoryCardMetadata;
   /** Hidden authoring evidence proving each critical deduction is redundant. */
   readonly evidenceRoutes: readonly StoryEvidenceRoute[];
+  /** Safe labels and feedback for player-facing conclusion choices. */
+  readonly decisionChoices: readonly {
+    readonly stepId: string;
+    readonly label: string;
+    readonly response: string;
+  }[];
 }
 
 const pack = {
@@ -256,13 +262,10 @@ const pack = {
   ],
   items: [
     { id: 'transmission-log', placeId: 'control-room', name: 'Transmission log', description: ['A timed list of tonight’s live and recorded feeds.'] },
-    { id: 'broken-watch', placeId: 'transmitter-walk', name: 'Broken watch', description: ['Elias’s stopped watch, found beyond the snapped railing.'], reading: ['The face stopped at 21:11. Rain has not altered the hands.'] },
     { id: 'voice-note', placeId: 'tape-archive', name: 'Recorded voice note', description: ['A private tape Elias prepared for the solicitor.'], reading: ['Elias names the person he expects to confront and explains the announcement he planned after the broadcast.'] },
     { id: 'royalty-sheet', placeId: 'station-office', name: 'Royalty sheet', description: ['An amended statement with one approval line cut and pasted.'] },
-    { id: 'approval-copy', placeId: 'station-office', name: 'Original approval copy', description: ['The clean original, hidden beneath the in-tray.'] },
     { id: 'service-key-tag', placeId: 'staff-room', name: 'Service key tag', description: ['A numbered tag signed out from the night desk.'] },
     { id: 'green-thread', placeId: 'transmitter-walk', name: 'Green thread', description: ['A short green fibre caught in the fresh tool mark.'] },
-    { id: 'work-coat', placeId: 'staff-room', name: 'Issued work coat', description: ['A green station coat with a narrow fray in the right cuff.'] },
   ],
   clues: [
     { id: 'playback-marker', name: 'Playback source', text: ['The “live” final speech came from an earlier recording.'], discoveryText: ['The console log marks the final speech as playback, not live.'] },
@@ -277,6 +280,22 @@ const pack = {
     { id: 'key-check', name: 'The signed key route', text: ['Edie’s log independently records who could reach the walk.'] },
     { id: 'cloth-check', name: 'The issued coat match', text: ['Tonight’s coat photograph independently matches the torn fibre.'] },
     { id: 'slate-check', name: 'The rehearsal slate', text: ['The tape was prepared before Elias went to the transmitter walk.'] },
+    { id: 'weak-suspect', name: 'A weak accusation', text: ['Accusing the journalist leaves the place, method and false alibi unexplained. Keep investigating.'] },
+    { id: 'incomplete-account', name: 'An incomplete account', text: ['Knowing why the death happened is not yet proof of who caused it or how the scene was arranged. Keep investigating.'] },
+    { id: 'broken-watch-record', placeId: 'transmitter-walk', name: 'Broken watch', text: ['Elias’s watch stopped at 21:11. Rain has not altered the hands.'] },
+    { id: 'original-approval-record', placeId: 'station-office', name: 'Original approval copy', text: ['The clean original approval is hidden beneath the in-tray.'] },
+    { id: 'issued-coat-record', placeId: 'staff-room', name: 'Issued work coat', text: ['A green station coat has a narrow fray in the right cuff.'] },
+    { id: 'coat-label-record', placeId: 'staff-room', name: 'Coat label', text: ['The stitched coat label names Nia Bell.'] },
+    { id: 'clock-photo-record', placeId: 'transmitter-walk', name: 'Mast clock photograph', text: ['A security photograph fixes the mast clock during the missing interval.'] },
+    { id: 'rights-docket-record', placeId: 'station-office', name: 'Rights docket record', text: ['A separate payment docket names the approved rights account.'] },
+    { id: 'door-sensor-record', placeId: 'transmitter-walk', name: 'Door sensor record', text: ['The service gate sensor records the route opened during the missing interval.'] },
+    { id: 'laundry-fibre-record', placeId: 'staff-room', name: 'Laundry fibre', text: ['A matching green fibre remained in the machine after the issued coat was cleaned.'] },
+    { id: 'console-printout-record', placeId: 'control-room', name: 'Console printout', text: ['A machine-source strip independently marks the final speech as recorded.'] },
+    { id: 'rebroadcast-slip-record', placeId: 'control-room', name: 'Rebroadcast slip', text: ['A second timestamp record fixes when the final speech was sent.'] },
+    { id: 'bank-advice-record', placeId: 'station-office', name: 'Bank advice', text: ['A bank notice names the account that received the diverted payment.'] },
+    { id: 'duty-log-record', placeId: 'reception', name: 'Duty log', text: ['The signed station rota records who carried the service kit.'] },
+    { id: 'locker-photo-record', placeId: 'staff-room', name: 'Locker photograph', text: ['A photograph shows the issued green coat in Nia Bell’s locker before the shift.'] },
+    { id: 'solicitor-letter-record', placeId: 'tape-archive', name: 'Solicitor’s letter', text: ['A sealed letter records the person Elias planned to name and why.'] },
   ],
   puzzles: [
     { id: 'check-playback', placeId: 'control-room', family: 'read-clue', prompt: ['Check the transmission log.'], completion: ['The source column tells a different story from the voice on air.'] },
@@ -286,12 +305,12 @@ const pack = {
     { id: 'match-fabric', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the fibre from the rail with the issued coat record.'], completion: ['The common green weave is visible even without specialist equipment.'] },
     { id: 'link-voice', placeId: 'tape-archive', family: 'read-clue', prompt: ['Listen to Elias’s voice note.'], completion: ['His warning gives the missing reason for the confrontation.'] },
     { id: 'present-complete-case', placeId: 'interview-room', family: 'help-character', prompt: ['Present a complete explanation.'], completion: ['Every fact now belongs to one account, and the station has its answer.'] },
-    { id: 'confirm-console', placeId: 'control-room', family: 'read-clue', prompt: ['Recheck the transmission log.'], completion: ['The machine record independently confirms the earlier playback finding.'] },
-    { id: 'confirm-clock', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the clock photograph with the stopped watch.'], completion: ['The two times agree.'] },
-    { id: 'confirm-accounts', placeId: 'station-office', family: 'read-clue', prompt: ['Check the clean approval copy.'], completion: ['The original approval leaves no room for an innocent amendment.'] },
-    { id: 'confirm-key', placeId: 'staff-room', family: 'read-clue', prompt: ['Check the service-key record.'], completion: ['The signature gives a second route to the same access fact.'] },
-    { id: 'confirm-coat', placeId: 'staff-room', family: 'read-clue', prompt: ['Check the coat record.'], completion: ['The issued coat gives a second physical match.'] },
-    { id: 'confirm-slate', placeId: 'tape-archive', family: 'read-clue', prompt: ['Recheck the recorded voice note.'], completion: ['The recording confirms when the final warning was prepared.'] },
+    { id: 'confirm-console', placeId: 'control-room', family: 'read-clue', prompt: ['Check the separate console printout.'], completion: ['The machine-source strip independently confirms the playback finding.'] },
+    { id: 'confirm-clock', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the mast photograph with the rebroadcast slip.'], completion: ['The two independent records expose the same missing interval.'] },
+    { id: 'confirm-accounts', placeId: 'station-office', family: 'compare-clues', prompt: ['Compare the bank advice with the rights docket.'], completion: ['The independent records expose the same deliberate redirection.'] },
+    { id: 'confirm-key', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the door sensor card with the duty log.'], completion: ['The two independent records identify the service route and its user.'] },
+    { id: 'confirm-coat', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the locker photograph with the laundry tag.'], completion: ['The independent records identify the issued coat and its wearer.'] },
+    { id: 'confirm-slate', placeId: 'tape-archive', family: 'read-clue', prompt: ['Read the solicitor’s letter.'], completion: ['The independent letter confirms who Elias expected to name and why.'] },
   ],
   optionalDiscoveries: [
     {
@@ -349,18 +368,22 @@ const pack = {
   solution: {
     steps: [
       { id: 'check-playback', placeId: 'control-room', conditions: { itemsHeld: ['transmission-log'] }, effects: [{ kind: 'reveal-clue', clueId: 'playback-marker' }] },
-      { id: 'confirm-timeline', placeId: 'control-room', conditions: { itemsHeld: ['broken-watch', 'transmission-log'], stepsDone: ['check-playback'] }, effects: [{ kind: 'reveal-clue', clueId: 'time-before-broadcast' }] },
-      { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet', 'approval-copy'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }] },
+      { id: 'confirm-timeline', placeId: 'control-room', conditions: { itemsHeld: ['transmission-log'], cluesRevealed: ['broken-watch-record'], stepsDone: ['check-playback'] }, effects: [{ kind: 'reveal-clue', clueId: 'time-before-broadcast' }] },
+      { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet'], cluesRevealed: ['original-approval-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }] },
       { id: 'verify-access', placeId: 'staff-room', conditions: { itemsHeld: ['service-key-tag'] }, effects: [{ kind: 'reveal-clue', clueId: 'route-evidence' }] },
-      { id: 'match-fabric', placeId: 'staff-room', conditions: { itemsHeld: ['green-thread', 'work-coat'] }, effects: [{ kind: 'reveal-clue', clueId: 'fabric-link' }] },
+      { id: 'match-fabric', placeId: 'staff-room', conditions: { itemsHeld: ['green-thread'], cluesRevealed: ['issued-coat-record', 'coat-label-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'fabric-link' }] },
       { id: 'link-voice', placeId: 'tape-archive', conditions: { itemsHeld: ['voice-note'], stepsDone: ['prove-forgery'] }, effects: [{ kind: 'reveal-clue', clueId: 'voice-print' }] },
       { id: 'present-complete-case', placeId: 'interview-room', conditions: { stepsDone: ['check-playback', 'confirm-timeline', 'prove-forgery', 'verify-access', 'match-fabric', 'link-voice'] }, effects: [{ kind: 'end-adventure', endingId: 'case-closed' }] },
-      { id: 'confirm-console', placeId: 'control-room', conditions: { itemsHeld: ['transmission-log'], stepsDone: ['check-playback'] }, effects: [{ kind: 'reveal-clue', clueId: 'console-check' }] },
-      { id: 'confirm-clock', placeId: 'control-room', conditions: { itemsHeld: ['broken-watch'], stepsDone: ['confirm-timeline'] }, effects: [{ kind: 'reveal-clue', clueId: 'clock-check' }] },
-      { id: 'confirm-accounts', placeId: 'station-office', conditions: { itemsHeld: ['approval-copy'], stepsDone: ['prove-forgery'] }, effects: [{ kind: 'reveal-clue', clueId: 'accounts-check' }] },
-      { id: 'confirm-key', placeId: 'staff-room', conditions: { itemsHeld: ['service-key-tag'], stepsDone: ['verify-access'] }, effects: [{ kind: 'reveal-clue', clueId: 'key-check' }] },
-      { id: 'confirm-coat', placeId: 'staff-room', conditions: { itemsHeld: ['work-coat'], stepsDone: ['match-fabric'] }, effects: [{ kind: 'reveal-clue', clueId: 'cloth-check' }] },
-      { id: 'confirm-slate', placeId: 'tape-archive', conditions: { itemsHeld: ['voice-note'], stepsDone: ['link-voice'] }, effects: [{ kind: 'reveal-clue', clueId: 'slate-check' }] },
+      { id: 'confirm-console', placeId: 'control-room', conditions: { cluesRevealed: ['console-printout-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'console-check' }] },
+      { id: 'confirm-clock', placeId: 'control-room', conditions: { cluesRevealed: ['rebroadcast-slip-record', 'clock-photo-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'clock-check' }] },
+      { id: 'confirm-accounts', placeId: 'station-office', conditions: { cluesRevealed: ['bank-advice-record', 'rights-docket-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'accounts-check' }] },
+      { id: 'confirm-key', placeId: 'staff-room', conditions: { cluesRevealed: ['duty-log-record', 'door-sensor-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'key-check' }] },
+      { id: 'confirm-coat', placeId: 'staff-room', conditions: { cluesRevealed: ['locker-photo-record', 'laundry-fibre-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'cloth-check' }] },
+      { id: 'confirm-slate', placeId: 'tape-archive', conditions: { cluesRevealed: ['solicitor-letter-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'slate-check' }] },
+      { id: 'accuse-wrong-person', placeId: 'interview-room', conditions: {}, effects: [{ kind: 'reveal-clue', clueId: 'weak-suspect' }], choiceId: 'suspect-conclusion' },
+      { id: 'defer-suspect-conclusion', placeId: 'interview-room', conditions: {}, effects: [], choiceId: 'suspect-conclusion' },
+      { id: 'present-incomplete-account', placeId: 'interview-room', conditions: {}, effects: [{ kind: 'reveal-clue', clueId: 'incomplete-account' }], choiceId: 'case-conclusion' },
+      { id: 'defer-case-conclusion', placeId: 'interview-room', conditions: {}, effects: [], choiceId: 'case-conclusion' },
     ],
     goal: {
       placeId: 'interview-room',
@@ -392,14 +415,14 @@ const facts = [
     question: 'When did Elias die?',
     claim: 'Elias died before the final speech went to air.',
     sourceStepId: 'confirm-timeline',
-    entityRefs: [{ kind: 'item', id: 'broken-watch' }],
+    entityRefs: [{ kind: 'clue', id: 'broken-watch-record' }],
   },
   {
     id: 'money-was-diverted',
     question: 'Why was Elias going to challenge someone at the station?',
     claim: 'The station’s rights payments had been deliberately redirected.',
     sourceStepId: 'prove-forgery',
-    entityRefs: [{ kind: 'item', id: 'royalty-sheet' }, { kind: 'item', id: 'approval-copy' }],
+    entityRefs: [{ kind: 'item', id: 'royalty-sheet' }, { kind: 'clue', id: 'original-approval-record' }],
   },
   {
     id: 'culprit-had-unseen-route',
@@ -411,9 +434,14 @@ const facts = [
   {
     id: 'culprit-touched-rail',
     question: 'Who was at the damaged rail?',
-    claim: 'The torn fibre links the issued green work coat to the damaged rail.',
+    claim: 'The torn fibre and coat label put Nia Bell at the damaged rail.',
     sourceStepId: 'match-fabric',
-    entityRefs: [{ kind: 'item', id: 'green-thread' }, { kind: 'item', id: 'work-coat' }],
+    entityRefs: [
+      { kind: 'item', id: 'green-thread' },
+      { kind: 'clue', id: 'issued-coat-record' },
+      { kind: 'clue', id: 'coat-label-record' },
+      { kind: 'character', id: 'nia-bell' },
+    ],
   },
   {
     id: 'victim-named-threat',
@@ -474,5 +502,12 @@ export const privateCrimeMystery: PrivateStory = {
     { factId: 'culprit-had-unseen-route', sourceStepId: 'verify-access', corroboratingStepId: 'confirm-key' },
     { factId: 'culprit-touched-rail', sourceStepId: 'match-fabric', corroboratingStepId: 'confirm-coat' },
     { factId: 'victim-named-threat', sourceStepId: 'link-voice', corroboratingStepId: 'confirm-slate' },
+  ],
+  decisionChoices: [
+    { stepId: 'accuse-wrong-person', label: 'Accuse the journalist', response: 'The accusation explains neither the method nor the false live alibi. Keep investigating.' },
+    { stepId: 'defer-suspect-conclusion', label: 'Keep investigating the suspect', response: 'You leave the accusation unsettled and keep looking.' },
+    { stepId: 'present-incomplete-account', label: 'Present an incomplete account', response: 'The account lacks the responsible person and their proven access. Keep investigating.' },
+    { stepId: 'defer-case-conclusion', label: 'Keep building the account', response: 'You keep the explanation open while you gather proof.' },
+    { stepId: 'present-complete-case', label: 'Present the complete case', response: 'You bring the evidence together as one complete account.' },
   ],
 };

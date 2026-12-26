@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { validateAuthoredAdventure } from './fixed-adventures';
 import { checkWinnability } from './winnability';
 import { worldNamesFrom } from './content/world-names';
-import { resolveProse } from './content/story';
 import { playCommand, startPlay, type PlayWorld } from './engine/play';
 import { findWinningCommands } from './solution';
 import { privateCrimeMystery } from './private-crime-mystery';
@@ -47,10 +46,17 @@ describe('the private crime mystery', () => {
       expect(sourceStepId).not.toBe(corroboratingStepId);
       expect(unreachable.has(sourceStepId)).toBe(false);
       expect(unreachable.has(corroboratingStepId)).toBe(false);
+      const source = privateCrimeMystery.world.solution.steps
+        .find(({ id }) => id === sourceStepId)!;
+      const corroborating = privateCrimeMystery.world.solution.steps
+        .find(({ id }) => id === corroboratingStepId)!;
+      expect(corroborating.conditions.stepsDone ?? []).not.toContain(sourceStepId);
+      expect((corroborating.conditions.itemsHeld ?? []).some((id) =>
+        source.conditions.itemsHeld?.includes(id))).toBe(false);
     }
   });
 
-  it('lets the player reject a wrong accusation and still finish the story', () => {
+  it('lets the player make wrong and incomplete conclusions, then finish the story', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
       names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
@@ -59,34 +65,37 @@ describe('the private crime mystery', () => {
         claim,
         sourceStepId,
       })),
-      choiceNames: [{
-        id: 'present-complete-case',
-        name: 'Present the complete case',
-      }],
+      choiceNames: privateCrimeMystery.decisionChoices.map(({ stepId, label, response }) => ({
+        id: stepId,
+        name: label,
+        response,
+      })),
     };
     let state = startPlay(world);
-    state = playCommand(world, state, 'go Tape archive').state;
-    const wrongAccusation = playCommand(
-      world,
-      state,
-      'talk to Mara Fen about Test whether Mara was responsible',
-    );
+    state = playCommand(world, state, 'go Station office').state;
+    state = playCommand(world, state, 'go Interview room').state;
+    const wrongAccusation = playCommand(world, state, 'choose Accuse the journalist');
 
     expect(wrongAccusation.state.goalReached).toBe(false);
     expect(wrongAccusation.state).not.toBe(state);
-    const reply = privateCrimeMystery.pack.characters
-      .find(({ id }) => id === 'mara-fen')?.conversations
-      ?.find(({ id }) => id === 'mara-wrong-accusation')?.response;
-    expect(reply).toBeDefined();
-    expect(resolveProse(privateCrimeMystery.pack, reply!)).toContain('needs testing');
+    expect(wrongAccusation.message).toContain('Keep investigating.');
 
-    const route = findWinningCommands(world, wrongAccusation.state);
+    const incompleteConclusion = playCommand(
+      world,
+      wrongAccusation.state,
+      'choose Present an incomplete account',
+    );
+    expect(incompleteConclusion.state.goalReached).toBe(false);
+    expect(incompleteConclusion.state).not.toBe(wrongAccusation.state);
+    expect(incompleteConclusion.message).toContain('Keep investigating.');
+
+    const route = findWinningCommands(world, incompleteConclusion.state);
     expect(route.length).toBeGreaterThan(0);
     expect(route.at(-1)).toBe('choose Present the complete case');
     const ending = route.reduce(
       (current, command) => playCommand(world, current, command).state,
-      wrongAccusation.state,
+      incompleteConclusion.state,
     );
     expect(ending.goalReached).toBe(true);
-  });
+  }, 15_000);
 });

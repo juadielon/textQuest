@@ -49,6 +49,12 @@ export interface NamedThing {
   readonly aliases?: readonly string[];
 }
 
+/** A player-facing choice label with optional feedback after selection. */
+export interface NamedChoice extends NamedThing {
+  /** Authored feedback shown after the choice is made. */
+  readonly response?: string;
+}
+
 /** Someone the player can talk to while they are at the same place. */
 export interface NamedPerson extends NamedThing {
   /** Where the person stays. */
@@ -95,7 +101,7 @@ export interface WorldNames {
 export interface PlayWorld extends AdventureWorld {
   readonly names?: WorldNames;
   /** Spoiler-free choice labels keyed by step ID. Missing labels use neutral numbers. */
-  readonly choiceNames?: readonly NamedThing[];
+  readonly choiceNames?: readonly NamedChoice[];
   /** Story facts used to report case progress and case-first hints. */
   readonly storyFacts?: readonly PlayStoryFact[];
   /** Clues already announced in this play session, including before an undo. */
@@ -996,9 +1002,15 @@ function choose(world: PlayWorld, progress: Progress, { kind, id }: Target): Cha
     return { done: false, message: 'There is no choice to make here.' };
   }
   const name = stateNameOf(world, progress, 'choice', id);
+  const response = world.choiceNames?.find(({ id }) =>
+    id === choice.step.id)?.response;
   return {
     done: true,
-    message: [`You choose ${name}.`, ...completeStep(world, progress, choice.step, true, true)].join(' '),
+    message: [
+      `You choose ${name}.`,
+      ...completeStep(world, progress, choice.step, true, true),
+      ...(response ? [response] : []),
+    ].join(' '),
   };
 }
 
