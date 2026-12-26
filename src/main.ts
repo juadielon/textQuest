@@ -67,6 +67,7 @@ if (app) {
     let pendingPlayTime: Date | undefined;
     let latestPlayTime: Date | undefined;
     let detachedSaveId: string | undefined;
+    let autosave: (() => void) | undefined;
     const record = (id: string, time: Date): void => {
       recordPlayed(store, id, {
         now: time,
@@ -103,6 +104,7 @@ if (app) {
         commands = latest;
         commandModes = latestModes;
         markPlayed();
+        autosave?.();
       },
     });
     const header = document.createElement('header');
@@ -125,12 +127,12 @@ if (app) {
     back.addEventListener('click', backToStart);
     const notice = document.createElement('p');
     notice.className = 'hint';
-    notice.textContent = 'Going back ends this play session. Save first to carry on later.';
+    notice.textContent = 'Progress saves after each successful command. Going back ends this play session.';
     header.append(details, back, notice, trackingStatus);
     if (playable && solutionModeEnabled()) {
       notice.textContent = 'Solution mode is development-only. Progress in this screen is not saved.';
     } else if (playable) {
-      header.append(buildSaveForm({
+      const saveForm = buildSaveForm({
         store,
         storyId: story.id,
         resumed,
@@ -155,7 +157,9 @@ if (app) {
           }
           detachedSaveId = undefined;
         },
-      }));
+      });
+      autosave = () => saveForm.requestSubmit();
+      header.append(saveForm);
     }
     heading.after(header);
     if (playable) markPlayed();

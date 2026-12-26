@@ -72,8 +72,8 @@ completions and the authored Ending also appear in that log. The current
 location, history and command box form one play workspace, with the Ending in
 a labelled section. Unknown commands and names suggest nearby visible actions
 or discovered names. Failed commands remain in the input so they can be
-corrected; they do not enter the saved history. Recovery checkpoints are still
-planned.
+corrected; they do not enter the saved history. Accepted commands are saved
+automatically in this browser. Recovery checkpoints are still planned.
 Hand-built worlds support mutually exclusive choices and winning endings.
 The private story uses connected, consequential Character Conversation
 choices. They change disclosed testimony, later prose and Ending tone while
@@ -100,14 +100,16 @@ IDs, share words and Adventure links are not part of this release.
 
 ## Saving and resuming
 
-Progress is not saved automatically. Before leaving or reloading:
+After the first accepted command, progress saves automatically in this
+browser. Each later accepted command, including undo, updates that run. Failed
+commands stay in the command field and do not change the save. If storage
+cannot save, the message on the play screen explains the problem and you can
+keep playing without losing the current screen.
 
-1. Enter a name on the play screen and select **Save adventure**. Wait for
-   the **Saved** message before leaving.
-2. After playing further, save again. A save includes commands entered up to
-   the moment you pressed **Save adventure**, not commands entered afterwards.
-3. To continue later, open **Your saves** on the start screen and select
-   **Resume**. Returning to the start screen ends the current play session.
+The save form still lets you choose a name or select **Save adventure** to
+save the current commands now. A new run starts with the story title as its
+name. To continue later, open **Your saves** on the start screen and select
+**Resume**. Returning to the start screen ends the current play session.
 
 Saves stay in that browser for that site; they are not uploaded to an
 account. The save's private story identity must still exist when it is
@@ -120,11 +122,12 @@ this screen after confirming.
 
 To keep tabs from overwriting one another, textQuest uses a browser feature
 called Web Locks. If it is unavailable, every save creates a new copy and
-the game cannot delete saves. For normal updates and deletion, use a browser
+the game cannot delete saves. This means each autosave may create another
+copy. For normal updates and deletion, use a browser
 that supports Web Locks on an HTTPS address or on localhost. If another tab
-changes or deletes a save you are playing, you will see a warning the next
-time you try to save. The game will not overwrite the other tab's save; save
-again to keep your progress as a new copy.
+changes or deletes a save you are playing, you will see a warning on the next
+autosave. The game will not overwrite the other tab's save. Keep playing after
+the warning to save the current progress as a new run.
 
 Very long adventures have a limit of 10,000 typed commands and a limit on
 save size. If a command would exceed a limit, the game rejects it but lets

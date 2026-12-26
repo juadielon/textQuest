@@ -206,10 +206,11 @@ or import save files. Invalid files and storage errors are reported clearly.
 
 **Depends on:** Milestones 3 and 5.
 
-A save stores the fixed settings, typed commands and one ID/content replay mode per
-command. Saves retain mixed histories, including failed commands. Replaying
-commands into the selected fixed world is covered by unit tests. Players save during
-play, see their saves listed and resume one by replaying its commands. Delete
+A save stores the private story ID, typed commands and one replay mode per
+command. Replaying commands into the selected story is covered by unit tests.
+Successful commands autosave during play, including undo, while failed
+commands leave the save unchanged. Players see their saves listed and resume
+one by replaying its commands. Delete
 asks first, and unreadable saves are listed and kept. Export downloads a JSON
 file. Import validates files and adds a new save without overwriting others;
 bad files and storage problems show clear messages. Pre-execution command-count
@@ -232,7 +233,7 @@ is now retired. The active screen presents the available story as a card
 without genre, length, random or sharing controls.
 The play screen is implemented in
 [pull request #52](https://github.com/juadielon/textQuest/pull/52).
-Play can be saved, and saves can be listed, resumed, deleted, exported and imported.
+Play saves automatically, and saves can be listed, resumed, deleted, exported and imported.
 
 **Outcome:** A responsive, accessible browser app brings together story
 selection, play, clues, inventory and saves.
