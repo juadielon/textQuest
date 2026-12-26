@@ -74,6 +74,44 @@ describe('the private story play screen', () => {
     );
   });
 
+  it('exposes the scene as the primary labelled region and keeps field notes secondary', () => {
+    const target = render();
+    const workspace = target.querySelector('.play-workspace')!;
+    const fieldNotes = target.querySelector('.play-field-notes')!;
+
+    expect(workspace.getAttribute('aria-labelledby'))
+      .toBe(target.querySelector('.play-place > h2')?.id);
+    expect(fieldNotes.getAttribute('aria-label')).toBe('Field notes');
+    expect(target.querySelector('.play-command')?.getAttribute('aria-label'))
+      .toBe('Give a command');
+    expect(target.querySelector('.play-command-hint')?.textContent)
+      .toContain('Type look');
+    expect(target.querySelector('#play-response')?.getAttribute('role'))
+      .toBe('status');
+  });
+
+  it('exposes active Conversation choices as labelled keyboard controls', () => {
+    const route = findWinningCommands(world());
+    const firstTopic = route.findIndex((command) => command.includes(' about '));
+    expect(firstTopic).toBeGreaterThan(0);
+    const openConversation = route[firstTopic].replace(/\s+about\s.+$/, '');
+    const commands = [...route.slice(0, firstTopic), openConversation];
+    const target = render({
+      commands,
+      commandModes: commands.map(() => 'content'),
+    });
+    const topics = [
+      ...target.querySelectorAll<HTMLButtonElement>('.play-conversation-topic'),
+    ];
+
+    expect(topics.length).toBeGreaterThan(0);
+    for (const topic of topics) {
+      expect(topic.type).toBe('button');
+      expect(topic.textContent?.trim()).not.toBe('');
+      expect(topic.getAttribute('aria-label')).toMatch(/^Ask .+ about /);
+    }
+  }, 20_000);
+
   it('replays the private story route, shows its ending and undoes the last turn', () => {
     const route = findWinningCommands(world());
     expect(route.length).toBeGreaterThan(0);

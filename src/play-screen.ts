@@ -178,6 +178,7 @@ export function renderPlayScreen(
 
   const announcer = element('p', 'visually-hidden');
   announcer.id = 'play-response';
+  announcer.setAttribute('role', 'status');
   announcer.setAttribute('aria-live', 'polite');
 
   const input = element('input');
@@ -189,7 +190,13 @@ export function renderPlayScreen(
   input.setAttribute('aria-describedby', announcer.id);
   const label = element('label', undefined, 'What do you do?');
   label.htmlFor = input.id;
-  const form = element('form', 'play-command', label, input, element('button', undefined, 'Go'));
+  const commandHint = element('p', 'play-command-hint',
+    'Type look to inspect a place, or name a visible action.');
+  commandHint.id = 'play-command-hint';
+  input.setAttribute('aria-describedby', `${announcer.id} ${commandHint.id}`);
+  const form = element('form', 'play-command',
+    label, input, element('button', undefined, 'Go'), commandHint);
+  form.setAttribute('aria-label', 'Give a command');
 
   const inventory = element('ul');
   const clues = element('ul');
@@ -207,11 +214,13 @@ export function renderPlayScreen(
   const recovery = element('section', 'play-recovery',
     recoveryHeading, recoveryHistory, restore);
   recovery.setAttribute('aria-label', 'Recovery points');
-  const sidebar = element('aside', 'play-sidebar',
+  const sidebar = element('section', 'play-sidebar',
     element('h2', undefined, 'Things carried'), inventory,
     element('h2', undefined, 'Evidence found'), clues, caseProgress,
     element('h2', undefined, 'People involved'), peopleInvolved, turns, recovery);
-  sidebar.setAttribute('aria-label', 'Your progress');
+  sidebar.setAttribute('aria-label', 'Evidence and progress');
+  const fieldNotes = element('aside', 'play-field-notes', sidebar, map);
+  fieldNotes.setAttribute('aria-label', 'Field notes');
   const automaticOptionalSteps = new Set(pack.optionalDiscoveries.flatMap(({ id }) => {
     const step = world.solution.steps.find((entry) => entry.id === id);
     return step && !(step.conditions.itemsHeld ?? []).length ? [id] : [];
@@ -658,9 +667,11 @@ export function renderPlayScreen(
       element('h2', undefined, 'Solution mode'), solutionStatus!, reset, step, runAll);
   }
   const workspace = element('div', 'play-workspace', place, ending, history, form, announcer);
+  workspace.setAttribute('role', 'region');
+  workspace.setAttribute('aria-labelledby', currentLocationHeading.id);
   const screen = element('div', 'play-screen',
     ...(solutionPanel ? [solutionPanel] : []),
-    workspace, map, sidebar);
+    workspace, fieldNotes);
   target.replaceChildren(title, screen);
   return true;
 }

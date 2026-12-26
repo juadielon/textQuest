@@ -52,6 +52,13 @@ it('mounts the private story catalogue and focuses its heading', () => {
   expect(get('[data-story-title]').textContent).toBe(
     privateCrimeMystery.metadata.title,
   );
+  expect(get('.start-screen').getAttribute('aria-labelledby'))
+    .toBe(get('h1').id);
+  expect(get('.start-screen').tagName).toBe('SECTION');
+  expect(get('.story-card').getAttribute('aria-labelledby'))
+    .toBe(get('[data-story-title]').id);
+  expect(get('.story-card .story-description').textContent)
+    .toBe(privateCrimeMystery.metadata.description);
   expect(get('[data-start-story]').textContent).toBe('Start story');
   expect(get('#open-saves')).not.toBeNull();
   expect(document.activeElement).toBe(get('h1'));
@@ -63,6 +70,13 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect(get('h1').textContent).toBe(privateCrimeMystery.metadata.title);
   expect(get('.play-place-name').textContent).toBe('Receiving room');
   expect(app.querySelectorAll('h1')).toHaveLength(1);
+  expect(get('.play-workspace').getAttribute('aria-labelledby'))
+    .toBe(get('.play-place > h2').id);
+  expect(get('.play-workspace').getAttribute('role')).toBe('region');
+  expect(get<HTMLFormElement>('.play-command').getAttribute('aria-label'))
+    .toBe('Give a command');
+  expect(get('#play-response').getAttribute('role')).toBe('status');
+  expect(get('.play-command-hint').textContent).toContain('look');
   expect(document.activeElement).toBe(get('h1'));
   type('go Control room');
   expect(get('.play-place-name').textContent).toBe('Control room');

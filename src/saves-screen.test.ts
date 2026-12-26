@@ -495,6 +495,11 @@ describe('renderSavesScreen', () => {
     render();
 
     expect(app.querySelector('h1')?.textContent).toBe('Your saves');
+    expect(app.querySelector('.saves-screen')?.getAttribute('aria-labelledby'))
+      .toBe(app.querySelector('h1')?.id);
+    expect(app.querySelector('.saves-screen')?.tagName).toBe('SECTION');
+    expect(app.querySelector('.save-import')?.getAttribute('aria-labelledby'))
+      .toBe(app.querySelector('.save-import h2')?.id);
     expect(document.activeElement).toBe(app.querySelector('h1'));
     expect(texts('.saves-list li')).toEqual([noSavesMessage]);
     [...app.querySelectorAll('button')].find((node) => node.textContent === 'Back to start')!.click();

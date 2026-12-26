@@ -28,7 +28,7 @@ if (app) {
   let refreshSaves: (() => void) | undefined;
   const trackingStatus = document.createElement('p');
   trackingStatus.id = 'play-tracking-status';
-  trackingStatus.className = 'hint';
+  trackingStatus.className = 'app-message';
   trackingStatus.setAttribute('role', 'status');
   const trackingWarnings = new Map<string, string>();
   const deletedSaveWarning = 'This save was deleted in another tab. Last played was not recorded; save this adventure again to keep your current progress.';
@@ -108,8 +108,11 @@ if (app) {
       },
     });
     const header = document.createElement('header');
+    header.className = 'play-masthead';
     const heading = app.querySelector('h1')!;
+    heading.classList.add('play-title');
     const details = document.createElement('dl');
+    details.className = 'play-story-details';
     for (const [label, value] of [
       ['Story', story.metadata.title],
       ['Genre', story.metadata.genre],
@@ -128,7 +131,11 @@ if (app) {
     const notice = document.createElement('p');
     notice.className = 'hint';
     notice.textContent = 'Progress saves after each successful command. Going back ends this play session.';
-    header.append(details, back, notice, trackingStatus);
+    const navigation = document.createElement('nav');
+    navigation.className = 'play-navigation';
+    navigation.setAttribute('aria-label', 'Play navigation');
+    navigation.append(back);
+    header.append(details, navigation, notice, trackingStatus);
     if (playable && solutionModeEnabled()) {
       notice.textContent = 'Solution mode is development-only. Progress in this screen is not saved.';
     } else if (playable) {
@@ -159,7 +166,11 @@ if (app) {
         },
       });
       autosave = () => saveForm.requestSubmit();
-      header.append(saveForm);
+      const savePanel = document.createElement('section');
+      savePanel.className = 'play-save-panel';
+      savePanel.setAttribute('aria-label', 'Save this adventure');
+      savePanel.append(saveForm);
+      header.append(savePanel);
     }
     heading.after(header);
     if (playable) markPlayed();

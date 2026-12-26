@@ -287,7 +287,11 @@ uses the same live announcement and save replay as other commands.
 The play heading uses the selected plot's authored name. The play screen shows
 matching pack names and prose, withholding hidden
 references until discovered. The saves screen resumes, deletes, exports and
-imports saved adventures, while preserving each command's replay mode.
+imports saved adventures, while preserving each command's replay mode. Issue
+#174 replaces the old multi-panel shell with one Experience-focused visual
+world: the story card, current scene and command field lead, while evidence,
+inventory, map, saves and recovery remain secondary. Keyboard semantics and
+unit coverage are verified; a real screen-reader pass is still required.
 
 ### 8. Release checks and hosting guide
 

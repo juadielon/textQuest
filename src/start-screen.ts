@@ -34,7 +34,7 @@ export function renderStartScreen(
   target: HTMLElement,
   options: StartScreenOptions,
 ): void {
-  const heading = create('h1', { tabIndex: -1 }, gameTitle);
+  const heading = create('h1', { tabIndex: -1, id: 'start-heading' }, gameTitle);
   const introduction = create(
     'p',
     { className: 'intro' },
@@ -42,8 +42,8 @@ export function renderStartScreen(
   );
   const cards = create('section', { className: 'story-cards' });
   cards.setAttribute('aria-label', 'Choose a story');
-  for (const metadata of storyCatalogue.storyCards()) {
-    const title = create('h2');
+  for (const [index, metadata] of storyCatalogue.storyCards().entries()) {
+    const title = create('h2', { id: `story-card-title-${index}` });
     title.dataset.storyTitle = '';
     title.textContent = metadata.title;
     const action = create('button', {
@@ -52,17 +52,21 @@ export function renderStartScreen(
     });
     action.dataset.startStory = '';
     action.addEventListener('click', () => options.onStart(metadata.title));
-    cards.append(create(
+    const card = create(
       'article',
-      { className: 'story-card panel' },
+      { className: 'story-card' },
       title,
       create('p', { className: 'story-meta' },
         `${metadata.genre} · ${metadata.qualitativeLength}`),
-      create('p', {}, metadata.description),
+      create('p', { className: 'story-description' }, metadata.description),
       action,
-    ));
+    );
+    card.setAttribute('aria-labelledby', title.id);
+    cards.append(card);
   }
-  target.replaceChildren(heading, introduction, cards);
+  const start = create('section', { className: 'start-screen' },
+    create('div', { className: 'start-intro' }, heading, introduction), cards);
+  start.setAttribute('aria-labelledby', heading.id);
   if (options.onOpenSaves) {
     const saves = create(
       'button',
@@ -70,7 +74,8 @@ export function renderStartScreen(
       'Your saves',
     );
     saves.addEventListener('click', options.onOpenSaves);
-    target.append(create('p', { className: 'saves-link' }, saves));
+    start.append(create('nav', { className: 'start-saves', ariaLabel: 'Saved adventures' }, saves));
   }
+  target.replaceChildren(start);
   heading.focus();
 }

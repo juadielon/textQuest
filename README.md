@@ -53,7 +53,9 @@ Repeated Hints cycle through those stages without changing progress. Clues are
 recorded evidence, not takeable room objects.
 
 The screens have keyboard controls and announce new responses to screen
-readers. They have not yet been checked with a real screen reader.
+readers. The replacement visual world is a late-night transmission log: the
+story and command lead, with evidence, inventory, map, save and recovery held
+as quieter field notes. It has not yet been checked with a real screen reader.
 
 ### What's unfinished
 
