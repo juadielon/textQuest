@@ -65,6 +65,12 @@ an authored alias.
 Evidence discovered through an action or a puzzle effect.
 _Avoid_: Hint, information
 
+**Evidence route**:
+One in-game sequence of actions and testimony that supports a Story fact. A
+critical Story fact can have more than one **Evidence route** without making
+the fact itself optional.
+_Avoid_: Alternate solution
+
 **Hint**:
 Optional player-requested help based on the player's discovered state. It must
 not reveal hidden solutions.

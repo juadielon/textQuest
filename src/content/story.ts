@@ -130,6 +130,8 @@ export function matchesStoryConditions(
   return (conditions.itemsHeld ?? []).every((id) => state.itemsHeld.includes(id))
     && (conditions.placesVisited ?? []).every((id) => state.placesVisited.includes(id))
     && (conditions.stepsDone ?? []).every((id) => state.stepsDone.includes(id))
+    && (conditions.oneOfStepsDone ?? []).every((group) =>
+      group.some((id) => state.stepsDone.includes(id)))
     && (conditions.cluesRevealed ?? []).every((id) => state.cluesRevealed.includes(id))
     && (conditions.choicesMade ?? []).every((id) => choicesMade?.has(id));
 }

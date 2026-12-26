@@ -32,6 +32,8 @@ export interface AdventureStoryFact {
   readonly id: string;
   readonly claim: string;
   readonly sourceStepId: string;
+  /** Other explicit routes that establish the same fact. */
+  readonly alternateStepIds?: readonly string[];
   /** The spoiler-safe question answered by this fact. */
   readonly question?: string;
   /** Named content entities established by this fact and reachable in the run. */
@@ -57,15 +59,20 @@ export interface AdventureProof {
   readonly endingVariants?: readonly AdventureEndingProof[];
 }
 
-/** One complete fixed Adventure from the authored catalogue. */
-export interface FixedAdventure {
-  readonly id: FixedAdventureId;
-  readonly shareWord: string;
-  readonly settings: AdventureSettings;
+/** The complete deterministic content and proof for one authored Adventure. */
+export interface AuthoredAdventure {
+  readonly id: string;
   readonly pack: ContentPack;
   readonly world: AdventureWorld;
   readonly plot: PlotStructure;
   readonly proof: AdventureProof;
+}
+
+/** One complete fixed Adventure from the legacy authored catalogue. */
+export interface FixedAdventure extends AuthoredAdventure {
+  readonly id: FixedAdventureId;
+  readonly shareWord: string;
+  readonly settings: AdventureSettings;
 }
 
 const silverTeapotSettings: AdventureSettings = {
@@ -1574,6 +1581,16 @@ export function fixedSettingsFromShareWord(input: string): AdventureSettings | u
  * @throws RangeError if a Story claim can be reached without its required facts.
  */
 export function validateFixedAdventure(adventure: FixedAdventure): void {
+  validateAuthoredAdventure(adventure);
+}
+
+/**
+ * Checks the complete causal proof for one private or fixed authored Adventure.
+ *
+ * @param adventure - The complete world, story and machine-readable proof.
+ * @throws RangeError if a Story claim is unreachable or unsupported.
+ */
+export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
   validateWorld(adventure.world);
   if (adventure.pack.plots.find(({ id }) => id === adventure.plot.id) !== adventure.plot
     && JSON.stringify(adventure.pack.plots[0]) !== JSON.stringify(adventure.plot)) {
@@ -1635,7 +1652,39 @@ export function validateFixedAdventure(adventure: FixedAdventure): void {
         `The Story fact "${fact.id}" is not proved by an explicit player action.`,
       );
     }
-    if (!goalSteps.has(fact.sourceStepId)) {
+    const goalGroup = (adventure.world.solution.goal.conditions.oneOfStepsDone ?? [])
+      .find((group) => group.includes(fact.sourceStepId));
+    if (!goalGroup && (fact.alternateStepIds?.length ?? 0) > 0) {
+      throw new RangeError(
+        `The Story fact "${fact.id}" needs one goal group for its proof routes.`,
+      );
+    }
+    for (const stepId of fact.alternateStepIds ?? []) {
+      const alternateStep = stepsById.get(stepId);
+      if (!alternateStep) {
+        throw new RangeError(
+          `The Story fact "${fact.id}" has an unknown alternate source step.`,
+        );
+      }
+      const explicitAlternateAction =
+        (alternateStep.conditions.itemsHeld?.length ?? 0) > 0
+        || alternateStep.choiceId !== undefined
+        || alternateStep.effects.some(({ kind }) => kind === 'end-adventure');
+      if (!explicitAlternateAction) {
+        throw new RangeError(
+          `The Story fact "${fact.id}" has an automatic alternate proof route.`,
+        );
+      }
+      if (!goalGroup?.includes(stepId)) {
+        throw new RangeError(
+          `The Story fact "${fact.id}" alternate route is not interchangeable in the goal.`,
+        );
+      }
+    }
+    const proofStepIds = [fact.sourceStepId, ...fact.alternateStepIds ?? []];
+    if (!goalGroup
+      ? !goalSteps.has(fact.sourceStepId)
+      : !proofStepIds.every((stepId) => goalGroup.includes(stepId))) {
       throw new RangeError(`A winning route need not prove the Story fact "${fact.id}".`);
     }
     for (const entityRef of fact.entityRefs ?? []) {
@@ -1788,10 +1837,17 @@ function sameProsePart(left: string | EntityReference, right: string | EntityRef
 }
 
 function requiredGoalSteps(world: AdventureWorld): ReadonlySet<string> {
-  const required = new Set(world.solution.goal.conditions.stepsDone ?? []);
+  const required = new Set([
+    ...(world.solution.goal.conditions.stepsDone ?? []),
+    ...(world.solution.goal.conditions.oneOfStepsDone ?? []).flat(),
+  ]);
   const byId = new Map(world.solution.steps.map((step) => [step.id, step]));
   for (const stepId of required) {
-    for (const dependency of byId.get(stepId)?.conditions.stepsDone ?? []) {
+    const conditions = byId.get(stepId)?.conditions;
+    for (const dependency of [
+      ...(conditions?.stepsDone ?? []),
+      ...(conditions?.oneOfStepsDone ?? []).flat(),
+    ]) {
       required.add(dependency);
     }
   }
@@ -1803,7 +1859,7 @@ function entityReferenceKey(reference: EntityReference): string {
 }
 
 function entityReferencesNamedIn(
-  adventure: FixedAdventure,
+  adventure: AuthoredAdventure,
   text: string,
 ): readonly EntityReference[] {
   const references: EntityReference[] = [];
@@ -1823,7 +1879,7 @@ function entityReferencesNamedIn(
 }
 
 function validateReachableEntity(
-  adventure: FixedAdventure,
+  adventure: AuthoredAdventure,
   reference: EntityReference,
 ): void {
   const { pack, world } = adventure;

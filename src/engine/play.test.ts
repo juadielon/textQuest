@@ -453,6 +453,22 @@ describe('playing choices', () => {
     expect(choiceIds(world, undone)).toEqual(['choice-1', 'choice-2']);
   });
 
+  it('shows authored feedback after a recoverable choice', () => {
+    const original = choiceWorld();
+    const world: PlayWorld = {
+      ...original,
+      choiceNames: original.choiceNames?.map((choice) =>
+        choice.id === 'head-left'
+          ? { ...choice, response: 'That path explains only part of the case.' }
+          : choice),
+    };
+    const turn = playCommand(world, startPlay(world), 'choose head left');
+    expect(turn.message).toBe(
+      'You choose head left. The left way is now open. '
+      + 'That path explains only part of the case.',
+    );
+  });
+
   it('reaches the goal along the chosen route', () => {
     const world = choiceWorld();
     const state = replayCommands(world, ['choose head left', 'go left path', 'go tower']);
