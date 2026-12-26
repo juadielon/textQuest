@@ -1,4 +1,4 @@
-import type { AdventureSettings } from './adventure-settings';
+import { storyCatalogue } from './story-catalogue';
 import {
   createSave,
   exportSaveFile,
@@ -10,7 +10,6 @@ import {
   type SaveStore,
 } from './saves';
 import type { CommandReplayMode } from './engine/play';
-import { genreLabels, lengthLabels } from './start-screen-model';
 
 /** Shown when a typed save name can't be used. */
 export const saveNameMessage = `Give your save a name of 1 to ${MAX_SAVE_NAME_LENGTH} characters on one line.`;
@@ -118,8 +117,8 @@ export interface StoredSave {
 export interface SaveFormOptions {
   /** Where saves are kept. */
   readonly store: SaveStore;
-  /** The adventure's starting settings. */
-  readonly settings: AdventureSettings;
+  /** The private stable ID for the story being saved. */
+  readonly storyId: `story-${string}`;
   /** Every command typed so far, oldest first. */
   readonly commands: () => readonly string[];
   /** Replay mode for each command, oldest first. Defaults to ID names. */
@@ -227,7 +226,7 @@ export function buildSaveForm(options: SaveFormOptions): HTMLFormElement {
     withSaveLock(locks, () => {
       try {
         if (conflictsAtSubmit !== conflictCount) return;
-        const fresh = createSave(name, options.settings, commands, time, commandModes);
+        const fresh = createSave(name, options.storyId, commands, time, commandModes);
         if (current && locks) {
           // A clock set backwards must not make the update look older than the save.
           const createdAt = current.save.createdAt;
@@ -313,7 +312,7 @@ export interface SavesScreenOptions {
  */
 export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptions): () => void {
   const locks = 'locks' in options ? options.locks : browserLocks();
-  const heading = create('h1', { tabIndex: -1 }, 'Your saves');
+  const heading = create('h1', { tabIndex: -1, id: 'saves-heading' }, 'Your saves');
   const status = create('p', { className: 'saves-status', id: 'saves-status', tabIndex: -1 });
   status.setAttribute('role', 'status');
   const exportStatus = create('p', { className: 'saves-status', id: 'export-status' });
@@ -331,6 +330,9 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
   const importButton = create('button', { type: 'submit' }, 'Import save');
   const importForm = create('form', { className: 'save-form' },
     create('label', { htmlFor: fileInput.id }, 'Save file'), fileInput, importButton, importStatus);
+  const importHeading = create('h2', { id: 'save-import-heading' }, 'Bring in a save');
+  const saveImport = create('section', { className: 'save-import' }, importHeading, importForm);
+  saveImport.setAttribute('aria-labelledby', importHeading.id);
   let importing = false;
   importForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -445,9 +447,11 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
     const actions = create('div', { className: 'save-actions' });
 
     if (entry.status === 'ready') {
+      const story = storyCatalogue.selectById(entry.storyId);
       item.append(details([
-        ['Genre', genreLabels[entry.settings.genre]],
-        ['Length', lengthLabels[entry.settings.length]],
+        ['Story', story.metadata.title],
+        ['Genre', story.metadata.genre],
+        ['Length', story.metadata.qualitativeLength],
         [
           'Last played',
           entry.lastPlayedUnavailable
@@ -551,7 +555,10 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
     return item;
   };
 
-  target.replaceChildren(heading, status, exportStatus, importForm, list, back);
+  const screen = create('section', { className: 'saves-screen' },
+    heading, status, exportStatus, saveImport, list, back);
+  screen.setAttribute('aria-labelledby', heading.id);
+  target.replaceChildren(screen);
   heading.focus();
   refresh();
   return () => refresh();

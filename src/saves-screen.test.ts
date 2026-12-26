@@ -1,15 +1,14 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseShareWord, type RandomValueSource } from './adventure-settings';
+import { privateCrimeMystery } from './private-crime-mystery';
 import {
   createSave, createSaveStore, MAX_SAVE_FILE_LENGTH, PLAYED_KEY_PREFIX,
-  SAVE_KEY_PREFIX, SaveError, type AdventureSave, type SaveStore, type StorageLike,
+  SAVE_KEY_PREFIX, SaveError, type AdventureSave, type RandomValueSource, type SaveStore, type StorageLike,
 } from './saves';
 import {
   buildSaveForm, formatSaveTime, noLocksMessage, noSavesMessage, recordPlayed, renderSavesScreen,
   SAVE_LOCK_NAME, saveNameMessage, type SaveLocks,
 } from './saves-screen';
-import { genreLabels, lengthLabels } from './start-screen-model';
 
 class MemoryStorage implements StorageLike {
   readonly items = new Map<string, string>();
@@ -61,7 +60,7 @@ function withCommands(save: AdventureSave, commands: string[]): AdventureSave {
   return { ...save, commands, commandModes: commands.map(() => 'id' as const) };
 }
 
-const settings = parseShareWord('silverteapot-long');
+const storyId = privateCrimeMystery.id;
 const earlier = new Date('2026-10-01T09:00:00.000Z');
 const later = new Date('2026-10-02T10:30:00.000Z');
 let storage: MemoryStorage;
@@ -98,7 +97,7 @@ describe('formatSaveTime', () => {
 describe('recordPlayed', () => {
   const firstPlay = new Date('2026-10-05T01:00:00.000Z');
   const secondPlay = new Date('2026-10-05T02:00:00.000Z');
-  const addSave = () => store.add(createSave('Trip', settings, [], earlier));
+  const addSave = () => store.add(createSave('Trip', storyId, [], earlier));
   const playedTime = (id: string) => storage.items.get(PLAYED_KEY_PREFIX + id);
   function holdLock() {
     let release!: () => void;
@@ -164,7 +163,7 @@ describe('recordPlayed', () => {
 
   it('keeps progress changed in another tab while the play time waits for the lock', async () => {
     const id = addSave();
-    const updated = createSave('Changed elsewhere', settings, ['look'], later);
+    const updated = createSave('Changed elsewhere', storyId, ['look'], later);
     const release = holdLock();
     void lock.locks.request(SAVE_LOCK_NAME, () => store.put(id, updated));
     recordPlayed(store, id, { now: firstPlay, locks: lock.locks });
@@ -206,7 +205,7 @@ describe('buildSaveForm', () => {
   function mountForm(commands: string[], options: Partial<Parameters<typeof buildSaveForm>[0]> = {}) {
     const times = [earlier, later];
     const form = buildSaveForm({
-      store, settings, suggestedName: 'silverlantern', commands: () => commands,
+      store, storyId, suggestedName: 'silverlantern', commands: () => commands,
       now: () => times.shift() ?? later, locks: lock.locks, ...options,
     });
     app.append(form);
@@ -233,19 +232,18 @@ describe('buildSaveForm', () => {
     const [entry] = store.list();
     expect(store.list()).toHaveLength(1);
     expect(store.load(entry.id)).toEqual({
-      ...createSave('Tower trip', settings, ['look', 'hint'], later),
+      ...createSave('Tower trip', storyId, ['look', 'hint'], later),
       createdAt: earlier.toISOString(),
     });
     expect(status.textContent).toBe('Saved “Tower trip”.');
     expect(lock.request.mock.calls.map(([lockName]) => lockName)).toEqual([SAVE_LOCK_NAME, SAVE_LOCK_NAME]);
   });
 
-  it('updates a resumed save and keeps its adventure settings', async () => {
-    const resumedSettings = parseShareWord('bramblebell-short');
-    const save = createSave('Old trip', resumedSettings, ['look'], earlier);
+  it('updates a resumed save and keeps its private story ID', async () => {
+    const save = createSave('Old trip', storyId, ['look'], earlier);
     const id = store.add(save);
     const { form, name } = mountForm(['look', 'hint'], {
-      resumed: { id, save }, settings: resumedSettings, now: () => later,
+      resumed: { id, save }, storyId, now: () => later,
     });
     expect(name.value).toBe('Old trip');
 
@@ -254,12 +252,12 @@ describe('buildSaveForm', () => {
 
     expect(store.list()).toHaveLength(1);
     expect(store.load(id)).toMatchObject({
-      settings: resumedSettings, commands: ['look', 'hint'], createdAt: earlier.toISOString(),
+      storyId, commands: ['look', 'hint'], createdAt: earlier.toISOString(),
     });
   });
 
   it('still updates when the clock has gone backwards since the save was made', async () => {
-    const save = createSave('Old trip', settings, ['look'], later);
+    const save = createSave('Old trip', storyId, ['look'], later);
     const id = store.add(save);
     const { form, status } = mountForm(['look', 'hint'], { resumed: { id, save }, now: () => earlier });
 
@@ -273,7 +271,7 @@ describe('buildSaveForm', () => {
   });
 
   it('keeps Last saved when the clock moves between creation and the previous update', async () => {
-    const save = { ...createSave('Trip', settings, ['look'], later), createdAt: earlier.toISOString() };
+    const save = { ...createSave('Trip', storyId, ['look'], later), createdAt: earlier.toISOString() };
     const id = store.add(save);
     const { form, status } = mountForm(['look', 'hint'], {
       resumed: { id, save }, now: () => new Date('2026-10-01T12:00:00.000Z'),
@@ -289,7 +287,7 @@ describe('buildSaveForm', () => {
   });
 
   it.each(['rejects', 'throws'])('reports a lock request that %s without changing the save', async (failure) => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     const { form, status } = mountForm(['look', 'hint'], { resumed: { id, save } });
     lock.request.mockImplementationOnce(() => {
@@ -310,9 +308,9 @@ describe('buildSaveForm', () => {
   });
 
   it('keeps newer progress saved elsewhere, then saves this progress as a new save', async () => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
-    const elsewhere = { ...createSave('Trip', settings, ['look', 'north'], later), createdAt: save.createdAt };
+    const elsewhere = { ...createSave('Trip', storyId, ['look', 'north'], later), createdAt: save.createdAt };
     store.put(id, elsewhere);
     const { form, status } = mountForm(['look', 'hint'], { resumed: { id, save }, now: () => later });
 
@@ -334,7 +332,7 @@ describe('buildSaveForm', () => {
   });
 
   it('reports which stored save play belongs to after each save and conflict', async () => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     const onStoredChange = vi.fn();
     const { form } = mountForm(['look', 'hint'], { resumed: { id, save }, now: () => later, onStoredChange });
@@ -356,7 +354,7 @@ describe('buildSaveForm', () => {
   });
 
   it('does not bring back a save deleted elsewhere', async () => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     const { form, status } = mountForm(['look', 'hint'], { resumed: { id, save } });
     store.remove(id);
@@ -369,7 +367,7 @@ describe('buildSaveForm', () => {
   });
 
   it.each(['changed', 'deleted'])('keeps the %s warning when two saves were queued before it', async (change) => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     const commands = ['look', 'hint'];
     const { form, status } = mountForm(commands, { resumed: { id, save } });
@@ -404,7 +402,7 @@ describe('buildSaveForm', () => {
   });
 
   it('keeps the conflict warning when an earlier queued lock request later rejects', async () => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     const { form, status } = mountForm(['look', 'hint'], { resumed: { id, save } });
     let reject!: (reason: Error) => void;
@@ -426,7 +424,7 @@ describe('buildSaveForm', () => {
   });
 
   it('lets only the first of two tabs saving the same moment update the save', async () => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     // Same save, same clock: only the commands differ.
     const first = mountForm(['look', 'north'], { resumed: { id, save }, now: () => later });
@@ -443,7 +441,7 @@ describe('buildSaveForm', () => {
   });
 
   it('saves a resumed adventure as a new save when the browser has no Web Locks', () => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     const { form, status } = mountForm(['look', 'hint'], { resumed: { id, save }, locks: undefined });
 
@@ -467,7 +465,7 @@ describe('buildSaveForm', () => {
   });
 
   it.each([true, false])('reports full storage and keeps the save with Web Locks available: %s', async (hasLocks) => {
-    const save = createSave('Old trip', settings, ['look'], earlier);
+    const save = createSave('Old trip', storyId, ['look'], earlier);
     const id = store.add(save);
     const { form, status } = mountForm(['look', 'hint'], {
       resumed: { id, save }, locks: hasLocks ? lock.locks : undefined,
@@ -497,6 +495,11 @@ describe('renderSavesScreen', () => {
     render();
 
     expect(app.querySelector('h1')?.textContent).toBe('Your saves');
+    expect(app.querySelector('.saves-screen')?.getAttribute('aria-labelledby'))
+      .toBe(app.querySelector('h1')?.id);
+    expect(app.querySelector('.saves-screen')?.tagName).toBe('SECTION');
+    expect(app.querySelector('.save-import')?.getAttribute('aria-labelledby'))
+      .toBe(app.querySelector('.save-import h2')?.id);
     expect(document.activeElement).toBe(app.querySelector('h1'));
     expect(texts('.saves-list li')).toEqual([noSavesMessage]);
     [...app.querySelectorAll('button')].find((node) => node.textContent === 'Back to start')!.click();
@@ -504,8 +507,8 @@ describe('renderSavesScreen', () => {
   });
 
   it('lists name, genre, length, last played and last saved time, most recently played first', () => {
-    const firstId = store.add(createSave('First', settings, [], earlier));
-    store.add(createSave('<b>Second</b>', parseShareWord('disruptedevent-short'), [], later));
+    const firstId = store.add(createSave('First', storyId, [], earlier));
+    store.add(createSave('<b>Second</b>', storyId, [], later));
 
     render();
 
@@ -513,8 +516,9 @@ describe('renderSavesScreen', () => {
     expect(app.querySelector('b')).toBeNull();
     const first = app.querySelectorAll('.save-item')[0];
     expect([...first.querySelectorAll('dt, dd')].map((node) => node.textContent)).toEqual([
-      'Genre', genreLabels[settings.genre],
-      'Length', lengthLabels.long,
+      'Story', privateCrimeMystery.metadata.title,
+      'Genre', privateCrimeMystery.metadata.genre,
+      'Length', privateCrimeMystery.metadata.qualitativeLength,
       'Last played', 'Not recorded',
       'Last saved', formatSaveTime(earlier.toISOString()),
     ]);
@@ -527,13 +531,15 @@ describe('renderSavesScreen', () => {
     expect(texts('.save-item h2')).toEqual(['First', '<b>Second</b>']);
     expect([...app.querySelectorAll('.save-item')[0].querySelectorAll('dd')].map((node) => node.textContent))
       .toEqual([
-        genreLabels[settings.genre], lengthLabels.long,
+        privateCrimeMystery.metadata.title,
+        privateCrimeMystery.metadata.genre,
+        privateCrimeMystery.metadata.qualitativeLength,
         formatSaveTime(played.toISOString()), formatSaveTime(earlier.toISOString()),
       ]);
   });
 
   it('keeps Resume and Export available when play-time metadata cannot be read', async () => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     storage.failReadKey = PLAYED_KEY_PREFIX + id;
     vi.useFakeTimers();
@@ -559,8 +565,8 @@ describe('renderSavesScreen', () => {
   });
 
   it('refreshes after a played time is recorded without moving keyboard focus', async () => {
-    const first = store.add(createSave('First', settings, [], earlier));
-    store.add(createSave('Second', settings, [], later));
+    const first = store.add(createSave('First', storyId, [], earlier));
+    store.add(createSave('Second', storyId, [], later));
     const refresh = renderSavesScreen(app, { store, onResume, onBack, locks: lock.locks });
     const focused = buttonNamed('Resume: Second');
     focused.focus();
@@ -573,12 +579,13 @@ describe('renderSavesScreen', () => {
     await lock.settled();
 
     expect(texts('.save-item h2')).toEqual(['First', 'Second']);
-    expect(app.querySelectorAll('.save-item')[1].querySelectorAll('dd')[2].textContent).toBe('Not recorded');
+    expect(app.querySelectorAll('.save-item')[1].querySelectorAll('dd')[3].textContent)
+      .toBe('Not recorded');
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Resume: Second');
   });
 
   it('sets save names and import labels through textContent', () => {
-    store.add(createSave('<b>Trip</b>', settings, [], earlier));
+    store.add(createSave('<b>Trip</b>', storyId, [], earlier));
     const setText = vi.spyOn(Element.prototype, 'textContent', 'set');
 
     render();
@@ -589,7 +596,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('resumes a loaded save', () => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     render();
 
@@ -599,7 +606,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('lets an unexpected problem starting play surface instead of calling it a save problem', () => {
-    store.add(createSave('Trip', settings, ['look'], earlier));
+    store.add(createSave('Trip', storyId, ['look'], earlier));
     render();
     const failure = new TypeError('play broke');
     onResume.mockImplementationOnce(() => { throw failure; });
@@ -620,11 +627,11 @@ describe('renderSavesScreen', () => {
   });
 
   it('waits for the shared lock before deleting, so a queued save cannot bring it back', async () => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     renderSavesScreen(app, { store, onResume, onBack, locks: lock.locks });
     const tab = buildSaveForm({
-      store, settings, suggestedName: 'Trip', commands: () => ['look', 'hint'],
+      store, storyId, suggestedName: 'Trip', commands: () => ['look', 'hint'],
       resumed: { id, save }, now: () => later, locks: lock.locks,
     });
     document.body.append(tab);
@@ -641,7 +648,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('only deletes after confirmation, and Keep cancels', async () => {
-    const id = store.add(createSave('Trip', settings, [], earlier));
+    const id = store.add(createSave('Trip', storyId, [], earlier));
     render();
 
     buttonNamed('Delete: Trip').click();
@@ -665,7 +672,7 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['ready', 'unreadable'])('Keep cancels a queued deletion of a %s save', async (kind) => {
-    const id = store.add(createSave('Trip', settings, [], earlier));
+    const id = store.add(createSave('Trip', storyId, [], earlier));
     if (kind === 'unreadable') storage.items.set(SAVE_KEY_PREFIX + id, 'broken');
     const before = new Map(storage.items);
     render();
@@ -691,7 +698,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('ignores a delayed lock rejection after Keep and allows a fresh confirmation', async () => {
-    const save = createSave('Trip', settings, [], earlier);
+    const save = createSave('Trip', storyId, [], earlier);
     const id = store.add(save);
     render();
     let reject!: (reason: Error) => void;
@@ -714,8 +721,8 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['success', 'rejection', 'list-failure'])('preserves other queued confirmations and focus during a %s refresh', async (result) => {
-    const first = store.add(createSave('A', settings, [], earlier));
-    const second = store.add(createSave('B', settings, [], earlier));
+    const first = store.add(createSave('A', storyId, [], earlier));
+    const second = store.add(createSave('B', storyId, [], earlier));
     const waiting: { run: () => void; reject: (error: Error) => void }[] = [];
     lock.request.mockImplementation((_name: string, task: () => unknown) => new Promise<void>((resolve, reject) => {
       waiting.push({ run: () => { task(); resolve(); }, reject });
@@ -750,8 +757,8 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['unchanged', 'changed', 'deleted'])('checks the original %s snapshot after an unrelated deletion refresh', (result) => {
-    store.add(createSave('A', settings, [], earlier));
-    const saved = createSave('B', settings, [], earlier);
+    store.add(createSave('A', storyId, [], earlier));
+    const saved = createSave('B', storyId, [], earlier);
     const id = store.add(saved);
     const waiting: (() => void)[] = [];
     lock.request.mockImplementation((_name: string, task: () => unknown) => new Promise<void>((resolve) => {
@@ -780,9 +787,9 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['conflict', 'rejection'])('keeps a concurrent delete %s visible after another delete succeeds', async (failure) => {
-    const saved = createSave('A', settings, [], earlier);
+    const saved = createSave('A', storyId, [], earlier);
     const id = store.add(saved);
-    store.add(createSave('B', settings, [], earlier));
+    store.add(createSave('B', storyId, [], earlier));
     const waiting: { run: () => void; reject: (error: Error) => void }[] = [];
     lock.request.mockImplementation((_name: string, task: () => unknown) => new Promise<void>((resolve, reject) => {
       waiting.push({ run: () => { task(); resolve(); }, reject });
@@ -809,9 +816,9 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['success', 'conflict', 'rejection'])('preserves newer keyboard focus after a delete %s refresh', async (result) => {
-    const saved = createSave('A', settings, [], earlier);
+    const saved = createSave('A', storyId, [], earlier);
     const id = store.add(saved);
-    store.add(createSave('B', settings, [], earlier));
+    store.add(createSave('B', storyId, [], earlier));
     for (const focusTarget of ['row', 'heading']) {
       let run!: () => void;
       let reject!: (error: Error) => void;
@@ -835,10 +842,10 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['changed', 'deleted', 'list-failure'])('reconciles a kept %s row without reviving its queued deletion', (change) => {
-    store.add(createSave('A', settings, [], earlier));
-    const saved = createSave('B', settings, [], earlier);
+    store.add(createSave('A', storyId, [], earlier));
+    const saved = createSave('B', storyId, [], earlier);
     const id = store.add(saved);
-    store.add(createSave('C', settings, [], earlier));
+    store.add(createSave('C', storyId, [], earlier));
     const waiting: (() => void)[] = [];
     lock.request.mockImplementation((_name: string, task: () => unknown) => new Promise<void>((resolve) => {
       waiting.push(() => { task(); resolve(); });
@@ -878,9 +885,9 @@ describe('renderSavesScreen', () => {
   });
 
   it('restores usable actions after a delete conflict and failed list refresh', () => {
-    const saved = createSave('A', settings, [], earlier);
+    const saved = createSave('A', storyId, [], earlier);
     const id = store.add(saved);
-    store.add(createSave('B', settings, [], earlier));
+    store.add(createSave('B', storyId, [], earlier));
     const waiting: (() => void)[] = [];
     lock.request.mockImplementation((_name: string, task: () => unknown) => new Promise<void>((resolve) => {
       waiting.push(() => { task(); resolve(); });
@@ -906,9 +913,9 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['first', 'last'])('updates a failed %s deletion row\'s Resume when its list refresh fails', (order) => {
-    const saved = createSave('A', settings, [], earlier);
+    const saved = createSave('A', storyId, [], earlier);
     const id = store.add(saved);
-    store.add(createSave('B', settings, [], earlier));
+    store.add(createSave('B', storyId, [], earlier));
     const waiting = new Map<string, () => void>();
     let next = '';
     lock.request.mockImplementation((_name: string, task: () => unknown) => new Promise<void>((resolve) => {
@@ -938,7 +945,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('shows unreadable saves with the reason and keeps them', async () => {
-    store.add(createSave('Trip', settings, [], earlier));
+    store.add(createSave('Trip', storyId, [], earlier));
     const key = `${SAVE_KEY_PREFIX}${'f'.repeat(32)}`;
     storage.items.set(key, '{not json');
 
@@ -956,7 +963,7 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['rename', 'progress'])('keeps a save with a same-timestamp %s before delete gets the lock', async (change) => {
-    const save = createSave('Old name', settings, ['look'], earlier);
+    const save = createSave('Old name', storyId, ['look'], earlier);
     const id = store.add(save);
     render();
     buttonNamed('Delete: Old name').click();
@@ -977,7 +984,7 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['recovered', 'still unreadable'])('keeps an unreadable save changed elsewhere to %s', async (change) => {
-    const save = createSave('Recovered', settings, [], earlier);
+    const save = createSave('Recovered', storyId, [], earlier);
     const id = store.add(save);
     const key = SAVE_KEY_PREFIX + id;
     storage.items.set(key, 'broken');
@@ -996,7 +1003,7 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['rejects', 'throws'])('reports a delete lock request that %s and leaves storage alone', async (failure) => {
-    const save = createSave('Trip', settings, [], earlier);
+    const save = createSave('Trip', storyId, [], earlier);
     const id = store.add(save);
     render();
     const before = new Map(storage.items);
@@ -1019,7 +1026,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('refuses deletion when the browser has no Web Locks', () => {
-    const save = createSave('Trip', settings, [], earlier);
+    const save = createSave('Trip', storyId, [], earlier);
     const id = store.add(save);
     renderSavesScreen(app, { store, onResume, onBack, locks: undefined });
     buttonNamed('Delete: Trip').click();
@@ -1031,7 +1038,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('says the save was deleted when its play-time metadata could not be removed', async () => {
-    const save = createSave('Trip', settings, [], earlier);
+    const save = createSave('Trip', storyId, [], earlier);
     const id = store.add(save);
     store.markPlayed(id, later);
     storage.failRemoveKey = PLAYED_KEY_PREFIX + id;
@@ -1048,8 +1055,8 @@ describe('renderSavesScreen', () => {
   });
 
   it('removes a deleted row when metadata cleanup and list refresh both fail', async () => {
-    const deletedId = store.add(createSave('Deleted', settings, [], earlier));
-    const keptId = store.add(createSave('Kept', settings, [], later));
+    const deletedId = store.add(createSave('Deleted', storyId, [], earlier));
+    const keptId = store.add(createSave('Kept', storyId, [], later));
     store.markPlayed(deletedId, later);
     storage.failRemoveKey = PLAYED_KEY_PREFIX + deletedId;
     storage.failListAfterRemove = true;
@@ -1071,7 +1078,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('reports a save that became unreadable before resuming', () => {
-    const id = store.add(createSave('Trip', settings, [], earlier));
+    const id = store.add(createSave('Trip', storyId, [], earlier));
     render();
     storage.items.set(`${SAVE_KEY_PREFIX}${id}`, '[]');
 
@@ -1082,7 +1089,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('reports blocked storage in a live region already attached to the screen', () => {
-    store.add(createSave('Trip', settings, [], earlier));
+    store.add(createSave('Trip', storyId, [], earlier));
     let statusBeforeRead: { attached: boolean; text: string | null } | undefined;
     vi.spyOn(storage, 'key').mockImplementation(() => {
       const status = app.querySelector('[role="status"]');
@@ -1102,7 +1109,7 @@ describe('renderSavesScreen', () => {
     ['../Tower: <b>trip</b>?', 'textquest-Tower-b-trip-b.json'],
     ['???', 'textquest-save.json'],
   ] as const)('downloads save %j as JSON with a safe file name and releases the URL', async (name, fileName) => {
-    const id = store.add(createSave(name, parseShareWord('bramblebell-short'), ['look', 'hint'], earlier));
+    const id = store.add(createSave(name, storyId, ['look', 'hint'], earlier));
     const before = new Map(storage.items);
     let blob: Blob | undefined;
     vi.useFakeTimers();
@@ -1133,7 +1140,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('exports a renamed save with content, file name and message from the same snapshot', async () => {
-    const save = createSave('Old trip', settings, ['look'], earlier);
+    const save = createSave('Old trip', storyId, ['look'], earlier);
     const id = store.add(save);
     render();
     store.put(id, { ...withCommands(save, ['look', 'hint']), name: 'New trip' });
@@ -1158,7 +1165,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('reports export errors without changing saves', () => {
-    store.add(createSave('Trip', settings, [], earlier));
+    store.add(createSave('Trip', storyId, [], earlier));
     const before = new Map(storage.items);
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => { throw new Error('blocked'); });
     render();
@@ -1170,7 +1177,7 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['success', 'failure'])('keeps a delete failure after export %s and cancellation of another deletion', async (result) => {
-    for (const name of ['A', 'B', 'C']) store.add(createSave(name, settings, [], earlier));
+    for (const name of ['A', 'B', 'C']) store.add(createSave(name, storyId, [], earlier));
     const before = new Map(storage.items);
     const waiting: { run: () => void; reject: (error: Error) => void }[] = [];
     lock.request.mockImplementation((_name: string, task: () => unknown) => new Promise<void>((resolve, reject) => {
@@ -1218,7 +1225,7 @@ describe('renderSavesScreen', () => {
   }
 
   it('keeps a save when import refreshes a queued deletion and the player chooses Keep', async () => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     const original = storage.items.get(SAVE_KEY_PREFIX + id);
     const text = JSON.stringify({ ...save, name: 'Imported trip' });
@@ -1255,7 +1262,7 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['success', 'read failure'])('announces import %s without taking focus from a newer interaction', async (result) => {
-    const id = store.add(createSave('Trip', settings, ['look'], earlier));
+    const id = store.add(createSave('Trip', storyId, ['look'], earlier));
     const text = store.exportSave(id);
     const before = new Map(storage.items);
     render();
@@ -1304,7 +1311,7 @@ describe('renderSavesScreen', () => {
     ['success', 'success', 'delete first'],
     ['success', 'success', 'import first'],
   ])('keeps both results for delete %s, import %s, %s', async (failure, result, order) => {
-    const save = createSave('Trip', settings, ['look'], earlier);
+    const save = createSave('Trip', storyId, ['look'], earlier);
     const id = store.add(save);
     const text = store.exportSave(id);
     render();
@@ -1364,7 +1371,7 @@ describe('renderSavesScreen', () => {
   it('imports a matching-name adventure as a new save and can resume it', async () => {
     const save = createSave(
       '<b>Trip</b>',
-      parseShareWord('bramblebell-short'),
+      storyId,
       ['look', 'hint'],
       earlier,
     );
@@ -1403,7 +1410,7 @@ describe('renderSavesScreen', () => {
     ['{}', /damaged/],
     [' '.repeat(MAX_SAVE_FILE_LENGTH + 1), /too large/],
   ])('rejects a bad file without changing any saves', async (text, message) => {
-    store.add(createSave('Trip', settings, [], earlier));
+    store.add(createSave('Trip', storyId, [], earlier));
     storage.items.set(`${SAVE_KEY_PREFIX}${'f'.repeat(32)}`, '{unreadable');
     const before = new Map(storage.items);
     render();
@@ -1419,7 +1426,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('rejects invalid UTF-8 rather than changing the save text', async () => {
-    const id = store.add(createSave('Trip', settings, ['look'], earlier));
+    const id = store.add(createSave('Trip', storyId, ['look'], earlier));
     const before = new Map(storage.items);
     const text = store.exportSave(id);
     const bytes = new TextEncoder().encode(text);
@@ -1437,7 +1444,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('accepts a valid non-ASCII save whose byte size exceeds the character limit', async () => {
-    const save = createSave('Trip', settings, Array(2000).fill('\u6f22'.repeat(200)), earlier);
+    const save = createSave('Trip', storyId, Array(2000).fill('\u6f22'.repeat(200)), earlier);
     const id = store.add(save);
     render();
     const { file, form, submit } = chooseFile(store.exportSave(id));
@@ -1452,7 +1459,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('reports a successful import even if an extra read would fail', async () => {
-    const id = store.add(createSave('Trip', settings, ['look'], earlier));
+    const id = store.add(createSave('Trip', storyId, ['look'], earlier));
     render();
     const { form, submit } = chooseFile(store.exportSave(id));
     vi.spyOn(store, 'load').mockImplementation(() => { throw new Error('blocked'); });
@@ -1465,7 +1472,7 @@ describe('renderSavesScreen', () => {
   });
 
   it('reports an import succeeded when its list cannot be refreshed', async () => {
-    const id = store.add(createSave('Trip', settings, ['look'], earlier));
+    const id = store.add(createSave('Trip', storyId, ['look'], earlier));
     render();
     const { input, form, submit } = chooseFile(store.exportSave(id));
     vi.spyOn(store, 'list').mockImplementationOnce(() => {
@@ -1495,7 +1502,7 @@ describe('renderSavesScreen', () => {
   });
 
   it.each(['read', 'storage'])('reports a %s failure and leaves existing saves untouched', async (failure) => {
-    const id = store.add(createSave('Trip', settings, [], earlier));
+    const id = store.add(createSave('Trip', storyId, [], earlier));
     render();
     const { read, form, submit } = chooseFile(store.exportSave(id));
     const before = new Map(storage.items);
@@ -1512,7 +1519,7 @@ describe('renderSavesScreen', () => {
   });
 
   it.each([false, true])('prevents duplicate imports and ignores a read after navigation: %s', async (leave) => {
-    const id = store.add(createSave('Trip', settings, [], earlier));
+    const id = store.add(createSave('Trip', storyId, [], earlier));
     const text = store.exportSave(id);
     render();
     const { input, read, form, submit } = chooseFile(text);

@@ -1,8 +1,7 @@
-import type { AdventureSettings } from '../adventure-settings';
+import type { PrivateStory } from '../story-catalogue';
 import type { Conditions } from '../adventure-world';
 import type { PlayState } from '../engine/play';
 import type { ContentPack, ContentEnding, PlotStructure, Prose } from './format';
-import { selectFixedAdventure } from '../fixed-adventures';
 
 /** The story information the play screen can show for an adventure. */
 export interface StoryView {
@@ -63,30 +62,29 @@ export function resolveProse(pack: ContentPack, prose: Prose): string {
 }
 
 /**
- * Returns the story information selected for these settings.
+ * Returns the view for one exact PrivateStory and its matching content pack.
  *
  * @param pack - Matching content pack.
- * @param settings - Adventure settings that select the plot.
+ * @param story - The exact private story that owns the pack and plot.
  * @param state - Optional play state used to select an authored ending.
- * @throws RangeError if the settings or story references are invalid.
+ * @throws RangeError if the story or references are invalid.
  */
 export function storyView(
   pack: ContentPack,
-  settings: AdventureSettings,
+  story: PrivateStory,
   state?: PlayState | StoryState,
 ): StoryView {
-  const fixed = selectFixedAdventure(settings);
-  if (JSON.stringify(pack) !== JSON.stringify(fixed.pack)) {
-    throw new RangeError('The content pack does not match this fixed Adventure.');
+  if (JSON.stringify(pack) !== JSON.stringify(story.pack)) {
+    throw new RangeError('The content pack does not match this story.');
   }
-  const plot = fixed.plot;
+  const plot = story.plot;
   const ending = state && 'goalReached' in state && state.goalReached
     ? matchingEnding(pack, plot, state)
     : undefined;
   return {
     title: plot.name,
     introduction: resolveProse(pack, plot.introduction),
-    objective: fixed.proof.objective.text,
+    objective: story.proof.objective.text,
     ...(ending ? { ending: resolveProse(pack, ending.text) } : {}),
   };
 }

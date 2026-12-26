@@ -1,4 +1,3 @@
-import type { AdventureSettings } from './adventure-settings';
 import type { AdventureWorld } from './adventure-world';
 import type { CommandTarget } from './engine/commands';
 import { commandKeywords, normaliseName, parseCommand } from './engine/commands';
@@ -11,9 +10,9 @@ import type {
 } from './content/format';
 import { matchingEnding, matchesStoryConditions } from './content/story';
 import { aliasesFor, worldNamesFrom } from './content/world-names';
-import { genreLabels } from './start-screen-model';
 import { findWinningCommands, solutionModeEnabled } from './solution';
-import { selectFixedAdventure, type AdventureStoryFact } from './fixed-adventures';
+import type { AdventureStoryFact } from './authored-adventure';
+import type { PrivateStory } from './story-catalogue';
 import {
   createSave, exportSaveFile, MAX_COMMAND_LENGTH, MAX_SAVE_COMMANDS, MAX_SAVE_NAME_LENGTH, SaveError,
 } from './saves';
@@ -42,6 +41,8 @@ export interface PlayView {
   readonly turns: number;
   /** True once the goal is reached, so the ending should show. */
   readonly ended: boolean;
+  /** True when a failure Ending stopped the current path. */
+  readonly failed: boolean;
 }
 
 /**
@@ -49,7 +50,7 @@ export interface PlayView {
  */
 export const playScreenTitle = 'Your adventure';
 
-/** Shown instead of the game when a world can't be made from the settings. */
+/** Shown instead of the game when the selected story cannot be started. */
 export const unplayableMessage =
   'Sorry, this adventure can’t be played. Please try a different adventure.';
 
@@ -75,22 +76,22 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
     clues: state.cluesRevealed.map((id) => nameOf('clue', id)),
     turns: state.turns,
     ended: state.goalReached,
+    failed: state.failureReached,
   };
 }
 
 /**
- * Selects the fixed world for `settings` and replaces the contents of `target`
- * with a playable screen: the current place, a response log, a command box,
+ * Uses one selected story and replaces the contents of `target` with a
+ * playable screen: the current place, a response log, a command box,
  * inventory, found clues, active Conversation topics and a map of visited
  * Places and open routes. Typed commands and map travel run through the play module,
  * including help, hint and undo. The ending shows once the goal is reached.
  *
  * @remarks
  * The screen starts with the authored plot name as a focusable `h1` heading,
- * or {@link playScreenTitle} when the adventure cannot be played. Titles can
- * repeat; the share word remains the exact adventure identifier.
- * A plot name containing a hidden name or alias uses a generic genre title.
- * Starting discoveries keep the title stable during play and saved replay.
+ * or {@link playScreenTitle} when the adventure cannot be played. A plot name
+ * containing a hidden name or alias uses a generic genre title. Starting
+ * discoveries keep the title stable during play and saved replay.
  * Player and world text is only ever inserted with `textContent`. New
  * responses are announced through a polite live region. If the world can't
  * be selected or started because of a validation `RangeError`, a plain
@@ -106,7 +107,7 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
  * @returns False when the world can't be played, so there is nothing to save.
  */
 export function renderPlayScreen(
-  target: HTMLElement, settings: AdventureSettings, options: PlayScreenOptions = {},
+  target: HTMLElement, selectedStory: PrivateStory, options: PlayScreenOptions = {},
 ): boolean {
   const title = element('h1', 'play-title', playScreenTitle);
   title.tabIndex = -1;
@@ -117,20 +118,24 @@ export function renderPlayScreen(
   let storyFacts: readonly AdventureStoryFact[];
   let state: PlayState;
   try {
-    const fixed = selectFixedAdventure(settings);
-    pack = fixed.pack;
-    objectiveText = fixed.proof.objective.text;
+    pack = selectedStory.pack;
+    objectiveText = selectedStory.proof.objective.text;
     world = {
-      ...fixed.world,
-      names: worldNamesFrom(pack, fixed.world),
-      storyFacts: fixed.proof.facts,
+      ...selectedStory.world,
+      names: worldNamesFrom(pack, selectedStory.world),
+      storyFacts: selectedStory.proof.facts,
+      choiceNames: selectedStory.decisionChoices.map(({ stepId, label, response }) => ({
+        id: stepId,
+        name: label,
+        response,
+      })),
       publicEntityIds: publicEntityIds(
         pack,
-        `${fixed.proof.storyPurpose.text} ${objectiveText} ${proseText(fixed.plot.introduction)}`,
+        `${selectedStory.proof.storyPurpose.text} ${objectiveText} ${proseText(selectedStory.plot.introduction)}`,
       ),
     };
-    plot = fixed.plot;
-    storyFacts = fixed.proof.facts;
+    plot = selectedStory.plot;
+    storyFacts = selectedStory.proof.facts;
     state = startPlay(world);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
@@ -142,7 +147,7 @@ export function renderPlayScreen(
 
   title.textContent = hideUndiscoveredNames(plot.name, pack, world, state,
     discoveredTargets(world, state), new Set()) === plot.name
-    ? plot.name : `${genreLabels[settings.genre]} adventure`;
+    ? plot.name : `${selectedStory.metadata.genre} adventure`;
   const currentLocationHeading = element('h2', undefined, 'Current location');
   currentLocationHeading.id = 'play-current-location-heading';
   const placeName = element('h3', 'play-place-name');
@@ -173,6 +178,7 @@ export function renderPlayScreen(
 
   const announcer = element('p', 'visually-hidden');
   announcer.id = 'play-response';
+  announcer.setAttribute('role', 'status');
   announcer.setAttribute('aria-live', 'polite');
 
   const input = element('input');
@@ -184,7 +190,13 @@ export function renderPlayScreen(
   input.setAttribute('aria-describedby', announcer.id);
   const label = element('label', undefined, 'What do you do?');
   label.htmlFor = input.id;
-  const form = element('form', 'play-command', label, input, element('button', undefined, 'Go'));
+  const commandHint = element('p', 'play-command-hint',
+    'Type look to inspect a place, or name a visible action.');
+  commandHint.id = 'play-command-hint';
+  input.setAttribute('aria-describedby', `${announcer.id} ${commandHint.id}`);
+  const form = element('form', 'play-command',
+    label, input, element('button', undefined, 'Go'), commandHint);
+  form.setAttribute('aria-label', 'Give a command');
 
   const inventory = element('ul');
   const clues = element('ul');
@@ -193,11 +205,22 @@ export function renderPlayScreen(
   const caseProgress = element('section', 'play-case-progress');
   const peopleInvolved = element('ul', 'play-people-involved');
   const turns = element('p');
-  const sidebar = element('aside', 'play-sidebar',
+  const recoveryHeading = element('h2', undefined, 'Recovery points');
+  const recoveryHistory = element('ol', 'play-recovery-history');
+  recoveryHistory.id = 'play-recovery-history';
+  const restore = element('button', 'play-restore-recovery',
+    'Restore latest recovery point');
+  restore.type = 'button';
+  const recovery = element('section', 'play-recovery',
+    recoveryHeading, recoveryHistory, restore);
+  recovery.setAttribute('aria-label', 'Recovery points');
+  const sidebar = element('section', 'play-sidebar',
     element('h2', undefined, 'Things carried'), inventory,
     element('h2', undefined, 'Evidence found'), clues, caseProgress,
-    element('h2', undefined, 'People involved'), peopleInvolved, turns);
-  sidebar.setAttribute('aria-label', 'Your progress');
+    element('h2', undefined, 'People involved'), peopleInvolved, turns, recovery);
+  sidebar.setAttribute('aria-label', 'Evidence and progress');
+  const fieldNotes = element('aside', 'play-field-notes', sidebar, map);
+  fieldNotes.setAttribute('aria-label', 'Field notes');
   const automaticOptionalSteps = new Set(pack.optionalDiscoveries.flatMap(({ id }) => {
     const step = world.solution.steps.find((entry) => entry.id === id);
     return step && !(step.conditions.itemsHeld ?? []).length ? [id] : [];
@@ -346,13 +369,24 @@ export function renderPlayScreen(
         }] : [])),
     'No testimony has been disclosed yet.');
     turns.textContent = `Turns taken: ${view.turns}`;
-    ending.hidden = !view.ended;
-    endingText.textContent = `You reached your goal in ${view.turns} `
-      + `${view.turns === 1 ? 'turn' : 'turns'}. Type undo to go back a turn.`;
+    recovery.hidden = !state.recoveryPoints.length;
+    recoveryHistory.replaceChildren(...state.recoveryPoints.map((point) =>
+      element('li', undefined,
+        `Point ${point.id}: before “${point.label}” at ${point.turns} `
+        + `${point.turns === 1 ? 'turn' : 'turns'}.`)));
+    restore.disabled = !state.recoveryPoints.length;
+    if (state.recoveryPoints.length) restore.setAttribute('aria-describedby', recoveryHistory.id);
+    else restore.removeAttribute('aria-describedby');
+    ending.hidden = !view.ended && !view.failed;
+    endingText.textContent = view.failed
+      ? 'This choice ended the current path. Restore your latest recovery point to keep playing.'
+      : `You reached your goal in ${view.turns} `
+        + `${view.turns === 1 ? 'turn' : 'turns'}. Type undo to go back a turn.`;
     const endingState = automaticOptionalSteps.size
       ? { ...state, stepsDone: state.stepsDone.filter((id) => !automaticOptionalSteps.has(id)) }
       : state;
-    const selectedEnding = view.ended ? matchingEnding(pack, plot, endingState) : undefined;
+    const selectedEnding = view.ended || view.failed
+      ? matchingEnding(pack, plot, endingState) : undefined;
     authoredEnding.textContent = selectedEnding
       ? renderProse(selectedEnding.text, pack, world, state, targets, knownPlaces) : '';
     authoredEnding.hidden = !selectedEnding;
@@ -398,7 +432,7 @@ export function renderPlayScreen(
     const unknownTopic = parsed.ok && parsed.action.kind === 'talk'
       && 'topic' in parsed.action && !conversation;
     const accepted = parsed.ok && !unknownTopic
-      && (!['move', 'take', 'use', 'choose', 'undo', 'hint']
+      && (!['move', 'take', 'use', 'choose', 'undo', 'restore', 'hint']
         .includes(parsed.action.kind) || state !== previousState);
     let response = person
       ? conversation
@@ -479,6 +513,11 @@ export function renderPlayScreen(
   };
   commands.forEach((command, index) => run(command, commandModes[index]));
 
+  restore.addEventListener('click', () => {
+    input.value = 'restore';
+    form.requestSubmit();
+  });
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     // Save files only accept plain, single-line command text.
@@ -500,7 +539,7 @@ export function renderPlayScreen(
       try {
         // Unpaired surrogates use six JSON characters each: the largest valid name.
         exportSaveFile(createSave(
-          '\ud800'.repeat(MAX_SAVE_NAME_LENGTH), settings, [...commands, command], new Date(),
+          '\ud800'.repeat(MAX_SAVE_NAME_LENGTH), selectedStory.id, [...commands, command], new Date(),
           [...commandModes, 'content-forgiving'],
         ));
       } catch (error) {
@@ -628,9 +667,11 @@ export function renderPlayScreen(
       element('h2', undefined, 'Solution mode'), solutionStatus!, reset, step, runAll);
   }
   const workspace = element('div', 'play-workspace', place, ending, history, form, announcer);
+  workspace.setAttribute('role', 'region');
+  workspace.setAttribute('aria-labelledby', currentLocationHeading.id);
   const screen = element('div', 'play-screen',
     ...(solutionPanel ? [solutionPanel] : []),
-    workspace, map, sidebar);
+    workspace, fieldNotes);
   target.replaceChildren(title, screen);
   return true;
 }

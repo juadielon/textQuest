@@ -26,6 +26,11 @@ describe('story catalogue', () => {
     expect(selected.proof).toBeDefined();
   });
 
+  it('checks private story IDs without selecting a story', () => {
+    expect(storyCatalogue.hasId(privateCrimeMystery.id)).toBe(true);
+    expect(storyCatalogue.hasId('story-retired-adventure')).toBe(false);
+  });
+
   it('returns detached cards and complete stories', () => {
     const catalogue = createStoryCatalogue([privateCrimeMystery]);
     const originalTitle = privateCrimeMystery.metadata.title;

@@ -1,7 +1,7 @@
 import {
   validateAuthoredAdventure,
   type AuthoredAdventure,
-} from './fixed-adventures';
+} from './authored-adventure';
 import { privateCrimeMystery } from './private-crime-mystery';
 
 const metadataKeys = [
@@ -64,6 +64,14 @@ export interface StoryCatalogue {
   storyCards(): readonly StoryCardMetadata[];
 
   /**
+   * Checks whether the private story ID belongs to the catalogue.
+   *
+   * @param id - The private stable story ID to check.
+   * @returns True when the catalogue owns that ID.
+   */
+  hasId(id: string): boolean;
+
+  /**
    * Resolves a card title to one detached, complete authored story.
    *
    * @param title - The exact title shown on a story card.
@@ -71,6 +79,15 @@ export interface StoryCatalogue {
    * @throws RangeError if the title is not in the catalogue.
    */
   select(title: string): PrivateStory;
+
+  /**
+   * Resolves the private ID stored in a save to one detached authored story.
+   *
+   * @param id - The private stable story ID from a validated save.
+   * @returns The complete story owned by that ID.
+   * @throws RangeError if the ID is not in the catalogue.
+   */
+  selectById(id: string): PrivateStory;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -154,9 +171,19 @@ export function createStoryCatalogue(
   return {
     storyCards: () => catalogueStories.map(({ metadata }) =>
       structuredClone(metadata)),
+    hasId(id) {
+      return catalogueStories.some((entry) => entry.id === id);
+    },
     select(title) {
       const story = catalogueStories.find((entry) =>
         entry.metadata.title === title);
+      if (!story) {
+        throw new RangeError('Choose a story from the catalogue.');
+      }
+      return structuredClone(story);
+    },
+    selectById(id) {
+      const story = catalogueStories.find((entry) => entry.id === id);
       if (!story) {
         throw new RangeError('Choose a story from the catalogue.');
       }

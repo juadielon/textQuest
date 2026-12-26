@@ -7,17 +7,17 @@ characters and discoveries.
 ## Language
 
 **Adventure**:
-A complete playable story run with settings, a world, a length, a player objective
-and an ending.
+A complete playable authored story run with a world, a player objective and an
+ending.
 
-**Fixed Adventure**:
-One complete authored **Adventure** selected from a stable catalogue. Its
-Scenario, world, proof, story and identity do not change at runtime.
+**Authored story**:
+One complete deterministic story selected from a stable catalogue. Its world,
+proof, story and private identity do not change at runtime.
 
 **Private story ID**:
-The stable `story-*` identity used inside one authored story and intended for
-save data after private-save migration. It is not a share word, link token or
-parseable player-facing selection code.
+The stable `story-*` identity used inside one authored story and its save
+data. It is not a share word, link token or parseable player-facing selection
+code.
 
 **Story card metadata**:
 The spoiler-safe title, description, genre label and qualitative length shown
@@ -27,11 +27,6 @@ code.
 **Qualitative length**:
 One of **Brief**, **Standard** or **Immersive**. It describes a story's intended
 scale without exposing a number of minutes or steps.
-
-**Share word**:
-The readable, lower-case, hyphenated identity for one **Fixed Adventure**, such
-as `silverteapot-short`. Input may vary in case, spaces and hyphens, but output
-always uses the canonical form.
 
 **Scenario bundle**:
 The authored coherence boundary for one complete story. It owns the Story purpose,
@@ -88,10 +83,3 @@ _Avoid_: Alternate solution
 **Hint**:
 Optional player-requested help based on the player's discovered state. It must
 not reveal hidden solutions.
-
-**Random genre selection**:
-The available fixed Adventure chosen at random when a player starts a new
-Adventure. It currently selects from cosy mysteries because light fantasy and
-science fiction are deferred. The selection avoids the immediately previous fixed Adventure when another
-run is available.
-_Avoid_: Surprise me

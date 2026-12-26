@@ -15,7 +15,7 @@ export type Direction =
 /** A parsed request; target actions retain the entity kind and need execution checks. */
 export type CommandAction =
   | { readonly kind: 'move'; readonly direction: Direction }
-  | { readonly kind: 'look' | 'inventory' | 'hint' | 'undo' | 'help' }
+  | { readonly kind: 'look' | 'inventory' | 'hint' | 'undo' | 'restore' | 'help' }
   | {
     readonly kind: 'move' | 'examine' | 'take' | 'talk' | 'choose';
     readonly targetId: string;
@@ -65,7 +65,7 @@ export const commandHelp =
   + 'show/present <item or clue> to <person>, return to <place> or go back to <place>, '
   + 'return/place/put <item> [to or on <name>], ring <item>, '
   + 'ask, talk or speak [to <person>] [about <topic>], choose <option>, '
-  + 'hint (h), undo (u) or help (?). Use names you have discovered.';
+  + 'hint (h), undo (u), restore or help (?). Use names you have discovered.';
 
 const directions = new Map<string, Direction>([
   ['north', 'north'], ['n', 'north'], ['south', 'south'], ['s', 'south'],
@@ -75,9 +75,10 @@ const directions = new Map<string, Direction>([
   ['up', 'up'], ['down', 'down'], ['d', 'down'], ['in', 'in'], ['out', 'out'],
 ]);
 
-const simpleCommands = new Map<string, 'help' | 'inventory' | 'hint' | 'undo'>([
+const simpleCommands = new Map<string, 'help' | 'inventory' | 'hint' | 'undo' | 'restore'>([
   ['help', 'help'], ['?', 'help'], ['inventory', 'inventory'], ['inv', 'inventory'],
   ['i', 'inventory'], ['hint', 'hint'], ['h', 'hint'], ['undo', 'undo'], ['u', 'undo'],
+  ['restore', 'restore'],
 ]);
 
 /** Every keyword the command parser can use while handling typed player input. */
@@ -86,7 +87,7 @@ export const commandKeywords = [
   ...simpleCommands.keys(),
   'look', 'l', 'around', 'at', 'examine', 'inspect', 'check', 'x',
   'go', 'move', 'walk', 'travel', 'to', 'back', 'take', 'get', 'grab', 'pick', 'up',
-  'talk', 'speak', 't', 'ask', 'about', 'choose', 'c',
+  'talk', 'speak', 't', 'ask', 'about', 'choose', 'c', 'restore',
   'use', 'show', 'present', 'compare', 'return', 'ring', 'place', 'put',
   'with', 'against', 'on', 'by',
 ] as const;

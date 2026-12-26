@@ -1,26 +1,20 @@
 # textQuest
 
-textQuest is a text adventure game you play in a web browser. Choose how
-long you want to play, explore by typing commands, find items and clues, and
-solve puzzles. The game is still in development.
+textQuest is a text adventure game you play in a web browser. Choose an
+authored story, explore by typing commands, find items and clues, and solve a
+puzzle. The game is still in development.
 
 Adventures are built from written content and game rules. They do not use AI
 to generate the story while you play.
 
-Choosing a cosy mystery starts one of 15 complete fixed Adventures. The
-**Silver Teapot**, disrupted-event, false-accusation, hidden-motive
-**Bramble Bell** and altered-record **Borrowed Honey Ledger** Scenario bundles
-each have separate short, medium and long mysteries. Each run has authored
-Places, Clues, Characters, tasks and an Ending. Nothing moves or changes
-inside a selected run.
+The current release contains one privately identified crime mystery with
+spoiler-safe card metadata. Its Places, Clues, Characters, tasks and Ending are
+authored and deterministic.
 
 ## Playing
 
-1. Choose a short, medium or long Adventure. Cosy mystery is available now.
-   Light fantasy and science fiction are shown as deferred and cannot be
-   selected. Select **Cosy mystery** or **Random genre**, then select
-   **Start new adventure**. A random new start avoids the immediately previous
-   fixed Adventure when another run is available.
+1. Select the story card and start the exact catalogue entry. The story card
+   shows its title, spoiler-free description, genre and qualitative length.
 2. Type a command in **What do you do?** and press Enter. Try `look` to see
    where you are, `go` followed by a place's name to move, or `pick up` (or
    `take`) followed by an item's name. Natural forms such as `look at`,
@@ -41,10 +35,8 @@ inside a selected run.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
    `inventory` to see what you are carrying, or `undo` to go back a turn.
 
-A short adventure has 8 places and 4 required puzzle steps. A medium one has
-16 places and 8 steps; a long one has 24 places and 12 steps. There are also
-optional discoveries. The screen shows your inventory, found clues and turn
-count. A newly found Clue is announced in the same response and recorded in
+Optional discoveries sit alongside the main investigation. The screen shows
+your inventory, found clues and turn count. A newly found Clue is announced in the same response and recorded in
 **Evidence found**. Repeated visits and finding it again after undo do not
 announce it as new. **Open questions** shows spoiler-safe questions until their
 supporting Story facts are proved. Proved facts appear alongside them, and
@@ -61,14 +53,15 @@ Repeated Hints cycle through those stages without changing progress. Clues are
 recorded evidence, not takeable room objects.
 
 The screens have keyboard controls and announce new responses to screen
-readers. They have not yet been checked with a real screen reader.
+readers. The replacement visual world is a late-night transmission log: the
+story and command lead, with evidence, inventory, map, save and recovery held
+as quieter field notes. It has not yet been checked with a real screen reader.
 
 ### What's unfinished
 
-The replacement release model now has one privately identified authored story
-and a title-selected catalogue boundary with spoiler-safe metadata. The
-current start screen still uses the legacy 15-run catalogue until the focused
-retirement and interface migration steps are complete.
+The start screen now uses the one-story, title-selected catalogue boundary
+with spoiler-safe metadata. Genre, length, random and public sharing controls
+have been retired.
 
 The play screen shows the authored names and story text. References
 to hidden places, people, items and clues stay generic until they are
@@ -81,77 +74,51 @@ completions and the authored Ending also appear in that log. The current
 location, history and command box form one play workspace, with the Ending in
 a labelled section. Unknown commands and names suggest nearby visible actions
 or discovered names. Failed commands remain in the input so they can be
-corrected; they do not enter the saved history. Recovery checkpoints are still
-planned.
-The 15-run cosy-mystery pool still needs one independent blind playtest per
-Scenario bundle. The checklist and required record evidence are in
-[`docs/playtests/cosy-mystery-pool.md`](docs/playtests/cosy-mystery-pool.md).
-Hand-built worlds support mutually exclusive choices and winning endings.
-The implemented Silver Teapot, Borrowed Honey Ledger, Marmalade Spoon,
-Jam-and-Jingles and Bramble Bell Adventures use three connected, consequential
-Character Conversation choices. They change disclosed testimony, later prose
-and Ending tone while keeping the same responsible Character, proof, Objective
-and share word. The **People involved** list shows only neutral summaries of
+corrected; they do not enter the saved history. Accepted commands are saved
+automatically in this browser. An irreversible authored choice creates a
+recovery point first. **Recovery points** keeps the history visible and offers
+**Restore latest recovery point** as a keyboard-accessible button. The command
+also replays from a save.
+Hand-built worlds support mutually exclusive choices and recoverable endings.
+The private story uses connected, consequential Character Conversation
+choices. They change disclosed testimony, later prose and Ending tone while
+keeping the same responsible Character, proof and Objective. The
+**People involved** list shows only neutral summaries of
 testimony the player has disclosed. Older typed topic aliases still work, but
 the play log uses the authored spoiler-safe label while a hidden name is
-undiscovered. Automated checks and exact-revision desktop browser acceptance
-cover the implemented branches. The release-loop test in
-`src/release-loop.test.ts` replays every fixed Adventure through its three
-choice groups and checks the shared panels, Conversation controls, Ending,
-save/resume and undo state. Release acceptance still awaits the required
-human blind playtests and checks with a real screen reader.
+undiscovered. Release acceptance still awaits the required human blind
+playtest and checks with a real screen reader.
 The private crime-mystery source uses the same deterministic choice state for
 an investigation approach and the final treatment of its responsible
-Character. Both choices remain replayable and undoable, and its wrong or
-incomplete conclusions leave the run open. Its complete case still leads to
-the same required proof and every treatment Ending is linked to that proof.
-Failure endings remain blocked until checkpoint recovery is available. There
-is no turn-based combat.
-
-## Sharing an adventure
+Character. The approach and wrong or incomplete conclusions remain undoable,
+while either final treatment choice creates a recovery point before changing
+the story. Its complete case still leads to the same required proof and every
+treatment Ending is linked to that proof. Failure endings also create a
+recovery point and wait for an explicit restore. There is no turn-based combat.
 
 The play screen's heading is a readable story title, based on the selected
 plot's authored name ([issue #81](https://github.com/juadielon/textQuest/issues/81)).
 If the name contains a hidden name or alias, it uses a generic genre title instead.
-It stays the same for new and shared adventures, without
-revealing hidden discoveries. Titles can repeat: use the exact share word or
-link to identify an adventure, not just its title. An unplayable adventure
-keeps the fallback heading "Your adventure".
-
-Each adventure has a **Share word** and an **Adventure link**. Give either to
-someone else and they can start the same adventure from the beginning. They
-will get the same genre, length, places and puzzles, but not your progress.
-The fixed catalogue is the only supported format. Canonical words are
-lower-case and hyphenated, such as `silverteapot-short` and
-`bramblebell-long`. Parser input may use capitals, spaces or hyphens. Old seed
-words and save files are not supported.
-
-To open a word, enter it under **Open a shared adventure** on the start
-screen. Capitals, spaces and hyphens are fine. To share a link, select
-**Copy link** on the play screen, or copy it from the link field yourself.
-
-The link uses the address where you opened the game. If you want someone on
-another computer to use it, share a publicly hosted address: a `localhost`
-link points to their own computer, not yours.
-
-A share word or link never includes your save. To move your progress to
-another browser or device, export a save file instead.
+It stays the same throughout the run without revealing hidden discoveries.
+An unplayable story keeps the fallback heading "Your adventure". Public story
+IDs, share words and Adventure links are not part of this release.
 
 ## Saving and resuming
 
-Progress is not saved automatically. Before leaving or reloading:
+After the first accepted command, progress saves automatically in this
+browser. Each later accepted command, including undo, updates that run. Failed
+commands stay in the command field and do not change the save. If storage
+cannot save, the message on the play screen explains the problem and you can
+keep playing without losing the current screen.
 
-1. Enter a name on the play screen and select **Save adventure**. Wait for
-   the **Saved** message before leaving.
-2. After playing further, save again. A save includes commands entered up to
-   the moment you pressed **Save adventure**, not commands entered afterwards.
-3. To continue later, open **Your saves** on the start screen and select
-   **Resume**. Returning to the start screen ends the current play session;
-   opening its share word starts again rather than resuming it.
+The save form still lets you choose a name or select **Save adventure** to
+save the current commands now. A new run starts with the story title as its
+name. To continue later, open **Your saves** on the start screen and select
+**Resume**. Returning to the start screen ends the current play session.
 
 Saves stay in that browser for that site; they are not uploaded to an
-account. The save's fixed catalogue identity must still exist when it is
-loaded. Seed-only development saves are not accepted. Clearing browser data can remove them. Use **Export** in
+account. The save's private story identity must still exist when it is
+loaded. Old catalogue and development saves are not accepted. Clearing browser data can remove them. Use **Export** in
 **Your saves** to download a `.json` file as a backup, and **Import save** to
 add it to another browser. Importing creates a new save without replacing
 existing ones. A save file contains your commands and progress, so share it
@@ -160,11 +127,12 @@ this screen after confirming.
 
 To keep tabs from overwriting one another, textQuest uses a browser feature
 called Web Locks. If it is unavailable, every save creates a new copy and
-the game cannot delete saves. For normal updates and deletion, use a browser
+the game cannot delete saves. This means each autosave may create another
+copy. For normal updates and deletion, use a browser
 that supports Web Locks on an HTTPS address or on localhost. If another tab
-changes or deletes a save you are playing, you will see a warning the next
-time you try to save. The game will not overwrite the other tab's save; save
-again to keep your progress as a new copy.
+changes or deletes a save you are playing, you will see a warning on the next
+autosave. The game will not overwrite the other tab's save. Keep playing after
+the warning to save the current progress as a new run.
 
 Very long adventures have a limit of 10,000 typed commands and a limit on
 save size. If a command would exceed a limit, the game rejects it but lets
@@ -182,20 +150,8 @@ not stop play. Without Web Locks, play times are not recorded.
 
 ## How it works
 
-For a new Adventure, the selected length chooses from the fixed catalogue.
-**Cosy mystery** and **Random genre** select among the same currently available
-fixed runs. The selection avoids an immediately repeated Adventure when another
-run is available. Opening a share word or link uses that exact catalogue entry
-instead of repeat avoidance. Light fantasy and science fiction are deferred
-until complete fixed Adventures exist for them.
-
-A fixed identity combines its Scenario-bundle name and length. The Silver
-Teapot words are `silverteapot-short`, `silverteapot-medium` and
-`silverteapot-long`. The other families are `disruptedevent-*`,
-`falseaccusation-*`, `bramblebell-*` and `alteredledger-*`, followed by
-`short`, `medium` or `long`. Each word opens one complete authored run. A
-Scenario that later needs more than one run at a length can add a small
-explicit suffix.
+The title-selected story card opens one exact catalogue entry. The entry has a
+private stable ID used by saves, not by a public link or selection token.
 
 The game tracks your commands, location and discoveries. A save holds the
 starting details and the commands you entered. When you resume, the game
@@ -204,32 +160,30 @@ Each saved command keeps its matching mode, so older exact ID and authored-name
 histories keep their original meaning and newer forgiving commands replay.
 
 The world rules support mutually exclusive choices and early endings.
-The play engine supports these choices and winning endings in hand-built worlds
-and all Silver Teapot, Borrowed Honey Ledger, Marmalade Spoon, Jam-and-Jingles
-and Bramble Bell runs.
+The play engine supports these choices, winning endings and recoverable
+failure endings in hand-built worlds and the current private story.
 Consequential Conversation topics use the same deterministic choice steps as
-other choices, so undo, saves and command replay restore them through normal
-PlayState. Jam-and-Jingles connects an early trust choice, a coordination choice
+other choices. Ordinary choices still use undo. Irreversible choices keep a
+recovery history through later undo, save and replay. Jam-and-Jingles connects an early trust choice, a coordination choice
 and a final treatment choice at each length without changing its logical route
 or repair proof. Successful legacy aliases are logged with the canonical topic
 label, so replaying an older save cannot expose an undiscovered Character.
-Choices appear only when they are available, can be undone, and do not reveal
+Choices appear only when they are available and do not reveal
 hidden outcomes or puzzle answers. The final Hint can name a currently
 available Conversation choice only after the checker finds a winning
-continuation; it does not predict the outcome or reveal a hidden branch. Worlds
-with failure endings are refused until checkpoint recovery
-is available. See the roadmap for the related work and current limitations.
-Saves retain the catalogue ID alongside the selected genre and length. A save
-replays the same pinned catalogue entry and command history. Old development
-seeds, share words and saves have no compatibility path. Fixed content is collected by
-`src/fixed-adventures.ts` and the Scenario bundle modules under `src/`. Proof
+continuation; it does not predict the outcome or reveal a hidden branch.
+Restoring only changes the current run and uses the normal save-conflict checks,
+so a run changed in another tab is never silently overwritten.
+A save retains the private story ID and command history. Old development
+words and saves have no compatibility path. The current story is collected in
+`src/story-catalogue.ts`. Proof
 validation rejects a winning route that does not establish its Objective and
 Ending claims. It also rejects Ending prose that differs from the proof-linked
 parts and Ending names that are not reachable and backed by a Story fact.
 
 The project is written in TypeScript. Vite turns it into the HTML, CSS and
-JavaScript files used by the browser. Fixed content is collected in
-`src/fixed-adventures.ts` and the Scenario modules under `src/`.
+JavaScript files used by the browser. Authored content is collected through
+`src/story-catalogue.ts`.
 Command handling and play are in `src/engine/`. The browser screens and save
 storage are also in `src/`. Docker supplies the development and build tools;
 an optional production container serves the finished files with nginx.
@@ -336,9 +290,8 @@ save experience when hosting it online.
 
 By default, the same build can be hosted at the root of a site or in a folder
 such as `https://example.com/textQuest/`. Serve `index.html` at that address
-and keep `assets/` beside it. Shared links use the same page, so no special
-redirect is needed. The host must serve the page even when its address
-includes something like `?adventure=silverteapot-short`.
+and keep `assets/` beside it. No special route, query-string handler or
+redirect is needed because story selection happens inside the page.
 
 To build specifically for a folder, pass its path with a leading and
 trailing slash:

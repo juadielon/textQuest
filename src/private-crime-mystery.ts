@@ -1,5 +1,5 @@
 import { linkEndingProof } from './adventure-proof';
-import type { AdventureStoryFact } from './fixed-adventures';
+import type { AdventureStoryFact } from './authored-adventure';
 import type { ContentPack } from './content/format';
 import type { AdventureWorld } from './adventure-world';
 import type { PrivateStory } from './story-catalogue';
@@ -18,7 +18,7 @@ export interface StoryEvidenceRoute {
 }
 
 const pack = {
-  genre: 'cosy-mystery',
+  genre: 'crime-mystery',
   startPlaceId: 'reception',
   places: [
     {
@@ -364,11 +364,6 @@ const pack = {
       'Elias Rook is dead below the station mast. Nine minutes after the station log says he fell, his voice went out in what everyone was told was a live broadcast. ',
       'You were hired to investigate missing station funds. Now you must find out who turned a routine night into a carefully timed murder.',
     ],
-    lengths: {
-      short: { placeIds: ['reception', 'control-room', 'tape-archive', 'station-office', 'staff-room', 'transmitter-walk', 'interview-room'], requiredStepIds: ['check-playback', 'confirm-timeline', 'prove-forgery', 'verify-access', 'match-fabric', 'link-voice', 'present-complete-case'] },
-      medium: { placeIds: ['reception', 'control-room', 'tape-archive', 'station-office', 'staff-room', 'transmitter-walk', 'interview-room'], requiredStepIds: ['check-playback', 'confirm-timeline', 'prove-forgery', 'verify-access', 'match-fabric', 'link-voice', 'present-complete-case'] },
-      long: { placeIds: ['reception', 'control-room', 'tape-archive', 'station-office', 'staff-room', 'transmitter-walk', 'interview-room'], requiredStepIds: ['check-playback', 'confirm-timeline', 'prove-forgery', 'verify-access', 'match-fabric', 'link-voice', 'present-complete-case'] },
-    },
     dependencies: {
       'check-playback': [],
       'confirm-timeline': ['check-playback'],
@@ -485,6 +480,7 @@ const pack = {
         },
         effects: [],
         choiceId: 'nia-treatment',
+        irreversible: true,
       },
       {
         id: 'keep-final-account-formal',
@@ -502,6 +498,7 @@ const pack = {
         },
         effects: [],
         choiceId: 'nia-treatment',
+        irreversible: true,
       },
       { id: 'accuse-wrong-person', placeId: 'interview-room', conditions: {}, effects: [{ kind: 'reveal-clue', clueId: 'weak-suspect' }], choiceId: 'suspect-conclusion' },
       { id: 'defer-suspect-conclusion', placeId: 'interview-room', conditions: {}, effects: [], choiceId: 'suspect-conclusion' },

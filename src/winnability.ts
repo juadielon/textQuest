@@ -117,6 +117,12 @@ export function validateWorld(world: AdventureWorld): void {
   for (const step of world.solution.steps) {
     requireId(places, step.placeId, 'place');
     checkConditions(step.conditions);
+    if (step.irreversible !== undefined && step.irreversible !== true) {
+      throw new RangeError(`The step "${step.id}" has an invalid irreversible flag.`);
+    }
+    if (step.irreversible && !isDecision(step)) {
+      throw new RangeError(`The step "${step.id}" is irreversible but is not a choice.`);
+    }
     if (step.choiceId !== undefined) {
       if (typeof step.choiceId !== 'string' || !step.choiceId.trim()) {
         throw new RangeError(`The step "${step.id}" has an empty choice ID.`);

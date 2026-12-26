@@ -28,8 +28,12 @@ export interface PlayState {
   readonly turns: number;
   /** True once the player has reached the goal or a winning ending. */
   readonly goalReached: boolean;
+  /** True when a recoverable failure Ending has stopped this path. */
+  readonly failureReached: boolean;
   /** The state before the last undoable world or Conversation action. Null at the start. */
   readonly previous: PlayState | null;
+  /** Earlier states kept before irreversible choices, oldest first. */
+  readonly recoveryPoints: readonly RecoveryPoint[];
   /** The last of the three progressive hint stages shown at this state. */
   readonly hintStage?: number;
   /** The active Character Conversation and pure topics already selected. */
@@ -37,6 +41,18 @@ export interface PlayState {
     readonly personId: string;
     readonly topicIdsUsed: readonly string[];
   };
+}
+
+/** A state kept before an irreversible choice, with safe words for its control. */
+export interface RecoveryPoint {
+  /** Stable position in this run's recovery history. */
+  readonly id: number;
+  /** Player-facing description of the choice that made this point. */
+  readonly label: string;
+  /** Turns taken before the irreversible choice. */
+  readonly turns: number;
+  /** The complete play state immediately before the choice. */
+  readonly state: PlayState;
 }
 
 /** A player-facing name for a place, item, clue or choice, plus other names to accept. */
@@ -594,6 +610,13 @@ function winningEndingReached(world: PlayWorld, progress: Progress): boolean {
     && step.effects.some((effect) => effect.kind === 'end-adventure' && wins.has(effect.endingId)));
 }
 
+function failureEndingReached(world: PlayWorld, progress: Progress): boolean {
+  const failures = new Set((world.solution.endings ?? [])
+    .filter(({ outcome }) => outcome === 'failure').map(({ id }) => id));
+  return world.solution.steps.some((step) => progress.stepsDone.has(step.id)
+    && step.effects.some((effect) => effect.kind === 'end-adventure' && failures.has(effect.endingId)));
+}
+
 function choicesHere(world: PlayWorld, progress: Progress): { id: string; step: PuzzleStep }[] {
   if (goalMet(world, progress) || winningEndingReached(world, progress)) return [];
   const ready = new Set(stepsReadyHere(world, progress));
@@ -650,20 +673,15 @@ const itemsHere = (world: PlayWorld, progress: Progress) => world.items
   .filter((item) => item.placeId === progress.placeId && !progress.itemsHeld.has(item.id))
   .map(({ id }) => id);
 
-// Failure endings stay out of play until checkpoint recovery exists (issue #82).
 function validatePlayWorld(world: PlayWorld): void {
   validateWorld(world);
-  if ((world.solution.endings ?? []).some(({ outcome }) => outcome === 'failure')) {
-    throw new RangeError('Failure endings cannot be played until checkpoint recovery exists.');
-  }
 }
 
 /**
  * Starts a new play of a world at its starting place. Clues there are found
  * and any steps that need no items happen straight away. The world is not changed.
  *
- * @throws RangeError when the world is invalid, as `checkWinnability` would
- * report, or has a failure ending, which play does not support yet.
+ * @throws RangeError when the world is invalid, as `checkWinnability` reports.
  */
 export function startPlay(world: PlayWorld): PlayState {
   validatePlayWorld(world);
@@ -674,7 +692,8 @@ export function startPlay(world: PlayWorld): PlayState {
   arrive(world, progress, world.startPlaceId);
   settle(world, progress, false);
   return {
-    ...stateFrom(world, progress), turns: 0, goalReached: goalMet(world, progress), previous: null,
+    ...stateFrom(world, progress), turns: 0, goalReached: goalMet(world, progress),
+    failureReached: false, previous: null, recoveryPoints: [],
   };
 }
 
@@ -879,7 +898,8 @@ function talk(
     }
     const changed = completeStep(world, progress, choice.step, true, true);
     const endedWell = winningEndingReached(world, progress);
-    const settled = endedWell ? [] : settle(world, progress);
+    const failed = failureEndingReached(world, progress);
+    const settled = endedWell || failed ? [] : settle(world, progress);
     const goalReached = endedWell || goalMet(world, progress);
     const messages = [
       `${capitalise(personName.replace(/^The\s/, 'the '))} discusses that topic.`,
@@ -887,13 +907,20 @@ function talk(
       ...settled,
     ];
     if (endedWell) messages.push('Your adventure ends here, and you have won. Well done!');
+    else if (failed) messages.push('This choice ends this path. You can restore your recovery point.');
     else if (goalReached) messages.push('You have reached your goal. Well done!');
+    const recoveryPoints = recoveryPointsAfter(
+      state,
+      choice.step.irreversible || failed ? conversation.label : undefined,
+    );
     return {
       state: {
         ...stateFrom(world, progress),
         turns: state.turns + 1,
         goalReached,
-        previous: state,
+        failureReached: failed,
+        previous: recoveryPoints.length > state.recoveryPoints.length || failed ? null : state,
+        recoveryPoints,
         hintStage: 0,
         conversation: nextConversation,
       },
@@ -916,6 +943,8 @@ interface Change {
   readonly done: boolean;
   readonly message: string;
   readonly arrivalClues?: readonly string[];
+  readonly irreversible?: boolean;
+  readonly recoveryLabel?: string;
 }
 
 function describeArrival(world: PlayWorld, progress: Progress, found: readonly string[]): string {
@@ -1046,6 +1075,8 @@ function choose(world: PlayWorld, progress: Progress, { kind, id }: Target): Cha
     id === choice.step.id)?.response;
   return {
     done: true,
+    irreversible: choice.step.irreversible,
+    recoveryLabel: name,
     message: [
       `You choose ${name}.`,
       ...completeStep(world, progress, choice.step, true, true),
@@ -1342,13 +1373,38 @@ function hintStageMessage(world: PlayWorld, progress: Progress, state: PlayState
   return hintFinal(world, progress, state.previous !== null);
 }
 
+function recoveryPointsAfter(
+  state: PlayState,
+  label: string | undefined,
+): readonly RecoveryPoint[] {
+  if (label === undefined) return state.recoveryPoints;
+  return [
+    ...state.recoveryPoints,
+    { id: state.recoveryPoints.length + 1, label, turns: state.turns, state },
+  ];
+}
+
+function undoState(state: PlayState): PlayState | null {
+  if (!state.previous) return null;
+  return state.recoveryPoints.length
+    ? { ...state.previous, recoveryPoints: state.recoveryPoints }
+    : state.previous;
+}
+
+function restoreState(state: PlayState): PlayState | null {
+  const point = state.recoveryPoints.at(-1);
+  return point
+    ? { ...point.state, recoveryPoints: state.recoveryPoints }
+    : null;
+}
+
 /**
  * Carries out one parsed action and returns the new state and a response.
  * Neither the world nor the input state is changed.
  *
  * @remarks
- * Moves, takes, successful uses and choices count as turns and can be undone. Look,
- * examine, inventory, hint, help and Conversation actions are turn-free. People from
+ * Moves, takes, successful uses and ordinary choices count as turns and can be undone. Look,
+ * examine, inventory, hint, help and ordinary Conversation actions are turn-free. People from
  * `world.names` can be talked to and examined at their place. A step that needs items happens
  * when the player uses one of those items at its place; other steps happen by
  * themselves once their conditions hold. Opening a Conversation and selecting
@@ -1360,14 +1416,16 @@ function hintStageMessage(world: PlayWorld, progress: Progress, state: PlayState
  * `end-adventure` effect, never happen by themselves or through use. Once
  * their conditions hold at their place they are offered as choices, and
  * `choose` makes one. Making one step of a choice shuts out the others. A
- * winning ending finishes the adventure straight away.
+ * winning ending finishes the adventure straight away. An authored irreversible
+ * choice or failure Ending keeps the state from just before it as a recovery
+ * point. Restore returns there, and later undo preserves the recovery history.
  * Automatic effect messages use the final discovered names after settling.
  *
  * Hints point at the next useful step without naming puzzle answers, and
  * suggest undo at a dead end only when a previous turn exists. Worlds with
  * choices stay general, while worlds without choices may suggest a route.
  *
- * @throws RangeError when the world is invalid or has a failure ending.
+ * @throws RangeError when the world is invalid.
  */
 export function runAction(world: PlayWorld, state: PlayState, action: CommandAction): PlayTurn {
   validatePlayWorld(world);
@@ -1400,11 +1458,26 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
         };
       }
     case 'undo':
-      return state.previous
-        ? { state: state.previous, message: 'You undo your last turn.' }
-        : reply('There is nothing to undo.');
+      {
+        const previous = undoState(state);
+        return previous
+          ? { state: previous, message: 'You undo your last turn.' }
+          : reply(state.recoveryPoints.length
+            ? 'There is nothing to undo. You can restore your latest recovery point instead.'
+            : 'There is nothing to undo.');
+      }
+    case 'restore':
+      {
+        const restored = restoreState(state);
+        return restored
+          ? { state: restored, message: 'You return to your latest recovery point. The story is safe to play from here.' }
+          : reply('There is no recovery point to restore yet.');
+      }
     default:
       break;
+  }
+  if (state.failureReached) {
+    return reply('This path has ended. Restore the latest recovery point to continue.');
   }
   if (state.goalReached) {
     return reply('You have already finished this adventure. Type undo to go back a turn.');
@@ -1436,17 +1509,25 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
   if (!change.done) return reply(change.message);
   // An ending stops the adventure straight away, as the checker's routes do.
   const endedWell = winningEndingReached(world, progress);
-  const settled = endedWell ? [] : settle(world, progress);
+  const failed = failureEndingReached(world, progress);
+  const settled = endedWell || failed ? [] : settle(world, progress);
   const goalReached = endedWell || goalMet(world, progress);
   const message = change.arrivalClues === undefined
     ? change.message : describeArrival(world, progress, change.arrivalClues);
   const messages = [message, ...settled];
   if (endedWell) messages.push('Your adventure ends here, and you have won. Well done!');
+  else if (failed) messages.push('This choice ends this path. You can restore your recovery point.');
   else if (goalReached) messages.push('You have reached your goal. Well done!');
+  const recoveryPoints = recoveryPointsAfter(
+    state,
+    change.irreversible || failed ? change.recoveryLabel ?? 'this irreversible choice' : undefined,
+  );
   return {
     state: {
       ...stateFrom(world, progress), turns: state.turns + 1, goalReached,
-      previous: state, hintStage: 0,
+      failureReached: failed,
+      previous: recoveryPoints.length > state.recoveryPoints.length || failed ? null : state,
+      recoveryPoints, hintStage: 0,
     },
     message: messages.join(' '),
   };
