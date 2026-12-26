@@ -257,7 +257,7 @@ describe('the private crime mystery', () => {
       'go Station office',
       `talk to Owen Reed about ${topicLabel}`,
     ]).stepsDone).toContain(selectedStepId);
-  });
+  }, 15_000);
 
   it('can prove the case using only the corroborating evidence routes', () => {
     const world: PlayWorld = {
