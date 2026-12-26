@@ -315,18 +315,24 @@ function canonicalProofStepIds(
 /**
  * Gives mechanically identical presentation choices one shared search state.
  *
+ * @param world - World whose equivalent presentation choices are inspected.
+ * @param additionalConditions - Authored conditions outside the world, such as
+ * Ending conditions, whose exact steps must remain distinct.
  * Exact step IDs remain in PlayState; this map only removes duplicate search work.
  */
 export function canonicalPresentationChoiceIds(
   world: AdventureWorld,
+  additionalConditions: readonly Conditions[] = [],
 ): ReadonlyMap<string, string> {
   const relevantClueIds = new Set([
     ...(world.solution.goal.conditions.cluesRevealed ?? []),
     ...world.solution.steps.flatMap(({ conditions }) => conditions.cluesRevealed ?? []),
+    ...additionalConditions.flatMap((conditions) => conditions.cluesRevealed ?? []),
   ]);
   const conditionSets = [
     world.solution.goal.conditions,
     ...world.solution.steps.map(({ conditions }) => conditions),
+    ...additionalConditions,
   ];
   const referencedSteps = new Set([
     ...conditionSets.flatMap((conditions) => conditions.stepsDone ?? []),
@@ -368,16 +374,23 @@ export function canonicalPresentationChoiceIds(
  * play's first-ready-step rule, including the preference for a named local
  * exit. It also reports reachable endings and whether a player can get stuck.
  *
+ * @param world - Complete world rules to search.
+ * @param additionalConditions - Conditions outside the world that still
+ * require exact step, Clue and choice identities in the search.
  * @throws RangeError when the world has invalid references, empty or repeated
  * IDs or an unknown effect.
  */
-export function checkWinnability(world: AdventureWorld): WinnabilityResult {
+export function checkWinnability(
+  world: AdventureWorld,
+  additionalConditions: readonly Conditions[] = [],
+): WinnabilityResult {
   validateWorld(world);
   const links = linksFor(world);
-  const canonicalStepIds = canonicalPresentationChoiceIds(world);
+  const canonicalStepIds = canonicalPresentationChoiceIds(world, additionalConditions);
   const requiredChoiceIds = new Set([
     ...(world.solution.goal.conditions.choicesMade ?? []),
     ...world.solution.steps.flatMap(({ conditions }) => conditions.choicesMade ?? []),
+    ...additionalConditions.flatMap((conditions) => conditions.choicesMade ?? []),
   ]);
   const requiredPresentationChoiceIds = new Set(
     world.solution.steps.flatMap((step) => {
@@ -402,6 +415,7 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
     ...(world.solution.goal.conditions.cluesRevealed ?? []),
     ...world.solution.steps.flatMap(({ conditions }) =>
       conditions.cluesRevealed ?? []),
+    ...additionalConditions.flatMap((conditions) => conditions.cluesRevealed ?? []),
   ]);
   const searchStepIds = canonicalProofStepIds(world, relevantClueIds);
   queued.add(stateKey(

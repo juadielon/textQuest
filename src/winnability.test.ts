@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { AdventureWorld } from './adventure-world';
-import { checkWinnability, MAX_SEARCH_STATES } from './winnability';
+import {
+  canonicalPresentationChoiceIds,
+  checkWinnability,
+  MAX_SEARCH_STATES,
+} from './winnability';
 
 function world(overrides: Partial<AdventureWorld> = {}): AdventureWorld {
   return {
@@ -163,6 +167,32 @@ describe('checkWinnability', () => {
       winnable: true,
       unreachableStepIds: [],
     });
+  });
+
+  it('preserves choice steps required by authored Ending conditions', () => {
+    const treatment = world({
+      solution: {
+        steps: [
+          {
+            id: 'give-voice', placeId: 'gate', conditions: {},
+            effects: [], choiceId: 'treatment',
+          },
+          {
+            id: 'keep-formal', placeId: 'gate', conditions: {},
+            effects: [], choiceId: 'treatment',
+          },
+        ],
+        goal: { placeId: 'goal', conditions: {} },
+      },
+    });
+
+    expect(canonicalPresentationChoiceIds(treatment)).toEqual(new Map([
+      ['give-voice', 'give-voice'],
+      ['keep-formal', 'give-voice'],
+    ]));
+    expect(canonicalPresentationChoiceIds(treatment, [{
+      stepsDone: ['keep-formal'],
+    }])).toEqual(new Map());
   });
 
   it('does not settle an automatic step until its choice group is complete', () => {
