@@ -5,9 +5,9 @@ Features stay marked as planned until they are built and checked.
 
 ## Goal
 
-Make a text adventure game that builds replayable, shareable adventures from
-authored content and game rules. It must work without an LLM at runtime, and
-all development tools must run in Docker.
+Make one privately identified, replayable text adventure from authored content
+and game rules. It must work without an LLM at runtime, and all development
+tools must run in Docker.
 
 ## Milestones
 

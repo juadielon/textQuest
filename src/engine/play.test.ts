@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { AdventureWorld, PuzzleStep } from '../adventure-world';
 import { worldNamesFrom } from '../content/world-names';
 import { privateCrimeMystery } from '../private-crime-mystery';
@@ -1100,6 +1100,22 @@ describe('playing with typed commands', () => {
     const replayed = replayCommands(world, ['grab pebbl']);
     expect(replayed.itemsHeld).toContain('pebble');
     expect(replayed.turns).toBe(1);
+  });
+
+  it('exposes only the current command grammar', () => {
+    expectTypeOf<Parameters<typeof playCommand>>().toEqualTypeOf<
+      [world: PlayWorld, state: PlayState, input: string, responseWorld?: PlayWorld]
+    >();
+
+    const world = sampleWorld();
+    const turn = Reflect.apply(playCommand, undefined, [
+      world,
+      startPlay(world),
+      'grab pebbl',
+      world,
+      false,
+    ]) as ReturnType<typeof playCommand>;
+    expect(turn.state.itemsHeld).toContain('pebble');
   });
 
   it('never changes the input state or world', () => {

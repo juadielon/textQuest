@@ -1539,16 +1539,14 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
  * @param input - The typed command to parse.
  * @param responseWorld - An optional world whose authored names format a successful response.
  * It must contain the same world IDs as `world`.
- * @param forgiving - Allow near-name matches and the current natural forms.
  */
 export function playCommand(
   world: PlayWorld,
   state: PlayState,
   input: string,
   responseWorld: PlayWorld = world,
-  forgiving = true,
 ): PlayTurn {
-  const result = parseCommand(input, discoveredTargets(world, state), forgiving);
+  const result = parseCommand(input, discoveredTargets(world, state));
   return result.ok
     ? runAction(responseWorld, state, result.action)
     : { state, message: result.message };
