@@ -38,11 +38,12 @@ authored and deterministic.
 Optional discoveries sit alongside the main investigation. The screen shows
 your inventory, found clues and turn count. A newly found Clue is announced in the same response and recorded in
 **Evidence found**. Repeated visits and finding it again after undo do not
-announce it as new. **Open questions** shows spoiler-safe questions until their
-supporting Story facts are proved. Proved facts appear alongside them, and
-**Things carried** lists held items. Readable items show their text when taken
-and keep it under **Things carried** for later review. Use `use` to apply an
-item, not to read it. The
+announce it as new. **Facts established** appears only after its supporting
+Story facts are proved; unresolved questions and progress counts stay hidden.
+**Things carried** lists held items. Taking a readable item keeps its contents
+closed. Use its **Read** control, or type `read`/`look at`, to read it.
+Discovered Clues have the same review controls under **Evidence found**. Use
+`use` to apply an item, not to read it. The
 **Visited Places** map shows every Place you have visited and the open routes
 between them. Arrows show the direction of travel; the layout is schematic,
 not a compass. Select a directly reachable Place to travel there, or keep

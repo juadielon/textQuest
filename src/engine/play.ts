@@ -63,6 +63,12 @@ export interface NamedThing {
   readonly name: string;
   /** Other names the player can type. Aliases that clash with a name are ignored. */
   readonly aliases?: readonly string[];
+  /** Safe summary text to show when the player inspects this thing. */
+  readonly description?: string;
+  /** Longer safe text to read after this item is carried or Clue is discovered. */
+  readonly reading?: string;
+  /** True when entering the Place must not reveal this Clue. */
+  readonly requiresExamination?: boolean;
 }
 
 /** A player-facing choice label with optional feedback after selection. */
@@ -85,6 +91,8 @@ export interface NamedSceneDetail extends NamedThing {
   readonly placeId: string;
   /** The response shown when the player examines the detail. */
   readonly description: string;
+  /** A Clue that examination adds to discovered evidence. */
+  readonly revealClueId?: string;
 }
 
 /** A conversation topic and all authored words that select it. */
@@ -174,7 +182,10 @@ function baseTargets(world: PlayWorld): CommandTarget[] {
       world[`${kind}s`].map(({ id }): CommandTarget => ({ id, kind, name: idName(id) })));
   }
   const target = (kind: CommandTarget['kind'], id: string, found?: NamedThing): CommandTarget => ({
-    id, kind, name: found?.name ?? idName(id), ...found?.aliases?.length ? { aliases: found.aliases } : {},
+    id, kind, name: found?.name ?? idName(id),
+    ...found?.aliases?.length ? { aliases: found.aliases } : {},
+    ...found?.description ? { description: found.description } : {},
+    ...found?.reading ? { reading: found.reading } : {},
   });
   const placeIds = new Set(world.places.map(({ id }) => id));
   return [
@@ -198,8 +209,10 @@ function usableAliases(targets: readonly CommandTarget[]): CommandTarget[] {
       const result = parseCommand(`go ${alias}`, [{ id: target.id, kind: 'place', name: alias }], false);
       return result.ok && 'targetId' in result.action;
     });
-    const { id, kind, name } = target;
-    return aliases.length ? { id, kind, name, aliases } : { id, kind, name };
+    const content = { ...target };
+    if (aliases.length) content.aliases = aliases;
+    else delete content.aliases;
+    return content;
   });
 }
 
@@ -399,7 +412,9 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
       .map(target('item')),
     ...[...progress.cluesRevealed].map(target('clue')),
     ...peopleHere(world, progress).map(target('person')),
-    ...(world.names?.details ?? []).filter(({ placeId }) => placeId === progress.placeId)
+    ...(world.names?.details ?? []).filter(({ placeId, revealClueId }) =>
+      placeId === progress.placeId
+      && (!revealClueId || !progress.cluesRevealed.has(revealClueId)))
       .map((detail) => target('object')(detail.id)),
     ...choices,
   ];
@@ -515,7 +530,9 @@ function arrive(world: PlayWorld, progress: Progress, placeId: string): string[]
   progress.placeId = placeId;
   progress.placesVisited.add(placeId);
   const found = world.clues.filter((clue) => clue.placeId === placeId
-    && !progress.cluesRevealed.has(clue.id)).map(({ id }) => id);
+    && !progress.cluesRevealed.has(clue.id)
+    && !world.names?.clues.find(({ id }) => id === clue.id)?.requiresExamination)
+    .map(({ id }) => id);
   for (const id of found) progress.cluesRevealed.add(id);
   return found;
 }
@@ -783,14 +800,24 @@ function examine(world: PlayWorld, progress: Progress, { kind, id }: Target): st
         : `${exitLabel} leads to ${stateThe(world, progress, 'place', exit.toPlaceId, targets)}.`;
     }
     case 'item':
-      if (progress.itemsHeld.has(id)) return `You are carrying ${name}.`;
-      return itemsHere(world, progress).includes(id)
-        ? `${capitalise(name)} is here. You could take it.`
-        : 'That is not here.';
+      if (progress.itemsHeld.has(id)) {
+        const item = targets.find((target) => target.kind === 'item' && target.id === id);
+        return item?.reading ?? item?.description ?? `You are carrying ${name}.`;
+      }
+      if (itemsHere(world, progress).includes(id)) {
+        const item = targets.find((target) => target.kind === 'item' && target.id === id);
+        return item?.description
+          ? `${item.description} You could take it.`
+          : `${capitalise(name)} is here. You could take it.`;
+      }
+      return 'That is not here.';
     case 'clue':
-      return progress.cluesRevealed.has(id)
-        ? `${capitalise(name)} is already recorded in Clues found.`
-        : 'You have not found that.';
+      if (!progress.cluesRevealed.has(id)) return 'You have not found that.';
+      {
+        const clue = targets.find((target) => target.kind === 'clue' && target.id === id);
+        return clue?.reading ?? clue?.description
+          ?? `${capitalise(name)} is already recorded in Clues found.`;
+      }
     case 'person':
       return peopleHere(world, progress).includes(id) ? `${name} is here.` : 'They are not here.';
     case 'object': {
@@ -1432,7 +1459,32 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
     case 'help': return reply(commandHelp);
     case 'look': return reply(describePlace(world, progress));
     case 'examine':
-      return reply(examine(world, progress, { kind: action.targetKind, id: action.targetId }));
+      {
+        const target = { kind: action.targetKind, id: action.targetId };
+        const detail = action.targetKind === 'object'
+          ? world.names?.details?.find(({ id }) => id === action.targetId)
+          : undefined;
+        const message = examine(world, progress, target);
+        if (!detail?.revealClueId || progress.cluesRevealed.has(detail.revealClueId)
+          || detail.placeId !== progress.placeId) {
+          return reply(message);
+        }
+        progress.cluesRevealed.add(detail.revealClueId);
+        const reading = stateTargets(world, progress).find((entry) =>
+          entry.kind === 'clue' && entry.id === detail.revealClueId)?.reading;
+        return {
+          state: {
+            ...stateFrom(world, progress),
+            turns: state.turns,
+            goalReached: state.goalReached,
+            failureReached: state.failureReached,
+            previous: state,
+            recoveryPoints: state.recoveryPoints,
+            hintStage: 0,
+          },
+          message: reading ?? message,
+        };
+      }
     case 'talk':
       return talk(world, state, progress,
         { kind: action.targetKind, id: action.targetId }, 'topic' in action ? action.topic : undefined);

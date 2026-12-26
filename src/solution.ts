@@ -134,6 +134,9 @@ function candidateCommands(world: PlayWorld, state: PlayState): readonly string[
   const choices: string[] = [];
   const conversations: string[] = [];
   for (const target of discoveredTargets(world, state)) {
+    if (target.kind === 'object') {
+      items.push(`examine ${target.name}`);
+    }
     if (target.kind === 'place' && target.id !== state.placeId) moves.push(`go to ${target.name}`);
     if (target.kind === 'item') {
       if (!state.itemsHeld.includes(target.id)) items.push(`take ${target.name}`);

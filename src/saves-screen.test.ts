@@ -239,6 +239,16 @@ describe('buildSaveForm', () => {
     expect(lock.request.mock.calls.map(([lockName]) => lockName)).toEqual([SAVE_LOCK_NAME, SAVE_LOCK_NAME]);
   });
 
+  it('keeps the Save adventure name while showing a decorative icon', () => {
+    const { form } = mountForm(['look']);
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const icon = button.querySelector('[aria-hidden="true"]');
+
+    expect(button.getAttribute('aria-label')).toBe('Save adventure');
+    expect(icon).not.toBeNull();
+    expect(icon?.textContent?.trim()).not.toBe('');
+  });
+
   it('updates a resumed save and keeps its private story ID', async () => {
     const save = createSave('Old trip', storyId, ['look'], earlier);
     const id = store.add(save);

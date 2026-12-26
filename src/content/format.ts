@@ -21,6 +21,8 @@ export interface ContentSceneDetail {
   readonly name: string;
   readonly aliases?: readonly string[];
   readonly description: string;
+  /** A Clue discovered by examining this detail, rather than by entering the Place. */
+  readonly revealClueId?: string;
 }
 
 /** A named Place whose description must remain true before and after puzzles. */
@@ -76,6 +78,9 @@ export interface ContentItem extends Item {
 /** A clue, either placed initially or revealed by a step. */
 export interface ContentClue extends Clue {
   readonly name: string;
+  /** Short inspect summary when this Clue also has document text to read. */
+  readonly description?: Prose;
+  /** The authored evidence or document text available to read after discovery. */
   readonly text: Prose;
   /** Spoiler-safe explanation for the moment this Clue is found. */
   readonly discoveryText?: Prose;

@@ -20,9 +20,9 @@ export function aliasesFor(name: string): string[] {
 }
 
 /**
- * Looks up pack names and explicit aliases for everything in a world made from
- * that pack. People and scene details are included when their Place is in the
- * world. Neither argument is changed.
+ * Looks up pack names, explicit aliases and inspect text for everything in a
+ * world made from that pack. People and scene details are included when their
+ * Place is in the world. Neither argument is changed.
  *
  * @throws RangeError when the world has a place, item or clue the pack lacks.
  */
@@ -30,11 +30,31 @@ export function worldNamesFrom(
   pack: Pick<ContentPack, 'genre' | 'places' | 'items' | 'clues' | 'characters'>,
   world: AdventureWorld,
 ): WorldNames {
-  const named = (kind: 'place' | 'item' | 'clue', entries: readonly { readonly id: string; readonly name: string }[]) =>
+  const textOf = (prose: readonly (string | { readonly kind: string; readonly id: string })[]): string | undefined =>
+    prose.every((part) => typeof part === 'string') ? prose.join('') : undefined;
+  const examinationClues = new Set(pack.places.flatMap((place) =>
+    (place.details ?? []).flatMap(({ revealClueId }) => revealClueId ? [revealClueId] : [])));
+  const named = (kind: 'place' | 'item' | 'clue', entries: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly description?: readonly (string | { readonly kind: string; readonly id: string })[];
+    readonly reading?: readonly (string | { readonly kind: string; readonly id: string })[];
+    readonly text?: readonly (string | { readonly kind: string; readonly id: string })[];
+  }[]) =>
     world[`${kind}s`].map(({ id }): NamedThing => {
       const entry = entries.find((candidate) => candidate.id === id);
       if (!entry) throw new RangeError(`The ${pack.genre} pack has no ${kind} "${id}".`);
-      return { id, name: entry.name, aliases: aliasesFor(entry.name) };
+      const description = entry.description ? textOf(entry.description)
+        : kind !== 'clue' && entry.text ? textOf(entry.text) : undefined;
+      const reading = kind === 'clue'
+        ? entry.text ? textOf(entry.text) : undefined
+        : entry.reading ? textOf(entry.reading) : undefined;
+      return {
+        id, name: entry.name, aliases: aliasesFor(entry.name),
+        ...(description ? { description } : {}),
+        ...(reading ? { reading } : {}),
+        ...(kind === 'clue' && examinationClues.has(id) ? { requiresExamination: true } : {}),
+      };
     });
   const placeIds = new Set(world.places.map(({ id }) => id));
   const details = pack.places.filter(({ id }) => placeIds.has(id))
