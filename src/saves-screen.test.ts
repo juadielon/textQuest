@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// @ts-expect-error Vitest runs in Node, but browser source intentionally omits Node types.
+import { readFileSync } from 'node:fs';
 import { privateCrimeMystery } from './private-crime-mystery';
 import {
   createSave, createSaveStore, MAX_SAVE_FILE_LENGTH, PLAYED_KEY_PREFIX,
@@ -9,6 +11,8 @@ import {
   buildSaveForm, formatSaveTime, noLocksMessage, noSavesMessage, recordPlayed, renderSavesScreen,
   SAVE_LOCK_NAME, saveNameMessage, type SaveLocks,
 } from './saves-screen';
+
+const style = readFileSync('src/style.css', 'utf8');
 
 class MemoryStorage implements StorageLike {
   readonly items = new Map<string, string>();
@@ -240,13 +244,39 @@ describe('buildSaveForm', () => {
   });
 
   it('keeps the Save adventure name while showing a decorative icon', () => {
-    const { form } = mountForm(['look']);
+    const { form, name } = mountForm(['look']);
     const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     const icon = button.querySelector('[aria-hidden="true"]');
 
+    expect(form.classList.contains('save-form-vertical')).toBe(true);
+    expect(name.classList.contains('save-name-input')).toBe(true);
+    expect(button.classList.contains('save-submit-button')).toBe(true);
+    expect(name.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .not.toBe(0);
     expect(button.getAttribute('aria-label')).toBe('Save adventure');
     expect(icon).not.toBeNull();
     expect(icon?.textContent?.trim()).not.toBe('');
+  });
+
+  it('styles the save controls to remain wide and visibly contrastive', () => {
+    expect(style).toMatch(
+      /\.save-name-input\s*\{[^}]*box-sizing:\s*border-box[^}]*min-width:\s*0[^}]*width:\s*100%/s,
+    );
+    expect(style).toMatch(
+      /\.save-form-vertical\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s,
+    );
+    expect(style).toMatch(
+      /\.save-form-vertical > \*\s*\{[^}]*grid-column:\s*1/s,
+    );
+    expect(style).toMatch(
+      /\.save-submit-button\s*\{[^}]*color:\s*var\(--paper\)[^}]*background:\s*var\(--signal\)/s,
+    );
+    expect(style).toMatch(
+      /\.save-submit-button:hover:not\(:disabled\)\s*\{[^}]*background:\s*var\(--ink\)/s,
+    );
+    expect(style).toMatch(
+      /\.save-submit-button:focus-visible\s*\{[^}]*outline:/s,
+    );
   });
 
   it('updates a resumed save and keeps its private story ID', async () => {

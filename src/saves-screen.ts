@@ -168,7 +168,8 @@ export function buildSaveForm(options: SaveFormOptions): HTMLFormElement {
   let savedMessage = '';
 
   const input = create('input', {
-    type: 'text', id: 'save-name', maxLength: MAX_SAVE_NAME_LENGTH, autocomplete: 'off',
+    type: 'text', id: 'save-name', className: 'save-name-input',
+    maxLength: MAX_SAVE_NAME_LENGTH, autocomplete: 'off',
     value: current?.save.name ?? options.suggestedName,
   });
   const status = create('p', { className: 'save-status', id: 'save-status' });
@@ -176,10 +177,10 @@ export function buildSaveForm(options: SaveFormOptions): HTMLFormElement {
   input.setAttribute('aria-describedby', status.id);
   const saveIcon = create('span', { className: 'save-icon' }, '↓');
   saveIcon.setAttribute('aria-hidden', 'true');
-  const saveButton = create('button', { type: 'submit' }, saveIcon,
+  const saveButton = create('button', { type: 'submit', className: 'save-submit-button' }, saveIcon,
     document.createTextNode('Save adventure'));
   saveButton.setAttribute('aria-label', 'Save adventure');
-  const form = create('form', { className: 'save-form', noValidate: true },
+  const form = create('form', { className: 'save-form save-form-vertical', noValidate: true },
     create('label', { htmlFor: input.id }, 'Save name'), input, saveButton, status);
   const showStatus = (): void => {
     const problems = [nameProblem, ...failures].filter(Boolean);
