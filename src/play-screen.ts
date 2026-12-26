@@ -53,6 +53,13 @@ export const playScreenTitle = 'Your adventure';
 export const unplayableMessage =
   'Sorry, this adventure can’t be played. Please try a different adventure.';
 
+function storyFactIsProved(
+  fact: AdventureStoryFact, stepsDone: readonly string[],
+): boolean {
+  return [fact.sourceStepId, ...fact.alternateStepIds ?? []]
+    .some((stepId) => stepsDone.includes(stepId));
+}
+
 /**
  * Describes the play screen for a state. Names come from discovered targets,
  * so nothing hidden from the player is shown. Neither argument is changed.
@@ -310,10 +317,10 @@ export function renderPlayScreen(
         ).replace(/^Recorded evidence:\s*/i, '')}`,
       }] : [];
     }), 'No evidence found yet.');
-    const provedFacts = storyFacts.filter(({ sourceStepId }) =>
-      state.stepsDone.includes(sourceStepId));
+    const provedFacts = storyFacts.filter((fact) =>
+      storyFactIsProved(fact, state.stepsDone));
     const caseSummary = `${provedFacts.length} of ${storyFacts.length} facts proved`;
-    const caseRows = storyFacts.filter(({ sourceStepId }) => !state.stepsDone.includes(sourceStepId))
+    const caseRows = storyFacts.filter((fact) => !storyFactIsProved(fact, state.stepsDone))
       .map((fact) => {
         if (!fact.question) throw new RangeError(`The Story fact "${fact.id}" needs an open question.`);
         return element('li', 'case-fact-pending',
@@ -439,8 +446,9 @@ export function renderPlayScreen(
         completion, pack, world, state, discoveredTargets(world, state), knownPlaces,
       )).join(' ')}`;
     }
-    const newFacts = storyFacts.filter(({ sourceStepId }) =>
-      state.stepsDone.includes(sourceStepId) && !previousState.stepsDone.includes(sourceStepId));
+    const newFacts = storyFacts.filter((fact) =>
+      storyFactIsProved(fact, state.stepsDone)
+      && !storyFactIsProved(fact, previousState.stepsDone));
     const additionalFacts = newFacts.map(({ claim }) => claim)
       .filter((claim) => !responseExplainsFact(response, claim, pack));
     if (additionalFacts.length) response += ` ${additionalFacts.join(' ')}`;

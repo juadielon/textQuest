@@ -91,6 +91,10 @@ export function validateWorld(world: AdventureWorld): void {
     for (const id of conditions.itemsHeld ?? []) requireId(items, id, 'item');
     for (const id of conditions.placesVisited ?? []) requireId(places, id, 'place');
     for (const id of conditions.stepsDone ?? []) requireId(steps, id, 'step');
+    for (const group of conditions.oneOfStepsDone ?? []) {
+      if (!group.length) throw new RangeError('A one-of step group cannot be empty.');
+      for (const id of group) requireId(steps, id, 'step');
+    }
     for (const id of conditions.cluesRevealed ?? []) requireId(clues, id, 'clue');
     for (const id of conditions.choicesMade ?? []) {
       if (!world.solution.steps.some((step) => step.choiceId === id)) {
@@ -187,6 +191,8 @@ function meetsConditions(
   return (conditions.itemsHeld ?? []).every((id) => state.itemsHeld.has(id))
     && (conditions.placesVisited ?? []).every((id) => state.placesVisited.has(id))
     && (conditions.stepsDone ?? []).every((id) => state.stepsDone.has(id))
+    && (conditions.oneOfStepsDone ?? []).every((group) =>
+      group.some((id) => state.stepsDone.has(id)))
     && (conditions.cluesRevealed ?? []).every((id) => state.cluesRevealed.has(id))
     && (conditions.choicesMade ?? []).every((id) => choicesMade?.has(id));
 }
@@ -234,44 +240,11 @@ function settleHere(
   for (const clue of world.clues) {
     if (clue.placeId === state.placeId) state.cluesRevealed.add(clue.id);
   }
-  const waiting = new Map<string, PuzzleStep[]>();
-  const missing = new Map<PuzzleStep, number>();
-  const ready: PuzzleStep[] = [];
-  const choicesMade = new Set(world.solution.steps.flatMap(({ id, choiceId }) =>
-    state.stepsDone.has(id) && choiceId !== undefined ? [choiceId] : []));
-  for (const step of automatic.get(state.placeId) ?? []) {
-    const { stepsDone = [], cluesRevealed = [], placesVisited = [] } = step.conditions;
-    // No other place is visited while settling here.
-    if (state.stepsDone.has(step.id)
-      || !placesVisited.every((id) => state.placesVisited.has(id))
-      || !(step.conditions.choicesMade ?? []).every((id) => choicesMade.has(id))) continue;
-    const needs = [
-      ...stepsDone.filter((id) => !state.stepsDone.has(id)).map((id) => `step:${id}`),
-      ...cluesRevealed.filter((id) => !state.cluesRevealed.has(id)).map((id) => `clue:${id}`),
-    ];
-    if (!needs.length) ready.push(step);
-    missing.set(step, needs.length);
-    for (const need of needs) {
-      const steps = waiting.get(need);
-      if (steps) steps.push(step);
-      else waiting.set(need, [step]);
-    }
-  }
-  for (let step = ready.pop(); step; step = ready.pop()) {
-    const gained = new Set([`step:${step.id}`]);
-    for (const effect of step.effects) {
-      if (effect.kind === 'reveal-clue' && !state.cluesRevealed.has(effect.clueId)) {
-        gained.add(`clue:${effect.clueId}`);
-      }
-    }
+  while (true) {
+    const step = automatic.get(state.placeId)?.find((entry) =>
+      !state.stepsDone.has(entry.id) && meetsConditions(world, state, entry.conditions));
+    if (!step) break;
     completeStep(state, step);
-    for (const fact of gained) {
-      for (const next of waiting.get(fact) ?? []) {
-        const left = missing.get(next)! - 1;
-        missing.set(next, left);
-        if (!left) ready.push(next);
-      }
-    }
   }
   return [state.placeId];
 }
@@ -305,7 +278,11 @@ export function canonicalPresentationChoiceIds(
 ): ReadonlyMap<string, string> {
   const referencedSteps = new Set([
     ...(world.solution.goal.conditions.stepsDone ?? []),
+    ...(world.solution.goal.conditions.oneOfStepsDone ?? []).flat(),
     ...world.solution.steps.flatMap(({ conditions }) => conditions.stepsDone ?? []),
+    ...world.solution.steps.flatMap(
+      ({ conditions }) => conditions.oneOfStepsDone ?? [],
+    ).flat(),
   ]);
   const groups = new Map<string, PuzzleStep[]>();
   for (const step of world.solution.steps) {

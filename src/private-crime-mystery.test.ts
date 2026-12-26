@@ -60,11 +60,14 @@ describe('the private crime mystery', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
       names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
-      storyFacts: privateCrimeMystery.proof.facts.map(({ id, claim, sourceStepId }) => ({
-        id,
-        claim,
-        sourceStepId,
-      })),
+      storyFacts: privateCrimeMystery.proof.facts.map(
+        ({ id, claim, sourceStepId, alternateStepIds }) => ({
+          id,
+          claim,
+          sourceStepId,
+          ...(alternateStepIds ? { alternateStepIds } : {}),
+        }),
+      ),
       choiceNames: privateCrimeMystery.decisionChoices.map(({ stepId, label, response }) => ({
         id: stepId,
         name: label,
@@ -98,4 +101,51 @@ describe('the private crime mystery', () => {
     );
     expect(ending.goalReached).toBe(true);
   }, 15_000);
+
+  it('can prove the case using only the corroborating evidence routes', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+      storyFacts: privateCrimeMystery.proof.facts.map(
+        ({ id, claim, sourceStepId, alternateStepIds }) => ({
+          id,
+          claim,
+          sourceStepId,
+          ...(alternateStepIds ? { alternateStepIds } : {}),
+        }),
+      ),
+      choiceNames: privateCrimeMystery.decisionChoices.map(({ stepId, label, response }) => ({
+        id: stepId,
+        name: label,
+        response,
+      })),
+    };
+    const commands = [
+      'go Control room',
+      'go Staff room',
+      'go Transmitter walk',
+      'go Staff room',
+      'go Control room',
+      'go Receiving room',
+      'go Station office',
+      'go Receiving room',
+      'go Tape archive',
+      'go Receiving room',
+      'go Station office',
+      'go Interview room',
+      'choose Present the complete case',
+    ];
+    const final = commands.reduce(
+      (state, command) => playCommand(world, state, command).state,
+      startPlay(world),
+    );
+
+    expect(final.goalReached).toBe(true);
+    for (const { sourceStepId } of privateCrimeMystery.evidenceRoutes) {
+      expect(final.stepsDone).not.toContain(sourceStepId);
+    }
+    for (const { corroboratingStepId } of privateCrimeMystery.evidenceRoutes) {
+      expect(final.stepsDone).toContain(corroboratingStepId);
+    }
+  });
 });

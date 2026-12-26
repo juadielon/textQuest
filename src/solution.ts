@@ -65,9 +65,13 @@ function deriveCommands(world: PlayWorld, start: PlayState): readonly string[] {
 }
 
 function requiredStepIds(world: PlayWorld): ReadonlySet<string> {
-  const requiredSteps = new Set(world.solution.goal.conditions.stepsDone ?? []);
+  const requiredSteps = new Set([
+    ...(world.solution.goal.conditions.stepsDone ?? []),
+    ...(world.solution.goal.conditions.oneOfStepsDone ?? []).flat(),
+  ]);
   for (const step of world.solution.steps) {
     for (const id of step.conditions.stepsDone ?? []) requiredSteps.add(id);
+    for (const id of (step.conditions.oneOfStepsDone ?? []).flat()) requiredSteps.add(id);
   }
   return requiredSteps;
 }

@@ -115,6 +115,8 @@ export interface PlayStoryFact {
   readonly id: string;
   readonly claim: string;
   readonly sourceStepId: string;
+  /** Other completed steps that establish the same fact. */
+  readonly alternateStepIds?: readonly string[];
 }
 
 /** Match old ID or authored names exactly, or use forgiving authored-name matching. */
@@ -455,6 +457,8 @@ function meets(world: PlayWorld, progress: Progress, conditions: Conditions): bo
   return (conditions.itemsHeld ?? []).every((id) => progress.itemsHeld.has(id))
     && (conditions.placesVisited ?? []).every((id) => progress.placesVisited.has(id))
     && (conditions.stepsDone ?? []).every((id) => progress.stepsDone.has(id))
+    && (conditions.oneOfStepsDone ?? []).every((group) =>
+      group.some((id) => progress.stepsDone.has(id)))
     && (conditions.cluesRevealed ?? []).every((id) => progress.cluesRevealed.has(id))
     && (conditions.choicesMade ?? []).every((id) => choicesMade?.has(id));
 }
@@ -1167,7 +1171,9 @@ function choiceChangesLogicalRoute(world: PlayWorld, stepId: string): boolean {
     choiceId === selected.choiceId);
   const groupStepIds = new Set(groupSteps.map(({ id }) => id));
   const goalDependsOnChoice = (world.solution.goal.conditions.stepsDone ?? [])
-    .some((id) => groupStepIds.has(id));
+    .some((id) => groupStepIds.has(id))
+    || (world.solution.goal.conditions.oneOfStepsDone ?? [])
+      .flat().some((id) => groupStepIds.has(id));
   const logicalStepDependsOnChoice = world.solution.steps.some((step) =>
     step.choiceId === undefined
     && (
@@ -1177,19 +1183,28 @@ function choiceChangesLogicalRoute(world: PlayWorld, stepId: string): boolean {
   return selected.effects.length > 0 || goalDependsOnChoice || logicalStepDependsOnChoice;
 }
 
+function storyFactProved(
+  fact: PlayStoryFact, stepsDone: ReadonlySet<string>,
+): boolean {
+  return [fact.sourceStepId, ...fact.alternateStepIds ?? []]
+    .some((stepId) => stepsDone.has(stepId));
+}
+
 // Case facts are ordered, while ordinary worlds may list dependent steps out of order.
 function nextHintStep(
   world: PlayWorld, progress: Progress,
 ): Pick<PuzzleStep, 'conditions' | 'placeId'> | undefined {
-  const fact = world.storyFacts?.find(({ sourceStepId }) =>
-    !progress.stepsDone.has(sourceStepId));
+  const fact = world.storyFacts?.find((entry) =>
+    !storyFactProved(entry, progress.stepsDone));
   if (fact) {
     const step = world.solution.steps.find(({ id }) => id === fact.sourceStepId);
     if (step) return step;
   }
   const remaining = world.solution.steps.filter(({ id }) => !progress.stepsDone.has(id));
   return remaining.find(({ conditions }) =>
-    (conditions.stepsDone ?? []).every((id) => progress.stepsDone.has(id)))
+    (conditions.stepsDone ?? []).every((id) => progress.stepsDone.has(id))
+      && (conditions.oneOfStepsDone ?? []).every((group) =>
+        group.some((id) => progress.stepsDone.has(id))))
     ?? remaining[0]
     ?? world.solution.goal;
 }
@@ -1210,6 +1225,10 @@ function hintRequirements(
   if ((step.conditions.stepsDone ?? []).some((id) => !progress.stepsDone.has(id))) {
     requirements.push(isCaseHint ? 'an earlier case fact' : 'an earlier step');
   }
+  if ((step.conditions.oneOfStepsDone ?? []).some((group) =>
+    group.every((id) => !progress.stepsDone.has(id)))) {
+    requirements.push(isCaseHint ? 'one route to an earlier case fact' : 'one earlier step');
+  }
   if (step.placeId !== progress.placeId) requirements.push('a different Place');
   return requirements;
 }
@@ -1217,7 +1236,7 @@ function hintRequirements(
 function hintSubject(world: PlayWorld, progress: Progress): string {
   const facts = world.storyFacts ?? [];
   if (!facts.length) return 'the next useful step';
-  return facts.every(({ sourceStepId }) => progress.stepsDone.has(sourceStepId))
+  return facts.every((fact) => storyFactProved(fact, progress.stepsDone))
     ? 'the final goal'
     : 'the next case fact';
 }
@@ -1269,7 +1288,7 @@ function hintTarget(world: PlayWorld, progress: Progress): string {
 
 function hintStageMessage(world: PlayWorld, progress: Progress, state: PlayState, stage: number): string {
   const facts = world.storyFacts ?? [];
-  const proved = facts.filter(({ sourceStepId }) => progress.stepsDone.has(sourceStepId)).length;
+  const proved = facts.filter((fact) => storyFactProved(fact, progress.stepsDone)).length;
   if (facts.length && stage === 1) {
     return `Case progress: ${proved} of ${facts.length} facts proved. `
       + capitalise(hintState(world, progress));

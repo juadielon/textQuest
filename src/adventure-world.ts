@@ -46,6 +46,11 @@ export interface Conditions {
   readonly placesVisited?: readonly string[];
   /** Puzzle steps that must be done. */
   readonly stepsDone?: readonly string[];
+  /**
+   * Groups of interchangeable steps. At least one step in every group must
+   * be done.
+   */
+  readonly oneOfStepsDone?: readonly (readonly string[])[];
   /** Clues the player must have found. */
   readonly cluesRevealed?: readonly string[];
   /** Mutually exclusive choice groups that the player must have answered. */

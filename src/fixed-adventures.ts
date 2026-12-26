@@ -32,6 +32,8 @@ export interface AdventureStoryFact {
   readonly id: string;
   readonly claim: string;
   readonly sourceStepId: string;
+  /** Other explicit routes that establish the same fact. */
+  readonly alternateStepIds?: readonly string[];
   /** The spoiler-safe question answered by this fact. */
   readonly question?: string;
   /** Named content entities established by this fact and reachable in the run. */
@@ -1650,7 +1652,19 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
         `The Story fact "${fact.id}" is not proved by an explicit player action.`,
       );
     }
-    if (!goalSteps.has(fact.sourceStepId)) {
+    for (const stepId of fact.alternateStepIds ?? []) {
+      if (!stepsById.has(stepId)) {
+        throw new RangeError(
+          `The Story fact "${fact.id}" has an unknown alternate source step.`,
+        );
+      }
+    }
+    const proofStepIds = [fact.sourceStepId, ...fact.alternateStepIds ?? []];
+    const goalGroup = (adventure.world.solution.goal.conditions.oneOfStepsDone ?? [])
+      .find((group) => group.includes(fact.sourceStepId));
+    if (!goalGroup
+      ? !goalSteps.has(fact.sourceStepId)
+      : !proofStepIds.every((stepId) => goalGroup.includes(stepId))) {
       throw new RangeError(`A winning route need not prove the Story fact "${fact.id}".`);
     }
     for (const entityRef of fact.entityRefs ?? []) {
@@ -1803,10 +1817,17 @@ function sameProsePart(left: string | EntityReference, right: string | EntityRef
 }
 
 function requiredGoalSteps(world: AdventureWorld): ReadonlySet<string> {
-  const required = new Set(world.solution.goal.conditions.stepsDone ?? []);
+  const required = new Set([
+    ...(world.solution.goal.conditions.stepsDone ?? []),
+    ...(world.solution.goal.conditions.oneOfStepsDone ?? []).flat(),
+  ]);
   const byId = new Map(world.solution.steps.map((step) => [step.id, step]));
   for (const stepId of required) {
-    for (const dependency of byId.get(stepId)?.conditions.stepsDone ?? []) {
+    const conditions = byId.get(stepId)?.conditions;
+    for (const dependency of [
+      ...(conditions?.stepsDone ?? []),
+      ...(conditions?.oneOfStepsDone ?? []).flat(),
+    ]) {
       required.add(dependency);
     }
   }

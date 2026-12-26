@@ -355,13 +355,15 @@ const pack = {
     ],
     conditions: {
       stepsDone: [
-        'check-playback',
-        'confirm-timeline',
-        'prove-forgery',
-        'verify-access',
-        'match-fabric',
-        'link-voice',
         'present-complete-case',
+      ],
+      oneOfStepsDone: [
+        ['check-playback', 'confirm-console'],
+        ['confirm-timeline', 'confirm-clock'],
+        ['prove-forgery', 'confirm-accounts'],
+        ['verify-access', 'confirm-key'],
+        ['match-fabric', 'confirm-coat'],
+        ['link-voice', 'confirm-slate'],
       ],
     },
   }],
@@ -373,7 +375,14 @@ const pack = {
       { id: 'verify-access', placeId: 'staff-room', conditions: { itemsHeld: ['service-key-tag'] }, effects: [{ kind: 'reveal-clue', clueId: 'route-evidence' }] },
       { id: 'match-fabric', placeId: 'staff-room', conditions: { itemsHeld: ['green-thread'], cluesRevealed: ['issued-coat-record', 'coat-label-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'fabric-link' }] },
       { id: 'link-voice', placeId: 'tape-archive', conditions: { itemsHeld: ['voice-note'], stepsDone: ['prove-forgery'] }, effects: [{ kind: 'reveal-clue', clueId: 'voice-print' }] },
-      { id: 'present-complete-case', placeId: 'interview-room', conditions: { stepsDone: ['check-playback', 'confirm-timeline', 'prove-forgery', 'verify-access', 'match-fabric', 'link-voice'] }, effects: [{ kind: 'end-adventure', endingId: 'case-closed' }] },
+      { id: 'present-complete-case', placeId: 'interview-room', conditions: { oneOfStepsDone: [
+        ['check-playback', 'confirm-console'],
+        ['confirm-timeline', 'confirm-clock'],
+        ['prove-forgery', 'confirm-accounts'],
+        ['verify-access', 'confirm-key'],
+        ['match-fabric', 'confirm-coat'],
+        ['link-voice', 'confirm-slate'],
+      ] }, effects: [{ kind: 'end-adventure', endingId: 'case-closed' }] },
       { id: 'confirm-console', placeId: 'control-room', conditions: { cluesRevealed: ['console-printout-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'console-check' }] },
       { id: 'confirm-clock', placeId: 'control-room', conditions: { cluesRevealed: ['rebroadcast-slip-record', 'clock-photo-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'clock-check' }] },
       { id: 'confirm-accounts', placeId: 'station-office', conditions: { cluesRevealed: ['bank-advice-record', 'rights-docket-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'accounts-check' }] },
@@ -388,14 +397,14 @@ const pack = {
     goal: {
       placeId: 'interview-room',
       conditions: {
-        stepsDone: [
-          'check-playback',
-          'confirm-timeline',
-          'prove-forgery',
-          'verify-access',
-          'match-fabric',
-          'link-voice',
-          'present-complete-case',
+        stepsDone: ['present-complete-case'],
+        oneOfStepsDone: [
+          ['check-playback', 'confirm-console'],
+          ['confirm-timeline', 'confirm-clock'],
+          ['prove-forgery', 'confirm-accounts'],
+          ['verify-access', 'confirm-key'],
+          ['match-fabric', 'confirm-coat'],
+          ['link-voice', 'confirm-slate'],
         ],
       },
     },
@@ -408,6 +417,7 @@ const facts = [
     question: 'Was the final broadcast really live?',
     claim: 'The final speech was a recording, not a live broadcast.',
     sourceStepId: 'check-playback',
+    alternateStepIds: ['confirm-console'],
     entityRefs: [{ kind: 'item', id: 'transmission-log' }],
   },
   {
@@ -415,6 +425,7 @@ const facts = [
     question: 'When did Elias die?',
     claim: 'Elias died before the final speech went to air.',
     sourceStepId: 'confirm-timeline',
+    alternateStepIds: ['confirm-clock'],
     entityRefs: [{ kind: 'clue', id: 'broken-watch-record' }],
   },
   {
@@ -422,6 +433,7 @@ const facts = [
     question: 'Why was Elias going to challenge someone at the station?',
     claim: 'The station’s rights payments had been deliberately redirected.',
     sourceStepId: 'prove-forgery',
+    alternateStepIds: ['confirm-accounts'],
     entityRefs: [{ kind: 'item', id: 'royalty-sheet' }, { kind: 'clue', id: 'original-approval-record' }],
   },
   {
@@ -429,6 +441,7 @@ const facts = [
     question: 'How could someone reach the walk without being seen?',
     claim: 'The signed service key gave the producer an unobserved route to the walk.',
     sourceStepId: 'verify-access',
+    alternateStepIds: ['confirm-key'],
     entityRefs: [{ kind: 'item', id: 'service-key-tag' }, { kind: 'character', id: 'nia-bell' }],
   },
   {
@@ -436,6 +449,7 @@ const facts = [
     question: 'Who was at the damaged rail?',
     claim: 'The torn fibre and coat label put Nia Bell at the damaged rail.',
     sourceStepId: 'match-fabric',
+    alternateStepIds: ['confirm-coat'],
     entityRefs: [
       { kind: 'item', id: 'green-thread' },
       { kind: 'clue', id: 'issued-coat-record' },
@@ -448,6 +462,7 @@ const facts = [
     question: 'Why did Elias ask for the final confrontation?',
     claim: 'Elias’s recorded warning named the person he feared and the announcement he planned.',
     sourceStepId: 'link-voice',
+    alternateStepIds: ['confirm-slate'],
     entityRefs: [{ kind: 'item', id: 'voice-note' }, { kind: 'character', id: 'nia-bell' }],
   },
 ] as const satisfies readonly AdventureStoryFact[];
