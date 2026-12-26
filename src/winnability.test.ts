@@ -106,6 +106,65 @@ describe('checkWinnability', () => {
     });
   }, 20_000);
 
+  it('keeps one state marker when a presentation choice unlocks another choice', () => {
+    const steps = [
+      {
+        id: 'hear-first', placeId: 'gate', conditions: {},
+        effects: [], choiceId: 'approach',
+      },
+      {
+        id: 'records-first', placeId: 'gate', conditions: {},
+        effects: [], choiceId: 'approach',
+      },
+      {
+        id: 'open-treatment', placeId: 'gate',
+        conditions: { choicesMade: ['approach'] },
+        effects: [], choiceId: 'treatment',
+      },
+      {
+        id: 'formal-treatment', placeId: 'gate',
+        conditions: { choicesMade: ['approach'] },
+        effects: [], choiceId: 'treatment',
+      },
+    ];
+    const checked = world({
+      solution: {
+        steps,
+        goal: { placeId: 'goal', conditions: {} },
+      },
+    });
+
+    expect(checkWinnability(checked)).toMatchObject({
+      winnable: true,
+      unreachableStepIds: [],
+    });
+  });
+
+  it('collapses a choice that only reveals unreferenced feedback', () => {
+    const checked = world({
+      clues: [{ id: 'feedback' }],
+      solution: {
+        steps: [
+          {
+            id: 'give-feedback', placeId: 'gate', conditions: {},
+            effects: [{ kind: 'reveal-clue', clueId: 'feedback' }],
+            choiceId: 'response',
+          },
+          {
+            id: 'keep-going', placeId: 'gate', conditions: {},
+            effects: [], choiceId: 'response',
+          },
+        ],
+        goal: { placeId: 'goal', conditions: {} },
+      },
+    });
+
+    expect(checkWinnability(checked)).toMatchObject({
+      winnable: true,
+      unreachableStepIds: [],
+    });
+  });
+
   it('does not settle an automatic step until its choice group is complete', () => {
     const checked = world({
       exits: [],

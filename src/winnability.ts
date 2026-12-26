@@ -270,16 +270,21 @@ function stateKey(
   relevantClueIds: ReadonlySet<string>,
   canonicalProofStepIds: ReadonlyMap<string, string>,
   presentationChoiceIds: ReadonlyMap<string, string>,
+  requiredPresentationChoiceIds: ReadonlySet<string>,
 ): string {
   return JSON.stringify([
     areaId,
     [...state.itemsHeld].sort(),
     [...state.placesVisited].sort(),
     [...state.stepsDone]
-      // Presentation-only choices still get marked reachable, but they do not
-      // create a new mechanical state for every independent group.
-      .filter((id) => !presentationChoiceIds.has(id))
-      .map((id) => canonicalProofStepIds.get(id) ?? id).sort(),
+      .flatMap((id) => {
+        const presentationId = presentationChoiceIds.get(id);
+        if (presentationId) {
+          return requiredPresentationChoiceIds.has(presentationId)
+            ? [presentationId] : [];
+        }
+        return [canonicalProofStepIds.get(id) ?? id];
+      }).sort(),
     [...state.cluesRevealed].filter((id) => relevantClueIds.has(id)).sort(),
     [...state.unlockedExits].sort(),
   ]);
@@ -315,6 +320,10 @@ function canonicalProofStepIds(
 export function canonicalPresentationChoiceIds(
   world: AdventureWorld,
 ): ReadonlyMap<string, string> {
+  const relevantClueIds = new Set([
+    ...(world.solution.goal.conditions.cluesRevealed ?? []),
+    ...world.solution.steps.flatMap(({ conditions }) => conditions.cluesRevealed ?? []),
+  ]);
   const conditionSets = [
     world.solution.goal.conditions,
     ...world.solution.steps.map(({ conditions }) => conditions),
@@ -322,10 +331,6 @@ export function canonicalPresentationChoiceIds(
   const referencedSteps = new Set([
     ...conditionSets.flatMap((conditions) => conditions.stepsDone ?? []),
     ...conditionSets.flatMap((conditions) => conditions.oneOfStepsDone ?? []).flat(),
-    ...conditionSets.flatMap((conditions) => conditions.choicesMade ?? []).flatMap(
-      (choiceId) => world.solution.steps.flatMap((step) =>
-        step.choiceId === choiceId ? [step.id] : []),
-    ),
   ]);
   const groups = new Map<string, PuzzleStep[]>();
   for (const step of world.solution.steps) {
@@ -340,10 +345,11 @@ export function canonicalPresentationChoiceIds(
     if (steps.length < 2 || steps.some(({ id }) => referencedSteps.has(id))) continue;
     const [first] = steps;
     const conditions = JSON.stringify(first.conditions);
-    if (first.effects.length
-      || steps.some((step) => step.placeId !== first.placeId
-        || step.effects.length > 0
-        || JSON.stringify(step.conditions) !== conditions)) continue;
+    const presentationOnly = (step: PuzzleStep) => step.effects.every((effect) =>
+      effect.kind === 'reveal-clue' && !relevantClueIds.has(effect.clueId));
+    if (steps.some((step) => step.placeId !== first.placeId
+      || !presentationOnly(step)
+      || JSON.stringify(step.conditions) !== conditions)) continue;
     for (const step of steps) canonicalIds.set(step.id, first.id);
   }
   return canonicalIds;
@@ -369,6 +375,17 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
   validateWorld(world);
   const links = linksFor(world);
   const canonicalStepIds = canonicalPresentationChoiceIds(world);
+  const requiredChoiceIds = new Set([
+    ...(world.solution.goal.conditions.choicesMade ?? []),
+    ...world.solution.steps.flatMap(({ conditions }) => conditions.choicesMade ?? []),
+  ]);
+  const requiredPresentationChoiceIds = new Set(
+    world.solution.steps.flatMap((step) => {
+      const canonicalId = canonicalStepIds.get(step.id);
+      return canonicalId && step.choiceId && requiredChoiceIds.has(step.choiceId)
+        ? [canonicalId] : [];
+    }),
+  );
   const queue: SearchState[] = [{
     placeId: world.startPlaceId,
     itemsHeld: new Set(),
@@ -393,6 +410,7 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
     relevantClueIds,
     searchStepIds,
     canonicalStepIds,
+    requiredPresentationChoiceIds,
   ));
   const reachableSteps = new Set<string>();
   const reachedEndings = new Set<string>();
@@ -418,6 +436,7 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
       relevantClueIds,
       searchStepIds,
       canonicalStepIds,
+      requiredPresentationChoiceIds,
     );
     const sources = ledFrom.get(nextKey);
     if (sources) {
@@ -443,6 +462,7 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
       relevantClueIds,
       searchStepIds,
       canonicalStepIds,
+      requiredPresentationChoiceIds,
     );
     if (seen.has(key)) continue;
     seen.add(key);
