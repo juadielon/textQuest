@@ -42,7 +42,11 @@ describe('the private crime mystery', () => {
   }, 20_000);
 
   it('gives every critical deduction a reachable corroborating evidence route', () => {
-    const result = checkWinnability(privateCrimeMystery.world);
+    const endingConditions = privateCrimeMystery.plot.endingIds.flatMap((endingId) => {
+      const ending = privateCrimeMystery.pack.endings.find(({ id }) => id === endingId);
+      return ending ? [ending.conditions] : [];
+    });
+    const result = checkWinnability(privateCrimeMystery.world, endingConditions);
     expect(result).not.toHaveProperty('tooLarge');
     expect(result.winnable).toBe(true);
     if ('tooLarge' in result) return;
