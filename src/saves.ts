@@ -24,6 +24,8 @@ export interface AdventureSave {
   readonly name: string;
   /** The private stable ID for the one authored story in this save. */
   readonly storyId: `story-${string}`;
+  /** The authored content version needed for exact command replay. */
+  readonly contentVersion: number;
   /** Every command the player typed, oldest first, exactly as entered. */
   readonly commands: readonly string[];
   /** When the save was first made, as an ISO 8601 UTC time. */
@@ -69,7 +71,8 @@ export class SaveError extends Error {
 }
 
 const isoTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-const saveKeys = ['name', 'storyId', 'commands', 'createdAt', 'updatedAt'] as const;
+const saveKeys = ['name', 'storyId', 'contentVersion', 'commands', 'createdAt', 'updatedAt'] as const;
+const legacySaveKeys = ['name', 'storyId', 'commands', 'createdAt', 'updatedAt'] as const;
 // Typed commands and names are single lines, so control characters only
 // appear in damaged or crafted files.
 const controlCharacterPattern = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
@@ -104,6 +107,14 @@ function readStoryId(value: unknown): `story-${string}` {
     throw damaged('the private story ID is not supported.');
   }
   return value as `story-${string}`;
+}
+
+function readContentVersion(value: unknown, storyId: `story-${string}`): number {
+  const expected = storyCatalogue.contentVersionForId(storyId);
+  if (!Number.isSafeInteger(value) || value !== expected) {
+    throw damaged('the private story content version is not supported.');
+  }
+  return expected;
 }
 
 function readCommands(value: unknown): string[] {
@@ -156,6 +167,13 @@ export function validateSave(value: unknown): AdventureSave {
     throw damaged('it does not hold a save.');
   }
   const keys = Object.keys(value);
+  if (
+    keys.length === legacySaveKeys.length
+    && legacySaveKeys.every((key) => keys.includes(key))
+  ) {
+    readStoryId(value.storyId);
+    throw damaged('this save uses an older story version and cannot be resumed safely.');
+  }
   if (keys.length !== saveKeys.length || saveKeys.some((key) => !keys.includes(key))) {
     throw damaged('it does not match the current save format.');
   }
@@ -166,10 +184,12 @@ export function validateSave(value: unknown): AdventureSave {
     throw damaged('the updated time is earlier than the created time.');
   }
 
+  const storyId = readStoryId(value.storyId);
   const commands = readCommands(value.commands);
   return {
     name: readName(value.name),
-    storyId: readStoryId(value.storyId),
+    storyId,
+    contentVersion: readContentVersion(value.contentVersion, storyId),
     commands,
     createdAt,
     updatedAt,
@@ -193,9 +213,11 @@ export function createSave(
   now: Date = new Date(),
 ): AdventureSave {
   const time = now.toISOString();
+  const checkedStoryId = readStoryId(storyId);
   return validateSave({
     name,
-    storyId,
+    storyId: checkedStoryId,
+    contentVersion: storyCatalogue.contentVersionForId(checkedStoryId),
     commands,
     createdAt: time,
     updatedAt: time,

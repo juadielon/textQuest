@@ -30,6 +30,8 @@ export interface StoryCardMetadata {
 export interface PrivateStory extends AuthoredAdventure {
   /** The stable ID used by internal saves and catalogue selection. */
   readonly id: `story-${string}`;
+  /** The authored content version that a save can replay exactly. */
+  readonly contentVersion: number;
   /** Metadata safe to show before the player starts. */
   readonly metadata: StoryCardMetadata;
   /** Hidden authoring evidence proving each critical deduction is redundant. */
@@ -62,6 +64,15 @@ export interface StoryCatalogue {
    * @returns True when the catalogue owns that ID.
    */
   hasId(id: string): boolean;
+
+  /**
+   * Returns the authored content version that owns the given private ID.
+   *
+   * @param id - The private stable story ID to check.
+   * @returns The content version used by saves for that ID.
+   * @throws RangeError if the ID is not in the catalogue.
+   */
+  contentVersionForId(id: string): number;
 
   /**
    * Resolves a card title to one detached, complete authored story.
@@ -113,6 +124,9 @@ function validateStoryBoundary(story: PrivateStory): void {
   if (!isRecord(story) || !storyIdPattern.test(story.id)) {
     throw new RangeError('Each story needs a stable private ID.');
   }
+  if (!Number.isSafeInteger(story.contentVersion) || story.contentVersion < 1) {
+    throw new RangeError('Each story needs a stable content version.');
+  }
   validateMetadata(story.metadata);
   if (
     !isRecord(story.pack)
@@ -162,6 +176,13 @@ export function createStoryCatalogue(
       structuredClone(metadata)),
     hasId(id) {
       return catalogueStories.some((entry) => entry.id === id);
+    },
+    contentVersionForId(id) {
+      const story = catalogueStories.find((entry) => entry.id === id);
+      if (!story) {
+        throw new RangeError('Choose a story from the catalogue.');
+      }
+      return story.contentVersion;
     },
     select(title) {
       const story = catalogueStories.find((entry) =>

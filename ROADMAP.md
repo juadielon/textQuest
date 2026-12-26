@@ -162,8 +162,10 @@ or import save files. Invalid files and storage errors are reported clearly.
 
 **Depends on:** Milestones 3 and 5.
 
-A save stores the private story ID and typed commands. Replaying commands into
-the selected story is covered by unit tests.
+A save stores the private story ID, its authored content version and typed
+commands. Replaying commands into the selected story is covered by unit tests.
+Saves from a changed content version are rejected clearly when automatic
+replay cannot preserve the old progress safely.
 Successful commands autosave during play, including undo and restore, while failed
 commands leave the save unchanged. Players see their saves listed and resume
 one by replaying its commands. Delete

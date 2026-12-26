@@ -102,10 +102,11 @@ function messageOf(action: () => unknown): string {
 }
 
 describe('saves', () => {
-  it('holds a name, storyId, commands and timestamps', () => {
+  it('holds a name, story ID, content version, commands and timestamps', () => {
     expect(sampleSave()).toEqual({
       name: 'Lighthouse trip',
       storyId,
+      contentVersion: privateCrimeMystery.contentVersion,
       commands: ['look', 'go north'],
       createdAt: '2026-10-12T04:00:00.000Z',
       updatedAt: '2026-10-12T04:00:00.000Z',
@@ -135,6 +136,31 @@ describe('saves', () => {
   it('round-trips through export and import', () => {
     const save = sampleSave();
     expect(importSaveFile(exportSaveFile(save))).toEqual(save);
+  });
+
+  it('rejects a pre-change in-progress story history clearly before replay', () => {
+    const legacy = {
+      name: 'Broadcast notes',
+      storyId,
+      commands: ['go Control room', 'use Evidence notebook'],
+      createdAt: '2026-10-12T04:00:00.000Z',
+      updatedAt: '2026-10-12T05:00:00.000Z',
+    };
+
+    expect(problemOf(() => importSaveFile(JSON.stringify(legacy)))).toBe('malformed');
+    expect(messageOf(() => importSaveFile(JSON.stringify(legacy))))
+      .toContain('older story version');
+  });
+
+  it('rejects a save made for a different content version', () => {
+    const save = {
+      ...sampleSave(),
+      contentVersion: privateCrimeMystery.contentVersion - 1,
+    };
+
+    expect(problemOf(() => validateSave(save))).toBe('malformed');
+    expect(messageOf(() => validateSave(save)))
+      .toContain('content version is not supported');
   });
 
   it('validates a story ID without selecting and cloning the story', () => {
@@ -412,6 +438,29 @@ describe('save store', () => {
       { id: idFor(7), snapshot: 'broken', status: 'unreadable', message: expect.stringMatching(/damaged/) },
     ]);
     expect(storage.items.size).toBe(4);
+  });
+
+  it('keeps a legacy story save unreadable and unchanged', () => {
+    const { storage, store } = setUp();
+    const id = idFor(7);
+    const legacy = JSON.stringify({
+      name: 'Old broadcast',
+      storyId,
+      commands: ['go Control room', 'use Evidence notebook'],
+      createdAt: '2026-10-12T04:00:00.000Z',
+      updatedAt: '2026-10-12T05:00:00.000Z',
+    });
+    const key = SAVE_KEY_PREFIX + id;
+    storage.setItem(key, legacy);
+
+    expect(store.list()).toEqual([{
+      id,
+      snapshot: legacy,
+      status: 'unreadable',
+      message: expect.stringContaining('older story version'),
+    }]);
+    expect(problemOf(() => store.load(id))).toBe('malformed');
+    expect(storage.items.get(key)).toBe(legacy);
   });
 
   it('exports JSON and imports it as a new save without changing existing saves', () => {

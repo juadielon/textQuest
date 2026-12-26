@@ -48,7 +48,7 @@ describe('the private story boundary', () => {
     expect(target.querySelector('#adventure-link')).toBeNull();
   });
 
-  it('round-trips saves with only the private story ID and rejects old saves', () => {
+  it('round-trips saves with the private story identity and content version', () => {
     const save = createSave(
       'Broadcast notes',
       privateCrimeMystery.id,
@@ -58,6 +58,7 @@ describe('the private story boundary', () => {
 
     expect(save).not.toHaveProperty('settings');
     expect(save.storyId).toBe(privateCrimeMystery.id);
+    expect(save.contentVersion).toBe(privateCrimeMystery.contentVersion);
     expect(importSaveFile(exportSaveFile(save))).toEqual(save);
     expect(() => validateSave({
       ...save,

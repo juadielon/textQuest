@@ -292,14 +292,16 @@ description, release notes and this spec must stay spoiler-free.
 
 ## Save and resume requirements
 
-- [SV-1] A save stores the private stable story ID and the complete command
-  history or equivalent deterministic progress needed to reconstruct play.
+- [SV-1] A save stores the private stable story ID, its authored content
+  version and the complete command history or equivalent deterministic
+  progress needed to reconstruct play.
 - [SV-2] A save never contains a public share word or Adventure link.
 - [SV-3] Resuming selects the exact saved catalogue entry.
 - [SV-4] Undo, choices, reactive prose, recovery points and disclosed
   testimony restore to the same state.
-- [SV-5] A damaged or unsupported save is reported clearly and not silently
-  replaced.
+- [SV-5] A damaged or unsupported save, including one from a content version
+  that cannot replay its progress exactly, is reported clearly and not
+  silently replaced.
 - [SV-6] Development saves for the retired catalogue are rejected or
   ignored; no compatibility migration is required.
 - [SV-7] Restoring or creating a save never silently overwrites a different
