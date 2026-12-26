@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { validateAuthoredAdventure } from './fixed-adventures';
 import { checkWinnability } from './winnability';
 import { worldNamesFrom } from './content/world-names';
-import { matchingEnding } from './content/story';
-import { playCommand, startPlay, type PlayWorld } from './engine/play';
+import { matchingEnding, matchesStoryConditions } from './content/story';
+import {
+  availableConversationTopics,
+  playCommand,
+  replayCommands,
+  startPlay,
+  type PlayWorld,
+} from './engine/play';
 import { findWinningCommands } from './solution';
 import { privateCrimeMystery } from './private-crime-mystery';
 
@@ -131,6 +137,12 @@ describe('the private crime mystery', () => {
     expect(incompleteConclusion.state.goalReached).toBe(false);
     expect(incompleteConclusion.state).not.toBe(wrongAccusation.state);
     expect(incompleteConclusion.message).toContain('Keep investigating.');
+    expect(replayCommands(world, [
+      'go Station office',
+      'go Interview room',
+      'choose Accuse the journalist',
+      'choose Present an incomplete account',
+    ])).toStrictEqual(incompleteConclusion.state);
 
     const route = findWinningCommands(world, incompleteConclusion.state);
     expect(route.length).toBeGreaterThan(0);
@@ -141,6 +153,111 @@ describe('the private crime mystery', () => {
     );
     expect(ending.goalReached).toBe(true);
   }, 15_000);
+
+  it.each([
+    ['Hear Nia’s account first', 'hear-nia-first', 'nia-records-first'],
+    ['Check the station records first', 'keep-nia-records-first', 'nia-heard-first'],
+  ])('keeps the %s choice deterministic and changes later story prose', (
+    topicLabel,
+    selectedStepId,
+    closedTopicId,
+  ) => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    let state = playCommand(world, startPlay(world), 'go Control room').state;
+
+    expect(availableConversationTopics(world, state, 'nia-bell').map(({ label }) => label))
+      .toEqual(expect.arrayContaining([
+        'Hear Nia’s account first',
+        'Check the station records first',
+      ]));
+    const chosen = playCommand(world, state, `talk to Nia Bell about ${topicLabel}`);
+    state = chosen.state;
+
+    expect(state.stepsDone).toContain(selectedStepId);
+    expect(availableConversationTopics(world, state, 'nia-bell').map(({ id }) => id))
+      .not.toContain(closedTopicId);
+    const interviewRoom = privateCrimeMystery.pack.places.find(
+      ({ id }) => id === 'interview-room',
+    )!;
+    const laterScene = (interviewRoom.descriptionVariants ?? []).find(({ conditions }) =>
+      conditions.stepsDone?.includes(selectedStepId));
+    const laterConversation = privateCrimeMystery.pack.characters
+      .find(({ id }) => id === 'mara-fen')!
+      .conversations!.find(({ id }) => id === 'mara-threat')!
+      .responseVariants?.find(({ conditions }) =>
+        conditions.stepsDone?.includes(selectedStepId));
+    expect(laterScene).toBeDefined();
+    expect(laterConversation).toBeDefined();
+    if (!laterScene || !laterConversation) {
+      throw new Error('The selected choice needs later scene and Conversation prose.');
+    }
+
+    expect(matchesStoryConditions(
+      privateCrimeMystery.pack,
+      laterScene.conditions,
+      state,
+    )).toBe(true);
+    expect(matchesStoryConditions(
+      privateCrimeMystery.pack,
+      laterConversation.conditions,
+      state,
+    )).toBe(true);
+    expect(playCommand(world, state, 'undo').state.stepsDone).not.toContain(selectedStepId);
+    expect(replayCommands(world, [
+      'go Control room',
+      `talk to Nia Bell about ${topicLabel}`,
+    ])).toMatchObject({
+      stepsDone: expect.arrayContaining([selectedStepId]),
+      turns: 2,
+    });
+  });
+
+  it.each([
+    ['Let Nia hear the complete case', 'give-nia-final-voice', 'case-closed-heard'],
+    ['Keep the final account formal', 'keep-final-account-formal', 'case-closed-formal'],
+  ])('keeps %s in the same replayable Ending proof', (
+    topicLabel,
+    selectedStepId,
+    endingId,
+  ) => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    let state = playCommand(world, startPlay(world), 'go Station office').state;
+
+    expect(availableConversationTopics(world, state, 'owen-reed').map(({ label }) => label))
+      .toEqual(expect.arrayContaining([
+        'Let Nia hear the complete case',
+        'Keep the final account formal',
+      ]));
+    state = playCommand(
+      world,
+      state,
+      `talk to Owen Reed about ${topicLabel}`,
+    ).state;
+    expect(state.stepsDone).toContain(selectedStepId);
+
+    const route = findWinningCommands(world, state);
+    const ending = route.reduce(
+      (current, command) => playCommand(world, current, command).state,
+      state,
+    );
+    expect(matchingEnding(
+      privateCrimeMystery.pack,
+      privateCrimeMystery.plot,
+      ending,
+    )?.id).toBe(endingId);
+    expect(playCommand(world, state, 'undo').state.stepsDone)
+      .not.toContain(selectedStepId);
+    expect(replayCommands(world, [
+      'go Station office',
+      `talk to Owen Reed about ${topicLabel}`,
+    ]).stepsDone).toContain(selectedStepId);
+  });
 
   it('can prove the case using only the corroborating evidence routes', () => {
     const world: PlayWorld = {

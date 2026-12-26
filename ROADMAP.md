@@ -126,6 +126,10 @@ treatment choices ([issue #155](https://github.com/juadielon/textQuest/issues/15
 Failure endings stay refused until checkpoint recovery
 ([issue #82](https://github.com/juadielon/textQuest/issues/82)). This play
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
+The private crime mystery now uses deterministic Conversation choices to
+change later testimony, scene prose and Ending treatment without changing its
+required proof. Wrong and incomplete conclusions remain ordinary, replayable
+progress rather than endings, so the player can keep investigating.
 
 The complete fixed Silver Teapot Scenario bundle is built from
 [issue #125](https://github.com/juadielon/textQuest/issues/125) and

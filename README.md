@@ -93,6 +93,11 @@ cover the implemented branches. The release-loop test in
 choice groups and checks the shared panels, Conversation controls, Ending,
 save/resume and undo state. Release acceptance still awaits the required
 human blind playtests and checks with a real screen reader.
+The private crime-mystery source uses the same deterministic choice state for
+an investigation approach and the final treatment of its responsible
+Character. Both choices remain replayable and undoable, and its wrong or
+incomplete conclusions leave the run open. Its complete case still leads to
+the same required proof and every treatment Ending is linked to that proof.
 Failure endings remain blocked until checkpoint recovery is available. There
 is no turn-based combat.
 

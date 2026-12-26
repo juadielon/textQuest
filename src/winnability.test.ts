@@ -76,8 +76,8 @@ describe('checkWinnability', () => {
     });
   });
 
-  it('collapses equivalent presentation-only choice branches', () => {
-    const steps = Array.from({ length: 12 }, (_, index) => [
+  it('does not multiply search states for presentation-only choice groups', () => {
+    const steps = Array.from({ length: 24 }, (_, index) => [
       {
         id: `kind-${index}`,
         placeId: 'gate',

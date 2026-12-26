@@ -128,10 +128,20 @@ const pack = {
       id: 'interview-room',
       name: 'Interview room',
       description: ['A plain table faces five empty chairs. Every answer from the station has led here.'],
-      descriptionVariants: [{
-        conditions: { stepsDone: ['link-voice', 'verify-access', 'confirm-timeline'] },
-        text: ['The interviews are no longer separate stories. A single account is strong enough to answer every central question.'],
-      }],
+      descriptionVariants: [
+        {
+          conditions: { stepsDone: ['hear-nia-first'] },
+          text: ['Nia’s account is on record beside the evidence. The plain table now feels like a place for her answer to be tested, not assumed.'],
+        },
+        {
+          conditions: { stepsDone: ['keep-nia-records-first'] },
+          text: ['The station records have kept the questions in order. At the plain table, every account will have to fit them.'],
+        },
+        {
+          conditions: { stepsDone: ['link-voice', 'verify-access', 'confirm-timeline'] },
+          text: ['The interviews are no longer separate stories. A single account is strong enough to answer every central question.'],
+        },
+      ],
     },
   ],
   exits: [
@@ -175,6 +185,30 @@ const pack = {
           aliases: ['the money', 'money explanation', 'accounts theory'],
           response: ['The accounts worry her, but anger about money does not by itself explain the scene. Look for where the records meet the final transmission.'],
         },
+        {
+          id: 'nia-heard-first',
+          label: 'Hear Nia’s account first',
+          aliases: ['hear Nia first', 'Nia account'],
+          choiceStepId: 'hear-nia-first',
+          response: ['“You can check every word against the records,” Nia says. “I will give you the full sequence now, while it is still fresh.”'],
+        },
+        {
+          id: 'nia-records-first',
+          label: 'Check the station records first',
+          aliases: ['records first', 'check Nia against records'],
+          choiceStepId: 'keep-nia-records-first',
+          response: ['“Then start with the handover log,” Nia says. “I do not want my version standing where the station’s records should be.”'],
+        },
+      ],
+      testimony: [
+        {
+          sourceStepId: 'hear-nia-first',
+          summary: ['Nia asked for her account to be recorded while the station evidence was checked against it.'],
+        },
+        {
+          sourceStepId: 'keep-nia-records-first',
+          summary: ['Nia asked for the station records to be checked before her account shaped the investigation.'],
+        },
       ],
     },
     {
@@ -210,6 +244,16 @@ const pack = {
           label: 'The planned announcement',
           aliases: ['announcement', 'interview'],
           response: ['“He had a recording ready,” Mara says. “Not a story about the station. A story about someone on it.”'],
+          responseVariants: [
+            {
+              conditions: { stepsDone: ['hear-nia-first'] },
+              text: ['“You have heard Nia’s account,” Mara says. “Now set it beside the recording Elias kept for the solicitor. He was ready to name one person on the station.”'],
+            },
+            {
+              conditions: { stepsDone: ['keep-nia-records-first'] },
+              text: ['“Keep the order intact,” Mara says. “Elias’s recording and the station records should be tested together before anyone’s account sets the conclusion.”'],
+            },
+          ],
         },
         {
           id: 'mara-wrong-accusation',
@@ -236,6 +280,20 @@ const pack = {
             conditions: { cluesRevealed: ['forged-payments'] },
             text: ['“Nia approved the form,” Owen finally says. “Elias found the original on the desk this afternoon.”'],
           }],
+        },
+        {
+          id: 'owen-nia-voice',
+          label: 'Let Nia hear the complete case',
+          aliases: ['hear the complete case', 'give Nia a final voice'],
+          choiceStepId: 'give-nia-final-voice',
+          response: ['“Put the full account in front of her,” Owen says. “She should hear every proved part and answer it without the gaps being filled in for her.”'],
+        },
+        {
+          id: 'owen-final-formal',
+          label: 'Keep the final account formal',
+          aliases: ['formal account', 'keep the case formal'],
+          choiceStepId: 'keep-final-account-formal',
+          response: ['“Give Nia the written account and let the record speak,” Owen says. “That keeps the conclusion clear without making a spectacle of it.”'],
         },
       ],
     },
@@ -344,28 +402,72 @@ const pack = {
       'link-voice': ['prove-forgery'],
       'present-complete-case': ['confirm-timeline', 'prove-forgery', 'verify-access', 'match-fabric', 'link-voice'],
     },
-    endingIds: ['case-closed'],
+    endingIds: ['case-closed', 'case-closed-heard', 'case-closed-formal'],
   }],
-  endings: [{
-    id: 'case-closed',
-    text: [
-      'Elias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
-      ' The missing payments gave the producer a motive, and Elias’s warning explained what he intended to expose.',
-      ' The signed service route and the torn green work coat put Nia Bell on the walk while the broadcast gave her cover.',
-      ' The complete record proves that Nia Bell killed Elias, then used the station itself to create the false live alibi.',
-    ],
-    conditions: {
-      stepsDone: ['present-complete-case'],
-      oneOfStepsDone: [
-        ['check-playback', 'confirm-console'],
-        ['confirm-timeline', 'confirm-clock'],
-        ['prove-forgery', 'confirm-accounts'],
-        ['verify-access', 'confirm-key'],
-        ['match-fabric', 'confirm-coat'],
-        ['link-voice', 'confirm-slate'],
+  endings: [
+    {
+      id: 'case-closed',
+      text: [
+        'Elias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
+        ' The missing payments gave the producer a motive, and Elias’s warning explained what he intended to expose.',
+        ' The signed service route and the torn green work coat put Nia Bell on the walk while the broadcast gave her cover.',
+        ' The complete record proves that Nia Bell killed Elias, then used the station itself to create the false live alibi.',
       ],
+      conditions: {
+        stepsDone: ['present-complete-case'],
+        oneOfStepsDone: [
+          ['check-playback', 'confirm-console'],
+          ['confirm-timeline', 'confirm-clock'],
+          ['prove-forgery', 'confirm-accounts'],
+          ['verify-access', 'confirm-key'],
+          ['match-fabric', 'confirm-coat'],
+          ['link-voice', 'confirm-slate'],
+        ],
+      },
     },
-  }],
+    {
+      id: 'case-closed-heard',
+      text: [
+        'Elias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
+        ' The missing payments gave the producer a motive, and Elias’s warning explained what he intended to expose.',
+        ' The signed service route and the torn green work coat put Nia Bell on the walk while the broadcast gave her cover.',
+        ' The complete record proves that Nia Bell killed Elias, then used the station itself to create the false live alibi.',
+        ' Nia hears the complete account and is given a clear chance to answer it before the case closes.',
+      ],
+      conditions: {
+        stepsDone: ['present-complete-case', 'give-nia-final-voice'],
+        oneOfStepsDone: [
+          ['check-playback', 'confirm-console'],
+          ['confirm-timeline', 'confirm-clock'],
+          ['prove-forgery', 'confirm-accounts'],
+          ['verify-access', 'confirm-key'],
+          ['match-fabric', 'confirm-coat'],
+          ['link-voice', 'confirm-slate'],
+        ],
+      },
+    },
+    {
+      id: 'case-closed-formal',
+      text: [
+        'Elias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
+        ' The missing payments gave the producer a motive, and Elias’s warning explained what he intended to expose.',
+        ' The signed service route and the torn green work coat put Nia Bell on the walk while the broadcast gave her cover.',
+        ' The complete record proves that Nia Bell killed Elias, then used the station itself to create the false live alibi.',
+        ' Nia receives the complete account in writing, and the formal record closes the case without a public performance.',
+      ],
+      conditions: {
+        stepsDone: ['present-complete-case', 'keep-final-account-formal'],
+        oneOfStepsDone: [
+          ['check-playback', 'confirm-console'],
+          ['confirm-timeline', 'confirm-clock'],
+          ['prove-forgery', 'confirm-accounts'],
+          ['verify-access', 'confirm-key'],
+          ['match-fabric', 'confirm-coat'],
+          ['link-voice', 'confirm-slate'],
+        ],
+      },
+    },
+  ],
   solution: {
     steps: [
       { id: 'issue-evidence-notebook', placeId: 'reception', conditions: {}, effects: [{ kind: 'give-item', itemId: 'evidence-notebook' }] },
@@ -389,6 +491,10 @@ const pack = {
       { id: 'confirm-key', placeId: 'staff-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['duty-log-record', 'door-sensor-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'key-check' }] },
       { id: 'confirm-coat', placeId: 'staff-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['locker-photo-record', 'laundry-fibre-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'cloth-check' }] },
       { id: 'confirm-slate', placeId: 'tape-archive', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['solicitor-letter-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'slate-check' }] },
+      { id: 'hear-nia-first', placeId: 'control-room', conditions: {}, effects: [], choiceId: 'nia-approach' },
+      { id: 'keep-nia-records-first', placeId: 'control-room', conditions: {}, effects: [], choiceId: 'nia-approach' },
+      { id: 'give-nia-final-voice', placeId: 'station-office', conditions: {}, effects: [], choiceId: 'nia-treatment' },
+      { id: 'keep-final-account-formal', placeId: 'station-office', conditions: {}, effects: [], choiceId: 'nia-treatment' },
       { id: 'accuse-wrong-person', placeId: 'interview-room', conditions: {}, effects: [{ kind: 'reveal-clue', clueId: 'weak-suspect' }], choiceId: 'suspect-conclusion' },
       { id: 'defer-suspect-conclusion', placeId: 'interview-room', conditions: {}, effects: [], choiceId: 'suspect-conclusion' },
       { id: 'present-incomplete-account', placeId: 'interview-room', conditions: {}, effects: [{ kind: 'reveal-clue', clueId: 'incomplete-account' }], choiceId: 'case-conclusion' },
@@ -495,6 +601,20 @@ export const privateCrimeMystery: PrivateStory = {
   plot: pack.plots[0],
   proof: {
     facts,
+    consequenceFacts: [
+      {
+        id: 'nia-hears-account',
+        claim: 'Nia hears the complete account and is given a clear chance to answer it before the case closes.',
+        sourceStepId: 'give-nia-final-voice',
+        entityRefs: [{ kind: 'character', id: 'nia-bell' }],
+      },
+      {
+        id: 'nia-formal-account',
+        claim: 'Nia receives the complete account in writing, and the formal record closes the case without a public performance.',
+        sourceStepId: 'keep-final-account-formal',
+        entityRefs: [{ kind: 'character', id: 'nia-bell' }],
+      },
+    ],
     storyPurpose: {
       text: 'Find out how Elias died, who caused it and why the final broadcast was false.',
       factIds,
@@ -509,6 +629,22 @@ export const privateCrimeMystery: PrivateStory = {
       { prose: endingParts[2], factIds: ['culprit-had-unseen-route', 'culprit-touched-rail'] },
       { prose: endingParts[3], factIds: [...factIds] },
     ]),
+    endingVariants: [
+      linkEndingProof('case-closed-heard', [
+        { prose: pack.endings[1].text[0], factIds: ['broadcast-was-recorded', 'death-preceded-broadcast'] },
+        { prose: pack.endings[1].text[1], factIds: ['money-was-diverted', 'victim-named-threat'] },
+        { prose: pack.endings[1].text[2], factIds: ['culprit-had-unseen-route', 'culprit-touched-rail'] },
+        { prose: pack.endings[1].text[3], factIds: [...factIds] },
+        { prose: pack.endings[1].text[4], factIds: ['nia-hears-account'] },
+      ]),
+      linkEndingProof('case-closed-formal', [
+        { prose: pack.endings[2].text[0], factIds: ['broadcast-was-recorded', 'death-preceded-broadcast'] },
+        { prose: pack.endings[2].text[1], factIds: ['money-was-diverted', 'victim-named-threat'] },
+        { prose: pack.endings[2].text[2], factIds: ['culprit-had-unseen-route', 'culprit-touched-rail'] },
+        { prose: pack.endings[2].text[3], factIds: [...factIds] },
+        { prose: pack.endings[2].text[4], factIds: ['nia-formal-account'] },
+      ]),
+    ],
   },
   evidenceRoutes: [
     { factId: 'broadcast-was-recorded', sourceStepId: 'check-playback', corroboratingStepId: 'confirm-console' },
