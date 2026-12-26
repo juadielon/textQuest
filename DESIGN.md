@@ -30,9 +30,11 @@ the page itself represents paper, not a category-dark mode.
 - **Signal wash** `#f1d5ce`: inline command-error background.
 - **Focus** `#087f8c`: keyboard focus visible on paper.
 
-The dark and light surface pairs are verified at normal text contrast. Secondary
-ink is blue-green and belongs to the same world rather than acting as a generic
-grey.
+The dark and light surface pairs are verified at normal text contrast: ink on
+paper 15.11:1, soft ink on paper 7.41:1, paper on night 13.27:1, secondary
+night text 10.14:1, signal on paper 5.50:1 and error text on its wash 8.21:1.
+Secondary ink is blue-green and belongs to the same world rather than acting as
+a generic grey.
 
 ## Type
 
