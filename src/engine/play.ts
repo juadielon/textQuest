@@ -1470,6 +1470,8 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           return reply(message);
         }
         progress.cluesRevealed.add(detail.revealClueId);
+        const reading = stateTargets(world, progress).find((entry) =>
+          entry.kind === 'clue' && entry.id === detail.revealClueId)?.reading;
         return {
           state: {
             ...stateFrom(world, progress),
@@ -1480,7 +1482,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
             recoveryPoints: state.recoveryPoints,
             hintStage: 0,
           },
-          message,
+          message: reading ?? message,
         };
       }
     case 'talk':

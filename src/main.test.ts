@@ -84,9 +84,11 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect(document.activeElement).toBe(get('h1'));
   type('go Control room');
   expect(get('.play-place-name').textContent).toBe('Control room');
-  expect(get('.play-sidebar > p').textContent).toBe('Turns taken: 1');
+  expect(get('.play-recovery-drawer > p').textContent).toBe('Turns taken: 1');
 
   get<HTMLInputElement>('#save-name').value = 'Night check';
+  const saveDrawer = get<HTMLDetailsElement>('.play-save-drawer');
+  expect(saveDrawer.querySelector('summary')?.textContent).toBe('Save adventure');
   get<HTMLFormElement>('.save-form').requestSubmit();
   await vi.waitFor(() =>
     expect(get('#save-status').textContent).toBe('Saved “Night check”.'));
@@ -110,7 +112,7 @@ it('starts, saves, resumes and returns from the private story', async () => {
 
   expect(get('h1').textContent).toBe(privateCrimeMystery.metadata.title);
   expect(get('.play-place-name').textContent).toBe('Control room');
-  expect(get('.play-sidebar > p').textContent).toBe('Turns taken: 1');
+  expect(get('.play-recovery-drawer > p').textContent).toBe('Turns taken: 1');
   expect([...app.querySelectorAll('.play-typed')].map(
     (node) => node.textContent,
   )).toEqual(['> go Control room']);
@@ -146,7 +148,7 @@ it('autosaves accepted commands with the private story and keeps undo replayable
   ).click();
 
   expect(get('.play-place-name').textContent).toBe('Receiving room');
-  expect(get('.play-sidebar > p').textContent).toBe('Turns taken: 0');
+  expect(get('.play-recovery-drawer > p').textContent).toBe('Turns taken: 0');
 });
 
 it('does not autosave a failed command', async () => {

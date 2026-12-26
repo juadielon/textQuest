@@ -166,7 +166,13 @@ if (app) {
       savePanel.className = 'play-save-panel';
       savePanel.setAttribute('aria-label', 'Save this adventure');
       savePanel.append(saveForm);
-      header.append(savePanel);
+      const saveDrawer = document.createElement('details');
+      saveDrawer.className = 'play-drawer play-save-drawer';
+      const saveSummary = document.createElement('summary');
+      saveSummary.className = 'play-drawer-summary';
+      saveSummary.textContent = 'Save adventure';
+      saveDrawer.append(saveSummary, savePanel);
+      app.querySelector('.play-field-notes')?.append(saveDrawer);
     }
     heading.after(header);
     if (playable) markPlayed();

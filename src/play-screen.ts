@@ -155,7 +155,7 @@ export function renderPlayScreen(
   const itemsHere = element('ul', 'play-items-here');
   const storyHeading = element('h3', undefined, 'Story');
   const story = element('ul', 'play-story');
-  const place = element('section', 'play-place', currentLocationHeading, description,
+  const place = element('section', 'play-place', currentLocationHeading,
     peopleHeading, people, itemsHeading, itemsHere, storyHeading, story);
   place.setAttribute('aria-labelledby', currentLocationHeading.id);
 
@@ -168,6 +168,8 @@ export function renderPlayScreen(
     'Your commands and the story’s responses will appear here.');
   const history = element('section', 'play-history', historyHeading, historyEmpty, log);
   history.setAttribute('aria-labelledby', historyHeading.id);
+  const openingEntry = element('li', 'play-entry play-scene-entry', description);
+  log.append(openingEntry);
 
   const announcer = element('p', 'visually-hidden');
   announcer.id = 'play-response';
@@ -207,12 +209,21 @@ export function renderPlayScreen(
   const recovery = element('section', 'play-recovery',
     recoveryHeading, recoveryHistory, restore);
   recovery.setAttribute('aria-label', 'Recovery points');
+  const drawer = (title: string, className: string, ...children: Node[]): HTMLDetailsElement => {
+    const details = document.createElement('details');
+    details.className = `play-drawer ${className}`;
+    details.append(element('summary', 'play-drawer-summary', title), ...children);
+    return details;
+  };
+  const carriedDrawer = drawer('Things carried', 'play-carried-drawer', inventory);
+  const evidenceDrawer = drawer('Evidence and facts', 'play-evidence-drawer', clues, caseProgress);
+  const peopleDrawer = drawer('People involved', 'play-people-drawer', peopleInvolved);
+  const recoveryDrawer = drawer('Recovery', 'play-recovery-drawer', turns, recovery);
+  const mapDrawer = drawer('Visited Places', 'play-map-drawer', map);
   const sidebar = element('section', 'play-sidebar',
-    element('h2', undefined, 'Things carried'), inventory,
-    element('h2', undefined, 'Evidence found'), clues, caseProgress,
-    element('h2', undefined, 'People involved'), peopleInvolved, turns, recovery);
+    carriedDrawer, evidenceDrawer, peopleDrawer, recoveryDrawer);
   sidebar.setAttribute('aria-label', 'Evidence and progress');
-  const fieldNotes = element('aside', 'play-field-notes', sidebar, map);
+  const fieldNotes = element('aside', 'play-field-notes', sidebar, mapDrawer);
   fieldNotes.setAttribute('aria-label', 'Field notes');
   const automaticOptionalSteps = new Set(pack.optionalDiscoveries.flatMap(({ id }) => {
     const step = world.solution.steps.find((entry) => entry.id === id);
@@ -262,11 +273,12 @@ export function renderPlayScreen(
       ? renderProse(proseForState(
         authoredPlace.description, authoredPlace.descriptionVariants, pack, state,
       ), pack, world, state, targets, knownPlaces) : '';
-    description.textContent = [
+    const sceneText = [
       opening,
       `Your objective is to ${objectiveText.charAt(0).toLowerCase()}${objectiveText.slice(1)}`,
       placeNarration,
     ].filter(Boolean).join(' ');
+    if (!description.textContent) description.textContent = sceneText;
     const presentPeople = pack.characters.filter(({ placeId }) =>
       placeId === state.placeId && world.places.some(({ id }) => id === placeId));
     people.replaceChildren(...presentPeople.map((person) => {
@@ -285,6 +297,13 @@ export function renderPlayScreen(
         availableTopicIds.has(id)) ?? [];
       if (availableTopics.length) {
         const topics = element('div', 'play-conversation-topics');
+        topics.setAttribute('role', 'group');
+        const topicHeading = element(
+          'h3', 'play-conversation-heading', 'Choose a topic',
+        );
+        topicHeading.id = `play-conversation-${person.id}-heading`;
+        topics.setAttribute('aria-labelledby', topicHeading.id);
+        topics.append(topicHeading);
         for (const topic of availableTopics) {
           const visibleLabel = hideUndiscoveredNames(
             topic.label, pack, world, state, targets, knownPlaces, true,
@@ -360,6 +379,7 @@ export function renderPlayScreen(
     });
     inventory.replaceChildren(...(carried.length
       ? carried : [element('li', undefined, 'You are not carrying anything.')]));
+    carriedDrawer.hidden = !carried.length;
     const foundEvidence = state.cluesRevealed.flatMap((id) => {
       const clue = pack.clues.find((entry) => entry.id === id);
       return clue ? [{
@@ -378,6 +398,7 @@ export function renderPlayScreen(
         return row;
       })
       : [element('li', undefined, 'No evidence found yet.')]));
+    evidenceDrawer.hidden = !foundEvidence.length;
     const provedFacts = storyFacts.filter((fact) =>
       storyFactIsProved(fact, state.stepsDone));
     const factsList = element('ul');
@@ -393,9 +414,11 @@ export function renderPlayScreen(
           name: person.name,
           text: renderProse(entry.summary, pack, world, state, targets, knownPlaces),
         }] : [])),
-    'No testimony has been disclosed yet.');
+    );
+    peopleDrawer.hidden = !peopleInvolved.children.length;
     turns.textContent = `Turns taken: ${view.turns}`;
     recovery.hidden = !state.recoveryPoints.length;
+    recoveryDrawer.open = state.recoveryPoints.length > 0;
     recoveryHistory.replaceChildren(...state.recoveryPoints.map((point) =>
       element('li', undefined,
         `Point ${point.id}: before “${point.label}” at ${point.turns} `
@@ -459,9 +482,17 @@ export function renderPlayScreen(
       .find(({ kind, id }) => kind === 'place' && id === state.placeId)?.name
       ?? state.placeId;
     const arrivalLabel = `${arrivalName.charAt(0).toLowerCase()}${arrivalName.slice(1)}`;
+    const arrivalPlace = moved
+      ? pack.places.find(({ id }) => id === state.placeId)
+      : undefined;
+    const arrivalNarration = arrivalPlace
+      ? renderProse(proseForState(
+        arrivalPlace.description, arrivalPlace.descriptionVariants, pack, state,
+      ), pack, world, state, discoveredTargets(world, state), knownPlaces)
+      : '';
     let response = moved
       ? `You arrive at the ${arrivalLabel}.${newClues.length
-        ? ' New evidence was recorded in Evidence found.' : ''}`
+        ? ' New evidence was recorded in Evidence found.' : ''} ${arrivalNarration}`
       : person
       ? conversation
         ? `${turn.conversationOpening
@@ -519,13 +550,28 @@ export function renderPlayScreen(
       playerLanguage(response),
       pack, world, state, discoveredTargets(world, state), knownPlaces, true,
     );
+    const responseParagraphs = person && !topic
+      ? [
+        hideUndiscoveredNames(
+          playerLanguage(turn.message),
+          pack, world, state, discoveredTargets(world, state), knownPlaces, true,
+        ),
+        hideUndiscoveredNames(
+          playerLanguage(renderProse(
+            person.motive, pack, world, state,
+            discoveredTargets(world, state), knownPlaces,
+          )),
+          pack, world, state, discoveredTargets(world, state), knownPlaces, true,
+        ),
+      ]
+      : [safeResponse];
     const loggedCommand = person && conversation
       ? `talk to ${person.name} about ${conversation.label}`
       : command;
     log.append(element('li', 'play-entry',
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
         loggedCommand, pack, world, state, discoveredTargets(world, state), knownPlaces,
-      )}`), element('p', undefined, safeResponse)));
+      )}`), ...responseParagraphs.map((text) => element('p', undefined, text))));
     return { message: safeResponse, accepted };
   };
   commands.forEach(run);
@@ -777,18 +823,20 @@ function renderVisitedMap(
     node.style.left = `${position.x}px`;
     node.style.top = `${position.y}px`;
     if (current) {
-      node.append(element('strong', undefined, place.safeName),
+      node.append(element('strong', 'play-map-place', place.safeName),
         element('span', 'play-map-status', ' (current Place)'));
     } else if (nearby) {
       const button = element('button', 'play-map-destination',
-        element('strong', undefined, place.safeName), element('span', 'play-map-status', 'Travel here'));
+        element('strong', 'play-map-place', place.safeName),
+        element('span', 'play-map-status', 'Travel here'));
       button.type = 'button';
       button.disabled = state.goalReached;
       button.setAttribute('aria-label', `Go to ${place.safeName}`);
       button.addEventListener('click', () => travel(place.name));
       node.append(button);
     } else {
-      node.append(element('strong', undefined, place.safeName), element('span', 'play-map-status', 'Visited'));
+      node.append(element('strong', 'play-map-place', place.safeName),
+        element('span', 'play-map-status', 'Visited'));
     }
     const routes = visible.filter((other) =>
       edges.some((edge) => edge.fromPlaceId === place.id && edge.toPlaceId === other.id));
@@ -1004,7 +1052,32 @@ function actionRecovery(
       const goal = prompt.replace(/\s+To do that,\s*type:\s*[^.!?]+[.!?]?$/i, '');
       return naturalRecovery(goal, explicit, targets);
     }
-    return `Try now: ${prompt}`;
+    const step = world.solution.steps.find((candidate) => candidate.id === current.id);
+    const requiredItem = (step?.conditions.itemsHeld ?? []).find((id) =>
+      state.itemsHeld.includes(id));
+    if (requiredItem) {
+      const item = targets.find((target) =>
+        target.kind === 'item' && target.id === requiredItem);
+      if (item) return `Try now: use ${item.name}`;
+    }
+    const actionNames = targets.flatMap((target) => {
+      if (target.kind === 'item' && state.itemsHeld.includes(target.id)) {
+        return [`use ${target.name}`];
+      }
+      if (target.kind === 'item') return [`take ${target.name}`];
+      if (target.kind === 'object') return [`examine ${target.name}`];
+      if (target.kind === 'choice') return [`choose ${target.name}`];
+      return [];
+    });
+    const evidence = targets.filter(({ kind }) => kind === 'item' || kind === 'clue');
+    const comparisons = evidence.flatMap((first, index) =>
+      evidence.slice(index + 1).flatMap((second) =>
+        state.itemsHeld.includes(first.id) || state.cluesRevealed.includes(first.id)
+          ? [`compare ${first.name} with ${second.name}`]
+          : []));
+    const suggestion = [prompt, ...actionNames, ...comparisons].find((candidate) =>
+      playCommand(world, state, candidate).state !== state);
+    if (suggestion) return `Try now: ${suggestion}`;
   }
   const person = targets.find(({ kind }) => kind === 'person');
   if (person) return `Try: talk to ${person.name}.`;

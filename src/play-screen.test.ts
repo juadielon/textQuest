@@ -59,7 +59,7 @@ describe('the private story play screen', () => {
 
     expect(target.querySelector('.play-place-name')?.textContent)
       .toBe('Control room');
-    expect(target.querySelector('.play-sidebar > p')?.textContent)
+    expect(target.querySelector('.play-recovery-drawer > p')?.textContent)
       .toBe('Turns taken: 1');
     expect(target.querySelector('.play-typed')?.textContent)
       .toBe('> go Control room');
@@ -112,7 +112,10 @@ describe('the private story play screen', () => {
   it('composes a clear opening without repeating the location or objective', () => {
     const target = render();
     const scene = target.querySelector('.play-place')!;
-    const sceneText = scene.textContent?.replace(/\s+/g, ' ') ?? '';
+    const sceneText = [
+      scene.textContent,
+      target.querySelector('.play-description')?.textContent,
+    ].join(' ').replace(/\s+/g, ' ');
 
     expect(sceneText.match(/Receiving room/g)).toHaveLength(1);
     expect(sceneText.match(/prove the timeline, method, access and motive/g))
@@ -128,12 +131,51 @@ describe('the private story play screen', () => {
     expect(sceneText).toContain('Tape archive');
     expect(sceneText).toContain('Station office');
     expect(scene.querySelectorAll('.play-objective')).toHaveLength(0);
-    expect(scene.querySelectorAll('.play-description')).toHaveLength(1);
+    expect(target.querySelectorAll('.play-description')).toHaveLength(1);
+  });
+
+  it('keeps one chronological narration stream with the command beside the latest entry', () => {
+    const target = render();
+    const stream = target.querySelector('.play-log')!;
+
+    expect(stream.children[0]?.classList.contains('play-scene-entry')).toBe(true);
+    expect(target.querySelectorAll('.play-description')).toHaveLength(1);
+    expect(target.querySelector('.play-place .play-description')).toBeNull();
+
+    type(target, 'go Control room');
+
+    const latest = stream.querySelector('.play-entry:last-child p:last-child')!;
+    expect(latest.textContent).toContain('You arrive at the control room.');
+    expect(latest.textContent).toContain('The silent console');
+    expect(target.querySelectorAll('.play-description')).toHaveLength(1);
+    expect(latest.compareDocumentPosition(
+      target.querySelector('.play-command')!,
+    ) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(target.querySelector('.play-command')).not.toBeNull();
+  });
+
+  it('keeps secondary information in compact labelled drawers and hides empty regions', () => {
+    const target = render();
+    const drawers = [...target.querySelectorAll<HTMLDetailsElement>(
+      '.play-field-notes details',
+    )];
+
+    expect(drawers.length).toBeGreaterThanOrEqual(4);
+    expect(drawers.every((item) =>
+      item.querySelector('summary')?.textContent?.trim())).toBe(true);
+    expect(target.querySelector<HTMLDetailsElement>('.play-carried-drawer')?.hidden)
+      .toBe(true);
+    expect(target.querySelector<HTMLDetailsElement>('.play-evidence-drawer')?.hidden)
+      .toBe(true);
+    expect(target.querySelector<HTMLDetailsElement>('.play-people-drawer')?.hidden)
+      .toBe(true);
+    expect(target.querySelector<HTMLDetailsElement>('.play-map-drawer')?.hidden)
+      .toBe(false);
   });
 
   it('offers accessible read controls only for carried items and discovered evidence', () => {
     const target = render();
-    const [, initialEvidence] = target.querySelectorAll('.play-sidebar > ul');
+    const initialEvidence = target.querySelector('.play-evidence-drawer ul')!;
     const thingsHere = target.querySelector('.play-items-here')?.textContent ?? '';
 
     expect(thingsHere).toContain('Duty log');
@@ -159,7 +201,8 @@ describe('the private story play screen', () => {
     );
     expect(notebook?.type).toBe('button');
     expect(dutyLog?.type).toBe('button');
-    const [inventory, evidence] = target.querySelectorAll('.play-sidebar > ul');
+    const inventory = target.querySelector('.play-carried-drawer ul')!;
+    const evidence = target.querySelector('.play-evidence-drawer ul')!;
     expect(inventory.textContent).toContain('Evidence notebook');
     expect(inventory.textContent).not.toContain('Duty log');
     expect(inventory.textContent)
@@ -182,12 +225,49 @@ describe('the private story play screen', () => {
       .not.toMatch(/21:23|Duty log|service key 3/i);
   });
 
-  it('does not repeat the opening in the first response log', () => {
+  it('shows the opening once as the first stream entry', () => {
     const target = render();
 
-    expect(target.querySelector('.play-log')?.textContent).toBe('');
+    expect(target.querySelectorAll('.play-scene-entry')).toHaveLength(1);
     expect(target.querySelector('.play-description')?.textContent)
       .not.toContain('You are at Receiving room');
+  });
+
+  it('keeps visited current and destination Place labels visibly styled before and after travel', () => {
+    const target = render();
+
+    type(target, 'go Control room');
+
+    expect(target.querySelector('.play-map-current .play-map-place')?.textContent)
+      .toContain('Control room');
+    expect(target.querySelector(
+      '.play-map-destination .play-map-place',
+    )?.textContent).toContain('Receiving room');
+    expect(target.querySelector('.play-map-current .play-map-place'))
+      .not.toBeNull();
+    expect(target.querySelector('.play-map-destination .play-map-place'))
+      .not.toBeNull();
+  });
+
+  it('replaces an invalid action with an executable, advancing recovery suggestion', () => {
+    const target = render({
+      commands: ['take Evidence notebook', 'go Control room'],
+    });
+
+    type(target, 'check the separate console printout');
+
+    const failure = target.querySelector('.play-entry:last-child p:last-child')?.textContent ?? '';
+    const suggestion = /Try(?: now)?: ([^\n.]+)\.?/.exec(failure)?.[1];
+    expect(failure).toContain('That name is not one you have discovered.');
+    expect(suggestion).toBeDefined();
+
+    type(target, suggestion!);
+
+    const response = target.querySelector('.play-entry:last-child p:last-child')?.textContent ?? '';
+    expect(response).not.toContain('not one you have discovered');
+    expect(response).not.toContain('Nothing happens');
+    expect(target.querySelector('.play-sidebar')?.textContent)
+      .toContain('The second console trail');
   });
 
   it('keeps a movement response shorter than the current scene narration', () => {
@@ -196,7 +276,9 @@ describe('the private story play screen', () => {
     type(target, 'go Control room');
 
     const response = target.querySelector('.play-entry:last-child p:last-child')?.textContent ?? '';
-    const scene = target.querySelector('.play-description')?.textContent ?? '';
+    const scene = target.querySelector(
+      '.play-entry:last-child p:last-child',
+    )?.textContent ?? '';
     expect(response).toContain('control room');
     expect(response).not.toContain('Ways out');
     expect(response).not.toContain('objective');
@@ -213,6 +295,7 @@ describe('the private story play screen', () => {
     const target = render({
       commands,
     });
+
     const topics = [
       ...target.querySelectorAll<HTMLButtonElement>('.play-conversation-topic'),
     ];
@@ -224,6 +307,36 @@ describe('the private story play screen', () => {
       expect(topic.getAttribute('aria-label')).toMatch(/^Ask .+ about /);
     }
   }, 20_000);
+
+  it('separates Nia’s opening from a labelled group of four topic controls', () => {
+    const target = render({ commands: ['go Control room', 'talk to Nia Bell'] });
+    const conversation = target.querySelector('.play-people li')!;
+    const description = conversation.querySelector('p')!;
+    const group = conversation.querySelector<HTMLElement>(
+      '.play-conversation-topics[role="group"]',
+    )!;
+    const heading = group.querySelector<HTMLElement>('.play-conversation-heading')!;
+    const topics = [...group.querySelectorAll<HTMLButtonElement>(
+      'button.play-conversation-topic',
+    )];
+
+    expect(description.textContent).toContain('producer stands beside the console');
+    expect(heading.textContent).toBe('Choose a topic');
+    expect(group.getAttribute('aria-labelledby')).toBe(heading.id);
+    expect(topics).toHaveLength(4);
+    for (const topic of topics) expect(topic.type).toBe('button');
+    expect(conversation.children[0]).toBe(conversation.querySelector('strong'));
+    expect(conversation.children[1]).toBe(description);
+    expect(conversation.children[2]).toBe(group);
+    const dialogue = target.querySelector('.play-entry:last-child')!
+      .querySelectorAll('p:not(.play-typed)');
+    expect(dialogue).toHaveLength(2);
+    expect(dialogue[0].textContent).not.toBe(dialogue[1].textContent);
+    expect(description.textContent).not.toContain(topics[0].textContent);
+    expect(group.classList.contains('play-conversation-topics')).toBe(true);
+    expect(topics.every((topic) =>
+      topic.classList.contains('play-conversation-topic'))).toBe(true);
+  });
 
   it('replays the private story route, shows its ending and undoes the last turn', () => {
     const route = findWinningCommands(world());
@@ -286,7 +399,7 @@ describe('the private story play screen', () => {
     expect(correction).not.toContain('Recorded voice note');
     expect(target.querySelector<HTMLInputElement>('#play-command')?.value)
       .toBe('take Recorded voice note');
-    expect(target.querySelector('.play-sidebar > p')?.textContent)
+    expect(target.querySelector('.play-recovery-drawer > p')?.textContent)
       .toBe('Turns taken: 0');
   });
 
@@ -315,7 +428,7 @@ describe('the private story play screen', () => {
       );
     }
 
-    expect(append).toHaveBeenCalledTimes(MAX_SAVE_COMMANDS);
+    expect(append).toHaveBeenCalledTimes(MAX_SAVE_COMMANDS + 1);
     expect(onCommand).not.toHaveBeenCalled();
   }, 90_000);
 
@@ -393,7 +506,7 @@ describe('the private story play screen', () => {
     type(target, 'look');
 
     expect(onCommand).toHaveBeenCalledOnce();
-    expect(append).toHaveBeenCalledTimes(recorded.length);
+    expect(append).toHaveBeenCalledTimes(recorded.length + 1);
     expect(target.querySelector('#play-response')?.textContent)
       .toContain('save file limit');
   }, 20_000);
