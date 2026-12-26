@@ -573,12 +573,18 @@ function stepsReadyHere(world: PlayWorld, progress: Progress): PuzzleStep[] {
   }
   return world.solution.steps.filter((step) => step.placeId === progress.placeId
     && !progress.stepsDone.has(step.id) && meets(world, progress, step.conditions)
-    && (step.choiceId === undefined || !closedChoices.has(step.choiceId)));
+    && (step.choiceId === undefined || !closedChoices.has(step.choiceId))
+    && !(world.solution.goal.conditions.oneOfStepsDone ?? []).some((group) =>
+      group.includes(step.id)
+      && group.some((id) => id !== step.id && progress.stepsDone.has(id))));
 }
 
 const actionsReadyHere = (world: PlayWorld, progress: Progress) =>
   world.solution.steps.filter((step) => step.placeId === progress.placeId
-    && !progress.stepsDone.has(step.id) && !isDecision(step) && meets(world, progress, step.conditions));
+    && !progress.stepsDone.has(step.id) && !isDecision(step) && meets(world, progress, step.conditions)
+    && !(world.solution.goal.conditions.oneOfStepsDone ?? []).some((group) =>
+      group.includes(step.id)
+      && group.some((id) => id !== step.id && progress.stepsDone.has(id))));
 
 // Only winning endings can be played until checkpoint recovery exists.
 function winningEndingReached(world: PlayWorld, progress: Progress): boolean {
@@ -1197,8 +1203,12 @@ function nextHintStep(
   const fact = world.storyFacts?.find((entry) =>
     !storyFactProved(entry, progress.stepsDone));
   if (fact) {
-    const step = world.solution.steps.find(({ id }) => id === fact.sourceStepId);
-    if (step) return step;
+    const proofSteps = world.solution.steps.filter(({ id }) =>
+      [fact.sourceStepId, ...fact.alternateStepIds ?? []].includes(id));
+    const ready = proofSteps.find((step) => meets(world, progress, step.conditions));
+    if (ready) return ready;
+    const primary = proofSteps.find(({ id }) => id === fact.sourceStepId);
+    if (primary) return primary;
   }
   const remaining = world.solution.steps.filter(({ id }) => !progress.stepsDone.has(id));
   return remaining.find(({ conditions }) =>

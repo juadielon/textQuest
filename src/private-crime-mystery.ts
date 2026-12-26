@@ -266,6 +266,7 @@ const pack = {
     { id: 'royalty-sheet', placeId: 'station-office', name: 'Royalty sheet', description: ['An amended statement with one approval line cut and pasted.'] },
     { id: 'service-key-tag', placeId: 'staff-room', name: 'Service key tag', description: ['A numbered tag signed out from the night desk.'] },
     { id: 'green-thread', placeId: 'transmitter-walk', name: 'Green thread', description: ['A short green fibre caught in the fresh tool mark.'] },
+    { id: 'evidence-notebook', name: 'Evidence notebook', description: ['A ruled notebook for comparing independent records without altering the originals.'] },
   ],
   clues: [
     { id: 'playback-marker', name: 'Playback source', text: ['The “live” final speech came from an earlier recording.'], discoveryText: ['The console log marks the final speech as playback, not live.'] },
@@ -354,9 +355,7 @@ const pack = {
       ' The complete record proves that Nia Bell killed Elias, then used the station itself to create the false live alibi.',
     ],
     conditions: {
-      stepsDone: [
-        'present-complete-case',
-      ],
+      stepsDone: ['present-complete-case'],
       oneOfStepsDone: [
         ['check-playback', 'confirm-console'],
         ['confirm-timeline', 'confirm-clock'],
@@ -369,6 +368,7 @@ const pack = {
   }],
   solution: {
     steps: [
+      { id: 'issue-evidence-notebook', placeId: 'reception', conditions: {}, effects: [{ kind: 'give-item', itemId: 'evidence-notebook' }] },
       { id: 'check-playback', placeId: 'control-room', conditions: { itemsHeld: ['transmission-log'] }, effects: [{ kind: 'reveal-clue', clueId: 'playback-marker' }] },
       { id: 'confirm-timeline', placeId: 'control-room', conditions: { itemsHeld: ['transmission-log'], cluesRevealed: ['broken-watch-record'], stepsDone: ['check-playback'] }, effects: [{ kind: 'reveal-clue', clueId: 'time-before-broadcast' }] },
       { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet'], cluesRevealed: ['original-approval-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }] },
@@ -383,12 +383,12 @@ const pack = {
         ['match-fabric', 'confirm-coat'],
         ['link-voice', 'confirm-slate'],
       ] }, effects: [{ kind: 'end-adventure', endingId: 'case-closed' }] },
-      { id: 'confirm-console', placeId: 'control-room', conditions: { cluesRevealed: ['console-printout-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'console-check' }] },
-      { id: 'confirm-clock', placeId: 'control-room', conditions: { cluesRevealed: ['rebroadcast-slip-record', 'clock-photo-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'clock-check' }] },
-      { id: 'confirm-accounts', placeId: 'station-office', conditions: { cluesRevealed: ['bank-advice-record', 'rights-docket-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'accounts-check' }] },
-      { id: 'confirm-key', placeId: 'staff-room', conditions: { cluesRevealed: ['duty-log-record', 'door-sensor-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'key-check' }] },
-      { id: 'confirm-coat', placeId: 'staff-room', conditions: { cluesRevealed: ['locker-photo-record', 'laundry-fibre-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'cloth-check' }] },
-      { id: 'confirm-slate', placeId: 'tape-archive', conditions: { cluesRevealed: ['solicitor-letter-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'slate-check' }] },
+      { id: 'confirm-console', placeId: 'control-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['console-printout-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'console-check' }] },
+      { id: 'confirm-clock', placeId: 'control-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['rebroadcast-slip-record', 'clock-photo-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'clock-check' }] },
+      { id: 'confirm-accounts', placeId: 'station-office', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['bank-advice-record', 'rights-docket-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'accounts-check' }] },
+      { id: 'confirm-key', placeId: 'staff-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['duty-log-record', 'door-sensor-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'key-check' }] },
+      { id: 'confirm-coat', placeId: 'staff-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['locker-photo-record', 'laundry-fibre-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'cloth-check' }] },
+      { id: 'confirm-slate', placeId: 'tape-archive', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['solicitor-letter-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'slate-check' }] },
       { id: 'accuse-wrong-person', placeId: 'interview-room', conditions: {}, effects: [{ kind: 'reveal-clue', clueId: 'weak-suspect' }], choiceId: 'suspect-conclusion' },
       { id: 'defer-suspect-conclusion', placeId: 'interview-room', conditions: {}, effects: [], choiceId: 'suspect-conclusion' },
       { id: 'present-incomplete-account', placeId: 'interview-room', conditions: {}, effects: [{ kind: 'reveal-clue', clueId: 'incomplete-account' }], choiceId: 'case-conclusion' },

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateAuthoredAdventure } from './fixed-adventures';
 import { checkWinnability } from './winnability';
 import { worldNamesFrom } from './content/world-names';
+import { matchingEnding } from './content/story';
 import { playCommand, startPlay, type PlayWorld } from './engine/play';
 import { findWinningCommands } from './solution';
 import { privateCrimeMystery } from './private-crime-mystery';
@@ -31,7 +32,7 @@ describe('the private crime mystery', () => {
 
   it('has a complete, reachable and causally proved Adventure', () => {
     expect(() => validateAuthoredAdventure(privateCrimeMystery)).not.toThrow();
-  });
+  }, 20_000);
 
   it('gives every critical deduction a reachable corroborating evidence route', () => {
     const result = checkWinnability(privateCrimeMystery.world);
@@ -54,7 +55,46 @@ describe('the private crime mystery', () => {
       expect((corroborating.conditions.itemsHeld ?? []).some((id) =>
         source.conditions.itemsHeld?.includes(id))).toBe(false);
     }
-  });
+  }, 20_000);
+
+  it('rejects an automatic or goal-incompatible alternate proof route', () => {
+    const automatic = {
+      ...privateCrimeMystery,
+      world: {
+        ...privateCrimeMystery.world,
+        solution: {
+          ...privateCrimeMystery.world.solution,
+          steps: privateCrimeMystery.world.solution.steps.map((step) =>
+            step.id === 'confirm-console'
+              ? { ...step, conditions: { cluesRevealed: ['console-printout-record'] } }
+              : step),
+        },
+      },
+    };
+    expect(() => validateAuthoredAdventure(automatic)).toThrow(/automatic alternate/);
+
+    const incompatible = {
+      ...privateCrimeMystery,
+      world: {
+        ...privateCrimeMystery.world,
+        solution: {
+          ...privateCrimeMystery.world.solution,
+          goal: {
+            ...privateCrimeMystery.world.solution.goal,
+            conditions: {
+              ...privateCrimeMystery.world.solution.goal.conditions,
+              oneOfStepsDone: privateCrimeMystery.world.solution.goal.conditions
+                .oneOfStepsDone?.map((group) =>
+                  group.includes('check-playback')
+                    ? group.filter((stepId) => stepId !== 'confirm-console')
+                    : group),
+            },
+          },
+        },
+      },
+    };
+    expect(() => validateAuthoredAdventure(incompatible)).toThrow(/interchangeable in the goal/);
+  }, 40_000);
 
   it('lets the player make wrong and incomplete conclusions, then finish the story', () => {
     const world: PlayWorld = {
@@ -122,14 +162,22 @@ describe('the private crime mystery', () => {
     };
     const commands = [
       'go Control room',
+      'use Evidence notebook',
+      'go Receiving room',
+      'go Control room',
       'go Staff room',
       'go Transmitter walk',
       'go Staff room',
+      'use Evidence notebook',
+      'use Evidence notebook',
       'go Control room',
+      'use Evidence notebook',
       'go Receiving room',
       'go Station office',
+      'use Evidence notebook',
       'go Receiving room',
       'go Tape archive',
+      'use Evidence notebook',
       'go Receiving room',
       'go Station office',
       'go Interview room',
@@ -147,5 +195,49 @@ describe('the private crime mystery', () => {
     for (const { corroboratingStepId } of privateCrimeMystery.evidenceRoutes) {
       expect(final.stepsDone).toContain(corroboratingStepId);
     }
+    expect(matchingEnding(
+      privateCrimeMystery.pack,
+      privateCrimeMystery.plot,
+      final,
+    )?.id).toBe('case-closed');
+  });
+
+  it('does not complete corroborating routes by travel alone', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const commands = [
+      'go Control room',
+      'go Staff room',
+      'go Transmitter walk',
+      'go Interview room',
+      'go Station office',
+      'go Receiving room',
+      'go Tape archive',
+    ];
+    const final = commands.reduce(
+      (state, command) => playCommand(world, state, command).state,
+      startPlay(world),
+    );
+
+    for (const { corroboratingStepId } of privateCrimeMystery.evidenceRoutes) {
+      expect(final.stepsDone).not.toContain(corroboratingStepId);
+    }
+    expect(final.goalReached).toBe(false);
+  });
+
+  it('points a hint at a ready alternate evidence route', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+      storyFacts: privateCrimeMystery.proof.facts,
+    };
+    let state = startPlay(world);
+    state = playCommand(world, state, 'go Control room').state;
+    state = playCommand(world, state, 'hint').state;
+    const hint = playCommand(world, state, 'hint');
+
+    expect(hint.message).toMatch(/evidence notebook/i);
   });
 });

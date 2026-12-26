@@ -1652,16 +1652,36 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
         `The Story fact "${fact.id}" is not proved by an explicit player action.`,
       );
     }
+    const goalGroup = (adventure.world.solution.goal.conditions.oneOfStepsDone ?? [])
+      .find((group) => group.includes(fact.sourceStepId));
+    if (!goalGroup && (fact.alternateStepIds?.length ?? 0) > 0) {
+      throw new RangeError(
+        `The Story fact "${fact.id}" needs one goal group for its proof routes.`,
+      );
+    }
     for (const stepId of fact.alternateStepIds ?? []) {
-      if (!stepsById.has(stepId)) {
+      const alternateStep = stepsById.get(stepId);
+      if (!alternateStep) {
         throw new RangeError(
           `The Story fact "${fact.id}" has an unknown alternate source step.`,
         );
       }
+      const explicitAlternateAction =
+        (alternateStep.conditions.itemsHeld?.length ?? 0) > 0
+        || alternateStep.choiceId !== undefined
+        || alternateStep.effects.some(({ kind }) => kind === 'end-adventure');
+      if (!explicitAlternateAction) {
+        throw new RangeError(
+          `The Story fact "${fact.id}" has an automatic alternate proof route.`,
+        );
+      }
+      if (!goalGroup?.includes(stepId)) {
+        throw new RangeError(
+          `The Story fact "${fact.id}" alternate route is not interchangeable in the goal.`,
+        );
+      }
     }
     const proofStepIds = [fact.sourceStepId, ...fact.alternateStepIds ?? []];
-    const goalGroup = (adventure.world.solution.goal.conditions.oneOfStepsDone ?? [])
-      .find((group) => group.includes(fact.sourceStepId));
     if (!goalGroup
       ? !goalSteps.has(fact.sourceStepId)
       : !proofStepIds.every((stepId) => goalGroup.includes(stepId))) {

@@ -5,10 +5,10 @@ import { useStepOptions } from './use-rules';
  * The most search states `checkWinnability` will create before it stops and
  * reports a world as too large to check.
  *
- * This is a conservative first value. It will be retuned once the adventure
- * generator can produce real worlds to measure.
+ * This covers the fixed authored catalogue plus stories with independent
+ * alternate evidence routes while keeping a finite validation budget.
  */
-export const MAX_SEARCH_STATES = 250_000;
+export const MAX_SEARCH_STATES = 500_000;
 
 /** The result for a world that the checker searched completely. */
 export interface CheckedWinnability {
@@ -158,8 +158,12 @@ function canTakeStep(
   world: AdventureWorld, state: SearchState, step: PuzzleStep,
   closedChoices: ReadonlySet<string> = new Set(),
 ): boolean {
+  const oneOfCompleted = (world.solution.goal.conditions.oneOfStepsDone ?? [])
+    .some((group) => group.includes(step.id)
+      && group.some((id) => id !== step.id && state.stepsDone.has(id)));
   return !state.stepsDone.has(step.id) && meetsConditions(world, state, step.conditions)
-    && (step.choiceId === undefined || !closedChoices.has(step.choiceId));
+    && (step.choiceId === undefined || !closedChoices.has(step.choiceId))
+    && !oneOfCompleted;
 }
 
 // Returns the ending the step leads to, if any.
@@ -260,12 +264,42 @@ function copyState(state: SearchState, placeId: string): SearchState {
   };
 }
 
-function stateKey(areaId: string, state: SearchState): string {
+function stateKey(
+  areaId: string,
+  state: SearchState,
+  relevantClueIds: ReadonlySet<string>,
+  canonicalStepIds: ReadonlyMap<string, string>,
+): string {
   return JSON.stringify([
     areaId,
-    ...[state.itemsHeld, state.placesVisited, state.stepsDone,
-      state.cluesRevealed, state.unlockedExits].map((ids) => [...ids].sort()),
+    [...state.itemsHeld].sort(),
+    [...state.placesVisited].sort(),
+    [...state.stepsDone].map((id) => canonicalStepIds.get(id) ?? id).sort(),
+    [...state.cluesRevealed].filter((id) => relevantClueIds.has(id)).sort(),
+    [...state.unlockedExits].sort(),
   ]);
+}
+
+function canonicalProofStepIds(
+  world: AdventureWorld,
+  relevantClueIds: ReadonlySet<string>,
+): ReadonlyMap<string, string> {
+  const canonical = new Map<string, string>();
+  const normallyRequired = new Set(world.solution.steps.flatMap(({ conditions }) =>
+    conditions.stepsDone ?? []));
+  for (const group of world.solution.goal.conditions.oneOfStepsDone ?? []) {
+    const steps = group.map((id) => world.solution.steps.find((step) => step.id === id));
+    if (steps.some((step) => !step
+      || step.choiceId !== undefined
+      || normallyRequired.has(step.id)
+      || step.effects.some((effect) =>
+        effect.kind !== 'reveal-clue' || relevantClueIds.has(effect.clueId)))) {
+      continue;
+    }
+    const [first] = group;
+    for (const id of group) canonical.set(id, first);
+  }
+  return canonical;
 }
 
 /**
@@ -337,7 +371,13 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
   let statesCreated = queue.length;
   const seen = new Set<string>();
   const queued = new Set<string>();
-  queued.add(stateKey(world.startPlaceId, queue[0]));
+  const relevantClueIds = new Set([
+    ...(world.solution.goal.conditions.cluesRevealed ?? []),
+    ...world.solution.steps.flatMap(({ conditions }) =>
+      conditions.cluesRevealed ?? []),
+  ]);
+  const searchStepIds = canonicalProofStepIds(world, relevantClueIds);
+  queued.add(stateKey(world.startPlaceId, queue[0], relevantClueIds, searchStepIds));
   const reachableSteps = new Set<string>();
   const reachedEndings = new Set<string>();
   const winningOutcome = new Set((world.solution.endings ?? [])
@@ -357,7 +397,7 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
   let winnable = false;
   const enqueue = (next: SearchState, parentKey: string): boolean => {
     const nextArea = settleHere(world, next, automatic);
-    const nextKey = stateKey(nextArea[0], next);
+    const nextKey = stateKey(nextArea[0], next, relevantClueIds, searchStepIds);
     const sources = ledFrom.get(nextKey);
     if (sources) {
       if (!sources.includes(parentKey)) sources.push(parentKey);
@@ -376,7 +416,7 @@ export function checkWinnability(world: AdventureWorld): WinnabilityResult {
   for (let index = 0; index < queue.length; index++) {
     const state = queue[index];
     const area = settleHere(world, state, automatic);
-    const key = stateKey(area[0], state);
+    const key = stateKey(area[0], state, relevantClueIds, searchStepIds);
     if (seen.has(key)) continue;
     seen.add(key);
     for (const id of state.stepsDone) reachableSteps.add(id);
