@@ -57,15 +57,20 @@ export interface AdventureProof {
   readonly endingVariants?: readonly AdventureEndingProof[];
 }
 
-/** One complete fixed Adventure from the authored catalogue. */
-export interface FixedAdventure {
-  readonly id: FixedAdventureId;
-  readonly shareWord: string;
-  readonly settings: AdventureSettings;
+/** The complete deterministic content and proof for one authored Adventure. */
+export interface AuthoredAdventure {
+  readonly id: string;
   readonly pack: ContentPack;
   readonly world: AdventureWorld;
   readonly plot: PlotStructure;
   readonly proof: AdventureProof;
+}
+
+/** One complete fixed Adventure from the legacy authored catalogue. */
+export interface FixedAdventure extends AuthoredAdventure {
+  readonly id: FixedAdventureId;
+  readonly shareWord: string;
+  readonly settings: AdventureSettings;
 }
 
 const silverTeapotSettings: AdventureSettings = {
@@ -1574,6 +1579,16 @@ export function fixedSettingsFromShareWord(input: string): AdventureSettings | u
  * @throws RangeError if a Story claim can be reached without its required facts.
  */
 export function validateFixedAdventure(adventure: FixedAdventure): void {
+  validateAuthoredAdventure(adventure);
+}
+
+/**
+ * Checks the complete causal proof for one private or fixed authored Adventure.
+ *
+ * @param adventure - The complete world, story and machine-readable proof.
+ * @throws RangeError if a Story claim is unreachable or unsupported.
+ */
+export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
   validateWorld(adventure.world);
   if (adventure.pack.plots.find(({ id }) => id === adventure.plot.id) !== adventure.plot
     && JSON.stringify(adventure.pack.plots[0]) !== JSON.stringify(adventure.plot)) {
@@ -1803,7 +1818,7 @@ function entityReferenceKey(reference: EntityReference): string {
 }
 
 function entityReferencesNamedIn(
-  adventure: FixedAdventure,
+  adventure: AuthoredAdventure,
   text: string,
 ): readonly EntityReference[] {
   const references: EntityReference[] = [];
@@ -1823,7 +1838,7 @@ function entityReferencesNamedIn(
 }
 
 function validateReachableEntity(
-  adventure: FixedAdventure,
+  adventure: AuthoredAdventure,
   reference: EntityReference,
 ): void {
   const { pack, world } = adventure;
