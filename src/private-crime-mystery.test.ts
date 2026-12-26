@@ -97,6 +97,68 @@ describe('the private crime mystery', () => {
       .toContain('Night-desk counter-sign: E. Moss. Return time: blank.');
   });
 
+  it('withholds the Coat label name until the Character has been discovered', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const start = startPlay(world);
+    const atStaffRoom = {
+      ...start,
+      placeId: 'staff-room',
+      placesVisited: ['reception', 'staff-room'],
+      cluesRevealed: ['coat-label-record'],
+    };
+
+    const hiddenRead = playCommand(world, atStaffRoom, 'read Coat label');
+    const discoveredRead = playCommand(world, {
+      ...atStaffRoom,
+      placesVisited: ['reception', 'control-room', 'staff-room'],
+    }, 'read Coat label');
+
+    expect(hiddenRead.message).toBe('The stitched coat label names someone.');
+    expect(hiddenRead.message).not.toContain('Nia Bell');
+    expect(discoveredRead.message).toBe('The stitched coat label names Nia Bell.');
+  });
+
+  it('renders mixed Prose when an item or Clue is read directly', () => {
+    const pack = {
+      ...privateCrimeMystery.pack,
+      items: privateCrimeMystery.pack.items.map((item) => item.id === 'evidence-notebook'
+        ? {
+          ...item,
+          reading: ['The first page is assigned to ', {
+            kind: 'character',
+            id: 'nia-bell',
+          } as const, '.'],
+        }
+        : item),
+      clues: privateCrimeMystery.pack.clues.map((clue) => clue.id === 'coat-label-record'
+        ? {
+          ...clue,
+          text: ['The stitched coat label names ', {
+            kind: 'character',
+            id: 'nia-bell',
+          } as const, '.'],
+        }
+        : clue),
+    } satisfies ContentPack;
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(pack, privateCrimeMystery.world),
+    };
+    const start = {
+      ...startPlay(world),
+      itemsHeld: ['evidence-notebook'],
+      cluesRevealed: ['coat-label-record'],
+    };
+
+    expect(playCommand(world, start, 'read Evidence notebook').message)
+      .toBe('The first page is assigned to someone.');
+    expect(playCommand(world, start, 'read Coat label').message)
+      .toBe('The stitched coat label names someone.');
+  });
+
   it('selects the authored ending from replayed progress', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,

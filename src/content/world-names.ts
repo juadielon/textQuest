@@ -1,23 +1,9 @@
 import type { AdventureWorld } from '../adventure-world';
-import type { NamedThing, WorldNames } from '../engine/play';
-import type { ContentPack } from './format';
+import { discoveredTargets, type NamedThing, type WorldNames } from '../engine/play';
+import { aliasesFor, renderProse } from './prose';
+import type { ContentPack, Prose } from './format';
 
-/**
- * Shorter names a player might type for a pack name. "Mara the miller" gives
- * "mara" and "miller"; "Spare power cell" gives "power cell" and "cell".
- * Commas are dropped, so "Wren, the station mind" also gives
- * "wren the station mind". The result never includes the name itself.
- */
-export function aliasesFor(name: string): string[] {
-  const full = name.toLowerCase().replace(/,/g, ' ').trim().replace(/\s+/g, ' ');
-  const aliases = new Set<string>([full]);
-  for (const part of full.split(/\bthe\b/)) {
-    const words = part.trim().split(' ').filter(Boolean);
-    for (let index = 0; index < words.length; index++) aliases.add(words.slice(index).join(' '));
-  }
-  aliases.delete(name.toLowerCase().trim().replace(/\s+/g, ' '));
-  return [...aliases];
-}
+export { aliasesFor } from './prose';
 
 /**
  * Looks up pack names, explicit aliases and inspect text for everything in a
@@ -30,25 +16,23 @@ export function worldNamesFrom(
   pack: Pick<ContentPack, 'genre' | 'places' | 'items' | 'clues' | 'characters'>,
   world: AdventureWorld,
 ): WorldNames {
-  const textOf = (prose: readonly (string | { readonly kind: string; readonly id: string })[]): string | undefined =>
-    prose.every((part) => typeof part === 'string') ? prose.join('') : undefined;
   const examinationClues = new Set(pack.places.flatMap((place) =>
     (place.details ?? []).flatMap(({ revealClueId }) => revealClueId ? [revealClueId] : [])));
   const named = (kind: 'place' | 'item' | 'clue', entries: readonly {
     readonly id: string;
     readonly name: string;
-    readonly description?: readonly (string | { readonly kind: string; readonly id: string })[];
-    readonly reading?: readonly (string | { readonly kind: string; readonly id: string })[];
-    readonly text?: readonly (string | { readonly kind: string; readonly id: string })[];
+    readonly description?: Prose;
+    readonly reading?: Prose;
+    readonly text?: Prose;
   }[]) =>
     world[`${kind}s`].map(({ id }): NamedThing => {
       const entry = entries.find((candidate) => candidate.id === id);
       if (!entry) throw new RangeError(`The ${pack.genre} pack has no ${kind} "${id}".`);
-      const description = entry.description ? textOf(entry.description)
-        : kind !== 'clue' && entry.text ? textOf(entry.text) : undefined;
+      const description = entry.description
+        ?? (kind !== 'clue' && entry.text ? entry.text : undefined);
       const reading = kind === 'clue'
-        ? entry.text ? textOf(entry.text) : undefined
-        : entry.reading ? textOf(entry.reading) : undefined;
+        ? entry.text
+        : entry.reading;
       return {
         id, name: entry.name, aliases: aliasesFor(entry.name),
         ...(description ? { description } : {}),
@@ -62,7 +46,7 @@ export function worldNamesFrom(
       ...detail,
       placeId: place.id,
     })));
-  return {
+  const names: WorldNames = {
     places: named('place', pack.places),
     items: named('item', pack.items),
     clues: named('clue', pack.clues),
@@ -78,5 +62,16 @@ export function worldNamesFrom(
         } : {},
       })),
     ...(details.length ? { details } : {}),
+    renderProse: (prose, state) => {
+      const worldWithNames = { ...world, names: names };
+      const targets = discoveredTargets(worldWithNames, state);
+      const knownPlaces = new Set(targets
+        .filter(({ kind }) => kind === 'place')
+        .map(({ id }) => id));
+      return renderProse(
+        prose, pack, worldWithNames, state, targets, knownPlaces,
+      );
+    },
   };
+  return names;
 }

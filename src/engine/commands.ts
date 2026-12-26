@@ -1,13 +1,15 @@
+import type { Prose } from '../content/format';
+
 /** A named thing or authored option already discovered by the player. */
 export interface CommandTarget {
   readonly id: string;
   readonly name: string;
   readonly kind: 'place' | 'exit' | 'item' | 'person' | 'clue' | 'object' | 'choice';
   readonly aliases?: readonly string[];
-  /** Safe inspect summary carried with an authored item or clue target. */
-  readonly description?: string;
-  /** Longer text available while an item is carried or a Clue is discovered. */
-  readonly reading?: string;
+  /** Authored inspect summary to render for an item or Clue. */
+  readonly description?: Prose | string;
+  /** Authored text to render for a carried item or discovered Clue. */
+  readonly reading?: Prose | string;
 }
 
 /** A compass direction or a simple relative movement. */

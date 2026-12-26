@@ -1,15 +1,16 @@
 import type { AdventureWorld } from './adventure-world';
 import type { CommandTarget } from './engine/commands';
-import { commandKeywords, normaliseName, parseCommand } from './engine/commands';
+import { normaliseName, parseCommand } from './engine/commands';
 import {
   availableConversationTopics, discoveredTargets, playCommand, startPlay,
   type PlayState, type PlayWorld,
 } from './engine/play';
 import type {
-  ConditionalProse, ContentPack, EntityReference, PlotStructure, Prose,
+  ConditionalProse, ContentPack, PlotStructure, Prose,
 } from './content/format';
 import { matchingEnding, matchesStoryConditions } from './content/story';
 import { aliasesFor, worldNamesFrom } from './content/world-names';
+import { hideUndiscoveredNames, renderProse } from './content/prose';
 import { findWinningCommands, solutionModeEnabled } from './solution';
 import type { AdventureStoryFact } from './authored-adventure';
 import type { PrivateStory } from './story-catalogue';
@@ -915,107 +916,6 @@ function responseExplainsFact(response: string, claim: string, pack: ContentPack
       text.includes(statement.replace(/\bit\b/gi, item.toLowerCase()))));
 }
 
-function renderProse(
-  prose: Prose, pack: ContentPack, world: PlayWorld,
-  state: PlayState, targets: readonly CommandTarget[], knownPlaces: ReadonlySet<string>,
-  hideNames = true,
-): string {
-  const text = prose.map((part) => typeof part === 'string'
-    ? part : entityName(part, pack, world, state, targets, knownPlaces)).join('');
-  return hideNames ? hideUndiscoveredNames(text, pack, world, state, targets, knownPlaces, true) : text;
-}
-
-function hideUndiscoveredNames(
-  text: string, pack: ContentPack, world: PlayWorld, state: PlayState,
-  targets: readonly CommandTarget[], knownPlaces: ReadonlySet<string>,
-  authoredProse = false,
-): string {
-  const discovered = new Set(targets.map(({ kind, id }) => `${kind}:${id}`));
-  for (const id of world.publicEntityIds ?? []) discovered.add(id);
-  for (const id of knownPlaces) discovered.add(`place:${id}`);
-  const visibleNames = new Set(targets.map(({ name }) => name.toLowerCase()));
-  for (const person of pack.characters) {
-    if (world.places.some(({ id }) => id === person.placeId)
-      && state.placesVisited.includes(person.placeId)) {
-      visibleNames.add(person.name.toLowerCase());
-    }
-  }
-  for (const item of pack.items) {
-    const worldItem = world.items.find(({ id }) => id === item.id);
-    if (worldItem && (state.itemsHeld.includes(item.id)
-      || Boolean(worldItem.placeId && state.placesVisited.includes(worldItem.placeId)))) {
-      visibleNames.add(item.name.toLowerCase());
-    }
-  }
-  const entities = [
-    ...pack.places.map(({ id, name }) => ({ id: `place:${id}`, name, replacement: 'place' })),
-    ...pack.characters.map(({ id, name }) => ({ id: `person:${id}`, name, replacement: 'person' })),
-    ...pack.items.map(({ id, name }) => ({ id: `item:${id}`, name, replacement: 'item' })),
-    ...pack.clues.map(({ id, name }) => ({ id: `clue:${id}`, name, replacement: 'clue' })),
-  ];
-  const aliasOwners = new Map<string, Set<string>>();
-  for (const entity of entities) {
-    for (const name of [entity.name, ...aliasesFor(entity.name)]) {
-      const key = name.toLowerCase();
-      const owners = aliasOwners.get(key) ?? new Set<string>();
-      owners.add(entity.id);
-      aliasOwners.set(key, owners);
-    }
-  }
-  const commandWords = new Set(commandKeywords);
-  const isVisible = ({ id, name }: (typeof entities)[number]) =>
-    discovered.has(id) || visibleNames.has(name.toLowerCase());
-  const normaliseName = (name: string) =>
-    ` ${name.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, ' ').trim()} `;
-  const visibleEntityNames = entities.filter(isVisible).map(({ name }) => normaliseName(name));
-  const overlapsVisibleEntityName = (candidate: string): boolean =>
-    visibleEntityNames.some((name) => name.includes(normaliseName(candidate)));
-  const hidden = entities.filter((entity) => !isVisible(entity))
-    .flatMap(({ name, replacement }) => [
-      { name, replacement },
-      // Short command aliases can also be ordinary words in authored prose.
-      ...aliasesFor(name).filter((alias) =>
-        aliasOwners.get(alias.toLowerCase())?.size === 1
-        && (!authoredProse || /\s/.test(alias))
-        && !commandWords.has(alias.toLowerCase())
-        && !overlapsVisibleEntityName(alias))
-        .map((alias) => ({ name: alias, replacement })),
-    ])
-    .sort((left, right) => right.name.length - left.name.length);
-  if (!hidden.length) return text;
-
-  const replacements = new Map(hidden.map(({ name, replacement }) => [name.toLowerCase(), replacement]));
-  const pattern = hidden.map(({ name }) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-  const boundary = new RegExp(
-    `(^|[^\\p{L}\\p{N}_])(?:(a|an|the)\\s+)?(${pattern})(?=$|[^\\p{L}\\p{N}_])`, 'giu',
-  );
-  return text.replace(boundary, (
-    match, prefix: string, _article: string | undefined, name: string, offset: number,
-  ) => {
-    const kind = replacements.get(name.toLowerCase());
-    const before = text.slice(0, offset + prefix.length);
-    const after = text.slice(offset + match.length);
-    let replacement: string;
-    switch (kind) {
-      case 'person':
-        replacement = 'someone';
-        break;
-      case 'item':
-        // Drop a hidden item modifier when the enclosing object name is already clear.
-        replacement = /\bempty\s$/i.test(before) && /^\s+(?:stand|shelf|slot|space|place)\b/i.test(after)
-          ? ''
-          : 'something';
-        break;
-      case 'clue':
-        replacement = 'some evidence';
-        break;
-      default:
-        replacement = 'somewhere';
-    }
-    return replacement === '' && /^\s+$/.test(prefix) ? '' : `${prefix}${replacement}`;
-  });
-}
-
 function proseText(prose: Prose): string {
   return prose.filter((part): part is string => typeof part === 'string').join('');
 }
@@ -1099,38 +999,6 @@ function naturalRecovery(goal: string, explicit: string, targets: readonly Comma
     }
   }
   return `Try: ${explicit}.`;
-}
-
-function entityName(
-  reference: EntityReference, pack: ContentPack, world: PlayWorld,
-  state: PlayState, targets: readonly CommandTarget[], knownPlaces: ReadonlySet<string>,
-): string {
-  const targetKind = reference.kind === 'character' ? 'person' : reference.kind;
-  const discovered = targets.find(({ id, kind }) => id === reference.id && kind === targetKind);
-  if (discovered) return discovered.name;
-
-  switch (reference.kind) {
-    case 'place': {
-      const place = knownPlaces.has(reference.id)
-        ? pack.places.find(({ id }) => id === reference.id) : undefined;
-      return place?.name ?? 'a place';
-    }
-    case 'character': {
-      const person = pack.characters.find(({ id }) => id === reference.id);
-      return person && world.places.some(({ id }) => id === person.placeId)
-        && state.placesVisited.includes(person.placeId) ? person.name : 'someone';
-    }
-    case 'item': {
-      const item = world.items.find(({ id }) => id === reference.id);
-      return item
-        && (state.itemsHeld.includes(reference.id)
-          || Boolean(item.placeId && state.placesVisited.includes(item.placeId)))
-        ? pack.items.find(({ id }) => id === reference.id)?.name ?? 'something' : 'something';
-    }
-    case 'clue':
-      return state.cluesRevealed.includes(reference.id) ? pack.clues
-        .find(({ id }) => id === reference.id)?.name ?? 'a clue' : 'a clue';
-  }
 }
 
 // One place to build elements, so text always goes in through textContent.

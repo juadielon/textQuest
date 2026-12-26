@@ -1,4 +1,5 @@
 import type { AdventureWorld, Conditions, Effect, Exit, PuzzleStep } from '../adventure-world';
+import type { Prose } from '../content/format';
 import { useStepOptions } from '../use-rules';
 import { validateWorld } from '../winnability';
 import { commandHelp, normaliseName, parseCommand } from './commands';
@@ -63,10 +64,10 @@ export interface NamedThing {
   readonly name: string;
   /** Other names the player can type. Aliases that clash with a name are ignored. */
   readonly aliases?: readonly string[];
-  /** Safe summary text to show when the player inspects this thing. */
-  readonly description?: string;
-  /** Longer safe text to read after this item is carried or Clue is discovered. */
-  readonly reading?: string;
+  /** Authored summary Prose to render when the player inspects this thing. */
+  readonly description?: Prose | string;
+  /** Authored reading Prose for a carried item or discovered Clue. */
+  readonly reading?: Prose | string;
   /** True when entering the Place must not reveal this Clue. */
   readonly requiresExamination?: boolean;
 }
@@ -116,6 +117,8 @@ export interface WorldNames {
   readonly people: readonly NamedPerson[];
   /** Examinable details that are visible only at their authored Place. */
   readonly details?: readonly NamedSceneDetail[];
+  /** Renders inspectable Prose with the player's current discovery state. */
+  readonly renderProse?: (prose: Prose | string, state: PlayState) => string;
 }
 
 /**
@@ -779,7 +782,15 @@ function describePlace(
   return parts.join(' ');
 }
 
-function examine(world: PlayWorld, progress: Progress, { kind, id }: Target): string {
+function examine(
+  world: PlayWorld, state: PlayState, progress: Progress, { kind, id }: Target,
+): string {
+  const textOf = (prose: Prose | string | undefined, fallback: string): string =>
+    prose === undefined ? fallback
+      : world.names?.renderProse ? world.names.renderProse(prose, state)
+        : typeof prose === 'string' ? prose : prose.filter(
+          (part): part is string => typeof part === 'string',
+        ).join('');
   if (kind === 'place' && id === progress.placeId) return describePlace(world, progress);
   const targets = stateTargets(world, progress);
   const name = kind === 'person' || kind === 'choice'
@@ -802,12 +813,15 @@ function examine(world: PlayWorld, progress: Progress, { kind, id }: Target): st
     case 'item':
       if (progress.itemsHeld.has(id)) {
         const item = targets.find((target) => target.kind === 'item' && target.id === id);
-        return item?.reading ?? item?.description ?? `You are carrying ${name}.`;
+        return textOf(
+          item?.reading ?? item?.description,
+          `You are carrying ${name}.`,
+        );
       }
       if (itemsHere(world, progress).includes(id)) {
         const item = targets.find((target) => target.kind === 'item' && target.id === id);
         return item?.description
-          ? `${item.description} You could take it.`
+          ? `${textOf(item.description, '')} You could take it.`
           : `${capitalise(name)} is here. You could take it.`;
       }
       return 'That is not here.';
@@ -815,8 +829,10 @@ function examine(world: PlayWorld, progress: Progress, { kind, id }: Target): st
       if (!progress.cluesRevealed.has(id)) return 'You have not found that.';
       {
         const clue = targets.find((target) => target.kind === 'clue' && target.id === id);
-        return clue?.reading ?? clue?.description
-          ?? `${capitalise(name)} is already recorded in Clues found.`;
+        return textOf(
+          clue?.reading ?? clue?.description,
+          `${capitalise(name)} is already recorded in Clues found.`,
+        );
       }
     case 'person':
       return peopleHere(world, progress).includes(id) ? `${name} is here.` : 'They are not here.';
@@ -1464,25 +1480,29 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
         const detail = action.targetKind === 'object'
           ? world.names?.details?.find(({ id }) => id === action.targetId)
           : undefined;
-        const message = examine(world, progress, target);
+        const message = examine(world, state, progress, target);
         if (!detail?.revealClueId || progress.cluesRevealed.has(detail.revealClueId)
           || detail.placeId !== progress.placeId) {
           return reply(message);
         }
         progress.cluesRevealed.add(detail.revealClueId);
+        const nextState: PlayState = {
+          ...stateFrom(world, progress),
+          turns: state.turns,
+          goalReached: state.goalReached,
+          failureReached: state.failureReached,
+          previous: state,
+          recoveryPoints: state.recoveryPoints,
+          hintStage: 0,
+        };
         const reading = stateTargets(world, progress).find((entry) =>
           entry.kind === 'clue' && entry.id === detail.revealClueId)?.reading;
         return {
-          state: {
-            ...stateFrom(world, progress),
-            turns: state.turns,
-            goalReached: state.goalReached,
-            failureReached: state.failureReached,
-            previous: state,
-            recoveryPoints: state.recoveryPoints,
-            hintStage: 0,
-          },
-          message: reading ?? message,
+          state: nextState,
+          message: reading === undefined ? message
+            : world.names?.renderProse ? world.names.renderProse(reading, nextState)
+              : typeof reading === 'string' ? reading
+                : reading.filter((part): part is string => typeof part === 'string').join(''),
         };
       }
     case 'talk':
