@@ -92,14 +92,9 @@ describe('story catalogue', () => {
     ['a public share word', {
       metadata: { ...privateCrimeMystery.metadata, shareWord: 'last-broadcast' },
     }],
-    ['legacy settings on the story', { settings: { length: 'medium' } }],
-    ['a public catalogue ID on the story', { catalogueId: 'last-broadcast' }],
-    ['a genre setting on the story', { genre: 'cosy-mystery' }],
-    ['a length setting on the story', { length: 'medium' }],
-    ['a random-start setting on the story', { random: true }],
   ])('rejects %s', (_label, changes) => {
     expect(() => createStoryCatalogue([invalidStory(changes)]))
-      .toThrow(/valid story metadata|retired start settings/);
+      .toThrow(/valid story metadata/);
   });
 
   it('rejects incomplete Adventure content', () => {

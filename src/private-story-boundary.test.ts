@@ -61,12 +61,11 @@ describe('the private story boundary', () => {
     expect(importSaveFile(exportSaveFile(save))).toEqual(save);
     expect(() => validateSave({
       ...save,
-      storyId: undefined,
-      settings: {
-        genre: 'cosy-mystery',
-        length: 'short',
-        catalogueId: 'silver-teapot-short',
-      },
+      commandModes: ['content-forgiving'],
+    })).toThrow(/current save format/);
+    expect(() => validateSave({
+      ...save,
+      storyId: 'story-unsupported',
     })).toThrow(/private story ID|damaged/);
   });
 });

@@ -4,19 +4,6 @@ import type { ContentPack } from './content/format';
 import type { AdventureWorld } from './adventure-world';
 import type { PrivateStory } from './story-catalogue';
 
-/** Story metadata and identity types exported with their authored story. */
-export type { PrivateStory, StoryCardMetadata } from './story-catalogue';
-
-/** Two reachable evidence actions that independently support one key deduction. */
-export interface StoryEvidenceRoute {
-  /** The Story fact being supported. */
-  readonly factId: string;
-  /** The explicit player action that establishes the fact. */
-  readonly sourceStepId: string;
-  /** Another step that reaches the same conclusion through different evidence. */
-  readonly corroboratingStepId: string;
-}
-
 const pack = {
   genre: 'crime-mystery',
   startPlaceId: 'reception',

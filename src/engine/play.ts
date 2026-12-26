@@ -135,9 +135,6 @@ export interface PlayStoryFact {
   readonly alternateStepIds?: readonly string[];
 }
 
-/** Match old ID or authored names exactly, or use forgiving authored-name matching. */
-export type CommandReplayMode = 'id' | 'content' | 'content-forgiving';
-
 /** The new state after an action, and what to tell the player. */
 export interface PlayTurn {
   /** The new state. It is the same object as the input when nothing changed. */
@@ -1542,7 +1539,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
  * @param input - The typed command to parse.
  * @param responseWorld - An optional world whose authored names format a successful response.
  * It must contain the same world IDs as `world`.
- * @param forgiving - Allow the current grammar and near-name matches. False replays older commands exactly.
+ * @param forgiving - Allow near-name matches and the current natural forms.
  */
 export function playCommand(
   world: PlayWorld,
@@ -1558,23 +1555,14 @@ export function playCommand(
 }
 
 /**
- * Starts a world and plays typed commands in order, preserving the naming
- * rules that applied to each command. ID and content histories match exactly;
- * content-forgiving histories use the current forgiving grammar.
- *
- * @throws RangeError when `modes` does not match the number of commands.
+ * Starts a world and plays typed commands in order with the current grammar.
  */
 export function replayCommands(
   world: PlayWorld,
   inputs: readonly string[],
-  modes: readonly CommandReplayMode[] = inputs.map(() => world.names ? 'content' : 'id'),
 ): PlayState {
-  if (inputs.length !== modes.length) {
-    throw new RangeError('There must be one replay mode for each command.');
-  }
-  const idWorld = world.names ? { ...world, names: undefined } : world;
-  return inputs.reduce((state, input, index) => {
-    const commandWorld = modes[index] === 'id' ? idWorld : world;
-    return playCommand(commandWorld, state, input, commandWorld, modes[index] === 'content-forgiving').state;
-  }, startPlay(world));
+  return inputs.reduce(
+    (state, input) => playCommand(world, state, input).state,
+    startPlay(world),
+  );
 }

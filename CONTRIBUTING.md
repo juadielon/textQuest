@@ -26,20 +26,18 @@ facts. Ask for them when they affect the work.
   to focus on.
 - Do not mix unrelated changes.
 
-## Keep Adventure identity explicit
+## Keep story identity explicit
 
-The game selects one complete authored Adventure from the fixed catalogue.
-Share words are lower-case, readable catalogue identities with a hyphen before
-the length. A change at the save or share boundary must identify the exact
-catalogue entry and test replay. The game is still in development, so old
-seed-derived share words and saves do not need compatibility. Add another
-format only when an accepted design or ADR records why it is needed and who
-depends on it.
+The game selects one complete authored Adventure from the private catalogue.
+Its stable `story-*` ID identifies the exact entry inside implementation and
+save data; it is not a public selection or sharing code. A change at the save
+boundary must test deterministic replay against that exact entry. Old
+catalogue and development saves need no compatibility.
 
-The first fixed cosy-mystery pool also has a human acceptance gate. Keep issue
-#132 open until one independent blind playtest record exists for each Scenario
-bundle. Automated proof, winnability, share, save and story-view tests do not
-replace that evidence.
+The private crime mystery has a human acceptance gate. Keep the release
+playtest requirement open until an independent blind player records the result.
+Automated proof, winnability, save and story-view tests do not replace that
+evidence.
 
 ## Commit messages
 
@@ -58,7 +56,7 @@ Examples:
 
 ```text
 docs: explain the planned game and current status
-feat(sharing): recreate adventures from a share word
+feat(parser): accept natural investigation forms
 fix(saves): keep existing progress when an import is invalid
 ```
 

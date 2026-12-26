@@ -62,7 +62,6 @@ if (app) {
   const showPlay = (story: PrivateStory, resumed?: StoredSave): void => {
     refreshSaves = undefined;
     let commands: readonly string[] = resumed?.save.commands ?? [];
-    let commandModes = resumed?.save.commandModes ?? [];
     let playing = resumed?.id;
     let pendingPlayTime: Date | undefined;
     let latestPlayTime: Date | undefined;
@@ -99,10 +98,8 @@ if (app) {
     };
     const playable = renderPlayScreen(app, story, {
       commands,
-      commandModes,
-      onCommand: (latest, latestModes) => {
+      onCommand: (latest) => {
         commands = latest;
-        commandModes = latestModes;
         markPlayed();
         autosave?.();
       },
@@ -145,7 +142,6 @@ if (app) {
         resumed,
         suggestedName: story.metadata.title,
         commands: () => commands,
-        commandModes: () => commandModes,
         onPendingChange: (pending) => { back.disabled = pending; },
         onStoredChange: (saved) => {
           const previousId = playing;

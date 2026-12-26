@@ -156,18 +156,18 @@ private stable ID used by saves, not by a public link or selection token.
 The game tracks your commands, location and discoveries. A save holds the
 starting details and the commands you entered. When you resume, the game
 recreates the adventure and replays those commands to restore your progress.
-Each saved command keeps its matching mode, so older exact ID and authored-name
-histories keep their original meaning and newer forgiving commands replay.
+Each saved command is replayed with the current named-world parser, including
+its authored aliases and safe spelling recovery.
 
 The world rules support mutually exclusive choices and early endings.
 The play engine supports these choices, winning endings and recoverable
 failure endings in hand-built worlds and the current private story.
 Consequential Conversation topics use the same deterministic choice steps as
 other choices. Ordinary choices still use undo. Irreversible choices keep a
-recovery history through later undo, save and replay. Jam-and-Jingles connects an early trust choice, a coordination choice
-and a final treatment choice at each length without changing its logical route
-or repair proof. Successful legacy aliases are logged with the canonical topic
-label, so replaying an older save cannot expose an undiscovered Character.
+recovery history through later undo, save and replay. The private story's
+connected investigation choices can change testimony, later prose and treatment
+without changing its proof. Successful topic aliases are logged with the
+canonical label, so replay cannot expose an undiscovered Character.
 Choices appear only when they are available and do not reveal
 hidden outcomes or puzzle answers. The final Hint can name a currently
 available Conversation choice only after the checker finds a winning

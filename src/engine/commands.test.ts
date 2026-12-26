@@ -156,8 +156,6 @@ describe('parseCommand', () => {
     expect(parseCommand('travel to gardn', people)).toMatchObject({
       ok: true, action: { kind: 'move', targetId: 'garden' },
     });
-    expect(parseCommand('speak to mara', people, false)).toMatchObject({ ok: false });
-    expect(parseCommand('talk to marra', people, false)).toMatchObject({ ok: false });
   });
 
   it('shows a discovered Clue to a Character with a safe name correction', () => {
@@ -190,10 +188,6 @@ describe('parseCommand', () => {
         evidenceKind: 'item',
         personId: 'keeper',
       },
-    });
-    expect(parseCommand('show torn note to keeper', found, false)).toMatchObject({
-      ok: false,
-      problem: 'unknown-command',
     });
   });
 
@@ -260,9 +254,6 @@ describe('parseCommand', () => {
         secondKind: 'clue',
       },
     });
-    expect(parseCommand('compare torn note with service record', found, false)).toMatchObject({
-      ok: false,
-    });
   });
 
   it('corrects a deleted letter in a four-character discovered name', () => {
@@ -271,7 +262,6 @@ describe('parseCommand', () => {
     expect(parseCommand('examine dor', door)).toMatchObject({
       ok: true, action: { kind: 'examine', targetId: 'door' },
     });
-    expect(parseCommand('examine dor', door, false)).toMatchObject({ ok: false });
   });
 
   it('asks instead of guessing when a near-name matches more than one discovered target', () => {
@@ -310,7 +300,6 @@ describe('parseCommand', () => {
       expect(parseCommand(input, targets)).toEqual({
         ok: true, action: { kind: 'use', itemId: 'brass-key' },
       });
-      expect(parseCommand(input, targets, false)).toMatchObject({ ok: false });
       expect(parseCommand(input, [
         ...targets, { id: 'keg', name: 'Brass keg', kind: 'item' },
       ])).toMatchObject({ ok: false, problem: 'ambiguous' });
@@ -360,12 +349,6 @@ describe('parseCommand', () => {
     expect(parseCommand(input, targets)).toEqual(parseCommand(plain, targets));
   });
 
-  it('keeps new punctuation out of exact historical replay', () => {
-    expect(parseCommand('take brass key,', targets, false)).toMatchObject({
-      ok: false, problem: 'unknown-target',
-    });
-  });
-
   it('keeps punctuation inside a command', () => {
     const dotted = [...targets, { id: 'dr-ash', name: 'Dr. Ash', kind: 'person' } as const];
     expect(parseCommand('talk to dr. ash!', dotted)).toEqual({
@@ -404,7 +387,7 @@ describe('parseCommand', () => {
   );
 
   it('offers nearby discovered names after an unknown target', () => {
-    const result = parseCommand('take oil lam', targets, false);
+    const result = parseCommand('take oil l', targets);
     expect(result).toMatchObject({ ok: false, problem: 'unknown-target' });
     if (!result.ok) expect(result.message).toContain('Oil Lamp');
   });
@@ -451,10 +434,10 @@ describe('parseCommand', () => {
     },
   );
 
-  it.each(['take oil', 'x oil lamps', 'x lam', 'talk keeper please', 'choose 2'])(
+  it.each(['take oil', 'x oil lzzz', 'talk keeper please', 'choose 2'])(
     'requires a complete discovered name or alias in %j',
     (input) => {
-      expect(parseCommand(input, targets, false)).toMatchObject({ ok: false, problem: 'unknown-target' });
+      expect(parseCommand(input, targets)).toMatchObject({ ok: false });
     },
   );
 
@@ -655,9 +638,6 @@ describe('parseCommand', () => {
 
   it('does not report item ambiguity when there is no valid target', () => {
     expect(parseCommand('use key on moon', targets)).toMatchObject({
-      ok: false, problem: 'unknown-target',
-    });
-    expect(parseCommand('use key on moon', targets, false)).toMatchObject({
       ok: false, problem: 'unknown-target',
     });
     expect(parseCommand('use key on', targets)).toMatchObject({

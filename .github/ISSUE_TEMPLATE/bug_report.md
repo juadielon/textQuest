@@ -15,9 +15,9 @@ Describe the problem in a few words.
 2.
 3.
 
-For a game issue, include the share word, tested commit, Adventure
-length and commands used. Do not attach a personal save unless it is needed and
-you are happy to share it.
+For a game issue, include the tested commit and spoiler-safe commands needed to
+reproduce it. Do not attach a personal save or expose private story details
+unless it is needed and you are happy to share it.
 
 ## What did you expect?
 

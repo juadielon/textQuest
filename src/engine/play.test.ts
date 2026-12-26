@@ -1093,14 +1093,11 @@ describe('playing with typed commands', () => {
     expect(JSON.parse(JSON.stringify(first))).toEqual(first);
   });
 
-  it('keeps old failed commands inert while replaying new forgiving commands', () => {
+  it('keeps failed commands inert and replays current forgiving commands', () => {
     const world = sampleWorld();
     const start = startPlay(world);
-    for (const mode of ['id', 'content'] as const) {
-      expect(replayCommands(world, ['take pebbl', 'grab pebble', 'take pebble,'], [mode, mode, mode]))
-        .toEqual(start);
-    }
-    const replayed = replayCommands(world, ['grab pebbl'], ['content-forgiving']);
+    expect(replayCommands(world, ['take unknown thing', 'dance'])).toEqual(start);
+    const replayed = replayCommands(world, ['grab pebbl']);
     expect(replayed.itemsHeld).toContain('pebble');
     expect(replayed.turns).toBe(1);
   });
@@ -1402,9 +1399,6 @@ describe('replaying a long save', () => {
     const started = Date.now();
     expect(replayCommands(world, commands)).toEqual(startPlay(world));
     expect(Date.now() - started).toBeLessThan(20_000);
-    const idStarted = Date.now();
-    expect(replayCommands(world, commands, commands.map(() => 'id'))).toEqual(startPlay(world));
-    expect(Date.now() - idStarted).toBeLessThan(20_000);
   }, 20_000);
 });
 
@@ -1897,7 +1891,7 @@ describe('play with content-pack names', () => {
     const replayed = replayCommands(world, [
       'talk to old guard',
       'talk to old guard about the locked door',
-    ], ['content', 'content']);
+    ]);
 
     expect(opened.state).toMatchObject({
       turns: 0,
@@ -1978,7 +1972,7 @@ describe('play with content-pack names', () => {
     expect(replayCommands(world, [
       'talk to Mina Wren',
       'talk to Mina Wren about Trust the explanation',
-    ], ['content', 'content'])).toMatchObject({
+    ])).toMatchObject({
       turns: 1,
       goalReached: true,
       stepsDone: ['trust-clara'],

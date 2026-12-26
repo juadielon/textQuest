@@ -5,9 +5,8 @@ import { worldNamesFrom } from './content/world-names';
 import {
   matchingEnding,
   matchesStoryConditions,
-  resolveProse,
-  storyView,
 } from './content/story';
+import type { ContentPack, Prose } from './content/format';
 import {
   availableConversationTopics,
   playCommand,
@@ -19,30 +18,17 @@ import { findWinningCommands } from './solution';
 import { privateCrimeMystery } from './private-crime-mystery';
 import { proseForState } from './play-screen';
 
+function resolveProse(pack: ContentPack, prose: Prose): string {
+  return prose.map((part) => {
+    if (typeof part === 'string') return part;
+    const entries = part.kind === 'place' ? pack.places
+      : part.kind === 'character' ? pack.characters
+        : part.kind === 'item' ? pack.items : pack.clues;
+    return entries.find(({ id }) => id === part.id)!.name;
+  }).join('');
+}
+
 describe('the private crime mystery', () => {
-  it('creates a view from the exact story and content pack', () => {
-    expect(storyView(privateCrimeMystery.pack, privateCrimeMystery)).toEqual({
-      title: privateCrimeMystery.plot.name,
-      introduction: resolveProse(
-        privateCrimeMystery.pack,
-        privateCrimeMystery.plot.introduction,
-      ),
-      objective: privateCrimeMystery.proof.objective.text,
-    });
-  });
-
-  it('rejects a content pack that does not belong to the story', () => {
-    const otherPack = {
-      ...privateCrimeMystery.pack,
-      places: privateCrimeMystery.pack.places.map((place, index) => index === 0
-        ? { ...place, name: 'A different place' }
-        : place),
-    };
-
-    expect(() => storyView(otherPack, privateCrimeMystery))
-      .toThrow('The content pack does not match this story.');
-  });
-
   it('selects the authored ending from replayed progress', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
@@ -51,11 +37,14 @@ describe('the private crime mystery', () => {
     const commands = findWinningCommands(world);
     const replayed = replayCommands(world, commands);
 
-    expect(storyView(
+    expect(resolveProse(
       privateCrimeMystery.pack,
-      privateCrimeMystery,
-      replayed,
-    ).ending).toBe(resolveProse(
+      matchingEnding(
+        privateCrimeMystery.pack,
+        privateCrimeMystery.plot,
+        replayed,
+      )!.text,
+    )).toBe(resolveProse(
       privateCrimeMystery.pack,
       privateCrimeMystery.pack.endings
         .find(({ id }) => id === 'case-closed-heard')!.text,

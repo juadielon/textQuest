@@ -57,7 +57,7 @@ function fakeLocks() {
 }
 
 function withCommands(save: AdventureSave, commands: string[]): AdventureSave {
-  return { ...save, commands, commandModes: commands.map(() => 'id' as const) };
+  return { ...save, commands };
 }
 
 const storyId = privateCrimeMystery.id;
