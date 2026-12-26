@@ -118,10 +118,8 @@ name. To continue later, open **Your saves** on the start screen and select
 **Resume**. Returning to the start screen ends the current play session.
 
 Saves stay in that browser for that site; they are not uploaded to an
-account. The save's private story identity and authored content version must
-still match when it is loaded. Old catalogue and development saves, and saves
-from an older version of the current story, are rejected clearly rather than
-replayed against different content. Clearing browser data can remove them. Use **Export** in
+account. The save's private story identity must still exist when it is
+loaded. Old catalogue and development saves are not accepted. Clearing browser data can remove them. Use **Export** in
 **Your saves** to download a `.json` file as a backup, and **Import save** to
 add it to another browser. Importing creates a new save without replacing
 existing ones. A save file contains your commands and progress, so share it
@@ -177,10 +175,8 @@ available Conversation choice only after the checker finds a winning
 continuation; it does not predict the outcome or reveal a hidden branch.
 Restoring only changes the current run and uses the normal save-conflict checks,
 so a run changed in another tab is never silently overwritten.
-A save retains the private story ID, authored content version and command
-history. Old development words and saves have no compatibility path. A content
-boundary that cannot be replayed exactly rejects its older saves instead of
-silently changing progress. The current story is collected in
+A save retains the private story ID and command history. Old development
+words and saves have no compatibility path. The current story is collected in
 `src/story-catalogue.ts`. Proof
 validation rejects a winning route that does not establish its Objective and
 Ending claims. It also rejects Ending prose that differs from the proof-linked

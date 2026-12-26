@@ -588,7 +588,6 @@ const world: AdventureWorld = {
 /** The first private crime mystery, including spoiler-bearing proof and routes. */
 export const privateCrimeMystery: PrivateStory = {
   id: 'story-the-last-broadcast',
-  contentVersion: 2,
   metadata: {
     title: 'The Last Broadcast',
     description: 'A remote station has gone quiet after a final, impossible transmission. Step inside, question those who heard it, and work out what happened before the truth is lost.',

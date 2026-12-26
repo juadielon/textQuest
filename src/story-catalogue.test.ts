@@ -114,10 +114,6 @@ describe('story catalogue', () => {
     ])).toThrow('Each story needs a stable private ID.');
 
     expect(() => createStoryCatalogue([
-      invalidStory({ contentVersion: 0 }),
-    ])).toThrow('Each story needs a stable content version.');
-
-    expect(() => createStoryCatalogue([
       privateCrimeMystery,
       invalidStory({ id: 'story-another-broadcast' }),
     ])).toThrow('Story titles must be unique.');
