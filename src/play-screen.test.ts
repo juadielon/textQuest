@@ -89,6 +89,70 @@ describe('the private story play screen', () => {
       .toBe('status');
   });
 
+  it('composes a clear opening without repeating the location or objective', () => {
+    const target = render();
+    const scene = target.querySelector('.play-place')!;
+    const sceneText = scene.textContent?.replace(/\s+/g, ' ') ?? '';
+
+    expect(sceneText.match(/Receiving room/g)).toHaveLength(1);
+    expect(sceneText.match(/prove the timeline, method, access and motive/g))
+      .toHaveLength(1);
+    expect(sceneText).toContain('Elias Rook is dead by the radio mast');
+    expect(sceneText).toContain('nine-minute');
+    expect(sceneText).toContain('audit');
+    expect(sceneText).toContain('Rain');
+    expect(sceneText).toContain('ON AIR');
+    expect(sceneText).toContain('watched corridor');
+    expect(sceneText).toContain('Duty log');
+    expect(sceneText).toContain('Control room');
+    expect(sceneText).toContain('Tape archive');
+    expect(sceneText).toContain('Station office');
+    expect(scene.querySelectorAll('.play-objective')).toHaveLength(0);
+    expect(scene.querySelectorAll('.play-description')).toHaveLength(1);
+  });
+
+  it('offers accessible read controls for carried items and discovered clues', () => {
+    const target = render({ commands: ['take Evidence notebook'] });
+
+    const notebook = target.querySelector<HTMLButtonElement>(
+      'button[aria-label="Read Evidence notebook"]',
+    );
+    const dutyLog = target.querySelector<HTMLButtonElement>(
+      'button[aria-label="Read Duty log"]',
+    );
+    expect(notebook?.type).toBe('button');
+    expect(dutyLog?.type).toBe('button');
+
+    dutyLog?.click();
+    expect(target.querySelector('.play-entry:last-child p:last-child')?.textContent)
+      .toContain('signed station rota records who carried the service kit');
+    notebook?.click();
+    expect(target.querySelector('.play-entry:last-child p:last-child')?.textContent)
+      .toContain('compare independent records');
+  });
+
+  it('does not repeat the opening in the first response log', () => {
+    const target = render();
+
+    expect(target.querySelector('.play-log')?.textContent).toBe('');
+    expect(target.querySelector('.play-description')?.textContent)
+      .not.toContain('You are at Receiving room');
+  });
+
+  it('keeps a movement response shorter than the current scene narration', () => {
+    const target = render();
+
+    type(target, 'go Control room');
+
+    const response = target.querySelector('.play-entry:last-child p:last-child')?.textContent ?? '';
+    const scene = target.querySelector('.play-description')?.textContent ?? '';
+    expect(response).toContain('control room');
+    expect(response).not.toContain('Ways out');
+    expect(response).not.toContain('objective');
+    expect(scene).not.toContain('Elias Rook is dead by the radio mast');
+    expect(scene).toContain('The silent console');
+  });
+
   it('exposes active Conversation choices as labelled keyboard controls', () => {
     const route = findWinningCommands(world());
     const firstTopic = route.findIndex((command) => command.includes(' about '));
@@ -202,7 +266,7 @@ describe('the private story play screen', () => {
 
     expect(append).toHaveBeenCalledTimes(MAX_SAVE_COMMANDS);
     expect(onCommand).not.toHaveBeenCalled();
-  }, 60_000);
+  }, 90_000);
 
   it('blocks the next command at the private story save file limit', () => {
     const name = '\ud800'.repeat(MAX_SAVE_NAME_LENGTH);

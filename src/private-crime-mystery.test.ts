@@ -29,6 +29,33 @@ function resolveProse(pack: ContentPack, prose: Prose): string {
 }
 
 describe('the private crime mystery', () => {
+  it('starts with an empty inventory and only gains the notebook after taking it', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const start = startPlay(world);
+
+    expect(start.itemsHeld).toEqual([]);
+
+    const holding = playCommand(world, start, 'take Evidence notebook').state;
+    expect(holding.itemsHeld).toEqual(['evidence-notebook']);
+  });
+
+  it('lets the player read the carried notebook and discovered Duty log', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const start = startPlay(world);
+    const holding = playCommand(world, start, 'take Evidence notebook').state;
+
+    expect(playCommand(world, holding, 'read Evidence notebook').message)
+      .toContain('compare independent records');
+    expect(playCommand(world, start, 'look at Duty log').message)
+      .toContain('signed station rota records who carried the service kit');
+  });
+
   it('selects the authored ending from replayed progress', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
@@ -345,6 +372,7 @@ describe('the private crime mystery', () => {
         'Keep the final account formal',
       ]));
     state = playCommand(world, state, 'go Receiving room').state;
+    state = playCommand(world, state, 'take Evidence notebook').state;
     state = playCommand(world, state, 'go Control room').state;
     state = playCommand(world, state, 'talk to Nia Bell about Hear Nia’s account first').state;
     const proofCommands = [
@@ -410,6 +438,7 @@ describe('the private crime mystery', () => {
     const replayed = replayCommands(world, [
       'go Station office',
       'go Receiving room',
+      'take Evidence notebook',
       'go Control room',
       'talk to Nia Bell about Hear Nia’s account first',
       ...proofCommands,
@@ -443,6 +472,7 @@ describe('the private crime mystery', () => {
       })),
     };
     const commands = [
+      'take Evidence notebook',
       'go Control room',
       'use Evidence notebook',
       'go Receiving room',
@@ -516,6 +546,7 @@ describe('the private crime mystery', () => {
       storyFacts: privateCrimeMystery.proof.facts,
     };
     let state = startPlay(world);
+    state = playCommand(world, state, 'take Evidence notebook').state;
     state = playCommand(world, state, 'go Control room').state;
     state = playCommand(world, state, 'hint').state;
     const hint = playCommand(world, state, 'hint');

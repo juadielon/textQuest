@@ -59,10 +59,12 @@ introduction.
 ### Play
 
 The workspace is the dominant paper sheet. Current location, authored scene,
-people and visible things lead; response history follows; the command strip
-remains at the reading edge. On wide screens the field-notes folio holds
-inventory, Evidence, open questions, testimony, turns, recovery and the map.
-On narrow screens it follows the story rather than competing beside it.
+people and visible things lead as one reading-led narration; response history
+follows, and the command strip remains at the reading edge. On wide screens the
+field-notes folio holds inventory, Evidence, open questions, testimony, turns,
+recovery and the map. Read controls revisit carried items and recorded Evidence
+without taking or solving them. On narrow screens the folio follows the story
+rather than competing beside it.
 
 The treatment does not rank, group or colour Clues by importance. No theory is
 taught by the layout.

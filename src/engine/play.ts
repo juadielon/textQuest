@@ -63,6 +63,10 @@ export interface NamedThing {
   readonly name: string;
   /** Other names the player can type. Aliases that clash with a name are ignored. */
   readonly aliases?: readonly string[];
+  /** Safe text to show when the player inspects this thing. */
+  readonly description?: string;
+  /** Longer safe text to show while this item is carried. */
+  readonly reading?: string;
 }
 
 /** A player-facing choice label with optional feedback after selection. */
@@ -174,7 +178,10 @@ function baseTargets(world: PlayWorld): CommandTarget[] {
       world[`${kind}s`].map(({ id }): CommandTarget => ({ id, kind, name: idName(id) })));
   }
   const target = (kind: CommandTarget['kind'], id: string, found?: NamedThing): CommandTarget => ({
-    id, kind, name: found?.name ?? idName(id), ...found?.aliases?.length ? { aliases: found.aliases } : {},
+    id, kind, name: found?.name ?? idName(id),
+    ...found?.aliases?.length ? { aliases: found.aliases } : {},
+    ...found?.description ? { description: found.description } : {},
+    ...found?.reading ? { reading: found.reading } : {},
   });
   const placeIds = new Set(world.places.map(({ id }) => id));
   return [
@@ -198,8 +205,10 @@ function usableAliases(targets: readonly CommandTarget[]): CommandTarget[] {
       const result = parseCommand(`go ${alias}`, [{ id: target.id, kind: 'place', name: alias }], false);
       return result.ok && 'targetId' in result.action;
     });
-    const { id, kind, name } = target;
-    return aliases.length ? { id, kind, name, aliases } : { id, kind, name };
+    const content = { ...target };
+    if (aliases.length) content.aliases = aliases;
+    else delete content.aliases;
+    return content;
   });
 }
 
@@ -783,14 +792,21 @@ function examine(world: PlayWorld, progress: Progress, { kind, id }: Target): st
         : `${exitLabel} leads to ${stateThe(world, progress, 'place', exit.toPlaceId, targets)}.`;
     }
     case 'item':
-      if (progress.itemsHeld.has(id)) return `You are carrying ${name}.`;
-      return itemsHere(world, progress).includes(id)
-        ? `${capitalise(name)} is here. You could take it.`
-        : 'That is not here.';
+      if (progress.itemsHeld.has(id)) {
+        const item = targets.find((target) => target.kind === 'item' && target.id === id);
+        return item?.reading ?? item?.description ?? `You are carrying ${name}.`;
+      }
+      if (itemsHere(world, progress).includes(id)) {
+        const item = targets.find((target) => target.kind === 'item' && target.id === id);
+        return item?.description
+          ? `${item.description} You could take it.`
+          : `${capitalise(name)} is here. You could take it.`;
+      }
+      return 'That is not here.';
     case 'clue':
-      return progress.cluesRevealed.has(id)
-        ? `${capitalise(name)} is already recorded in Clues found.`
-        : 'You have not found that.';
+      if (!progress.cluesRevealed.has(id)) return 'You have not found that.';
+      return targets.find((target) => target.kind === 'clue' && target.id === id)
+        ?.description ?? `${capitalise(name)} is already recorded in Clues found.`;
     case 'person':
       return peopleHere(world, progress).includes(id) ? `${name} is here.` : 'They are not here.';
     case 'object': {

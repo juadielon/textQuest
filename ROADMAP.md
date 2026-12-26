@@ -230,9 +230,10 @@ Undo and save replay restore the map without changing the save format
 Invalid settings or worlds show the accessible unplayable message; unexpected
 errors while opening play are rethrown
 ([issue #74](https://github.com/juadielon/textQuest/issues/74)).
-Readable items show their authored reading text when taken and keep it in
-Inventory; ordinary items retain their concise take response. The response
-uses the same live announcement and save replay as other commands.
+Readable items show their authored reading text when taken and can be read
+again from Inventory; discovered Clues have the same inspect control. Ordinary
+items retain their concise take response. These responses use the same live
+announcement and save replay as other commands.
 The play heading uses the selected plot's authored name. The play screen shows
 matching pack names and prose, withholding hidden
 references until discovered. The saves screen resumes, deletes, exports and

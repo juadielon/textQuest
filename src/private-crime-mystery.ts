@@ -12,8 +12,9 @@ const pack = {
       id: 'reception',
       name: 'Receiving room',
       description: [
-        'Rain needles the tall windows. A dead station sign hangs above the desk, and everyone left inside watches the dark control-room corridor. ',
-        'You are the investigator Elias Rook asked for before the night went wrong.',
+        'Rain needles the tall windows. An ON AIR sign is dark above the desk, while the watched corridor toward the Control room stays in everyone’s sight. ',
+        'The Duty log is recorded in evidence, while an evidence notebook waits on the night desk. ',
+        'Open doors lead to the Control room, Tape archive and Station office.',
       ],
       details: [{
         id: 'night-desk',
@@ -287,7 +288,13 @@ const pack = {
     { id: 'royalty-sheet', placeId: 'station-office', name: 'Royalty sheet', description: ['An amended statement with one approval line cut and pasted.'] },
     { id: 'service-key-tag', placeId: 'staff-room', name: 'Service key tag', description: ['A numbered tag signed out from the night desk.'] },
     { id: 'green-thread', placeId: 'transmitter-walk', name: 'Green thread', description: ['A short green fibre caught in the fresh tool mark.'] },
-    { id: 'evidence-notebook', name: 'Evidence notebook', description: ['A ruled notebook for comparing independent records without altering the originals.'] },
+    {
+      id: 'evidence-notebook',
+      placeId: 'reception',
+      name: 'Evidence notebook',
+      description: ['A ruled notebook ready for an investigator to make notes.'],
+      reading: ['Use this notebook to compare independent records without altering the originals. Keep each source separate, then test what every source can prove.'],
+    },
   ],
   clues: [
     { id: 'playback-marker', name: 'Playback source', text: ['The “live” final speech came from an earlier recording.'], discoveryText: ['The console log marks the final speech as playback, not live.'] },
@@ -348,8 +355,8 @@ const pack = {
     id: 'last-broadcast',
     name: 'The Last Broadcast',
     introduction: [
-      'Elias Rook is dead below the station mast. Nine minutes after the station log says he fell, his voice went out in what everyone was told was a live broadcast. ',
-      'You were hired to investigate missing station funds. Now you must find out who turned a routine night into a carefully timed murder.',
+      'Elias Rook is dead by the radio mast. A nine-minute contradiction separates the station log from the final broadcast: the log says he was already gone when his voice went on air. ',
+      'You were brought in to audit missing station funds. Now the audit has become a murder investigation.',
     ],
     dependencies: {
       'check-playback': [],
@@ -428,7 +435,6 @@ const pack = {
   ],
   solution: {
     steps: [
-      { id: 'issue-evidence-notebook', placeId: 'reception', conditions: {}, effects: [{ kind: 'give-item', itemId: 'evidence-notebook' }] },
       { id: 'check-playback', placeId: 'control-room', conditions: { itemsHeld: ['transmission-log'] }, effects: [{ kind: 'reveal-clue', clueId: 'playback-marker' }] },
       { id: 'confirm-timeline', placeId: 'control-room', conditions: { itemsHeld: ['transmission-log'], cluesRevealed: ['broken-watch-record'], stepsDone: ['check-playback'] }, effects: [{ kind: 'reveal-clue', clueId: 'time-before-broadcast' }] },
       { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet'], cluesRevealed: ['original-approval-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }] },

@@ -146,22 +146,17 @@ export function renderPlayScreen(
   title.textContent = hideUndiscoveredNames(plot.name, pack, world, state,
     discoveredTargets(world, state), new Set()) === plot.name
     ? plot.name : `${selectedStory.metadata.genre} adventure`;
-  const currentLocationHeading = element('h2', undefined, 'Current location');
+  const currentLocationHeading = element('h2', 'play-place-name');
   currentLocationHeading.id = 'play-current-location-heading';
-  const placeName = element('h3', 'play-place-name');
-  const introduction = element('p', 'play-introduction');
-  const objective = element('p', 'play-objective');
   const description = element('p', 'play-description');
-  const placeText = element('p');
   const peopleHeading = element('h3', undefined, 'People here');
   const people = element('ul', 'play-people');
   const itemsHeading = element('h3', undefined, 'Things here');
   const itemsHere = element('ul', 'play-items-here');
   const storyHeading = element('h3', undefined, 'Story');
   const story = element('ul', 'play-story');
-  const place = element('section', 'play-place', currentLocationHeading, placeName, introduction,
-    objective, description,
-    placeText, peopleHeading, people, itemsHeading, itemsHere, storyHeading, story);
+  const place = element('section', 'play-place', currentLocationHeading, description,
+    peopleHeading, people, itemsHeading, itemsHere, storyHeading, story);
   place.setAttribute('aria-labelledby', currentLocationHeading.id);
 
   const log = element('ol', 'play-log');
@@ -236,12 +231,22 @@ export function renderPlayScreen(
   const ending = element('section', 'play-ending',
     element('h2', undefined, 'Ending'), endingText, authoredEnding);
   ending.setAttribute('aria-label', 'Ending');
+  const readButton = (name: string): HTMLButtonElement => {
+    const button = element('button', 'play-read-control', `Read ${name}`);
+    button.type = 'button';
+    button.setAttribute('aria-label', `Read ${name}`);
+    button.addEventListener('click', () => {
+      input.value = `read ${name}`;
+      form.requestSubmit();
+    });
+    return button;
+  };
   const update = () => {
     historyEmpty.hidden = log.children.length > 0;
     const view = describePlay(world, state);
     const targets = discoveredTargets(world, state);
     const knownPlaces = knownPlacesByState.get(state) ?? currentPlaceTargets(state);
-    placeName.textContent = view.placeName;
+    currentLocationHeading.textContent = view.placeName;
     renderVisitedMap(map, world, state, targets.filter(({ kind }) => kind === 'place').map((place) => ({
       ...place,
       safeName: hideUndiscoveredNames(place.name, pack, world, state, targets, knownPlaces),
@@ -249,17 +254,19 @@ export function renderPlayScreen(
       input.value = `go ${name}`;
       form.requestSubmit();
     });
-    introduction.textContent = renderProse(
-      plot.introduction, pack, world, state, targets, knownPlaces, false,
-    );
-    objective.textContent = `Objective: ${objectiveText}`;
     const authoredPlace = pack.places.find(({ id }) => id === state.placeId);
-    description.textContent = authoredPlace
+    const opening = state.placeId === world.startPlaceId
+      ? renderProse(plot.introduction, pack, world, state, targets, knownPlaces, false)
+      : '';
+    const placeNarration = authoredPlace
       ? renderProse(proseForState(
         authoredPlace.description, authoredPlace.descriptionVariants, pack, state,
       ), pack, world, state, targets, knownPlaces) : '';
-    description.hidden = !authoredPlace;
-    placeText.textContent = playerLanguage(view.placeText);
+    description.textContent = [
+      opening,
+      `Your objective is to ${objectiveText.charAt(0).toLowerCase()}${objectiveText.slice(1)}`,
+      placeNarration,
+    ].filter(Boolean).join(' ');
     const presentPeople = pack.characters.filter(({ placeId }) =>
       placeId === state.placeId && world.places.some(({ id }) => id === placeId));
     people.replaceChildren(...presentPeople.map((person) => {
@@ -323,21 +330,33 @@ export function renderPlayScreen(
 
     const carried = state.itemsHeld.map((id, index) => {
       const item = pack.items.find((entry) => entry.id === id);
-      const row = element('li', undefined, element('strong', undefined, view.inventory[index]));
-      if (item) row.append(element('p', undefined,
-        renderProse(item.reading ?? item.description, pack, world, state, targets, knownPlaces)));
+      const row = element('li', undefined,
+        element('strong', undefined, view.inventory[index]));
+      if (item) {
+        row.append(element('p', undefined,
+          renderProse(item.description, pack, world, state, targets, knownPlaces)));
+        if (item.reading) row.append(readButton(view.inventory[index]));
+      }
       return row;
     });
     inventory.replaceChildren(...(carried.length
       ? carried : [element('li', undefined, 'You are not carrying anything.')]));
-    fillDetails(clues, state.cluesRevealed.flatMap((id) => {
+    const foundEvidence = state.cluesRevealed.flatMap((id) => {
       const clue = pack.clues.find((entry) => entry.id === id);
       return clue ? [{
         name: clue.name, text: `Recorded evidence: ${renderProse(
           clue.text, pack, world, state, targets, knownPlaces,
         ).replace(/^Recorded evidence:\s*/i, '')}`,
       }] : [];
-    }), 'No evidence found yet.');
+    });
+    clues.replaceChildren(...(foundEvidence.length
+      ? foundEvidence.map(({ name, text }) => {
+        const row = element('li', undefined,
+          element('strong', undefined, name), element('p', undefined, text));
+        row.append(readButton(name));
+        return row;
+      })
+      : [element('li', undefined, 'No evidence found yet.')]));
     const provedFacts = storyFacts.filter((fact) =>
       storyFactIsProved(fact, state.stepsDone));
     const caseSummary = `${provedFacts.length} of ${storyFacts.length} facts proved`;
@@ -425,7 +444,16 @@ export function renderPlayScreen(
     const accepted = parsed.ok && !unknownTopic
       && (!['move', 'take', 'use', 'choose', 'undo', 'restore', 'hint']
         .includes(parsed.action.kind) || state !== previousState);
-    let response = person
+    const moved = parsed.ok && parsed.action.kind === 'move'
+      && state.placeId !== previousState.placeId;
+    const arrivalName = discoveredTargets(world, state)
+      .find(({ kind, id }) => kind === 'place' && id === state.placeId)?.name
+      ?? state.placeId;
+    const arrivalLabel = `${arrivalName.charAt(0).toLowerCase()}${arrivalName.slice(1)}`;
+    let response = moved
+      ? `You arrive at the ${arrivalLabel}.${newClues.length
+        ? ' New evidence was recorded in Evidence found.' : ''}`
+      : person
       ? conversation
         ? `${turn.conversationOpening
           ? `${turn.conversationOpening} ${renderProse(

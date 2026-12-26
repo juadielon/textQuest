@@ -4,6 +4,10 @@ export interface CommandTarget {
   readonly name: string;
   readonly kind: 'place' | 'exit' | 'item' | 'person' | 'clue' | 'object' | 'choice';
   readonly aliases?: readonly string[];
+  /** Safe inspect text carried with an authored item or clue target. */
+  readonly description?: string;
+  /** Longer inspect text available while an authored item is carried. */
+  readonly reading?: string;
 }
 
 /** A compass direction or a simple relative movement. */
@@ -60,7 +64,7 @@ export type CommandResult =
 
 /** Help for the supported grammar, without world details or puzzle advice. */
 export const commandHelp =
-  'Try north (n), go/move/walk/travel <place or exit>, look (l), examine/inspect/check <name> (x), inventory (i), '
+  'Try north (n), go/move/walk/travel <place or exit>, look (l), examine/inspect/check/read <name> (x), inventory (i), '
   + 'take/get/grab or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
   + 'show/present <item or clue> to <person>, return to <place> or go back to <place>, '
   + 'return/place/put <item> [to or on <name>], ring <item>, '
@@ -85,7 +89,7 @@ const simpleCommands = new Map<string, 'help' | 'inventory' | 'hint' | 'undo' | 
 export const commandKeywords = [
   ...directions.keys(),
   ...simpleCommands.keys(),
-  'look', 'l', 'around', 'at', 'examine', 'inspect', 'check', 'x',
+  'look', 'l', 'around', 'at', 'examine', 'inspect', 'check', 'read', 'x',
   'go', 'move', 'walk', 'travel', 'to', 'back', 'take', 'get', 'grab', 'pick', 'up',
   'talk', 'speak', 't', 'ask', 'about', 'choose', 'c', 'restore',
   'use', 'show', 'present', 'compare', 'return', 'ring', 'place', 'put',
@@ -306,7 +310,7 @@ export function parseCommand(
       name = rest.replace(/^at(?: |$)/, '');
       kind = 'examine';
       break;
-    case 'examine': case 'inspect': case 'check': case 'x':
+    case 'examine': case 'inspect': case 'check': case 'read': case 'x':
       kind = 'examine';
       break;
     case 'go': case 'move': case 'walk': case 'travel': {

@@ -332,6 +332,18 @@ button:disabled {
   margin: 0;
 }
 
+.save-form button {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.save-icon {
+  font-size: 1.05em;
+  line-height: 1;
+}
+
 .save-form .save-status,
 .save-form .saves-status {
   grid-column: 1 / -1;
@@ -364,19 +376,12 @@ button:disabled {
   line-height: 1.75;
 }
 
-.play-place > h2 {
-  margin-top: 0;
-  color: var(--signal);
-  font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 850;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
 .play-place-name {
   margin: 0.2rem 0 1.25rem;
+  color: var(--ink);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
   font-size: clamp(2rem, 4.2vw, 3.75rem);
+  font-weight: 750;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
@@ -609,6 +614,20 @@ input[aria-invalid='true'] {
 
 .play-sidebar h3 {
   font-size: 1rem;
+}
+
+.play-read-control {
+  margin-top: 0.55rem;
+  padding: 0.35rem 0.55rem;
+  border-color: var(--night-secondary);
+  color: var(--night-text);
+  font-size: 0.78rem;
+}
+
+.play-read-control:hover {
+  background: var(--night-text);
+  color: var(--night);
+  box-shadow: none;
 }
 
 .play-sidebar .case-fact-pending,
