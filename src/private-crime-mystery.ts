@@ -480,6 +480,7 @@ const pack = {
         },
         effects: [],
         choiceId: 'nia-treatment',
+        irreversible: true,
       },
       {
         id: 'keep-final-account-formal',
@@ -497,6 +498,7 @@ const pack = {
         },
         effects: [],
         choiceId: 'nia-treatment',
+        irreversible: true,
       },
       { id: 'accuse-wrong-person', placeId: 'interview-room', conditions: {}, effects: [{ kind: 'reveal-clue', clueId: 'weak-suspect' }], choiceId: 'suspect-conclusion' },
       { id: 'defer-suspect-conclusion', placeId: 'interview-room', conditions: {}, effects: [], choiceId: 'suspect-conclusion' },

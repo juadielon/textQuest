@@ -131,6 +131,7 @@ describe('the private crime mystery', () => {
     const wrongAccusation = playCommand(world, state, 'choose Accuse the journalist');
 
     expect(wrongAccusation.state.goalReached).toBe(false);
+    expect(wrongAccusation.state.recoveryPoints).toEqual([]);
     expect(wrongAccusation.state).not.toBe(state);
     expect(wrongAccusation.message).toContain('Keep investigating.');
 
@@ -140,6 +141,7 @@ describe('the private crime mystery', () => {
       'choose Present an incomplete account',
     );
     expect(incompleteConclusion.state.goalReached).toBe(false);
+    expect(incompleteConclusion.state.recoveryPoints).toEqual([]);
     expect(incompleteConclusion.state).not.toBe(wrongAccusation.state);
     expect(incompleteConclusion.message).toContain('Keep investigating.');
     expect(replayCommands(world, [
@@ -157,6 +159,7 @@ describe('the private crime mystery', () => {
       incompleteConclusion.state,
     );
     expect(ending.goalReached).toBe(true);
+    expect(ending.recoveryPoints).toHaveLength(1);
   }, 15_000);
 
   it.each([
@@ -365,7 +368,8 @@ describe('the private crime mystery', () => {
       privateCrimeMystery.plot,
       ending,
     )?.id).toBe(endingId);
-    expect(playCommand(world, state, 'undo').state.stepsDone)
+    expect(state.recoveryPoints).toHaveLength(1);
+    expect(playCommand(world, state, 'restore').state.stepsDone)
       .not.toContain(selectedStepId);
     const replayed = replayCommands(world, [
       'go Station office',

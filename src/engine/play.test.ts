@@ -160,7 +160,8 @@ describe('startPlay', () => {
     const state = startPlay(sampleWorld());
     expect(state).toEqual({
       placeId: 'entry', itemsHeld: [], placesVisited: ['entry'], cluesRevealed: [],
-      stepsDone: [], unlockedExits: [], turns: 0, goalReached: false, previous: null,
+      stepsDone: [], unlockedExits: [], turns: 0, goalReached: false, failureReached: false,
+      previous: null, recoveryPoints: [],
     });
   });
 
@@ -168,7 +169,7 @@ describe('startPlay', () => {
     expect(() => startPlay({ ...sampleWorld(), startPlaceId: 'nowhere' })).toThrow(RangeError);
   });
 
-  it('refuses failure endings until checkpoint recovery exists', () => {
+  it('keeps a failure ending recoverable before it changes the story', () => {
     const world = choiceWorld();
     const unsafe: AdventureWorld = {
       ...world,
@@ -181,11 +182,15 @@ describe('startPlay', () => {
         }],
       },
     };
-    expect(() => startPlay(unsafe)).toThrow(
-      'Failure endings cannot be played until checkpoint recovery exists.',
-    );
-    expect(() => runAction(unsafe, startPlay(world), { kind: 'look' }))
-      .toThrow('Failure endings cannot be played');
+    const start = startPlay(unsafe);
+    const failed = playCommand(unsafe, start, 'choose choice 4');
+    expect(failed.state.failureReached).toBe(true);
+    expect(failed.state.recoveryPoints).toHaveLength(1);
+    expect(failed.state.recoveryPoints[0].state.stepsDone).toEqual([]);
+    const restored = playCommand(unsafe, failed.state, 'restore');
+    expect(restored.state.failureReached).toBe(false);
+    expect(restored.state.stepsDone).toEqual([]);
+    expect(restored.state.recoveryPoints).toHaveLength(1);
   });
 });
 
@@ -507,6 +512,46 @@ describe('playing choices', () => {
       'You choose head left. The left way is now open. '
       + 'That path explains only part of the case.',
     );
+  });
+
+  it('creates a recovery point before an irreversible choice and keeps it through undo', () => {
+    const original = choiceWorld();
+    const world: PlayWorld = {
+      ...original,
+      solution: {
+        ...original.solution,
+        steps: original.solution.steps.map((step) =>
+          step.id === 'head-left' ? { ...step, irreversible: true } : step),
+      },
+    };
+    const start = startPlay(world);
+    const chosen = playCommand(world, start, 'choose head left');
+
+    expect(chosen.state.recoveryPoints).toHaveLength(1);
+    expect(chosen.state.recoveryPoints[0]).toMatchObject({
+      label: 'head left',
+      turns: 0,
+      state: start,
+    });
+    expect(chosen.state.previous).toBeNull();
+    expect(playCommand(world, chosen.state, 'undo').message)
+      .toBe('There is nothing to undo. You can restore your latest recovery point instead.');
+
+    const moved = playCommand(world, chosen.state, 'go left path').state;
+    const undone = playCommand(world, moved, 'undo').state;
+    expect(undone.stepsDone).toEqual(['head-left']);
+    expect(undone.recoveryPoints).toEqual(chosen.state.recoveryPoints);
+
+    const restored = playCommand(world, undone, 'restore');
+    expect(restored.message).toContain('You return to your latest recovery point');
+    expect(restored.state.stepsDone).toEqual([]);
+    expect(restored.state.recoveryPoints).toHaveLength(1);
+    expect(replayCommands(world, [
+      'choose head left',
+      'go left path',
+      'undo',
+      'restore',
+    ])).toStrictEqual(restored.state);
   });
 
   it('reaches the goal along the chosen route', () => {

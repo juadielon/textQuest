@@ -41,6 +41,8 @@ export interface PlayView {
   readonly turns: number;
   /** True once the goal is reached, so the ending should show. */
   readonly ended: boolean;
+  /** True when a failure Ending stopped the current path. */
+  readonly failed: boolean;
 }
 
 /**
@@ -74,6 +76,7 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
     clues: state.cluesRevealed.map((id) => nameOf('clue', id)),
     turns: state.turns,
     ended: state.goalReached,
+    failed: state.failureReached,
   };
 }
 
@@ -195,10 +198,19 @@ export function renderPlayScreen(
   const caseProgress = element('section', 'play-case-progress');
   const peopleInvolved = element('ul', 'play-people-involved');
   const turns = element('p');
+  const recoveryHeading = element('h2', undefined, 'Recovery points');
+  const recoveryHistory = element('ol', 'play-recovery-history');
+  recoveryHistory.id = 'play-recovery-history';
+  const restore = element('button', 'play-restore-recovery',
+    'Restore latest recovery point');
+  restore.type = 'button';
+  const recovery = element('section', 'play-recovery',
+    recoveryHeading, recoveryHistory, restore);
+  recovery.setAttribute('aria-label', 'Recovery points');
   const sidebar = element('aside', 'play-sidebar',
     element('h2', undefined, 'Things carried'), inventory,
     element('h2', undefined, 'Evidence found'), clues, caseProgress,
-    element('h2', undefined, 'People involved'), peopleInvolved, turns);
+    element('h2', undefined, 'People involved'), peopleInvolved, turns, recovery);
   sidebar.setAttribute('aria-label', 'Your progress');
   const automaticOptionalSteps = new Set(pack.optionalDiscoveries.flatMap(({ id }) => {
     const step = world.solution.steps.find((entry) => entry.id === id);
@@ -348,13 +360,24 @@ export function renderPlayScreen(
         }] : [])),
     'No testimony has been disclosed yet.');
     turns.textContent = `Turns taken: ${view.turns}`;
-    ending.hidden = !view.ended;
-    endingText.textContent = `You reached your goal in ${view.turns} `
-      + `${view.turns === 1 ? 'turn' : 'turns'}. Type undo to go back a turn.`;
+    recovery.hidden = !state.recoveryPoints.length;
+    recoveryHistory.replaceChildren(...state.recoveryPoints.map((point) =>
+      element('li', undefined,
+        `Point ${point.id}: before “${point.label}” at ${point.turns} `
+        + `${point.turns === 1 ? 'turn' : 'turns'}.`)));
+    restore.disabled = !state.recoveryPoints.length;
+    if (state.recoveryPoints.length) restore.setAttribute('aria-describedby', recoveryHistory.id);
+    else restore.removeAttribute('aria-describedby');
+    ending.hidden = !view.ended && !view.failed;
+    endingText.textContent = view.failed
+      ? 'This choice ended the current path. Restore your latest recovery point to keep playing.'
+      : `You reached your goal in ${view.turns} `
+        + `${view.turns === 1 ? 'turn' : 'turns'}. Type undo to go back a turn.`;
     const endingState = automaticOptionalSteps.size
       ? { ...state, stepsDone: state.stepsDone.filter((id) => !automaticOptionalSteps.has(id)) }
       : state;
-    const selectedEnding = view.ended ? matchingEnding(pack, plot, endingState) : undefined;
+    const selectedEnding = view.ended || view.failed
+      ? matchingEnding(pack, plot, endingState) : undefined;
     authoredEnding.textContent = selectedEnding
       ? renderProse(selectedEnding.text, pack, world, state, targets, knownPlaces) : '';
     authoredEnding.hidden = !selectedEnding;
@@ -400,7 +423,7 @@ export function renderPlayScreen(
     const unknownTopic = parsed.ok && parsed.action.kind === 'talk'
       && 'topic' in parsed.action && !conversation;
     const accepted = parsed.ok && !unknownTopic
-      && (!['move', 'take', 'use', 'choose', 'undo', 'hint']
+      && (!['move', 'take', 'use', 'choose', 'undo', 'restore', 'hint']
         .includes(parsed.action.kind) || state !== previousState);
     let response = person
       ? conversation
@@ -480,6 +503,11 @@ export function renderPlayScreen(
     return { message: safeResponse, accepted };
   };
   commands.forEach((command, index) => run(command, commandModes[index]));
+
+  restore.addEventListener('click', () => {
+    input.value = 'restore';
+    form.requestSubmit();
+  });
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();

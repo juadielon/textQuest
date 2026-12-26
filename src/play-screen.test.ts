@@ -98,6 +98,33 @@ describe('the private story play screen', () => {
       .toBe(true);
   }, 20_000);
 
+  it('offers an accessible control to restore an irreversible choice', () => {
+    const onCommand = vi.fn();
+    const route = findWinningCommands(world());
+    const target = render({
+      commands: route,
+      commandModes: route.map(() => 'content'),
+      onCommand,
+    });
+    const restore = target.querySelector<HTMLButtonElement>('.play-restore-recovery');
+
+    expect(restore).not.toBeNull();
+    expect(restore?.textContent).toBe('Restore latest recovery point');
+    expect(target.querySelector('.play-recovery')?.textContent)
+      .toContain('Let Nia hear the complete case');
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+
+    restore?.click();
+
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(true);
+    expect(target.querySelector('.play-log')?.textContent)
+      .toContain('> restore');
+    expect(onCommand).toHaveBeenCalledWith(
+      [...route, 'restore'],
+      [...route.map(() => 'content'), 'content-forgiving'],
+    );
+  }, 20_000);
+
   it('keeps undiscovered character and item names out of the screen and corrections', () => {
     const target = render();
 

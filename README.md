@@ -73,8 +73,11 @@ location, history and command box form one play workspace, with the Ending in
 a labelled section. Unknown commands and names suggest nearby visible actions
 or discovered names. Failed commands remain in the input so they can be
 corrected; they do not enter the saved history. Accepted commands are saved
-automatically in this browser. Recovery checkpoints are still planned.
-Hand-built worlds support mutually exclusive choices and winning endings.
+automatically in this browser. An irreversible authored choice creates a
+recovery point first. **Recovery points** keeps the history visible and offers
+**Restore latest recovery point** as a keyboard-accessible button. The command
+also replays from a save.
+Hand-built worlds support mutually exclusive choices and recoverable endings.
 The private story uses connected, consequential Character Conversation
 choices. They change disclosed testimony, later prose and Ending tone while
 keeping the same responsible Character, proof and Objective. The
@@ -85,11 +88,11 @@ undiscovered. Release acceptance still awaits the required human blind
 playtest and checks with a real screen reader.
 The private crime-mystery source uses the same deterministic choice state for
 an investigation approach and the final treatment of its responsible
-Character. Both choices remain replayable and undoable, and its wrong or
-incomplete conclusions leave the run open. Its complete case still leads to
-the same required proof and every treatment Ending is linked to that proof.
-Failure endings remain blocked until checkpoint recovery is available. There
-is no turn-based combat.
+Character. The approach and wrong or incomplete conclusions remain undoable,
+while either final treatment choice creates a recovery point before changing
+the story. Its complete case still leads to the same required proof and every
+treatment Ending is linked to that proof. Failure endings also create a
+recovery point and wait for an explicit restore. There is no turn-based combat.
 
 The play screen's heading is a readable story title, based on the selected
 plot's authored name ([issue #81](https://github.com/juadielon/textQuest/issues/81)).
@@ -155,20 +158,20 @@ Each saved command keeps its matching mode, so older exact ID and authored-name
 histories keep their original meaning and newer forgiving commands replay.
 
 The world rules support mutually exclusive choices and early endings.
-The play engine supports these choices and winning endings in hand-built worlds
-and the current private story.
+The play engine supports these choices, winning endings and recoverable
+failure endings in hand-built worlds and the current private story.
 Consequential Conversation topics use the same deterministic choice steps as
-other choices, so undo, saves and command replay restore them through normal
-PlayState. Jam-and-Jingles connects an early trust choice, a coordination choice
+other choices. Ordinary choices still use undo. Irreversible choices keep a
+recovery history through later undo, save and replay. Jam-and-Jingles connects an early trust choice, a coordination choice
 and a final treatment choice at each length without changing its logical route
 or repair proof. Successful legacy aliases are logged with the canonical topic
 label, so replaying an older save cannot expose an undiscovered Character.
-Choices appear only when they are available, can be undone, and do not reveal
+Choices appear only when they are available and do not reveal
 hidden outcomes or puzzle answers. The final Hint can name a currently
 available Conversation choice only after the checker finds a winning
-continuation; it does not predict the outcome or reveal a hidden branch. Worlds
-with failure endings are refused until checkpoint recovery
-is available. See the roadmap for the related work and current limitations.
+continuation; it does not predict the outcome or reveal a hidden branch.
+Restoring only changes the current run and uses the normal save-conflict checks,
+so a run changed in another tab is never silently overwritten.
 A save retains the private story ID and command history. Old development
 words and saves have no compatibility path. The current story is collected in
 `src/story-catalogue.ts`. Proof

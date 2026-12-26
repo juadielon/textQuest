@@ -191,7 +191,11 @@ case fact still needs, point to useful discovered evidence or a Place, then
 name one valid action. Asking again cycles those useful stages. Hints stay
 optional, free, undo-safe and spoiler-free. The play screen presents open
 questions linked to required Story facts and shows those facts as they are
-proved. Checkpoint recovery is tracked in
+proved. Authored irreversible choices and failure endings create recovery
+points before their state change. The play screen keeps those points visible
+and offers an explicit restore control; command replay, undo and local saves
+retain the history. Restoring uses the existing checked-save path, so another
+tab's changed run is not overwritten. This work is tracked in
 [issue #82](https://github.com/juadielon/textQuest/issues/82).
 
 ### 6. Saves
@@ -208,7 +212,7 @@ or import save files. Invalid files and storage errors are reported clearly.
 
 A save stores the private story ID, typed commands and one replay mode per
 command. Replaying commands into the selected story is covered by unit tests.
-Successful commands autosave during play, including undo, while failed
+Successful commands autosave during play, including undo and restore, while failed
 commands leave the save unchanged. Players see their saves listed and resume
 one by replaying its commands. Delete
 asks first, and unreadable saves are listed and kept. Export downloads a JSON

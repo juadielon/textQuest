@@ -86,6 +86,8 @@ export interface PuzzleStep {
    * needs at least two steps.
    */
   readonly choiceId?: string;
+  /** True when the choice cannot be undone and needs a recovery point first. */
+  readonly irreversible?: true;
 }
 
 /**

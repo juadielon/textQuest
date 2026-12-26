@@ -73,6 +73,7 @@ describe('parseCommand', () => {
     ['h', { kind: 'hint' }],
     ['undo', { kind: 'undo' }],
     ['u', { kind: 'undo' }],
+    ['restore', { kind: 'restore' }],
     ['help', { kind: 'help' }],
     ['?', { kind: 'help' }],
   ];
@@ -687,7 +688,7 @@ describe('parseCommand', () => {
   it('keeps help about grammar rather than puzzles or undiscovered names', () => {
     for (const verb of [
       'go', 'look', 'examine', 'inventory', 'take', 'use', 'show', 'return to', 'talk',
-      'choose', 'hint', 'undo', 'help',
+      'choose', 'hint', 'undo', 'restore', 'help',
     ]) {
       expect(commandHelp).toContain(verb);
     }
