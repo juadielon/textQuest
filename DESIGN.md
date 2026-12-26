@@ -58,13 +58,14 @@ introduction.
 
 ### Play
 
-The workspace is one chronological paper stream. The current location is a
-stable signpost, while the opening scene enters the stream once. Each accepted
-move adds that Place’s authored scene after its arrival response, so a
-persistent summary never repeats the history. The command strip stays sticky
-at the latest reading edge instead of making the player move up and down
-between duplicate text. Conversation controls remain inside the relevant
-current-state area, in a clearly labelled topic group.
+The workspace is one newest-first paper stream. The current location is a
+stable signpost, while the opening scene enters the stream once at its oldest
+edge. Each accepted action appears at the top with a deterministic turn marker.
+The command strip sits directly above the stream and remains sticky there, so
+the latest response and next command stay within reach on desktop and narrow
+screens. Authored exit guidance is a separate plain paragraph from the room
+prose. Conversation controls remain inside the relevant current-state area, in
+a clearly labelled topic group.
 
 On wide screens the quieter field-notes folio holds inventory, Evidence,
 testimony, turns, recovery and the map. Read controls revisit carried items and
@@ -74,9 +75,13 @@ follow the reading stream and can be scanned without interrupting it.
 
 Evidence, carried items, people, recovery and the map use labelled native
 drawers. Empty drawers stay out of view. A drawer lists a title and compact
-status, then offers an explicit Read control; it never repeats the full document
-contents in the sidebar. Conversation topics form a separate labelled choice
-group and do not repeat dialogue lines already heard in the transcript.
+status, then offers an explicit Read control; it never repeats the full
+document contents in the sidebar. The Evidence notebook is distinct from
+Things here and Things carried: the drawer remains hidden until the player
+takes the notebook, then becomes the consolidated record of discovered evidence
+and established facts with clear source attribution. It never shows unresolved
+questions or progress counts. Conversation topics form a separate labelled
+choice group and do not repeat dialogue lines already heard in the transcript.
 
 The direction follows durable interaction patterns rather than copied visuals:
 one constrained transcript, progressive disclosure, a persistent command edge,

@@ -428,6 +428,20 @@ button:disabled {
   font-size: clamp(1.15rem, 2vw, 1.38rem);
 }
 
+.play-description p {
+  margin: 0;
+}
+
+.play-description p + p {
+  margin-top: 0.9rem;
+}
+
+.play-exit-summary {
+  color: var(--ink);
+  font-family: "Aptos", "Segoe UI", sans-serif;
+  font-size: 0.95em;
+}
+
 .play-introduction {
   color: var(--ink);
 }
@@ -455,15 +469,6 @@ button:disabled {
 .play-place li p,
 .play-sidebar li p {
   margin: 0.15rem 0 0;
-}
-
-.play-story {
-  padding: 1rem 0 0;
-  border-top: 1px solid var(--rule);
-}
-
-.play-story li::marker {
-  color: var(--signal);
 }
 
 .play-history {
@@ -502,6 +507,15 @@ button:disabled {
   font-weight: 750;
 }
 
+.play-turn-marker {
+  margin: 0 0 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .play-entry > p:last-child {
   white-space: pre-line;
 }
@@ -518,12 +532,12 @@ button:disabled {
 .play-command {
   position: sticky;
   z-index: 3;
-  bottom: 1rem;
+  top: 0.5rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.55rem;
   align-items: end;
-  margin: 2rem -0.25rem -0.25rem;
+  margin: 1rem -0.25rem;
   padding: 1rem;
   background: var(--night);
   color: var(--night-text);
@@ -1088,7 +1102,7 @@ input[type='file'] {
   }
 
   .play-command {
-    bottom: 0.25rem;
+    top: 0.25rem;
     margin-inline: -0.25rem;
   }
 

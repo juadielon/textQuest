@@ -149,15 +149,13 @@ export function renderPlayScreen(
     ? plot.name : `${selectedStory.metadata.genre} adventure`;
   const currentLocationHeading = element('h2', 'play-place-name');
   currentLocationHeading.id = 'play-current-location-heading';
-  const description = element('p', 'play-description');
+  const description = element('div', 'play-description');
   const peopleHeading = element('h3', undefined, 'People here');
   const people = element('ul', 'play-people');
   const itemsHeading = element('h3', undefined, 'Things here');
   const itemsHere = element('ul', 'play-items-here');
-  const storyHeading = element('h3', undefined, 'Story');
-  const story = element('ul', 'play-story');
   const place = element('section', 'play-place', currentLocationHeading,
-    peopleHeading, people, itemsHeading, itemsHere, storyHeading, story);
+    peopleHeading, people, itemsHeading, itemsHere);
   place.setAttribute('aria-labelledby', currentLocationHeading.id);
 
   const log = element('ol', 'play-log');
@@ -169,7 +167,8 @@ export function renderPlayScreen(
     'Your commands and the story’s responses will appear here.');
   const history = element('section', 'play-history', historyHeading, historyEmpty, log);
   history.setAttribute('aria-labelledby', historyHeading.id);
-  const openingEntry = element('li', 'play-entry play-scene-entry', description);
+  const openingEntry = element('li', 'play-entry play-scene-entry',
+    element('p', 'play-turn-marker', 'Turn 0'), description);
   log.append(openingEntry);
 
   const announcer = element('p', 'visually-hidden');
@@ -193,6 +192,7 @@ export function renderPlayScreen(
   const form = element('form', 'play-command',
     label, input, element('button', undefined, 'Go'), commandHint);
   form.setAttribute('aria-label', 'Give a command');
+  history.insertBefore(form, log);
 
   const inventory = element('ul');
   const clues = element('ul');
@@ -217,7 +217,7 @@ export function renderPlayScreen(
     return details;
   };
   const carriedDrawer = drawer('Things carried', 'play-carried-drawer', inventory);
-  const evidenceDrawer = drawer('Evidence and facts', 'play-evidence-drawer', clues, caseProgress);
+  const evidenceDrawer = drawer('Evidence notebook', 'play-evidence-drawer', clues, caseProgress);
   const peopleDrawer = drawer('People involved', 'play-people-drawer', peopleInvolved);
   const recoveryDrawer = drawer('Recovery', 'play-recovery-drawer', turns, recovery);
   const mapDrawer = drawer('Visited Places', 'play-map-drawer', map);
@@ -279,7 +279,15 @@ export function renderPlayScreen(
       `Your objective is to ${objectiveText.charAt(0).toLowerCase()}${objectiveText.slice(1)}`,
       placeNarration,
     ].filter(Boolean).join(' ');
-    if (!description.textContent) description.textContent = sceneText;
+    if (!description.textContent) {
+      const paragraphs = sceneParagraphs(sceneText).map((text, index, all) => {
+        const paragraph = element(
+          'p', index === all.length - 1 && all.length > 1 ? 'play-exit-summary' : undefined, text,
+        );
+        return paragraph;
+      });
+      description.replaceChildren(...paragraphs);
+    }
     const presentPeople = pack.characters.filter(({ placeId }) =>
       placeId === state.placeId && world.places.some(({ id }) => id === placeId));
     people.replaceChildren(...presentPeople.map((person) => {
@@ -355,18 +363,6 @@ export function renderPlayScreen(
     itemsHeading.hidden = !thingCount;
     itemsHere.hidden = !thingCount;
 
-    const placeStory = [...pack.puzzles, ...pack.optionalDiscoveries]
-      .filter(({ id, placeId }) => placeId === state.placeId
-        && !automaticOptionalSteps.has(id)
-        && world.solution.steps.some((step) => step.id === id))
-      .map((step) => ({
-        text: renderProse(state.stepsDone.includes(step.id) ? step.completion : step.prompt,
-          pack, world, state, targets, knownPlaces),
-      }));
-    story.replaceChildren(...placeStory.map(({ text }) => element('li', undefined, text)));
-    storyHeading.hidden = !placeStory.length;
-    story.hidden = !placeStory.length;
-
     const carried = state.itemsHeld.map((id, index) => {
       const item = pack.items.find((entry) => entry.id === id);
       const row = element('li', undefined,
@@ -385,8 +381,8 @@ export function renderPlayScreen(
       const clue = pack.clues.find((entry) => entry.id === id);
       return clue ? [{
         name: clue.name,
-        text: `Recorded evidence: ${renderProse(
-          clue.description ?? clue.discoveryText ?? clue.text,
+        text: `${clue.sourceName ? `From ${clue.sourceName}. ` : ''}${renderProse(
+          clue.description ?? clue.text,
           pack, world, state, targets, knownPlaces,
         ).replace(/^Recorded evidence:\s*/i, '')}`,
       }] : [];
@@ -399,16 +395,8 @@ export function renderPlayScreen(
         return row;
       })
       : [element('li', undefined, 'No evidence found yet.')]));
-    evidenceDrawer.hidden = !foundEvidence.length;
-    const provedFacts = storyFacts.filter((fact) =>
-      storyFactIsProved(fact, state.stepsDone));
-    const factsList = element('ul');
-    factsList.replaceChildren(...provedFacts.map((fact) =>
-      element('li', 'case-fact-proved',
-        hideUndiscoveredNames(fact.claim, pack, world, state, targets, knownPlaces, true))));
-    caseProgress.replaceChildren(...(provedFacts.length
-      ? [element('h2', undefined, 'Facts established'), factsList]
-      : []));
+    evidenceDrawer.hidden = !state.itemsHeld.includes('evidence-notebook');
+    caseProgress.replaceChildren();
     fillDetails(peopleInvolved, pack.characters.flatMap((person) =>
       (person.testimony ?? []).flatMap((entry) =>
         state.stepsDone.includes(entry.sourceStepId) ? [{
@@ -493,7 +481,7 @@ export function renderPlayScreen(
       : '';
     let response = moved
       ? `You arrive at the ${arrivalLabel}.${newClues.length
-        ? ' New evidence was recorded in Evidence found.' : ''} ${arrivalNarration}`
+        ? ' New evidence was recorded.' : ''} ${arrivalNarration}`
       : person
       ? conversation
         ? `${turn.conversationOpening
@@ -511,11 +499,25 @@ export function renderPlayScreen(
             person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
           )}`
       : turn.message;
+    const examinedId = parsed.ok && parsed.action.kind === 'examine'
+      && parsed.action.targetKind === 'object' && 'targetId' in parsed.action
+      ? parsed.action.targetId : undefined;
+    const inspectedClueId = examinedId
+      ? pack.places.flatMap(({ details = [] }) => details)
+        .find(({ id }) => id === examinedId)?.revealClueId
+      : undefined;
     for (const id of newClues) {
+      if (id === inspectedClueId) continue;
       const clue = pack.clues.find((entry) => entry.id === id);
-      if (clue) response += ` ${renderProse(
-        clue.discoveryText ?? clue.text, pack, world, state, discoveredTargets(world, state), knownPlaces,
-      )}`;
+      if (clue) {
+        const clueText = renderProse(
+          clue.discoveryText ?? clue.text, pack, world, state,
+          discoveredTargets(world, state), knownPlaces,
+        );
+        response += clue.sourceName
+          ? ` You also find ${clue.name} with the ${clue.sourceName.toLowerCase()}. ${clueText}`
+          : ` ${clueText}`;
+      }
     }
     if (!parsed.ok && ['unknown-command', 'unknown-target'].includes(parsed.problem)) {
       response += ` ${actionRecovery(
@@ -565,14 +567,17 @@ export function renderPlayScreen(
           pack, world, state, discoveredTargets(world, state), knownPlaces, true,
         ),
       ]
-      : [safeResponse];
+      : sceneParagraphs(safeResponse);
     const loggedCommand = person && conversation
       ? `talk to ${person.name} about ${conversation.label}`
       : command;
-    log.append(element('li', 'play-entry',
+    const paragraphs = responseParagraphs.flatMap((text) =>
+      text.split(/(?=You also find )/).filter(Boolean).map((part) => part.trim()));
+    log.prepend(element('li', 'play-entry',
+      element('p', 'play-turn-marker', `Turn ${state.turns}`),
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
         loggedCommand, pack, world, state, discoveredTargets(world, state), knownPlaces,
-      )}`), ...responseParagraphs.map((text) => element('p', undefined, text))));
+      )}`), ...paragraphs.map((text) => element('p', undefined, text))));
     return { message: safeResponse, accepted };
   };
   commands.forEach(run);
@@ -621,7 +626,7 @@ export function renderPlayScreen(
     }
     const { message, accepted } = run(command);
     announcer.className = accepted ? 'visually-hidden' : 'error';
-    log.scrollTop = log.scrollHeight;
+    log.scrollTop = 0;
     historyEmpty.hidden = true;
     // A fresh node is announced even when the text repeats the last response.
     const endingNow = state.goalReached
@@ -679,7 +684,7 @@ export function renderPlayScreen(
       for (const id of state.cluesRevealed) seenClues.add(id);
       solutionRoute = findWinningCommands(world, state);
       solutionRouteIndex = 0;
-      log.replaceChildren();
+      log.replaceChildren(openingEntry);
       solutionStatus!.textContent = solutionRoute.length
         ? `Solution reset. ${solutionRoute.length} commands remain.`
         : 'No winning route found.';
@@ -705,7 +710,7 @@ export function renderPlayScreen(
         : `${solutionRouteIndex} of ${solutionRoute.length} solution commands run.`;
       updateSolutionControls?.();
       update();
-      log.scrollTop = log.scrollHeight;
+      log.scrollTop = 0;
     });
     runAll.addEventListener('click', () => {
       solutionRoute = findWinningCommands(world, state);
@@ -728,7 +733,7 @@ export function renderPlayScreen(
     solutionPanel = element('aside', 'solution-panel',
       element('h2', undefined, 'Solution mode'), solutionStatus!, reset, step, runAll);
   }
-  const workspace = element('div', 'play-workspace', place, ending, history, form, announcer);
+  const workspace = element('div', 'play-workspace', place, ending, history, announcer);
   workspace.setAttribute('role', 'region');
   workspace.setAttribute('aria-labelledby', currentLocationHeading.id);
   const screen = element('div', 'play-screen',
@@ -914,6 +919,12 @@ function responseExplainsFact(response: string, claim: string, pack: ContentPack
   return /\bit\b/i.test(statement) && pack.items.some(({ name }) =>
     [name, `the ${name}`].some((item) =>
       text.includes(statement.replace(/\bit\b/gi, item.toLowerCase()))));
+}
+
+function sceneParagraphs(text: string): string[] {
+  const exitStart = text.lastIndexOf('Open doors lead to ');
+  if (exitStart <= 0 || !text.endsWith('.')) return [text];
+  return [text.slice(0, exitStart).trim(), text.slice(exitStart).trim()];
 }
 
 function proseText(prose: Prose): string {

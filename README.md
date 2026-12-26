@@ -35,15 +35,17 @@ authored and deterministic.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
    `inventory` to see what you are carrying, or `undo` to go back a turn.
 
-Optional discoveries sit alongside the main investigation. The screen shows
-your inventory, found clues and turn count. A newly found Clue is announced in the same response and recorded in
-**Evidence found**. Repeated visits and finding it again after undo do not
-announce it as new. **Facts established** appears only after its supporting
-Story facts are proved; unresolved questions and progress counts stay hidden.
-**Things carried** lists held items. Taking a readable item keeps its contents
-closed. Use its **Read** control, or type `read`/`look at`, to read it.
-Discovered Clues have the same review controls under **Evidence found**. Use
-`use` to apply an item, not to read it. The
+Optional discoveries sit alongside the main investigation. **Things here**
+lists visible room targets and takeable items. **Things carried** lists held
+items only. After you take the Evidence notebook, the **Evidence notebook**
+drawer records discovered Clues and proved Story facts without showing unresolved
+questions or counts. Discoveries made before taking the notebook appear once it
+is carried, but are never shown as notebook-created facts. A newly found Clue is
+announced in the response with its source when one was inspected. Repeated
+visits and finding it again after undo do not announce it as new. Taking a
+readable item keeps its contents closed. Use its **Read** control, or type
+`read`/`look at`, to read it. Discovered Clues have the same review controls in
+the notebook. Use `use` to apply an item, not to read it. The
 **Visited Places** map shows every Place you have visited and the open routes
 between them. Arrows show the direction of travel; the layout is schematic,
 not a compass. Select a directly reachable Place to travel there, or keep

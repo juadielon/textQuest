@@ -21,6 +21,8 @@ export interface ContentSceneDetail {
   readonly name: string;
   readonly aliases?: readonly string[];
   readonly description: string;
+  /** In-world explanation when the player tries to carry this detail away. */
+  readonly nonCarryReason?: string;
   /** A Clue discovered by examining this detail, rather than by entering the Place. */
   readonly revealClueId?: string;
 }
@@ -73,6 +75,8 @@ export interface ContentItem extends Item {
   readonly description: Prose;
   /** Full text read when taken and available while carried. */
   readonly reading?: Prose;
+  /** Evidence records exposed only when the item is inspected or read. */
+  readonly revealClueIds?: readonly string[];
 }
 
 /** A clue, either placed initially or revealed by a step. */
@@ -84,6 +88,8 @@ export interface ContentClue extends Clue {
   readonly text: Prose;
   /** Spoiler-safe explanation for the moment this Clue is found. */
   readonly discoveryText?: Prose;
+  /** Visible source name used to attribute the recorded evidence. */
+  readonly sourceName?: string;
 }
 
 /** Puzzle families describe the player's reasoning, not runtime command syntax. */

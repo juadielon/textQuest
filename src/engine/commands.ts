@@ -10,6 +10,12 @@ export interface CommandTarget {
   readonly description?: Prose | string;
   /** Authored text to render for a carried item or discovered Clue. */
   readonly reading?: Prose | string;
+  /** In-world explanation when a visible target cannot be carried. */
+  readonly nonCarryReason?: string;
+  /** Clues discovered by inspecting or reading this item. */
+  readonly revealClueIds?: readonly string[];
+  /** Visible object this evidence record came from. */
+  readonly sourceName?: string;
 }
 
 /** A compass direction or a simple relative movement. */
@@ -236,11 +242,15 @@ function findTarget(
   }
   const options = kinds ? matches.filter((target) => kinds.includes(target.kind)) : matches;
   if (!options.length) {
-    if (kinds?.includes('item') && matches.some(({ kind }) => kind === 'clue')) {
+    if (kinds?.includes('item')) {
+      const target = matches[0];
+      const reason = target.nonCarryReason;
       return {
         found: false,
         error: error('invalid',
-          'That is already recorded evidence, not something you can take. Try look at <name> or check Clues found.'),
+          reason ?? `You can ${target.kind === 'clue' ? 'read' : 'inspect'} ${
+            target.name
+          }, but it is not something you can carry.`),
       };
     }
     return {

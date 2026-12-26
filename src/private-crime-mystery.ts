@@ -25,6 +25,7 @@ const pack = {
         id: 'duty-log-on-desk',
         name: 'Duty log',
         description: 'The open log is signed at the night desk and ready to examine.',
+        nonCarryReason: 'The Duty log stays at the night desk, so you read it here instead of carrying it away.',
         revealClueId: 'duty-log-record',
       }],
     },
@@ -41,6 +42,18 @@ const pack = {
         name: 'Console clock',
         aliases: ['clock'],
         description: 'The clock above the meters stopped at 21:11. The transmission log continued for another nine minutes.',
+      }, {
+        id: 'console-printout',
+        name: 'Console printout',
+        description: 'A machine-source printout is kept beside the transmission log.',
+        revealClueId: 'console-printout-record',
+        nonCarryReason: 'The console printout stays with the station records, so you read it here.',
+      }, {
+        id: 'rebroadcast-slip',
+        name: 'Rebroadcast slip',
+        description: 'A timing slip is kept beside the transmission log.',
+        revealClueId: 'rebroadcast-slip-record',
+        nonCarryReason: 'The rebroadcast slip stays with the station records, so you read it here.',
       }],
     },
     {
@@ -135,7 +148,7 @@ const pack = {
       name: 'Nia Bell',
       aliases: ['nia', 'producer', 'the producer'],
       placeId: 'control-room',
-      description: ['The producer stands beside the console with both hands wrapped around a cold mug.'],
+      description: ['The producer stands beside the console, shoulders stiff with cold.'],
       motive: ['Nia keeps returning to one point: Elias trusted her with the station.'],
       conversations: [
         {
@@ -205,7 +218,7 @@ const pack = {
       name: 'Mara Fen',
       aliases: ['mara', 'journalist', 'the journalist'],
       placeId: 'tape-archive',
-      description: ['A visiting journalist keeps a notebook closed on her knee.'],
+      description: ['A visiting journalist watches the conversation with a guarded expression.'],
       motive: ['Mara says Elias invited her to witness an announcement, then changed the subject when she arrived.'],
       conversations: [
         {
@@ -290,8 +303,9 @@ const pack = {
   items: [
     {
       id: 'transmission-log', placeId: 'control-room', name: 'Transmission log',
-      description: ['A timed list of tonight’s live and recorded feeds.'],
+      description: ['A timed list of tonight’s live and recorded feeds, with a console printout and rebroadcast slip kept beside it.'],
       reading: ['21:20 — Final bulletin. Source: reel 7. Mode: playback.'],
+      revealClueIds: ['console-printout-record', 'rebroadcast-slip-record'],
     },
     {
       id: 'voice-note', placeId: 'tape-archive', name: 'Recorded voice note',
@@ -313,9 +327,9 @@ const pack = {
       id: 'evidence-notebook',
       placeId: 'reception',
       name: 'Evidence notebook',
-      description: ['A ruled notebook ready for an investigator to make notes.'],
+      description: ['A ruled notebook for keeping discovered records and established facts together.'],
       reading: [
-        'The first page is labelled “Evidence notebook”. The remaining pages are blank.',
+        'The notebook is used by the Evidence notebook panel to keep discovered records and established facts together while you carry it.',
       ],
     },
   ],
@@ -342,13 +356,12 @@ const pack = {
     { id: 'rights-docket-record', placeId: 'station-office', name: 'Rights docket record', text: ['A separate payment docket names the approved rights account.'] },
     { id: 'door-sensor-record', placeId: 'transmitter-walk', name: 'Door sensor record', text: ['The service gate sensor records the route opened during the missing interval.'] },
     { id: 'laundry-fibre-record', placeId: 'staff-room', name: 'Laundry fibre', text: ['A matching green fibre remained in the machine after the issued coat was cleaned.'] },
-    { id: 'console-printout-record', placeId: 'control-room', name: 'Console printout', text: ['A machine-source strip independently marks the final speech as recorded.'] },
-    { id: 'rebroadcast-slip-record', placeId: 'control-room', name: 'Rebroadcast slip', text: ['A second timestamp record fixes when the final speech was sent.'] },
+    { id: 'console-printout-record', placeId: 'control-room', name: 'Console printout', sourceName: 'Transmission records', text: ['A machine-source strip independently marks the final speech as recorded.'] },
+    { id: 'rebroadcast-slip-record', placeId: 'control-room', name: 'Rebroadcast slip', sourceName: 'Transmission records', text: ['A second timestamp record fixes when the final speech was sent.'] },
     { id: 'bank-advice-record', placeId: 'station-office', name: 'Bank advice', text: ['A bank notice names the account that received the diverted payment.'] },
     {
       id: 'duty-log-record', placeId: 'reception', name: 'Duty log',
       description: ['The signed station staff schedule records who carried the service kit.'],
-      discoveryText: ['The open station staff schedule records the service key handover.'],
       text: ['20:17 — Service key 3 issued to the station producer for a mast check. Night-desk counter-sign: E. Moss. Return time: blank.'],
     },
     { id: 'locker-photo-record', placeId: 'staff-room', name: 'Locker photograph', text: ['A photograph shows the issued green coat in Nia Bell’s locker before the shift.'] },

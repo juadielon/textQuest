@@ -434,6 +434,19 @@ describe('parseCommand', () => {
     },
   );
 
+  it('explains a valid take of a visible non-item without suggesting command help', () => {
+    expect(parseCommand('take keeper', targets)).toEqual({
+      ok: false,
+      problem: 'invalid',
+      message: 'You can inspect Gate Keeper, but it is not something you can carry.',
+    });
+    expect(parseCommand('take torn note', targets)).toEqual({
+      ok: false,
+      problem: 'invalid',
+      message: 'You can read Torn Note, but it is not something you can carry.',
+    });
+  });
+
   it.each(['take oil', 'x oil lzzz', 'talk keeper please', 'choose 2'])(
     'requires a complete discovered name or alias in %j',
     (input) => {

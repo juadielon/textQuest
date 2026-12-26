@@ -16,14 +16,22 @@ export function worldNamesFrom(
   pack: Pick<ContentPack, 'genre' | 'places' | 'items' | 'clues' | 'characters'>,
   world: AdventureWorld,
 ): WorldNames {
-  const examinationClues = new Set(pack.places.flatMap((place) =>
-    (place.details ?? []).flatMap(({ revealClueId }) => revealClueId ? [revealClueId] : [])));
+  const examinationClues = new Set([
+    ...pack.places.flatMap((place) =>
+      (place.details ?? []).flatMap(({ revealClueId }) => revealClueId ? [revealClueId] : [])),
+    ...pack.items.flatMap(({ revealClueIds = [] }) => revealClueIds),
+  ]);
+  const nonCarryReasons = new Map(pack.places.flatMap((place) =>
+    (place.details ?? []).flatMap(({ revealClueId, nonCarryReason }) =>
+      revealClueId && nonCarryReason ? [[revealClueId, nonCarryReason] as const] : [])));
   const named = (kind: 'place' | 'item' | 'clue', entries: readonly {
     readonly id: string;
     readonly name: string;
     readonly description?: Prose;
     readonly reading?: Prose;
     readonly text?: Prose;
+    readonly revealClueIds?: readonly string[];
+    readonly sourceName?: string;
   }[]) =>
     world[`${kind}s`].map(({ id }): NamedThing => {
       const entry = entries.find((candidate) => candidate.id === id);
@@ -37,6 +45,10 @@ export function worldNamesFrom(
         id, name: entry.name, aliases: aliasesFor(entry.name),
         ...(description ? { description } : {}),
         ...(reading ? { reading } : {}),
+        ...(kind === 'clue' && nonCarryReasons.has(id)
+          ? { nonCarryReason: nonCarryReasons.get(id)! } : {}),
+        ...(entry.revealClueIds?.length ? { revealClueIds: entry.revealClueIds } : {}),
+        ...(entry.sourceName ? { sourceName: entry.sourceName } : {}),
         ...(kind === 'clue' && examinationClues.has(id) ? { requiresExamination: true } : {}),
       };
     });

@@ -68,6 +68,12 @@ export interface NamedThing {
   readonly description?: Prose | string;
   /** Authored reading Prose for a carried item or discovered Clue. */
   readonly reading?: Prose | string;
+  /** In-world explanation when this target cannot be carried. */
+  readonly nonCarryReason?: string;
+  /** Clues discovered by inspecting or reading this item. */
+  readonly revealClueIds?: readonly string[];
+  /** Visible object this evidence record came from. */
+  readonly sourceName?: string;
   /** True when entering the Place must not reveal this Clue. */
   readonly requiresExamination?: boolean;
 }
@@ -189,6 +195,9 @@ function baseTargets(world: PlayWorld): CommandTarget[] {
     ...found?.aliases?.length ? { aliases: found.aliases } : {},
     ...found?.description ? { description: found.description } : {},
     ...found?.reading ? { reading: found.reading } : {},
+    ...found?.nonCarryReason ? { nonCarryReason: found.nonCarryReason } : {},
+    ...found?.revealClueIds?.length ? { revealClueIds: found.revealClueIds } : {},
+    ...found?.sourceName ? { sourceName: found.sourceName } : {},
   });
   const placeIds = new Set(world.places.map(({ id }) => id));
   return [
@@ -820,6 +829,9 @@ function examine(
       }
       if (itemsHere(world, progress).includes(id)) {
         const item = targets.find((target) => target.kind === 'item' && target.id === id);
+        if (item?.revealClueIds?.length && item.reading) {
+          return textOf(item.reading, '');
+        }
         return item?.description
           ? `${textOf(item.description, '')} You could take it.`
           : `${capitalise(name)} is here. You could take it.`;
@@ -942,7 +954,6 @@ function talk(
     const settled = endedWell || failed ? [] : settle(world, progress);
     const goalReached = endedWell || goalMet(world, progress);
     const messages = [
-      `${capitalise(personName.replace(/^The\s/, 'the '))} discusses that topic.`,
       ...changed,
       ...settled,
     ];
@@ -974,7 +985,7 @@ function talk(
       conversation: nextConversation,
       previous: state,
     },
-    message: `${capitalise(personName.replace(/^The\s/, 'the '))} discusses that topic.`,
+    message: '',
     ...(conversationOpening ? { conversationOpening } : {}),
   };
 }
@@ -1481,11 +1492,17 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           ? world.names?.details?.find(({ id }) => id === action.targetId)
           : undefined;
         const message = examine(world, state, progress, target);
-        if (!detail?.revealClueId || progress.cluesRevealed.has(detail.revealClueId)
-          || detail.placeId !== progress.placeId) {
+        const inspected = stateTargets(world, progress).find((entry) =>
+          entry.kind === action.targetKind && entry.id === action.targetId);
+        const revealClueIds = detail?.placeId === progress.placeId && detail.revealClueId
+          ? [detail.revealClueId]
+          : inspected?.revealClueIds ?? [];
+        const freshClueIds = revealClueIds.filter((clueId) =>
+          !progress.cluesRevealed.has(clueId));
+        if (!freshClueIds.length) {
           return reply(message);
         }
-        progress.cluesRevealed.add(detail.revealClueId);
+        for (const clueId of freshClueIds) progress.cluesRevealed.add(clueId);
         const nextState: PlayState = {
           ...stateFrom(world, progress),
           turns: state.turns,
@@ -1495,8 +1512,8 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           recoveryPoints: state.recoveryPoints,
           hintStage: 0,
         };
-        const reading = stateTargets(world, progress).find((entry) =>
-          entry.kind === 'clue' && entry.id === detail.revealClueId)?.reading;
+        const reading = detail ? stateTargets(world, progress).find((entry) =>
+          entry.kind === 'clue' && entry.id === freshClueIds[0])?.reading : undefined;
         return {
           state: nextState,
           message: reading === undefined ? message

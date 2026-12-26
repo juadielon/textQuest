@@ -1890,7 +1890,7 @@ describe('play with content-pack names', () => {
     const start = startPlay(world);
 
     expect(playCommand(world, start, 'talk to guard about the locked door')).toMatchObject({
-      message: 'The old guard discusses that topic.',
+      message: '',
       conversationOpening: 'The old guard greets you.',
     });
     expect(playCommand(world, start, 'talk to guard about sandwiches').message)
@@ -2073,7 +2073,7 @@ describe('play with content-pack names', () => {
     expect(atStudy.message).not.toContain('Clues here:');
     expect(playCommand(world, atStudy.state, 'take note')).toMatchObject({
       state: atStudy.state,
-      message: expect.stringContaining('already recorded evidence'),
+      message: 'You can read note, but it is not something you can carry.',
     });
     expect(playCommand(world, atStudy.state, 'examine note').message)
       .toBe('The note is already recorded in Clues found.');
