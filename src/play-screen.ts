@@ -776,7 +776,16 @@ function playerLanguage(text: string): string {
   return text.replace(/Clues found/g, 'Evidence found');
 }
 
-function proseForState(
+/**
+ * Selects the last authored prose variant whose Story conditions match.
+ *
+ * @param prose - Base prose to show when no variant matches.
+ * @param variants - Ordered conditional replacements.
+ * @param pack - Content that owns the Story condition data.
+ * @param state - Deterministic player state to test.
+ * @returns The prose selected for this state.
+ */
+export function proseForState(
   prose: Prose,
   variants: readonly ConditionalProse[] | undefined,
   pack: ContentPack,
