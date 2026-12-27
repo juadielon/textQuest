@@ -99,9 +99,9 @@ for the player.
 - The Saves screen includes Delete all saves, guarded by confirmation and the
   same Web Lock and storage-error safety as individual deletion.
 - Mobile play keeps the command, narration, Carried items, map, autosave and
-  recovery controls usable at narrow widths. This does not claim that the manual
-  Ending/recovery visual gate is complete. A real screen-reader pass was
-  unavailable and is not a blocker for issue #174.
+  recovery controls usable at narrow widths. The manual Ending and recovery
+  visual gate is complete and recorded for wide and narrow viewports. A real
+  screen-reader pass was unavailable and is not a blocker for issue #174.
 - Old catalogue and development saves need no compatibility or versioning
   path.
 
