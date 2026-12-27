@@ -1374,9 +1374,9 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
       return `Look around and think about what you could do next.${canUndo ? ' You can also try undo.' : ''}`;
     }
   }
-  const { steps, goal } = world.solution;
-  const neededClues = new Set([goal, ...steps].flatMap(({ conditions }) =>
-    conditions.cluesRevealed ?? []).filter((id) => !progress.cluesRevealed.has(id)));
+  const nextStep = nextHintStep(world, progress);
+  const neededClues = new Set((nextStep?.conditions.cluesRevealed ?? [])
+    .filter((id) => !progress.cluesRevealed.has(id)));
   const readableItem = inWorldOrder(world.items, new Set([
     ...progress.itemsHeld,
     ...itemsHere(world, progress),
@@ -1397,7 +1397,7 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
   if (roomRecord) {
     return `Try reading ${stateThe(world, progress, 'clue', roomRecord.id)}.`;
   }
-  const neededItems = new Set([goal, ...steps].flatMap(({ conditions }) => conditions.itemsHeld ?? []));
+  const neededItems = new Set(nextStep?.conditions.itemsHeld ?? []);
   const itemHere = itemsHere(world, progress).find((id) => neededItems.has(id));
   if (itemHere) {
     const name = stateNameOf(world, progress, 'item', itemHere);

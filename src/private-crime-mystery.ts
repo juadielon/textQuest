@@ -75,7 +75,7 @@ const pack = {
     {
       id: 'staff-room',
       name: 'Staff room',
-      description: ['Cold mugs and a half-packed bag occupy the table. A green work coat hangs beside the door. ', 'A Service key tag is clipped beside an empty hook. ', 'A locker photograph and small laundry fibre envelope sit nearby. Edie Moss dries her work shoes beside the heater. Doors lead to the Control room and Transmitter walk.'],
+      description: ['Cold mugs and a half-packed bag occupy the table. A green work coat hangs beside the door, with its coat label turned towards the light. ', 'A Service key tag is clipped beside an empty hook. ', 'A locker photograph and small laundry fibre envelope sit nearby. Edie Moss dries her work shoes beside the heater. Doors lead to the Control room and Transmitter walk.'],
       details: [{
         id: 'green-coat',
         name: 'Green work coat',
@@ -350,9 +350,9 @@ const pack = {
     { id: 'issued-coat-record', placeId: 'staff-room', name: 'Green work coat', text: ['Station issue B12: green work coat, right cuff cut 6 mm along the outer seam. Wet stone dust remains inside the cuff.'] },
     { id: 'coat-label-record', placeId: 'staff-room', name: 'Coat label', text: ['Coat B12 issue label: issued to ', { kind: 'character', id: 'nia-bell' }, ' at 18:30; role: producer.'] },
     { id: 'clock-photo-record', placeId: 'transmitter-walk', name: 'Mast clock photograph', text: ['Security frame 18, captured 21:18:06. The mast clock in frame reads 21:18; the service gate is open.'] },
-    { id: 'rights-docket-record', placeId: 'station-office', name: 'Rights docket record', text: ['Rights docket R-112: £4,200 approved for Station Broadcast Trust, account TBT-8841, signed 14:06 by Owen Reed.'] },
-    { id: 'door-sensor-record', placeId: 'transmitter-walk', name: 'Door sensor record', text: ['Gate S3 / key 3 / OPEN 21:13:42 / CLOSE 21:16:05. Reader log: no other key event before 21:25.'] },
-    { id: 'laundry-fibre-record', placeId: 'staff-room', name: 'Laundry fibre', text: ['Laundry sack 3, coat B12, 19 November: green loop fibres 4 mm recovered from cuff seam; logged by E. Moss.'] },
+    { id: 'rights-docket-record', placeId: 'station-office', name: 'Rights docket', text: ['Rights docket R-112: £4,200 approved for Station Broadcast Trust, account TBT-8841, signed 14:06 by Owen Reed.'] },
+    { id: 'door-sensor-record', placeId: 'transmitter-walk', name: 'Door sensor card', text: ['Gate S3 / key 3 / OPEN 21:13:42 / CLOSE 21:16:05. Reader log: no other key event before 21:25.'] },
+    { id: 'laundry-fibre-record', placeId: 'staff-room', name: 'Small laundry fibre envelope', text: ['Laundry sack 3, coat B12, 19 November: green loop fibres 4 mm recovered from cuff seam; logged by E. Moss.'] },
     { id: 'console-printout-record', name: 'Console printout', sourceName: 'Transmission log', text: ['Machine row 44 / 21:20:00 / reel 7 / PLAYBACK / operator N. Bell.'] },
     { id: 'rebroadcast-slip-record', name: 'Rebroadcast slip', sourceName: 'Transmission log', text: ['REBROADCAST 21:20:00 from reel 7. Scheduled 21:19:52. Delay confirmed 00:08. Initials: NB.'] },
     { id: 'bank-advice-record', placeId: 'station-office', name: 'Bank advice', text: ['Marsh Bank remittance 7713: £4,200 paid 19 November to Northmast Holdings, account 4B-17. Payer: station rights reserve.'] },

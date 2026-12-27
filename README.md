@@ -115,7 +115,11 @@ testimony appears only in the narration log. Older typed topic aliases still
 work, but
 the play log uses the authored spoiler-safe label while a hidden name is
 undiscovered. Release acceptance still awaits the required human blind
-playtest and checks with a real screen reader.
+playtest and checks with a real screen reader. The issue #176 command-loop
+playtest found and fixed visible evidence-name and final-Hint routing
+friction; its
+[spoiler-free record](docs/playtests/the-last-broadcast-2026-12-28.md) does not
+replace either remaining human gate.
 The private crime-mystery source uses the same deterministic choice state for
 an investigation approach and the final treatment of its responsible
 Character. The approach and wrong or incomplete conclusions remain undoable,

@@ -54,6 +54,53 @@ describe('the private crime mystery', () => {
     expect(looked.message).not.toMatch(/signed out|right cuff cut|Shift photograph/i);
   });
 
+  it.each([
+    [
+      ['go Control room', 'go Staff room'],
+      'Small laundry fibre envelope',
+      'Laundry sack 3',
+      'laundry-fibre-record',
+    ],
+    [
+      ['go Control room', 'go Staff room'],
+      'Coat label',
+      'Coat B12',
+      'coat-label-record',
+    ],
+    [
+      ['go Control room', 'go Staff room', 'go Transmitter walk'],
+      'Door sensor card',
+      'Gate S3',
+      'door-sensor-record',
+    ],
+    [
+      ['go Station office'],
+      'Rights docket',
+      'Rights docket R-112',
+      'rights-docket-record',
+    ],
+  ])('lets a player read the evidence by its visible scene name %s', (
+    route, visibleName, reading, clueId,
+  ) => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const state = route.reduce(
+      (current, command) => playCommand(world, current, command).state,
+      startPlay(world),
+    );
+    const place = privateCrimeMystery.pack.places.find(({ id }) =>
+      id === state.placeId)!;
+
+    const turn = playCommand(world, state, `read ${visibleName}`);
+
+    expect(resolveProse(privateCrimeMystery.pack, place.description).toLowerCase())
+      .toContain(visibleName.toLowerCase());
+    expect(turn.message).toContain(reading);
+    expect(turn.state.cluesRevealed).toContain(clueId);
+  });
+
   it('keeps answered ordinary topics finished after leaving and returning', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
@@ -295,6 +342,51 @@ describe('the private crime mystery', () => {
         privateCrimeMystery.world.clues.find((clue) => clue.id === id)
           ?.placeId === state.placeId)).toEqual([]);
     }
+  });
+
+  it('points the final hint towards the remaining case fact', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+      storyFacts: privateCrimeMystery.proof.facts,
+    };
+    const state = replayCommands(world, [
+      'read Duty log',
+      'take Evidence notebook',
+      'go Control room',
+      'read Transmission log',
+      'go Staff room',
+      'examine Green work coat',
+      'read Coat label',
+      'take Service key tag',
+      'use Service key tag',
+      'go Transmitter walk',
+      'read Broken watch',
+      'take Green thread',
+      'go Staff room',
+      'use Green thread',
+      'go Control room',
+      'go Receiving room',
+      'go Station office',
+      'examine Original approval copy',
+      'take Royalty sheet',
+      'use Royalty sheet',
+      'go Receiving room',
+      'go Control room',
+      'go Staff room',
+    ]);
+    const proved = privateCrimeMystery.proof.facts.filter(({ sourceStepId, alternateStepIds }) =>
+      [sourceStepId, ...alternateStepIds ?? []]
+        .some((stepId) => state.stepsDone.includes(stepId))).length;
+    const second = playCommand(
+      world,
+      playCommand(world, state, 'hint').state,
+      'hint',
+    ).state;
+    const final = playCommand(world, second, 'hint');
+
+    expect(proved).toBe(5);
+    expect(final.message).toBe('Try going to the control room.');
   });
 
   it('starts with an empty inventory and only gains the notebook after taking it', () => {
@@ -903,11 +995,11 @@ describe('the private crime mystery', () => {
       'compare Duty log with Console clock record',
       'go Staff room',
       'read Locker photograph',
-      'read Laundry fibre',
+      'read Small laundry fibre envelope',
       'use Evidence notebook',
       'go Transmitter walk',
       'read Mast clock photograph',
-      'read Door sensor record',
+      'read Door sensor card',
       'go Staff room',
       'use Evidence notebook',
       'use Evidence notebook',
@@ -915,7 +1007,7 @@ describe('the private crime mystery', () => {
       'use Evidence notebook',
       'go Receiving room',
       'go Station office',
-      'read Rights docket record',
+      'read Rights docket',
       'read Bank advice',
       'use Evidence notebook',
       'go Receiving room',
