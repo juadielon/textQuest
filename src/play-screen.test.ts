@@ -621,10 +621,21 @@ describe('the private story play screen', () => {
   });
 
   it('accepts choose with the displayed topic label when a name is hidden', () => {
-    const story = structuredClone(privateCrimeMystery);
-    const owen = story.pack.characters.find(({ id }) => id === 'owen-reed')!;
-    owen.placeId = 'reception';
-    owen.conversations![0].label = 'Ask about Nia Bell';
+    const original = structuredClone(privateCrimeMystery);
+    const story = {
+      ...original,
+      pack: {
+        ...original.pack,
+        characters: original.pack.characters.map((person) => person.id === 'owen-reed'
+          ? {
+            ...person,
+            placeId: 'reception',
+            conversations: person.conversations?.map((topic, index) =>
+              index === 0 ? { ...topic, label: 'Ask about Nia Bell' } : topic),
+          }
+          : person),
+      },
+    };
     const target = renderStory(story);
 
     type(target, 'talk to Owen Reed');
