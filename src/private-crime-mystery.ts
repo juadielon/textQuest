@@ -413,7 +413,7 @@ const pack = {
       text: [
         'Elias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
         ' The missing payments gave the producer a motive, and Elias’s warning explained what he intended to expose.',
-        ' The signed service route and the torn green work coat put Nia Bell on the walk while the broadcast gave her cover.',
+        ' The signed service route, the torn fibre and the matching coat record put Nia Bell on the walk while the broadcast gave her cover.',
         ' The complete record proves that Nia Bell killed Elias, then used the station itself to create the false live alibi.',
       ],
       conditions: {
@@ -433,7 +433,7 @@ const pack = {
       text: [
         'Elias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
         ' The missing payments gave the producer a motive, and Elias’s warning explained what he intended to expose.',
-        ' The signed service route and the torn green work coat put Nia Bell on the walk while the broadcast gave her cover.',
+        ' The signed service route, the torn fibre and the matching coat record put Nia Bell on the walk while the broadcast gave her cover.',
         ' The complete record proves that Nia Bell killed Elias, then used the station itself to create the false live alibi.',
         ' Nia hears the complete account and is given a clear chance to answer it before the case closes.',
       ],
@@ -454,7 +454,7 @@ const pack = {
       text: [
         'Elias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
         ' The missing payments gave the producer a motive, and Elias’s warning explained what he intended to expose.',
-        ' The signed service route and the torn green work coat put Nia Bell on the walk while the broadcast gave her cover.',
+        ' The signed service route, the torn fibre and the matching coat record put Nia Bell on the walk while the broadcast gave her cover.',
         ' The complete record proves that Nia Bell killed Elias, then used the station itself to create the false live alibi.',
         ' Nia receives the complete account in writing, and the formal record closes the case without a public performance.',
       ],

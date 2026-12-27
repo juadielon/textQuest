@@ -281,12 +281,12 @@ settings. A real screen reader check is still needed. Generated development
 stories, shares and saves remain unsupported product paths, as recorded by
 the accepted fixed-catalogue decision in
 [`docs/adr/0001-fixed-authored-adventure-catalogue.md`](docs/adr/0001-fixed-authored-adventure-catalogue.md).
-The issue #176 blind command-loop playtest reaches the Ending without Hints
-after fixing visible evidence-name and Hint-routing friction. Its
-[spoiler-free record](docs/playtests/the-last-broadcast-2026-12-28.md) is not
-an independent human pass. Release acceptance still needs that human blind
-playtest and the real screen-reader check required by the one-story
-specification.
+The independent first-player blind playtest reaches the Ending and explains the
+case from player-visible evidence. It recorded a Revise result for typed topic
+selection and ending prose; the
+[spoiler-free record](docs/playtests/independent-first-player-2026-12-28.md)
+includes the follow-up fixes. Release acceptance still needs the real
+screen-reader check required by the one-story specification.
 
 ## Out of scope for launch
 

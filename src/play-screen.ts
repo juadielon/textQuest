@@ -369,9 +369,23 @@ export function renderPlayScreen(
   const commands = [...options.commands ?? []];
   const seenClues = new Set(state.cluesRevealed);
   const run = (command: string): { message: string; accepted: boolean } => {
-    const parsed = parseCommand(command, discoveredTargets(world, state));
+    const chooseTopic = command.match(/^choose\s+(.+)$/i)?.[1];
+    const conversationPerson = state.conversation
+      ? pack.characters.find(({ id }) => id === state.conversation?.personId)
+      : undefined;
+    const conversationTopic = chooseTopic && conversationPerson
+      ? availableConversationTopics(world, state, conversationPerson.id).find((topic) =>
+        [topic.label, ...(topic.aliases ?? [])].some((label) =>
+          normaliseName(label) === normaliseName(chooseTopic)))
+      : undefined;
+    const playerCommand = conversationPerson && conversationTopic
+      ? `talk to ${conversationPerson.name} about ${conversationTopic.label}`
+      : command;
+    const parsed = parseCommand(playerCommand, discoveredTargets(world, state));
     const previousState = state;
-    const turn = playCommand(world, state, command, { ...world, previouslySeenClues: seenClues });
+    const turn = playCommand(world, state, playerCommand, {
+      ...world, previouslySeenClues: seenClues,
+    });
     state = turn.state;
     const newClues = state.cluesRevealed.filter((id) => !seenClues.has(id));
     for (const id of state.cluesRevealed) seenClues.add(id);

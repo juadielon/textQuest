@@ -596,6 +596,20 @@ describe('the private story play screen', () => {
     expect(response).not.toContain('discusses that topic');
   });
 
+  it('accepts a visible Conversation topic through choose', () => {
+    const target = render({
+      commands: ['go Control room', 'talk to Nia Bell'],
+    });
+
+    type(target, "choose Tonight's handover");
+
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('“We were live,” Nia says.');
+    expect([...target.querySelectorAll('.play-conversation-topic')].map(
+      ({ textContent }) => textContent,
+    )).not.toContain('Tonight’s handover');
+  });
+
   it('replays the private story route, shows its ending and undoes the last turn', () => {
     const route = findWinningCommands(world());
     expect(route.length).toBeGreaterThan(0);
@@ -611,6 +625,10 @@ describe('the private story play screen', () => {
       .toBe(false);
     expect(target.querySelector('.play-authored-ending')?.textContent)
       .toContain('Nia Bell killed Elias');
+    expect(target.querySelector('.play-authored-ending')?.textContent)
+      .toContain('the torn fibre and the matching coat record');
+    expect(target.querySelector('.play-authored-ending')?.textContent)
+      .not.toContain('torn some evidence');
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('Ending: Elias Rook died');
 

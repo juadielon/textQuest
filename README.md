@@ -114,12 +114,12 @@ keeping the same responsible Character, proof and Objective. Conversation
 testimony appears only in the narration log. Older typed topic aliases still
 work, but
 the play log uses the authored spoiler-safe label while a hidden name is
-undiscovered. Release acceptance still awaits the required human blind
-playtest and checks with a real screen reader. The issue #176 command-loop
-playtest found and fixed visible evidence-name and final-Hint routing
-friction; its
-[spoiler-free record](docs/playtests/the-last-broadcast-2026-12-28.md) does not
-replace either remaining human gate.
+undiscovered. The independent first-player blind playtest completed the case
+from player-visible evidence and recorded a Revise result for visible topic
+selection and ending-prose friction. Its
+[spoiler-free record](docs/playtests/independent-first-player-2026-12-28.md)
+documents the run and follow-up fixes. Release acceptance still needs the
+required check with a real screen reader.
 The private crime-mystery source uses the same deterministic choice state for
 an investigation approach and the final treatment of its responsible
 Character. The approach and wrong or incomplete conclusions remain undoable,
