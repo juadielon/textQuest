@@ -95,7 +95,9 @@ counts or per-record read-action checklist. Without a notebook-like carried
 item, the subsection is absent. Attached
 records are never physical inventory items. Taking a readable item does not
 read it; the typed `read` command opens fixed room documents in place, carried
-items anywhere and discovered records from the notebook.
+items anywhere and discovered records from the notebook. A takeable item must
+be carried first. Attached records become direct read targets only after the
+player inspects their visible physical source.
 Ordinary Conversation topics disappear once answered; consequential choices
 still follow their authored one-time decision rules.
 
@@ -155,6 +157,11 @@ The same visual system covers:
 - automatic save status, validation, conflicts and storage errors;
 - recovery history and the explicit restore control;
 - Ending prose and a distinct success rule.
+
+Failed identical comparisons stay in that ordinary failure treatment and do
+not change the narration state. The mobile arrangement keeps story, command,
+Carried items, Evidence recorded, map, save and recovery controls available,
+while manual screen-reader and mobile release checks remain unfinished.
 
 Loading uses the existing truthful save and import status text. Disabled
 controls remain legible. Empty Evidence and save states do not invent content.

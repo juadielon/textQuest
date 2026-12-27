@@ -81,14 +81,7 @@ export function worldNamesFrom(
   const names: WorldNames = {
     places: named('place', pack.places),
     items: named('item', pack.items),
-    clues: named('clue', pack.clues).map((clue) => {
-      const detailAliases = pack.places.flatMap(({ details = [] }) =>
-        details.flatMap((detail) => detail.revealClueId === clue.id
-          ? detail.aliases ?? [] : []));
-      return detailAliases.length
-        ? { ...clue, aliases: [...new Set([...(clue.aliases ?? []), ...detailAliases])] }
-        : clue;
-    }),
+    clues: named('clue', pack.clues),
     people: pack.characters.filter(({ placeId }) => placeIds.has(placeId))
       .map(({ id, name, aliases = [], placeId, conversations }) => ({
         id,

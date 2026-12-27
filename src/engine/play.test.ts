@@ -222,6 +222,35 @@ it('settles a final comparison through the normal ending path', () => {
   expect(turn.message).toContain('You have reached your goal. Well done!');
 });
 
+it('does not compare a required record with itself', () => {
+  const world: AdventureWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'first' }, { id: 'second' }],
+    solution: {
+      steps: [{
+        id: 'compare-records',
+        placeId: 'room',
+        conditions: { cluesRevealed: ['first', 'second'] },
+        effects: [],
+      }],
+      goal: { placeId: 'room', conditions: { stepsDone: ['compare-records'] } },
+    },
+  };
+  const state = {
+    ...startPlay(world),
+    cluesRevealed: ['first', 'second'],
+  };
+
+  const turn = playCommand(world, state, 'compare first with first');
+
+  expect(turn.state).toBe(state);
+  expect(turn.state.stepsDone).toEqual([]);
+  expect(turn.message).toBe('These records do not offer a clear comparison.');
+});
+
 it('does not auto-discover examination records while finding a hint route', () => {
   const world: AdventureWorld = {
     startPlaceId: 'entry',

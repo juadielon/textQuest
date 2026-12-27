@@ -158,6 +158,26 @@ describe('the private crime mystery', () => {
     ]));
   });
 
+  it('requires inspecting the source before reading an attached record', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const control = playCommand(world, startPlay(world), 'go Control room');
+
+    const premature = playCommand(world, control.state, 'read Console clock record');
+    expect(premature.state).toBe(control.state);
+    expect(premature.message).toBe(
+      'There is nothing unusual about the Console clock record.',
+    );
+    expect(premature.state.cluesRevealed).not.toContain('console-clock-record');
+
+    const inspected = playCommand(world, premature.state, 'inspect Console clock');
+    expect(inspected.state.cluesRevealed).toContain('console-clock-record');
+    expect(playCommand(world, inspected.state, 'read Console clock record').message)
+      .toContain('21:11:36');
+  });
+
   it('returns concrete proof when two records are compared', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,

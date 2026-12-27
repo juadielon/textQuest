@@ -150,6 +150,45 @@ describe('checkWinnability', () => {
     expect(checkWinnability(checked)).toMatchObject({ winnable: false });
   });
 
+  it('models a corroborating record comparison as a notebook use action', () => {
+    const checked = world({
+      exits: [{
+        id: 'path', fromPlaceId: 'gate', toPlaceId: 'goal', locked: true,
+      }],
+      items: [{ id: 'notebook', placeId: 'gate', recordsClues: true }],
+      clues: [{ id: 'record', placeId: 'gate', requiresExamination: true }],
+      solution: {
+        steps: [{
+          id: 'confirm-record',
+          placeId: 'gate',
+          conditions: {
+            itemsHeld: ['notebook'],
+            cluesRevealed: ['record'],
+          },
+          effects: [{ kind: 'unlock-exit', exitId: 'path' }],
+        }],
+        goal: {
+          placeId: 'goal',
+          conditions: { stepsDone: ['confirm-record'] },
+        },
+      },
+    });
+
+    expect(checkWinnability(checked)).toMatchObject({
+      winnable: true,
+      unreachableStepIds: [],
+    });
+
+    const withoutNotebook = {
+      ...checked,
+      items: [{ id: 'notebook', recordsClues: true } as const],
+    };
+    expect(checkWinnability(withoutNotebook)).toMatchObject({
+      winnable: false,
+      unreachableStepIds: ['confirm-record'],
+    });
+  });
+
   it('checks items and puzzle steps', () => {
     const checked = world({
       items: [{ id: 'key', placeId: 'gate' }],

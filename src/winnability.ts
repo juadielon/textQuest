@@ -474,12 +474,6 @@ export function checkWinnability(
     ...world.solution.steps.flatMap(({ conditions }) => conditions.placesVisited ?? []),
     ...additionalConditions.flatMap((conditions) => conditions.placesVisited ?? []),
   ]);
-  const recordItemIds = new Set(world.items.flatMap((item) =>
-    item.recordsClues ? [item.id] : []));
-  const explicitReadSteps = world.solution.steps.filter((step) =>
-    !isDecision(step)
-    && (step.conditions.cluesRevealed ?? []).some((id) => relevantClueIds.has(id))
-    && (step.conditions.itemsHeld ?? []).some((id) => recordItemIds.has(id)))
   const searchStepIds = new Map<string, string>();
   queued.add(stateKey(
     world.startPlaceId,
@@ -633,14 +627,6 @@ export function checkWinnability(
       reachableSteps.add(step.id);
       reachedEndings.add(endingId);
       if (winningOutcome.has(endingId)) wins = true;
-    }
-    for (const step of explicitReadSteps) {
-      if (step.placeId !== state.placeId
-        || !canTakeStep(world, state, step, closedChoices)) continue;
-      const next = copyState(state, step.placeId);
-      completeStep(next, step, canonicalStepIds);
-      reachableSteps.add(step.id);
-      if (!enqueue(next, key)) return tooLarge;
     }
     if (wins) {
       winnable = true;

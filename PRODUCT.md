@@ -55,14 +55,16 @@ for the player.
   that item is carried and holds discovered records, never a Story, People,
   open-question or next-action checklist.
 - A fixed room document is read in place and cannot be taken. Attached records
-  are notebook evidence, not loose carried objects. A failed take gets an
-  in-world reason.
+  are notebook evidence, not loose carried objects. The player must inspect
+  their physical source before the record itself becomes a read target. A
+  failed take gets an in-world reason.
 - Readable items contain concrete authored facts. Each document part gets its
   own paragraph, with attached records named and attributed to their source.
   Taking an item does not read it automatically.
 - Read eligibility is exact: taking an item does not read it. A present room
-  document can be read there, a carried takeable item can be read anywhere,
-  and a discovered evidence record can be reread with the typed read command.
+  document can be read there, a takeable readable item must be carried before
+  it can be read, and a discovered evidence record can be reread with the typed
+  read command.
   Typed `inventory` remains available and reports the same physical items.
 - Incidental or unknown visible nouns receive a safe generic observation.
   Errors never expose hidden names, internal IDs or progression advice.
@@ -82,6 +84,10 @@ for the player.
   open frontier Places are shown.
 - Successful comparisons include their concrete authored result in the visible
   response and live announcement, not only an action echo.
+- Identical comparison operands leave state unchanged and cannot complete a
+  step. The winnability checker models actual read, use and compare actions,
+  never treats carrying a records item as proof and keeps genuine routes
+  reachable.
 - Save forms, plain recoverable errors, safe Hints and direct travel actions
   keep high-contrast focus, hover and active states.
 - Successful commands autosave by default. Play shows only an Autosave on/off
@@ -90,6 +96,9 @@ for the player.
   Off keeps progress in memory; switching on saves it again.
 - The Saves screen includes Delete all saves, guarded by confirmation and the
   same Web Lock and storage-error safety as individual deletion.
+- Mobile play keeps the command, narration, Carried items, map, autosave and
+  recovery controls usable at narrow widths. This does not claim that the manual
+  mobile or screen-reader release gate is complete.
 - Old catalogue and development saves need no compatibility or versioning
   path.
 

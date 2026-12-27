@@ -465,7 +465,11 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
     ...inWorldOrder(world.clues, new Set([
       ...progress.cluesRevealed,
       ...world.clues.filter((clue) =>
-        clue.placeId === progress.placeId && !progress.cluesRevealed.has(clue.id)
+        clue.placeId === progress.placeId
+        && !progress.cluesRevealed.has(clue.id)
+        && !world.items.some(({ revealClueIds }) => revealClueIds?.includes(clue.id))
+        && !(world.names?.details ?? []).some(({ placeId, revealClueId }) =>
+          placeId === progress.placeId && revealClueId === clue.id)
       ).map(({ id }) => id),
     ])).map(target('clue')),
     ...peopleHere(world, progress).map(target('person')),
@@ -1791,6 +1795,9 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
       break;
     case 'use': change = use(world, progress, action); break;
     case 'compare':
+      if (action.firstKind === action.secondKind && action.firstId === action.secondId) {
+        return reply('These records do not offer a clear comparison.');
+      }
       if (action.firstKind === 'item'
         && useStepOptions(actionsReadyHere(world, progress)).byItem.has(action.firstId)) {
         change = use(world, progress, {

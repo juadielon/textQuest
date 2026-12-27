@@ -84,7 +84,9 @@ make choices that change routes or endings.
 
 The first step provides plain data and a pure route search, checked
 against hand-built worlds. Puzzle solutions are separate from discoverable
-data. Earlier generated packs and placement work remain part of project history, but
+data. The winnability search models actual read, use and compare actions.
+Carrying evidence alone cannot complete a corroborating comparison, while
+real action routes remain reachable. Earlier generated packs and placement work remain part of project history, but
 they are not a live product path. The current release pool is fixed authored
 content: every selected world is complete before play starts, and item and Clue
 placement cannot vary at runtime. The browser resolves names and story text
@@ -236,7 +238,9 @@ Invalid settings or worlds show the accessible unplayable message; unexpected
 errors while opening play are rethrown
 ([issue #74](https://github.com/juadielon/textQuest/issues/74)).
 Taking a readable item keeps its contents closed. Its authored text opens with
-`read` or `look at`; discovered records use the same command. Ordinary items
+`read` or `look at`; takeable items must be carried first. Attached records
+must be found by inspecting their physical source, and identical comparison
+operands leave state unchanged. Discovered records use the same command. Ordinary items
 retain their concise take response. These responses use the same live
 announcement and save replay as other commands.
 The play heading uses the selected plot's authored name. The play screen shows
@@ -247,7 +251,10 @@ imports saved adventures using the current command grammar. Issue
 world: the story card, current scene and command field lead, while notebook
 evidence, map, saves and recovery remain secondary. Opening, arrival and
 command responses share narration typography, and comparisons show their
-concrete result before announcement. Keyboard semantics and
+concrete result before announcement. The mobile layout keeps the command,
+Carried items, nested **Evidence recorded**, map, autosave and recovery
+controls usable. The Saves screen keeps the guarded Delete all action, and
+the Autosave switch persists in the browser. Keyboard semantics and
 unit coverage are verified; a real screen-reader pass is still required.
 
 ### 8. Release checks and hosting guide

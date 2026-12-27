@@ -37,6 +37,8 @@ game, while the player still has to interpret what those facts mean.
   Autosave on/off control during play. The browser preference persists;
   switching off keeps progress in memory, while switching on saves it.
   Save details appear only for errors. Delete all saves requires confirmation.
+  The Carried items, nested Evidence recorded, map, save and recovery controls
+  remain usable in the mobile layout.
 - Undo, save/resume and local recovery state for new stories.
 - A blind-player quality gate in addition to automated correctness checks.
 
@@ -120,7 +122,7 @@ The parser must accept a small, intelligible set of core intentions:
 - travel to an available Place;
 - ask a discovered Character about an available topic;
 - show a discovered item or Clue to a Character;
-- compare two discovered facts, items or Clues;
+- compare two distinct discovered facts, items or Clues;
 - take or use an item where the authored world permits it;
 - return to a previously visited Place by an available route;
 - request help, a Hint, inventory, discovered Clues and undo.
@@ -180,10 +182,14 @@ the notebook. Evidence remains internal and that subsection does not render
 when the notebook is absent. The UI derives its list from physical carried
 items and discovered Clues, without story-specific item IDs. Taking something
 never reads it. Fixed room
-documents are read in place; carried items can be read anywhere; discovered
-records can be reread by the typed `read` command. Comparison responses must
+documents are read in place; takeable readable items must be carried before
+they can be read; and discovered records can be reread by the typed `read`
+command. A record attached to a physical source is not a direct read target
+until that source has been inspected. Comparison responses must
 include the concrete authored result before sanitising, paragraph construction
 and live announcement, not only repeat the action.
+Comparing an operand with itself must leave play state unchanged and cannot
+complete a puzzle step.
 
 The Places view must fit its narrow supporting area, preserve complete Place
 labels and connectors, and distinguish Travel here and Explore here actions
@@ -383,6 +389,9 @@ The Adventure proof must link:
 
 Proof validation must reject an unreachable Ending entity, unsupported claim
 or winning route that does not establish the Outcome condition.
+Winnability validation must model the actual read, use and compare actions a
+player can run. Carrying or reading a records item is not by itself a
+corroborating comparison, and genuine action routes must remain winnable.
 
 ## Accessibility requirements
 
@@ -424,6 +433,9 @@ The design work must:
 - record durable product and visual decisions in `PRODUCT.md` and `DESIGN.md`
   if the redesign establishes them;
 - verify the implemented start and play surfaces at desktop and mobile sizes.
+
+Automated narrow-layout coverage does not complete the human desktop, mobile or
+screen-reader acceptance gate.
 
 The final visual review must include at least:
 

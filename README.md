@@ -33,6 +33,9 @@ authored and deterministic.
    buttons and are replaced as the Conversation advances.
    Present room documents can be read in place. Carried takeable items can be
    read anywhere. Discovered evidence records can be reread with `read`.
+   A takeable readable item must be carried first. A record attached to a
+   physical source cannot be read by its record name until that source is
+   inspected. Comparing a record with itself does not advance the story.
    Visible room details described by the Adventure can be examined by `look at`,
    `examine` or `inspect`. Use the names shown in the game.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
@@ -54,7 +57,9 @@ readable item keeps its contents closed. Type `read` or `look at` to read a
 carried item, a present fixed document or a discovered record. The notebook
 has no per-record read buttons. Use `use` to apply an item, not to read it.
 Successful comparisons show their concrete authored result in the response
-before it is announced. The
+before it is announced. The winnability checker models real `read`, `use` and
+`compare` actions; merely carrying records or reading a notebook does not
+complete a corroborating comparison. The
 **Places** map shows every visited Place and the current Place's directly
 reachable open frontier. Arrows show the direction of travel; the layout is
 schematic, not a compass. Select Travel here for a visited destination or
