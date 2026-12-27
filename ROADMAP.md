@@ -281,8 +281,13 @@ settings. A real screen reader check is still needed. Generated development
 stories, shares and saves remain unsupported product paths, as recorded by
 the accepted fixed-catalogue decision in
 [`docs/adr/0001-fixed-authored-adventure-catalogue.md`](docs/adr/0001-fixed-authored-adventure-catalogue.md).
-Release acceptance still needs the blind human playtest required by the
-one-story specification.
+The automated first-player command-loop playtest reaches the Ending and explains
+the case from rendered, player-visible evidence. It recorded a Revise result
+for typed topic selection and ending prose; the
+[spoiler-free record](docs/playtests/independent-first-player-2026-12-28.md)
+includes the follow-up fixes. This simulation does not replace the independent
+human blind playtest. Release acceptance still needs that human playtest and
+the real screen-reader check required by the one-story specification.
 
 ## Out of scope for launch
 
