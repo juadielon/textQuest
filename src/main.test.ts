@@ -78,7 +78,7 @@ it('mounts the private story catalogue and focuses its heading', () => {
     (element) => element.className,
   )).toEqual(['start-intro', 'story-cards', 'start-saves']);
   expect(narrowStyle).toMatch(
-    /main\s*\{[^}]*padding-block:\s*1\.25rem 1\.5rem;/s,
+    /main\s*\{[^}]*padding-block:\s*0\.5rem 1\.5rem;/s,
   );
   expect(narrowStyle).toMatch(
     /\.start-screen\s*\{[^}]*gap:\s*1\.25rem;/s,
@@ -131,26 +131,28 @@ it('starts, saves, resumes and returns from the private story', async () => {
     style.indexOf('@media (prefers-reduced-motion: reduce)'),
   );
   expect(get('.play-title').nextElementSibling).toBe(get('.play-masthead'));
+  expect(get('.play-masthead').nextElementSibling).toBe(get('.play-screen'));
+  expect(get('.play-screen').firstElementChild).toBe(get('.play-workspace'));
   expect(get('.play-history > h2').compareDocumentPosition(
     get('.play-command'),
   ) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
   expect(narrowStyle).toMatch(
-    /\.play-title\s*\{[^}]*margin-bottom:\s*0;/s,
+    /\.play-title\s*\{[^}]*margin-bottom:\s*0\.5rem;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-masthead\s*\{[^}]*gap:\s*0\.25rem 0\.5rem;[^}]*margin:\s*0\.35rem 0 0\.25rem;[^}]*padding:\s*0\.2rem 0;[^}]*border-bottom:\s*0;/s,
+    /\.play-masthead\s*\{[^}]*gap:\s*0\.25rem 0\.5rem;[^}]*margin:\s*0;[^}]*padding:\s*0;[^}]*border-bottom:\s*0;/s,
   );
   expect(narrowStyle).toMatch(
     /\.play-header-actions\s*\{[^}]*width:\s*100%;[^}]*flex-wrap:\s*nowrap;[^}]*justify-content:\s*space-between;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-workspace\s*\{[^}]*padding-block:\s*0\.25rem 0\.75rem;/s,
+    /\.play-workspace\s*\{[^}]*padding-block:\s*0 0\.75rem;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-history\s*\{[^}]*margin-top:\s*0\.25rem;[^}]*padding-top:\s*0;/s,
+    /\.play-history\s*\{[^}]*margin-top:\s*0;[^}]*padding-top:\s*0;[^}]*border-top:\s*0;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-history > h2\s*\{[^}]*margin-top:\s*0\.15rem;/s,
+    /\.play-history > h2\s*\{[^}]*margin-top:\s*0;/s,
   );
   expect(narrowStyle).toMatch(
     /\.play-command\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto;[^}]*gap:\s*0\.35rem 0\.5rem;[^}]*margin:\s*0\.4rem -0\.1rem 0\.5rem;[^}]*padding:\s*0\.5rem;/s,
