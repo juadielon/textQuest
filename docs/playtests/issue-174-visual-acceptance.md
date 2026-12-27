@@ -8,8 +8,13 @@ It is separate from the blind-playthrough gate for the released story.
 - Revision: `1b446bd`
 - Related pull request: #185
 - Date reviewed: 27 December 2026
-- Browser: Safari 18.5 on iOS 18.5 via
-  `Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)`
+- Wide browser: Microsoft Edge 159 on Windows 10 x64 via
+  `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like
+  Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0`
+- Narrow browser: Safari 18.5 on iOS 18.5 via
+  `Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)
+  AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148
+  Safari/604.1`
 - Viewports: `1440×900` and `390×844`
 - Evidence: maintainer visual pass plus automated DOM, keyboard, focus,
   live-region, contrast and narrow-layout tests.
