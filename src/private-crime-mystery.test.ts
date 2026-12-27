@@ -9,6 +9,7 @@ import {
 import type { ContentPack, Prose } from './content/format';
 import {
   availableConversationTopics,
+  discoveredTargets,
   playCommand,
   replayCommands,
   startPlay,
@@ -156,6 +157,43 @@ describe('the private crime mystery', () => {
     expect(read.state.cluesRevealed).toEqual(expect.arrayContaining([
       'console-printout-record', 'rebroadcast-slip-record', 'playback-marker',
     ]));
+  });
+
+  it('moves the Recorded voice note from the room to held inventory', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const archive = playCommand(world, startPlay(world), 'go Tape archive').state;
+    expect(discoveredTargets(world, archive)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'voice-note', kind: 'item' }),
+    ]));
+    expect(playCommand(world, archive, 'look').message)
+      .toContain('recorded voice note');
+
+    const taken = playCommand(world, archive, 'take Recorded voice note').state;
+    const look = playCommand(world, taken, 'look');
+    const machine = playCommand(world, taken, 'look at listening machine');
+    const takeAgain = playCommand(world, taken, 'take Recorded voice note');
+    const read = playCommand(world, taken, 'read Recorded voice note');
+
+    expect(look.message).not.toContain('Recorded voice note');
+    expect(machine.message).not.toContain('note');
+    expect(takeAgain.state).toBe(taken);
+    expect(takeAgain.message).toBe('You already have the recorded voice note.');
+    expect(read.state.cluesRevealed).not.toContain('voice-print');
+    expect(read.message).toContain('If they will not explain');
+  });
+
+  it('names the person behind Mara’s recording account', () => {
+    const response = privateCrimeMystery.pack.characters
+      .find(({ id }) => id === 'mara-fen')!
+      .conversations!.find(({ id }) => id === 'mara-threat')!.response;
+
+    expect(resolveProse(privateCrimeMystery.pack, response)).toBe(
+      '“Elias had a recording ready,” Mara says. '
+      + '“Not a story about the station. A story about someone on it.”',
+    );
   });
 
   it('requires inspecting the source before reading an attached record', () => {

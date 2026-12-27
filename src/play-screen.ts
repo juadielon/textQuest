@@ -249,9 +249,9 @@ export function renderPlayScreen(
       ? renderProse(plot.introduction, pack, world, state, targets, knownPlaces, false)
       : '';
     const placeNarration = authoredPlace
-      ? renderProse(proseForState(
+      ? renderProse(withoutHeldItemSentences(proseForState(
         authoredPlace.description, authoredPlace.descriptionVariants, pack, state,
-      ), pack, world, state, targets, knownPlaces) : '';
+      ), pack, state), pack, world, state, targets, knownPlaces) : '';
     const sceneText = [opening, placeNarration].filter(Boolean).join(' ');
     if (!openingEntry.querySelector('.play-description')) {
       const description = element('div', 'play-description');
@@ -411,9 +411,9 @@ export function renderPlayScreen(
       ? pack.places.find(({ id }) => id === state.placeId)
       : undefined;
     const arrivalNarration = arrivalPlace
-      ? renderProse(proseForState(
+      ? renderProse(withoutHeldItemSentences(proseForState(
         arrivalPlace.description, arrivalPlace.descriptionVariants, pack, state,
-      ), pack, world, state, discoveredTargets(world, state), knownPlaces)
+      ), pack, state), pack, world, state, discoveredTargets(world, state), knownPlaces)
       : '';
     let response = moved
       ? `You arrive at the ${arrivalLabel}.${newClues.length
@@ -835,6 +835,33 @@ function renderVisitedMap(
 
 function playerLanguage(text: string): string {
   return text.replace(/Clues found/g, 'Evidence found');
+}
+
+// Scene prose is authored as visible-room copy, so takeable items leave it once carried.
+function withoutHeldItemSentences(
+  prose: Prose,
+  pack: ContentPack,
+  state: PlayState,
+): Prose {
+  const labels = pack.items.flatMap((item) =>
+    state.itemsHeld.includes(item.id) && item.carryable !== false
+      ? [item.name, item.id, item.id.replace(/[-_]+/g, ' '), ...aliasesFor(item.name)] : []);
+  if (!labels.length) return prose;
+  const visible = (part: string) => part
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !labels.some((label) =>
+      sentence.toLocaleLowerCase().includes(label.toLocaleLowerCase())))
+    .join(' ');
+  const remaining: Array<string | Extract<Prose[number], object>> = [];
+  for (const part of prose) {
+    if (typeof part !== 'string') {
+      remaining.push(part);
+      continue;
+    }
+    const text = visible(part);
+    if (text) remaining.push(text);
+  }
+  return remaining;
 }
 
 /**

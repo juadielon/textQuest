@@ -190,6 +190,9 @@ include the concrete authored result before sanitising, paragraph construction
 and live announcement, not only repeat the action.
 Comparing an operand with itself must leave play state unchanged and cannot
 complete a puzzle step.
+After a takeable item is carried, it is absent from current-room scene copy and
+target lists as a physical item there. It remains available to inspect, read or
+use only through held inventory.
 
 The Places view must fit its narrow supporting area, preserve complete Place
 labels and connectors, and distinguish Travel here and Explore here actions

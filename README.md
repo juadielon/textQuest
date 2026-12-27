@@ -59,7 +59,8 @@ has no per-record read buttons. Use `use` to apply an item, not to read it.
 Successful comparisons show their concrete authored result in the response
 before it is announced. The winnability checker models real `read`, `use` and
 `compare` actions; merely carrying records or reading a notebook does not
-complete a corroborating comparison. The
+complete a corroborating comparison. Scene prose and `look` stop listing a
+takeable physical item after it moves to carried inventory. The
 **Places** map shows every visited Place and the current Place's directly
 reachable open frontier. Arrows show the direction of travel; the layout is
 schematic, not a compass. Select Travel here for a visited destination or

@@ -65,6 +65,8 @@ for the player.
   document can be read there, a takeable readable item must be carried before
   it can be read, and a discovered evidence record can be reread with the typed
   read command.
+  Once carried, a takeable physical item leaves the Place's visible scene copy
+  and remains available only through held inventory.
   Typed `inventory` remains available and reports the same physical items.
 - Incidental or unknown visible nouns receive a safe generic observation.
   Errors never expose hidden names, internal IDs or progression advice.

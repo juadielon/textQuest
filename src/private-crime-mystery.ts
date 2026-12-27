@@ -13,7 +13,8 @@ const pack = {
       name: 'Receiving room',
       description: [
         'Rain needles the tall windows. An ON AIR sign is dark above the desk, while the watched corridor toward the Control room stays in everyone’s sight. ',
-        'A Duty log lies open on the night desk, beside an evidence notebook. ',
+        'A Duty log lies open on the night desk. ',
+        'An Evidence notebook rests beside it. ',
         'Open doors lead to the Control room, Tape archive and Station office.',
       ],
       details: [{
@@ -50,7 +51,7 @@ const pack = {
     {
       id: 'tape-archive',
       name: 'Tape archive',
-      description: ['Metal shelves fill the soundproof room. A listening machine waits beside a gap in the numbered master tapes and a Recorded voice note sits by the reel. Mara Fen watches from the aisle. The open door leads to the Receiving room.'],
+      description: ['Metal shelves fill the soundproof room. A listening machine waits beside a gap in the numbered master tapes. ', 'A Recorded voice note sits by the reel. ', 'Mara Fen watches from the aisle. The open door leads to the Receiving room.'],
       descriptionVariants: [{
         conditions: { cluesRevealed: ['voice-print'] },
         text: ['The empty shelf and the listening machine no longer read as untidiness. Someone wanted one voice preserved and another silenced.'],
@@ -59,13 +60,13 @@ const pack = {
         id: 'listening-machine',
         name: 'Listening machine',
         aliases: ['machine'],
-        description: 'A reel marked for checking waits beside a handwritten note about the last recorded voice.',
+        description: 'A reel marked for checking waits in the listening machine.',
       }],
     },
     {
       id: 'station-office',
       name: 'Station office',
-      description: ['A locked filing drawer stands open. Rainwater darkens an unposted Royalty sheet on the desk, beside a Bank advice, an Original approval copy and a Rights docket. Owen Reed stands over the drawer. Open doors lead to the Receiving room and Interview room.'],
+      description: ['A locked filing drawer stands open. Rainwater darkens an unposted Royalty sheet on the desk. ', 'A Bank advice, Original approval copy and Rights docket sit beside it. Owen Reed stands over the drawer. Open doors lead to the Receiving room and Interview room.'],
       descriptionVariants: [{
         conditions: { cluesRevealed: ['forged-payments'] },
         text: ['The open drawer now looks less like a burglary and more like a warning that arrived too late.'],
@@ -74,7 +75,7 @@ const pack = {
     {
       id: 'staff-room',
       name: 'Staff room',
-      description: ['Cold mugs and a half-packed bag occupy the table. A green work coat hangs beside the door. A Service key tag is clipped beside an empty hook, with a locker photograph and small laundry fibre envelope nearby. Edie Moss dries her work shoes beside the heater. Doors lead to the Control room and Transmitter walk.'],
+      description: ['Cold mugs and a half-packed bag occupy the table. A green work coat hangs beside the door. ', 'A Service key tag is clipped beside an empty hook. ', 'A locker photograph and small laundry fibre envelope sit nearby. Edie Moss dries her work shoes beside the heater. Doors lead to the Control room and Transmitter walk.'],
       details: [{
         id: 'green-coat',
         name: 'Green work coat',
@@ -86,7 +87,7 @@ const pack = {
     {
       id: 'transmitter-walk',
       name: 'Transmitter walk',
-      description: ['The cliff path is slick under the mast lights. A snapped railing points towards the black water below. A Broken watch, mast clock photograph, door sensor card and Green thread are visible near the rail. Ivo Hart waits at the damaged section. Paths lead to the Staff room and Interview room.'],
+      description: ['The cliff path is slick under the mast lights. A snapped railing points towards the black water below. ', 'A Broken watch, mast clock photograph and door sensor card are visible near the rail. ', 'A Green thread is caught beside them. ', 'Ivo Hart waits at the damaged section. Paths lead to the Staff room and Interview room.'],
       descriptionVariants: [{
         conditions: { cluesRevealed: ['route-evidence'] },
         text: ['The route from the station is clear now. The damage at the rail was not the end of a chase; it was the setting for one.'],
@@ -217,7 +218,7 @@ const pack = {
           id: 'mara-threat',
           label: 'The planned announcement',
           aliases: ['announcement', 'interview'],
-          response: ['“He had a recording ready,” Mara says. “Not a story about the station. A story about someone on it.”'],
+          response: ['“Elias had a recording ready,” Mara says. “Not a story about the station. A story about someone on it.”'],
           responseVariants: [
             {
               conditions: { stepsDone: ['hear-nia-first'] },
