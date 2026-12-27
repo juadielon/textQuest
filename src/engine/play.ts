@@ -25,7 +25,7 @@ export interface PlayState {
   readonly stepsDone: readonly string[];
   /** Locked exits the player has opened. */
   readonly unlockedExits: readonly string[];
-  /** Turns that changed progress: moves, takes, successful uses and choices. */
+  /** Turns that changed progress: moves, takes, successful reads, uses and choices. */
   readonly turns: number;
   /** True once the player has reached the goal or a winning ending. */
   readonly goalReached: boolean;
@@ -106,6 +106,8 @@ export interface NamedSceneDetail extends NamedThing {
   readonly description: string;
   /** A Clue that examination adds to discovered evidence. */
   readonly revealClueId?: string;
+  /** Safe response when the player tries to read a non-document detail. */
+  readonly readPrompt?: string;
 }
 
 /** A conversation topic and all authored words that select it. */
@@ -434,9 +436,11 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
       ...authored.sourceName ? { sourceName: authored.sourceName } : {},
       ...(kind === 'clue'
         ? (() => {
-          const detail = world.names?.details?.find(({ placeId, revealClueId }) =>
-            placeId === progress.placeId && revealClueId === id);
-          return detail?.nonCarryReason ? { nonCarryReason: detail.nonCarryReason } : {};
+          const reason = world.names?.details?.find((entry) =>
+            entry.placeId === progress.placeId
+            && entry.revealClueId === id
+            && entry.nonCarryReason)?.nonCarryReason;
+          return reason ? { nonCarryReason: reason } : {};
         })()
         : {}),
     };
@@ -929,9 +933,6 @@ function examine(
       return peopleHere(world, progress).includes(id) ? `${name} is here.` : 'They are not here.';
     case 'object': {
       const detail = world.names?.details?.find((entry) => entry.id === id);
-      if (id === 'night-desk' && detail?.placeId === progress.placeId) {
-        return 'The Duty log is open at tonight’s handover. Read the Duty log to record its entry.';
-      }
       return detail?.placeId === progress.placeId ? detail.description : 'You see nothing special.';
     }
     case 'choice':
@@ -1104,6 +1105,7 @@ interface Change {
   readonly arrivalClues?: readonly string[];
   readonly irreversible?: boolean;
   readonly recoveryLabel?: string;
+  readonly messageSeparator?: string;
 }
 
 function describeArrival(world: PlayWorld, progress: Progress, found: readonly string[]): string {
@@ -1254,10 +1256,6 @@ function settleGreedily(world: PlayWorld, progress: Progress): void {
       if (world.items.find((item) => item.id === id)?.carryable !== false) {
         progress.itemsHeld.add(id);
       }
-    }
-    for (const item of world.items) {
-      if (item.placeId !== progress.placeId && !progress.itemsHeld.has(item.id)) continue;
-      for (const clueId of item.revealClueIds ?? []) progress.cluesRevealed.add(clueId);
     }
     for (const clue of world.clues) {
       if (clue.placeId === progress.placeId
@@ -1580,13 +1578,42 @@ function restoreState(state: PlayState): PlayState | null {
     : null;
 }
 
+// Applies the same settling, ending and undoable turn bookkeeping to every successful action.
+function finishChange(
+  world: PlayWorld, state: PlayState, progress: Progress, change: Change,
+): PlayTurn {
+  const endedWell = winningEndingReached(world, progress);
+  const failed = failureEndingReached(world, progress);
+  const settled = endedWell || failed ? [] : settle(world, progress);
+  const goalReached = endedWell || goalMet(world, progress);
+  const message = change.arrivalClues === undefined
+    ? change.message : describeArrival(world, progress, change.arrivalClues);
+  const messages = [message, ...settled];
+  if (endedWell) messages.push('Your adventure ends here, and you have won. Well done!');
+  else if (failed) messages.push('This choice ends this path. You can restore your recovery point.');
+  else if (goalReached) messages.push('You have reached your goal. Well done!');
+  const recoveryPoints = recoveryPointsAfter(
+    state,
+    change.irreversible || failed ? change.recoveryLabel ?? 'this irreversible choice' : undefined,
+  );
+  return {
+    state: {
+      ...stateFrom(world, progress, state), turns: state.turns + 1, goalReached,
+      failureReached: failed,
+      previous: recoveryPoints.length > state.recoveryPoints.length || failed ? null : state,
+      recoveryPoints, hintStage: 0,
+    },
+    message: messages.join(change.messageSeparator ?? ' '),
+  };
+}
+
 /**
  * Carries out one parsed action and returns the new state and a response.
  * Neither the world nor the input state is changed.
  *
  * @remarks
- * Moves, takes, successful uses and ordinary choices count as turns and can be undone. Look,
- * examine, inventory, hint, help and ordinary Conversation actions are turn-free. People from
+ * Moves, takes, successful evidence reads, uses and ordinary choices count as turns and can be undone.
+ * Look, inspection without a new Clue, inventory, hint, help and ordinary Conversation actions are turn-free. People from
  * `world.names` can be talked to and examined at their place. A step that needs items happens
  * when the player uses one of those items at its place; other steps happen by
  * themselves once their conditions hold. Opening a Conversation and selecting
@@ -1629,11 +1656,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           && world.clues.some(({ id, placeId }) =>
             id === action.targetId && placeId === progress.placeId)
           ? [action.targetId] : [];
-        const contextualClueId = action.targetKind === 'object'
-          && action.targetId === 'night-desk' ? 'duty-log-record' : undefined;
-        const revealClueIds = contextualClueId
-          ? [contextualClueId]
-          : detail?.placeId === progress.placeId && detail.revealClueId
+        const revealClueIds = detail?.placeId === progress.placeId && detail.revealClueId
           ? [detail.revealClueId]
           : inspected?.revealClueIds?.length ? inspected.revealClueIds : directRoomClue;
         const freshClueIds = revealClueIds.filter((clueId) =>
@@ -1652,7 +1675,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           return reply(message);
         }
         for (const clueId of freshClueIds) progress.cluesRevealed.add(clueId);
-        const nextState: PlayState = {
+        const readingState: PlayState = {
           ...stateFrom(world, progress, state),
           turns: state.turns,
           goalReached: state.goalReached,
@@ -1669,25 +1692,22 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           }] : [];
         });
         const render = (reading: Prose | string) => world.names?.renderProse
-          ? world.names.renderProse(reading, nextState)
+          ? world.names.renderProse(reading, readingState)
           : typeof reading === 'string' ? reading
             : reading.filter((part): part is string => typeof part === 'string').join('');
         const inspectedReading = inspected?.reading;
-        const settled = settle(world, progress);
         const records = [
           ...(inspectedReading && action.targetKind === 'item'
             ? [{ label: inspected.name, prose: inspectedReading }] : []),
           ...readings,
         ].map(({ label, prose }) => `${label}\n${render(prose)}`);
-        return {
-          state: {
-            ...nextState,
-            ...stateFrom(world, progress, state),
-          },
+        return finishChange(world, state, progress, {
+          done: true,
           message: records.length
-            ? [...records, ...settled].join('\n\n')
-            : [message, ...settled].filter(Boolean).join('\n\n'),
-        };
+            ? records.join('\n\n')
+            : message,
+          messageSeparator: '\n\n',
+        });
       }
     case 'talk':
       return talk(world, state, progress,
@@ -1788,30 +1808,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
       break;
   }
   if (!change.done) return reply(change.message);
-  // An ending stops the adventure straight away, as the checker's routes do.
-  const endedWell = winningEndingReached(world, progress);
-  const failed = failureEndingReached(world, progress);
-  const settled = endedWell || failed ? [] : settle(world, progress);
-  const goalReached = endedWell || goalMet(world, progress);
-  const message = change.arrivalClues === undefined
-    ? change.message : describeArrival(world, progress, change.arrivalClues);
-  const messages = [message, ...settled];
-  if (endedWell) messages.push('Your adventure ends here, and you have won. Well done!');
-  else if (failed) messages.push('This choice ends this path. You can restore your recovery point.');
-  else if (goalReached) messages.push('You have reached your goal. Well done!');
-  const recoveryPoints = recoveryPointsAfter(
-    state,
-    change.irreversible || failed ? change.recoveryLabel ?? 'this irreversible choice' : undefined,
-  );
-  return {
-    state: {
-      ...stateFrom(world, progress, state), turns: state.turns + 1, goalReached,
-      failureReached: failed,
-      previous: recoveryPoints.length > state.recoveryPoints.length || failed ? null : state,
-      recoveryPoints, hintStage: 0,
-    },
-    message: messages.join(' '),
-  };
+  return finishChange(world, state, progress, change);
 }
 
 /**
@@ -1832,13 +1829,16 @@ export function playCommand(
 ): PlayTurn {
   const result = parseCommand(input, discoveredTargets(world, state));
   if (result.ok && result.action.kind === 'examine'
-    && result.action.targetKind === 'object'
-    && result.action.targetId === 'night-desk'
-    && /^(?:examine|look at|inspect|check|x)\s/i.test(input)) {
-    return {
-      state,
-      message: 'The Duty log is open at tonight’s handover. Read the Duty log to record its entry.',
-    };
+    && result.action.targetKind === 'object') {
+    const targetId = result.action.targetId;
+    const detail = responseWorld.names?.details?.find(({ id }) =>
+      id === targetId);
+    if (detail && !detail.revealClueId && /^\s*read\b/i.test(input)) {
+      return {
+        state,
+        message: detail.readPrompt ?? `${detail.name} is not something you can read.`,
+      };
+    }
   }
   const incidental = /^\s*(?:look\s+at|examine|inspect|read)\s+(.+?)\s*[.!?]?\s*$/i.exec(input);
   if (!result.ok && result.problem === 'unknown-target' && incidental) {

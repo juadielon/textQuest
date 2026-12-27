@@ -315,22 +315,34 @@ describe('the private crime mystery', () => {
     expect(read.message.match(/20:17/g)).toHaveLength(1);
   });
 
-  it('aliases the Duty log consistently from the night desk and prose', () => {
+  it('keeps the night desk separate from direct Duty log inspection and reading', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
       names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
     };
     const start = startPlay(world);
-    const fromDesk = playCommand(world, start, 'read night desk');
-    const fromAlias = playCommand(world, start, 'read log book');
-    const examined = playCommand(world, start, 'examine night desk');
+    const lookedAtDesk = playCommand(world, start, 'look night desk');
+    const readDesk = playCommand(world, start, 'read night desk');
+    const lookedAtLog = playCommand(world, start, 'look Duty log');
+    const readLog = playCommand(world, start, 'read Duty log');
+    const readAlias = playCommand(world, start, 'read log book');
 
-    expect(fromDesk.message).toContain('20:17 — Service key 3');
-    expect(fromAlias.message).toContain('20:17 — Service key 3');
-    expect(fromDesk.state.cluesRevealed).toContain('duty-log-record');
-    expect(fromAlias.state.cluesRevealed).toContain('duty-log-record');
-    expect(examined.message).toContain('Read the Duty log');
-    expect(examined.state).toBe(start);
+    expect(lookedAtDesk).toEqual({
+      state: start,
+      message: 'The Duty log is open at tonight’s handover. The ink is still damp. '
+        + 'Read the Duty log to record its entry.',
+    });
+    expect(readDesk).toEqual({
+      state: start,
+      message: 'The night desk is a surface, not a document. '
+        + 'The open item to read is the Duty log.',
+    });
+    expect(lookedAtLog.message).toContain('20:17 — Service key 3');
+    expect(readLog.message).toContain('20:17 — Service key 3');
+    expect(readAlias.message).toContain('20:17 — Service key 3');
+    expect(lookedAtLog.state.cluesRevealed).toContain('duty-log-record');
+    expect(readLog.state.cluesRevealed).toContain('duty-log-record');
+    expect(readAlias.state.cluesRevealed).toContain('duty-log-record');
   });
 
   it('explains why the Duty log stays at the desk while the notebook remains takeable', () => {

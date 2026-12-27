@@ -25,6 +25,8 @@ export interface ContentSceneDetail {
   readonly nonCarryReason?: string;
   /** A Clue discovered by examining this detail, rather than by entering the Place. */
   readonly revealClueId?: string;
+  /** Safe response when the player tries to read a non-document detail. */
+  readonly readPrompt?: string;
 }
 
 /** A named Place whose description must remain true before and after puzzles. */

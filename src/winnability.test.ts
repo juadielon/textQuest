@@ -63,6 +63,93 @@ describe('checkWinnability', () => {
     expect(checkWinnability(checked)).not.toHaveProperty('tooLarge');
   });
 
+  it('counts an explicit read before a required examination clue can settle progress', () => {
+    const checked = world({
+      startPlaceId: 'gate',
+      places: [{ id: 'gate' }, { id: 'goal' }],
+      exits: [{
+        id: 'path', fromPlaceId: 'gate', toPlaceId: 'goal', locked: true,
+      }],
+      clues: [{ id: 'record', placeId: 'gate', requiresExamination: true }],
+      solution: {
+        steps: [{
+          id: 'open-path',
+          placeId: 'gate',
+          conditions: { cluesRevealed: ['record'] },
+          effects: [{ kind: 'unlock-exit', exitId: 'path' }],
+        }],
+        goal: { placeId: 'goal', conditions: {} },
+      },
+    });
+
+    expect(checkWinnability(checked, [], 2)).toEqual({
+      winnable: false,
+      tooLarge: true,
+    });
+  });
+
+  it('returns unknown when the cap is hit after a winning route', () => {
+    const checked = world({
+      exits: [],
+      solution: {
+        steps: [
+          {
+            id: 'win-now', placeId: 'gate', choiceId: 'ending',
+            conditions: {}, effects: [{ kind: 'end-adventure', endingId: 'win' }],
+          },
+          {
+            id: 'stay', placeId: 'gate', choiceId: 'ending',
+            conditions: {}, effects: [],
+          },
+        ],
+        goal: { placeId: 'goal', conditions: {} },
+        endings: [{ id: 'win', outcome: 'win' }],
+      },
+    });
+
+    expect(checkWinnability(checked, [], 2)).toEqual({
+      winnable: false,
+      tooLarge: true,
+    });
+  });
+
+  it('does not auto-complete a decision after reading evidence', () => {
+    const checked = world({
+      exits: [{
+        id: 'path', fromPlaceId: 'gate', toPlaceId: 'goal', locked: true,
+      }],
+      items: [{
+        id: 'notebook', placeId: 'gate', recordsClues: true,
+        revealClueIds: ['warning'],
+      }],
+      clues: [{ id: 'warning' }],
+      solution: {
+        steps: [
+          {
+            id: 'accept-warning', placeId: 'gate', choiceId: 'response',
+            conditions: { itemsHeld: ['notebook'], cluesRevealed: ['warning'] },
+            effects: [{ kind: 'end-adventure', endingId: 'failed' }],
+          },
+          {
+            id: 'ignore-warning', placeId: 'gate', choiceId: 'response',
+            conditions: { itemsHeld: ['notebook'], cluesRevealed: ['warning'] },
+            effects: [],
+          },
+          {
+            id: 'open-after-failure',
+            placeId: 'gate',
+            conditions: { stepsDone: ['accept-warning'] },
+            effects: [{ kind: 'unlock-exit', exitId: 'path' }],
+          },
+        ],
+        goal: { placeId: 'goal', conditions: {} },
+        endings: [{ id: 'failed', outcome: 'failure' }],
+      },
+    });
+
+    expect(checkWinnability(checked)).toMatchObject({ winnable: false });
+  });
+
   it('checks items and puzzle steps', () => {
     const checked = world({
       items: [{ id: 'key', placeId: 'gate' }],

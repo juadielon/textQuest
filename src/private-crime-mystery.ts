@@ -21,6 +21,7 @@ const pack = {
         name: 'Night desk',
         aliases: ['desk'],
         description: 'The Duty log is open at tonight’s handover. The ink is still damp. Read the Duty log to record its entry.',
+        readPrompt: 'The night desk is a surface, not a document. The open item to read is the Duty log.',
       }, {
         id: 'duty-log-on-desk',
         name: 'Duty log',

@@ -251,6 +251,145 @@ it('does not auto-discover examination records while finding a hint route', () =
     .toContain('Try reading the record');
 });
 
+it('does not greedily read an item while finding a hint route', () => {
+  const world: AdventureWorld = {
+    startPlaceId: 'entry',
+    places: [{ id: 'entry' }, { id: 'finish' }],
+    exits: [{ id: 'way-out', fromPlaceId: 'entry', toPlaceId: 'finish', locked: true }],
+    items: [{ id: 'ledger', placeId: 'entry', revealClueIds: ['entry-record'] }],
+    clues: [{ id: 'entry-record' }],
+    solution: {
+      steps: [{
+        id: 'open-route',
+        placeId: 'entry',
+        conditions: { cluesRevealed: ['entry-record'] },
+        effects: [{ kind: 'unlock-exit', exitId: 'way-out' }],
+      }],
+      goal: { placeId: 'finish', conditions: {} },
+    },
+  };
+  let state = playCommand(world, startPlay(world), 'take ledger').state;
+  state = playCommand(world, state, 'hint').state;
+  state = playCommand(world, state, 'hint').state;
+
+  expect(playCommand(world, state, 'hint').message).not.toContain('go finish');
+  expect(state.cluesRevealed).not.toContain('entry-record');
+  expect(state.itemsHeld).toContain('ledger');
+});
+
+it('uses authored detail prose and clues for a different night desk', () => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [],
+    clues: [
+      { id: 'guest-list', requiresExamination: true },
+      { id: 'never-found' },
+    ],
+    names: {
+      places: [], items: [], clues: [{
+        id: 'guest-list',
+        name: 'Guest list',
+        reading: 'The harbour guests signed in at noon.',
+      }], people: [],
+      details: [{
+        id: 'night-desk',
+        name: 'Night desk',
+        placeId: 'room',
+        description: 'A ledger rests beneath the night clerk’s lamp.',
+        readPrompt: 'The night desk is a surface. The open item to read is the Guest list.',
+      }],
+    },
+    solution: {
+      steps: [],
+      goal: { placeId: 'room', conditions: { cluesRevealed: ['never-found'] } },
+    },
+  };
+  const start = startPlay(world);
+
+  const inspected = playCommand(world, start, 'examine night desk');
+  const read = playCommand(world, start, 'read night desk');
+  const looked = playCommand(world, start, 'look night desk');
+
+  expect(inspected).toEqual({
+    state: start,
+    message: 'A ledger rests beneath the night clerk’s lamp.',
+  });
+  expect(looked).toEqual(inspected);
+  expect(read).toEqual({
+    state: start,
+    message: 'The night desk is a surface. The open item to read is the Guest list.',
+  });
+});
+
+it.each(['desk', 'table', 'rack'])('does not treat a %s as a readable document', (name) => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'record' }],
+    names: {
+      places: [], items: [], clues: [{ id: 'record', name: 'Record' }], people: [],
+      details: [{
+        id: name,
+        name: name[0].toUpperCase() + name.slice(1),
+        placeId: 'room',
+        description: `The ${name} is part of the room.`,
+      }],
+    },
+    solution: {
+      steps: [],
+      goal: { placeId: 'room', conditions: { cluesRevealed: ['record'] } },
+    },
+  };
+  const start = startPlay(world);
+
+  expect(playCommand(world, start, `read ${name}`)).toEqual({
+    state: start,
+    message: `${name[0].toUpperCase() + name.slice(1)} is not something you can read.`,
+  });
+});
+
+it('finishes and reports a goal reached by an explicit read', () => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'final-record' }],
+    names: {
+      places: [], items: [], clues: [{
+        id: 'final-record', name: 'Final record', reading: 'The last gap is filled.',
+      }], people: [],
+      details: [{
+        id: 'desk',
+        name: 'Desk',
+        placeId: 'room',
+        description: 'A final record waits on the desk.',
+        revealClueId: 'final-record',
+      }],
+    },
+    solution: {
+      steps: [{
+        id: 'close-case',
+        placeId: 'room',
+        conditions: { cluesRevealed: ['final-record'] },
+        effects: [],
+      }],
+      goal: { placeId: 'room', conditions: { stepsDone: ['close-case'] } },
+    },
+  };
+
+  const turn = playCommand(world, startPlay(world), 'read desk');
+
+  expect(turn.state.stepsDone).toEqual(['close-case']);
+  expect(turn.state.goalReached).toBe(true);
+  expect(turn.state.turns).toBe(1);
+  expect(turn.message).toContain('You have reached your goal. Well done!');
+});
+
 it('suggests a winning place instead of search-limit advice', () => {
   const world: AdventureWorld = {
      startPlaceId: 'entry',
