@@ -3,6 +3,7 @@
 **Date:** 28 December 2026  
 **Tester:** Copilot running as a fresh player through the rendered game  
 **Environment:** Docker Vitest with the Happy DOM rendered play screen  
+**Tested revision:** `43925eac0d9cd191d56d910a19a968c51301399d`  
 **Result:** **Pass after revision** for the simulated blind command loop  
 
 This was not an independent human playtest or a real screen-reader check. Those
