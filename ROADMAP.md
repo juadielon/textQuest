@@ -254,8 +254,13 @@ command responses share narration typography, and comparisons show their
 concrete result before announcement. The mobile layout keeps the command,
 Carried items, nested **Evidence recorded**, map, autosave and recovery
 controls usable. The Saves screen keeps the guarded Delete all action, and
-the Autosave switch persists in the browser. Keyboard semantics and
-unit coverage are verified; a real screen-reader pass is still required.
+the Autosave switch persists in the browser. Keyboard semantics and unit
+coverage are verified. Manual start, play, Conversation/failure and save
+checks are recorded in
+[`docs/playtests/issue-174-visual-acceptance.md`](docs/playtests/issue-174-visual-acceptance.md).
+The wide and narrow visual matrix, including Ending and recovery, is now
+complete. A real screen-reader pass was unavailable and is not a blocker for
+issue #174.
 
 ### 8. Release checks and hosting guide
 
