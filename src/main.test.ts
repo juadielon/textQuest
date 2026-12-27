@@ -78,7 +78,7 @@ it('mounts the private story catalogue and focuses its heading', () => {
     (element) => element.className,
   )).toEqual(['start-intro', 'story-cards', 'start-saves']);
   expect(narrowStyle).toMatch(
-    /main\s*\{[^}]*padding-block:\s*0\.5rem 1\.5rem;/s,
+    /main\s*\{[^}]*padding-block:\s*0\.5rem 1rem;/s,
   );
   expect(narrowStyle).toMatch(
     /\.start-screen\s*\{[^}]*gap:\s*1\.25rem;/s,
@@ -126,6 +126,7 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect(toggleAction.classList.contains('play-header-action')).toBe(true);
   expect(backAction.classList.contains('play-header-action')).toBe(true);
   expect(actions.querySelector('form')).toBeNull();
+  expect(get<HTMLDetailsElement>('.play-map-drawer').open).toBe(false);
   const narrowStyle = style.slice(
     style.indexOf('@media (max-width: 28rem)'),
     style.indexOf('@media (prefers-reduced-motion: reduce)'),
@@ -137,25 +138,46 @@ it('starts, saves, resumes and returns from the private story', async () => {
     get('.play-command'),
   ) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
   expect(narrowStyle).toMatch(
-    /\.play-title\s*\{[^}]*margin-bottom:\s*0\.5rem;/s,
+    /\.play-title\s*\{[^}]*margin-bottom:\s*0\.15rem;[^}]*font-size:\s*clamp\(2\.1rem, 12vw, 2\.9rem\);[^}]*line-height:\s*1\.02;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-masthead\s*\{[^}]*gap:\s*0\.25rem 0\.5rem;[^}]*margin:\s*0;[^}]*padding:\s*0;[^}]*border-bottom:\s*0;/s,
+    /\.play-masthead\s*\{[^}]*gap:\s*0\.2rem 0\.5rem;[^}]*margin:\s*0;[^}]*padding:\s*0;[^}]*border-bottom:\s*0;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-story-details\s*\{[^}]*gap:\s*0\.1rem 0\.6rem;[^}]*font-size:\s*0\.78rem;/s,
   );
   expect(narrowStyle).toMatch(
     /\.play-header-actions\s*\{[^}]*width:\s*100%;[^}]*flex-wrap:\s*nowrap;[^}]*justify-content:\s*space-between;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-workspace\s*\{[^}]*padding-block:\s*0 0\.75rem;/s,
+    /\.play-screen\s*\{[^}]*gap:\s*0\.75rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-workspace\s*\{[^}]*padding-block:\s*0 0\.6rem;[^}]*border-top-width:\s*0\.3rem;/s,
   );
   expect(narrowStyle).toMatch(
     /\.play-history\s*\{[^}]*margin-top:\s*0;[^}]*padding-top:\s*0;[^}]*border-top:\s*0;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-history > h2\s*\{[^}]*margin-top:\s*0;/s,
+    /\.play-history > h2\s*\{[^}]*margin-top:\s*0\.3rem;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-command\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto;[^}]*gap:\s*0\.35rem 0\.5rem;[^}]*margin:\s*0\.4rem -0\.1rem 0\.5rem;[^}]*padding:\s*0\.5rem;/s,
+    /\.play-place-name\s*\{[^}]*margin:\s*0\.2rem 0 0\.75rem;[^}]*font-size:\s*clamp\(1\.8rem, 9vw, 2\.5rem\);/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-description p \+ p\s*\{[^}]*margin-top:\s*0\.65rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-objective\s*\{[^}]*margin-top:\s*0\.9rem;[^}]*padding-block:\s*0\.5rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-entry\s*\{[^}]*padding:\s*0\.75rem 0;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-command\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto;[^}]*gap:\s*0\.35rem 0\.5rem;[^}]*margin:\s*0\.3rem -0\.1rem 0\.4rem;[^}]*padding:\s*0\.4rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-drawer-summary\s*\{[^}]*padding:\s*0\.65rem 1rem;/s,
   );
   expect(narrowStyle).toMatch(
     /\.play-command-label\s*\{[^}]*position:\s*absolute;[^}]*width:\s*1px;[^}]*height:\s*1px;/s,

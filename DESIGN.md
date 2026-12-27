@@ -69,10 +69,13 @@ screens. On mobile it becomes a compact single-row control with the visible
 label removed, a `Type a command` placeholder, a flexible input and 44px Go
 action. The label remains linked and available to assistive technology.
 Helper copy becomes visually hidden while the full input description remains
-available. The outer spacing and masthead transition are kept tight so
-receiving-room prose arrives quickly. Authored exit guidance is a separate plain paragraph from the room
-prose. Conversation controls remain inside the relevant current-state area, in
-a clearly labelled topic group.
+available. The narrow layout reduces outer, title, masthead, section and drawer
+rhythm while retaining the 1rem narration size and 44px controls. The history
+heading follows the workspace divider with only a thin gap. Clear rules, the
+workspace edge and compact cards still separate each level. Authored exit
+guidance is a separate plain paragraph from the room prose. Conversation
+controls remain inside the relevant current-state area, in a clearly labelled
+topic group.
 
 On wide screens the quieter field-notes folio holds the Evidence notebook,
 recovery and the map. Physical carried items remain in typed command state
@@ -158,7 +161,10 @@ Motion is limited to one story-card unfold and respects reduced-motion.
 ## Responsive and Accessibility Contract
 
 - Narrow screens preserve this order: one chronological scene/history stream,
-  the sticky command control, then supporting material.
+  the sticky command control, then closed supporting drawers.
+- At the narrowest breakpoint, compact vertical rhythm minimises scrolling
+  without shrinking narration or touch targets, and leaves no empty title,
+  header or divider spacer.
 - At the narrowest start-screen breakpoint, the case-file decoration is hidden
   after the card becomes height-auto, so it cannot cover the Start story action.
 - Wide screens give the primary reading sheet more than twice the supporting
