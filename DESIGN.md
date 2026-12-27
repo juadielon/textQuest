@@ -58,21 +58,89 @@ introduction.
 
 ### Play
 
-The workspace is the dominant paper sheet. Current location, authored scene,
-people and visible things lead; response history follows; the command strip
-remains at the reading edge. On wide screens the field-notes folio holds
-inventory, Evidence, open questions, testimony, turns, recovery and the map.
-On narrow screens it follows the story rather than competing beside it.
+The workspace is one newest-first paper stream and the only narration surface.
+The opening enters the stream once at its oldest edge. Each accepted action
+appears at the top with the Place where that
+response happened as its deterministic marker; no wall clock or numeric
+countdown competes with the story.
+The command strip sits directly above the stream and remains sticky there, so
+the latest response and next command stay within reach on desktop and narrow
+screens. On mobile it becomes a compact single-row control with the visible
+label removed, a `Type a command` placeholder, a flexible input and 44px Go
+action. The label remains linked and available to assistive technology.
+Helper copy becomes visually hidden while the full input description remains
+available. The narrow layout reduces outer, title, masthead, section and drawer
+rhythm while retaining the 1rem narration size and 44px controls. The history
+heading follows the workspace divider with only a thin gap. Clear rules, the
+workspace edge and compact cards still separate each level. Authored exit
+guidance is a separate plain paragraph from the room prose. Conversation
+controls remain inside the relevant current-state area, in a clearly labelled
+topic group.
+
+On wide screens the quieter field-notes folio holds **Carried items**,
+recovery and the map. Physical carried items are the only entries in that
+panel's main list. The supporting regions use
+compact headings and do not acquire card-like emphasis. On narrow screens they
+follow the reading stream and can be scanned without interrupting it.
+
+Carried items, recovery and the map use labelled native drawers. Recovery is
+conditional: its drawer, history and restore action are absent from the DOM
+until an authored irreversible choice creates a recovery point. People and visible
+room objects stay in authored arrival and `look` narration rather than duplicate
+catalogue panels. Empty drawers stay out of view. The Carried items drawer
+appears after the player takes a physical item. If that item records Clues,
+an **Evidence recorded** subsection nests beneath it and lists only discovered
+records, with source attribution and no Story facts, People list, progress
+counts or per-record read-action checklist. Without a notebook-like carried
+item, the subsection is absent. Attached
+records are never physical inventory items. Taking a readable item does not
+read it; the typed `read` command opens fixed room documents in place, carried
+items anywhere and discovered records from the notebook. A takeable item must
+be carried first. Attached records become direct read targets only after the
+player inspects their visible physical source.
+Ordinary Conversation topics disappear once answered; consequential choices
+still follow their authored one-time decision rules.
+
+The Places graph keeps its compact coordinate layout and visible route
+connectors. Compact card padding, a narrower canvas, tight 1.15 line height and
+regular-weight 13px labels fit the sidebar without clipping or horizontal
+overflow. Complete labels wrap naturally. The graph
+shows visited Places plus only the current Place's directly reachable open
+frontier. Current and Visited are quiet statuses. Travel here and Explore here
+are distinct signal-bordered, underlined buttons with hover, active and
+focus-visible states.
+
+The direction follows durable interaction patterns rather than copied visuals:
+one constrained transcript, progressive disclosure, a persistent command edge,
+explicit choices and forgiving evidence verbs. The source-backed review plan
+covers wide and narrow layouts in two bounded passes: verify one-opening/no
+duplicate narration, shared opening/response typography, command adjacency and
+mobile keyboard order, then check drawer labels, focus, map labels, concrete
+comparison results, live announcements and conversation controls.
 
 The treatment does not rank, group or colour Clues by importance. No theory is
 taught by the layout.
 
 ### Saves
 
+Play shows autosave as compact truthful text in the masthead rather than a name
+field or Save adventure action. **Your saves** owns naming and save management.
+The only normal autosave copy is the on/off control; save text appears only
+for a real error.
+The metadata band is one tight row: Story, Genre and Length at left, automatic
+save status and Back to start as directly aligned siblings at right, with the
+progress note immediately below. Autosave is a compact labelled switch and
+Back to start is a text action. Both keep a 44px touch area without large
+bordered button boxes. A shared single-line row places Autosave at the left and
+Back to start at the right; at 320px the navigation label shortens visually to
+Back while its accessible name stays Back to start. The history heading follows
+without a separate spacer or static scene band; supporting drawers align at the
+top of the content grid instead of stretching the reading column.
 The saves screen is a ruled ledger rather than a card grid. Import appears as
 one compact transfer section; each save presents its name, metadata, times and
 actions in a consistent reading row. Empty, unreadable, confirmation and error
-states use the same document language.
+states use the same document language. Bulk delete controls are absent when
+there are no saves, including after the last save is deleted.
 
 ## Components and States
 
@@ -86,21 +154,33 @@ The same visual system covers:
 - active Conversation topic controls;
 - failed commands, kept in place with a visible inline explanation;
 - optional Hints in the ordinary response history;
-- save validation, conflicts and storage errors;
+- automatic save status, validation, conflicts and storage errors;
 - recovery history and the explicit restore control;
 - Ending prose and a distinct success rule.
 
+Failed identical comparisons stay in that ordinary failure treatment and do
+not change the narration state. The mobile arrangement keeps story, command,
+Carried items, Evidence recorded, map, save and recovery controls available,
+while manual screen-reader and mobile release checks remain unfinished.
+
 Loading uses the existing truthful save and import status text. Disabled
-controls remain legible. Empty Evidence, inventory and save states do not invent
-content. Motion is limited to one story-card unfold and respects reduced-motion.
+controls remain legible. Empty Evidence and save states do not invent content.
+Motion is limited to one story-card unfold and respects reduced-motion.
 
 ## Responsive and Accessibility Contract
 
-- Narrow screens preserve this order: story or scene, command or story action,
-  then supporting material.
+- Narrow screens preserve this order: one chronological scene/history stream,
+  the sticky command control, then closed supporting drawers.
+- At the narrowest breakpoint, compact vertical rhythm minimises scrolling
+  without shrinking narration or touch targets, and leaves no empty title,
+  header or divider spacer.
+- At the narrowest start-screen breakpoint, the case-file decoration is hidden
+  after the card becomes height-auto, so it cannot cover the Start story action.
 - Wide screens give the primary reading sheet more than twice the supporting
   width.
 - Inputs have visible labels and status descriptions.
+- Opening, arrival and command-response narration uses one 1rem body size and
+  1.7 line height at every breakpoint.
 - Focus moves to the new screen heading; failed commands and validation return
   focus to the control that needs correction.
 - New responses use one polite live status region.

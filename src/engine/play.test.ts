@@ -110,7 +110,7 @@ it('shows discovered evidence to a present Character without changing progress',
   const comparison = playCommand(world, state, 'compare torn note with service record');
   expect(comparison.state).toBe(state);
   expect(comparison.message).toBe(
-    'You compare the torn note with the service record.',
+    'These records do not offer a clear comparison.',
   );
 
   const holdingLedger = playCommand(world, state, 'take station ledger').state;
@@ -118,8 +118,395 @@ it('shows discovered evidence to a present Character without changing progress',
   expect(itemComparison.state).toBe(holdingLedger);
   expect(itemComparison.state.stepsDone).toEqual([]);
   expect(itemComparison.message).toBe(
-    'You compare the station ledger with the torn note.',
+    'These records do not offer a clear comparison.',
   );
+});
+
+it('renders compared record Prose with the state before and after discovery', () => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }, { id: 'archive' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'first' }, { id: 'second' }],
+    solution: {
+      steps: [{
+        id: 'compare-records',
+        placeId: 'room',
+        conditions: { cluesRevealed: ['first', 'second'] },
+        effects: [],
+      }],
+      goal: { placeId: 'room', conditions: { stepsDone: ['compare-records'] } },
+    },
+    names: worldNamesFrom({
+      genre: 'crime-mystery',
+      places: [
+        { id: 'room', name: 'Reading room', description: [] },
+        { id: 'archive', name: 'Secret archive', description: [] },
+      ],
+      items: [],
+      clues: [
+        {
+          id: 'first',
+          name: 'First record',
+          text: ['The Secret archive is not in the public record.'],
+        },
+        {
+          id: 'second',
+          name: 'Second record',
+          text: ['The route ends at the Secret archive.'],
+        },
+      ],
+      characters: [],
+    }, {
+      startPlaceId: 'room',
+      places: [{ id: 'room' }, { id: 'archive' }],
+      exits: [],
+      items: [],
+      clues: [{ id: 'first' }, { id: 'second' }],
+      solution: {
+        steps: [{
+          id: 'compare-records',
+          placeId: 'room',
+          conditions: { cluesRevealed: ['first', 'second'] },
+          effects: [],
+        }],
+        goal: { placeId: 'room', conditions: { stepsDone: ['compare-records'] } },
+      },
+    }),
+  };
+  const discovered = {
+    ...startPlay(world),
+    cluesRevealed: ['first', 'second'],
+  };
+  const hidden = playCommand(
+    world, discovered, 'compare First record with Second record',
+  );
+  const known = playCommand(
+    world,
+    { ...discovered, placesVisited: ['room', 'archive'], goalReached: false },
+    'compare First record with Second record',
+  );
+
+  expect(hidden.message).not.toContain('Secret archive');
+  expect(hidden.message).toContain('somewhere');
+  expect(known.message).toContain('Secret archive');
+});
+
+it('settles a final comparison through the normal ending path', () => {
+  const world: AdventureWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'first' }, { id: 'second' }],
+    solution: {
+      steps: [{
+        id: 'compare-records',
+        placeId: 'room',
+        conditions: { cluesRevealed: ['first', 'second'] },
+        effects: [],
+      }],
+      goal: { placeId: 'room', conditions: { stepsDone: ['compare-records'] } },
+    },
+  };
+  const state = {
+    ...startPlay(world),
+    cluesRevealed: ['first', 'second'],
+  };
+
+  const turn = playCommand(world, state, 'compare first with second');
+
+  expect(turn.state.goalReached).toBe(true);
+  expect(turn.state.turns).toBe(1);
+  expect(turn.message).toContain('You have reached your goal. Well done!');
+});
+
+it('does not compare a required record with itself', () => {
+  const world: AdventureWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'first' }, { id: 'second' }],
+    solution: {
+      steps: [{
+        id: 'compare-records',
+        placeId: 'room',
+        conditions: { cluesRevealed: ['first', 'second'] },
+        effects: [],
+      }],
+      goal: { placeId: 'room', conditions: { stepsDone: ['compare-records'] } },
+    },
+  };
+  const state = {
+    ...startPlay(world),
+    cluesRevealed: ['first', 'second'],
+  };
+
+  const turn = playCommand(world, state, 'compare first with first');
+
+  expect(turn.state).toBe(state);
+  expect(turn.state.stepsDone).toEqual([]);
+  expect(turn.message).toBe('These records do not offer a clear comparison.');
+});
+
+it('does not auto-discover examination records while finding a hint route', () => {
+  const world: AdventureWorld = {
+    startPlaceId: 'entry',
+    places: [{ id: 'entry' }, { id: 'archive' }, { id: 'finish' }],
+    exits: [
+      { id: 'to-archive', fromPlaceId: 'entry', toPlaceId: 'archive', locked: false },
+      { id: 'to-finish', fromPlaceId: 'archive', toPlaceId: 'finish', locked: true },
+    ],
+    items: [],
+    clues: [{ id: 'record', placeId: 'archive', requiresExamination: true }],
+    solution: {
+      steps: [{
+        id: 'open-route',
+        placeId: 'archive',
+        conditions: { cluesRevealed: ['record'] },
+        effects: [{ kind: 'unlock-exit', exitId: 'to-finish' }],
+      }],
+      goal: { placeId: 'finish', conditions: {} },
+    },
+  };
+  let state = playCommand(world, startPlay(world), 'go archive').state;
+  expect(state.cluesRevealed).not.toContain('record');
+  state = playCommand(world, state, 'hint').state;
+  state = playCommand(world, state, 'hint').state;
+
+  expect(playCommand(world, state, 'hint').message)
+    .toContain('Try reading the record');
+});
+
+it('preserves arrival discovery when pack placement is only presentation data', () => {
+  const rules: AdventureWorld = {
+    startPlaceId: 'entry',
+    places: [{ id: 'entry' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'welcome', placeId: 'entry' }],
+    solution: {
+      steps: [],
+      goal: { placeId: 'entry', conditions: { cluesRevealed: ['welcome'] } },
+    },
+  };
+  const world: PlayWorld = {
+    ...rules,
+    names: worldNamesFrom({
+      genre: 'crime-mystery',
+      places: [{ id: 'entry', name: 'Entry hall', description: [] }],
+      items: [],
+      clues: [{ id: 'welcome', name: 'Welcome clue', text: [], placeId: 'entry' }],
+      characters: [],
+    }, rules),
+  };
+
+  expect(startPlay(world)).toMatchObject({
+    cluesRevealed: ['welcome'],
+    goalReached: true,
+  });
+});
+
+it('does not greedily read an item while finding a hint route', () => {
+  const world: AdventureWorld = {
+    startPlaceId: 'entry',
+    places: [{ id: 'entry' }, { id: 'finish' }],
+    exits: [{ id: 'way-out', fromPlaceId: 'entry', toPlaceId: 'finish', locked: true }],
+    items: [{ id: 'ledger', placeId: 'entry', revealClueIds: ['entry-record'] }],
+    clues: [{ id: 'entry-record' }],
+    solution: {
+      steps: [{
+        id: 'open-route',
+        placeId: 'entry',
+        conditions: { cluesRevealed: ['entry-record'] },
+        effects: [{ kind: 'unlock-exit', exitId: 'way-out' }],
+      }],
+      goal: { placeId: 'finish', conditions: {} },
+    },
+  };
+  let state = playCommand(world, startPlay(world), 'take ledger').state;
+  state = playCommand(world, state, 'hint').state;
+  state = playCommand(world, state, 'hint').state;
+
+  expect(playCommand(world, state, 'hint').message).not.toContain('go finish');
+  expect(state.cluesRevealed).not.toContain('entry-record');
+  expect(state.itemsHeld).toContain('ledger');
+});
+
+it('requires taking a readable item before reading it while fixed documents remain readable in place', () => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [
+      { id: 'voice-note', placeId: 'room', revealClueIds: ['message'] },
+      { id: 'duty-log', placeId: 'room', carryable: false, revealClueIds: ['entry'] },
+    ],
+    clues: [{ id: 'message' }, { id: 'entry' }],
+    names: {
+      places: [],
+      items: [
+        {
+          id: 'voice-note',
+          name: 'Recorded voice note',
+          reading: 'The caller names the archive.',
+        },
+        {
+          id: 'duty-log',
+          name: 'Duty log',
+          reading: 'The door opened at midnight.',
+          carryable: false,
+        },
+      ],
+      clues: [
+        { id: 'message', name: 'Caller message', reading: 'The caller names the archive.' },
+        { id: 'entry', name: 'Duty entry', reading: 'The door opened at midnight.' },
+      ],
+      people: [],
+    },
+    solution: {
+      steps: [],
+      goal: { placeId: 'room', conditions: { cluesRevealed: ['message', 'entry'] } },
+    },
+  };
+  const start = startPlay(world);
+
+  const presentRead = playCommand(world, start, 'read Recorded voice note');
+
+  expect(presentRead.state).toBe(start);
+  expect(presentRead.message).toContain('before reading it');
+  expect(presentRead.state.cluesRevealed).not.toContain('message');
+
+  let hinted = start;
+  hinted = playCommand(world, hinted, 'hint').state;
+  hinted = playCommand(world, hinted, 'hint').state;
+  expect(playCommand(world, hinted, 'hint').message)
+    .toContain('Try taking the recorded voice note before reading it.');
+
+  const carried = playCommand(world, start, 'take Recorded voice note').state;
+  const carriedRead = playCommand(world, carried, 'read Recorded voice note');
+  expect(carriedRead.message).toContain('The caller names the archive.');
+  expect(carriedRead.state.cluesRevealed).toContain('message');
+
+  const fixedRead = playCommand(world, carriedRead.state, 'read Duty log');
+  expect(fixedRead.message).toContain('The door opened at midnight.');
+  expect(fixedRead.state.cluesRevealed).toContain('entry');
+  expect(fixedRead.state.goalReached).toBe(true);
+});
+
+it('uses authored detail prose and clues for a different night desk', () => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [],
+    clues: [
+      { id: 'guest-list', requiresExamination: true },
+      { id: 'never-found' },
+    ],
+    names: {
+      places: [], items: [], clues: [{
+        id: 'guest-list',
+        name: 'Guest list',
+        reading: 'The harbour guests signed in at noon.',
+      }], people: [],
+      details: [{
+        id: 'night-desk',
+        name: 'Night desk',
+        placeId: 'room',
+        description: 'A ledger rests beneath the night clerk’s lamp.',
+        readPrompt: 'The night desk is a surface. The open item to read is the Guest list.',
+      }],
+    },
+    solution: {
+      steps: [],
+      goal: { placeId: 'room', conditions: { cluesRevealed: ['never-found'] } },
+    },
+  };
+  const start = startPlay(world);
+
+  const inspected = playCommand(world, start, 'examine night desk');
+  const read = playCommand(world, start, 'read night desk');
+  const looked = playCommand(world, start, 'look night desk');
+
+  expect(inspected).toEqual({
+    state: start,
+    message: 'A ledger rests beneath the night clerk’s lamp.',
+  });
+  expect(looked).toEqual(inspected);
+  expect(read).toEqual({
+    state: start,
+    message: 'The night desk is a surface. The open item to read is the Guest list.',
+  });
+});
+
+it.each(['desk', 'table', 'rack'])('does not treat a %s as a readable document', (name) => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'record' }],
+    names: {
+      places: [], items: [], clues: [{ id: 'record', name: 'Record' }], people: [],
+      details: [{
+        id: name,
+        name: name[0].toUpperCase() + name.slice(1),
+        placeId: 'room',
+        description: `The ${name} is part of the room.`,
+      }],
+    },
+    solution: {
+      steps: [],
+      goal: { placeId: 'room', conditions: { cluesRevealed: ['record'] } },
+    },
+  };
+  const start = startPlay(world);
+
+  expect(playCommand(world, start, `read ${name}`)).toEqual({
+    state: start,
+    message: `${name[0].toUpperCase() + name.slice(1)} is not something you can read.`,
+  });
+});
+
+it('finishes and reports a goal reached by an explicit read', () => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'final-record' }],
+    names: {
+      places: [], items: [], clues: [{
+        id: 'final-record', name: 'Final record', reading: 'The last gap is filled.',
+      }], people: [],
+      details: [{
+        id: 'desk',
+        name: 'Desk',
+        placeId: 'room',
+        description: 'A final record waits on the desk.',
+        revealClueId: 'final-record',
+      }],
+    },
+    solution: {
+      steps: [{
+        id: 'close-case',
+        placeId: 'room',
+        conditions: { cluesRevealed: ['final-record'] },
+        effects: [],
+      }],
+      goal: { placeId: 'room', conditions: { stepsDone: ['close-case'] } },
+    },
+  };
+
+  const turn = playCommand(world, startPlay(world), 'read desk');
+
+  expect(turn.state.stepsDone).toEqual(['close-case']);
+  expect(turn.state.goalReached).toBe(true);
+  expect(turn.state.turns).toBe(1);
+  expect(turn.message).toContain('You have reached your goal. Well done!');
 });
 
 it('suggests a winning place instead of search-limit advice', () => {
@@ -161,7 +548,7 @@ describe('startPlay', () => {
     expect(state).toEqual({
       placeId: 'entry', itemsHeld: [], placesVisited: ['entry'], cluesRevealed: [],
       stepsDone: [], unlockedExits: [], turns: 0, goalReached: false, failureReached: false,
-      previous: null, recoveryPoints: [],
+      previous: null, recoveryPoints: [], completedTopicIdsByPerson: {},
     });
   });
 
@@ -1693,7 +2080,7 @@ describe('play with content-pack names', () => {
   it('describes places with pack names and people, without naming unknown places', () => {
     const world = namedWorld();
     const look = playCommand(world, startPlay(world), 'look').message;
-    expect(look).toBe('You are at the front hall. The old guard is here. You can see the round pebble. '
+    expect(look).toBe('You are at the front hall. The old guard is here. You can see the round pebble. Nearby details include Portrait frame. '
       + 'Ways out: the way to the quiet study, the locked way.');
     expect(JSON.stringify(discoveredTargets(world, startPlay(world)))).not.toMatch(/garden|finish/);
   });
@@ -1706,7 +2093,7 @@ describe('play with content-pack names', () => {
       .toBe('A brass frame hangs above the hall table.');
     expect(playCommand(world, start, 'look at cabinet')).toEqual({
       state: start,
-      message: 'That name is not one you have discovered.',
+      message: 'There is nothing unusual about the cabinet.',
     });
     const study = playCommand(world, start, 'go study').state;
     expect(playCommand(world, study, 'look at cabinet').message)
@@ -1718,7 +2105,7 @@ describe('play with content-pack names', () => {
       'go study', 'take token', 'use silver token', 'go front hall', 'use key on locked way', 'go garden',
     ]);
     expect(state.goalReached).toBe(true);
-    expect(messages[0]).toBe('You are at the quiet study. You can see the silver token. '
+    expect(messages[0]).toBe('You are at the quiet study. You can see the silver token. Nearby details include Locked cabinet. '
       + 'New Clue recorded in Clues found: Torn note. Ways out: the way to the front hall. '
       + 'Something changes here. New Clue recorded in Clues found: Hidden answer.');
     expect(messages[2]).toBe('You use the silver token. You now have the brass key.');
@@ -1890,7 +2277,7 @@ describe('play with content-pack names', () => {
     const start = startPlay(world);
 
     expect(playCommand(world, start, 'talk to guard about the locked door')).toMatchObject({
-      message: 'The old guard discusses that topic.',
+      message: '',
       conversationOpening: 'The old guard greets you.',
     });
     expect(playCommand(world, start, 'talk to guard about sandwiches').message)
@@ -1924,6 +2311,23 @@ describe('play with content-pack names', () => {
       turns: 0,
       conversation: { personId: 'guard', topicIdsUsed: ['locked-door'] },
     });
+  });
+
+  it('consumes an ordinary topic once and gives a clear repeat response', () => {
+    const world = namedWorld();
+    const opened = playCommand(world, startPlay(world), 'talk to old guard');
+    const answered = playCommand(
+      world, opened.state, 'talk to old guard about The locked door',
+    );
+    const repeated = playCommand(
+      world, answered.state, 'talk to old guard about The locked door',
+    );
+
+    expect(availableConversationTopics(world, answered.state, 'guard')).toEqual([]);
+    expect(repeated.state).toBe(answered.state);
+    expect(repeated.message).toBe(
+      'You and the old guard have already discussed The locked door.',
+    );
   });
 
   it('records consequential Conversation topics as undoable mutually exclusive choices', () => {
@@ -2073,10 +2477,36 @@ describe('play with content-pack names', () => {
     expect(atStudy.message).not.toContain('Clues here:');
     expect(playCommand(world, atStudy.state, 'take note')).toMatchObject({
       state: atStudy.state,
-      message: expect.stringContaining('already recorded evidence'),
+      message: 'You can read note, but it is not something you can carry.',
     });
     expect(playCommand(world, atStudy.state, 'examine note').message)
       .toBe('The note is already recorded in Clues found.');
+  });
+
+  it('reads authored evidence contents instead of its inspect summary', () => {
+    const base = sampleWorld();
+    const world: PlayWorld = {
+      ...base,
+      names: {
+        places: base.places.map(({ id }) => ({ id, name: id })),
+        items: base.items.map(({ id }) => ({ id, name: id })),
+        clues: base.clues.map(({ id }) => ({
+          id,
+          name: id,
+          description: 'A short note.',
+          reading: 'Entry 7: the west door was locked at midnight.',
+        })),
+        people: [],
+      },
+    };
+    const state = playCommand(world, startPlay(world), 'go study').state;
+
+    expect(playCommand(world, state, 'read note').message)
+      .toBe('Entry 7: the west door was locked at midnight.');
+    expect(playCommand(world, state, 'look at note').message)
+      .toBe('Entry 7: the west door was locked at midnight.');
+    expect(playCommand(world, state, 'examine note').message)
+      .toBe('Entry 7: the west door was locked at midnight.');
   });
 
   it('does not announce a clue effect as new when arrival already found it', () => {

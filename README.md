@@ -15,8 +15,9 @@ authored and deterministic.
 
 1. Select the story card and start the exact catalogue entry. The story card
    shows its title, spoiler-free description, genre and qualitative length.
-2. Type a command in **What do you do?** and press Enter. Try `look` to see
-   where you are, `go` followed by a place's name to move, or `pick up` (or
+2. Type a command in **What do you do?** and press Enter. Try `look` for a
+   concise recap of visible targets, Characters and exits, `go` followed by a
+   place's name to move, or `pick up` (or
    `take`) followed by an item's name. Natural forms such as `look at`,
    `ask Mabel about the teapot`, `compare X with Y`, `return X to a stand`,
    `ring X`, `show or present X to a Character`, and `use X with Y` use the same
@@ -30,32 +31,53 @@ authored and deterministic.
    a discovered name when several Characters are present. The Character's
    opening response appears first. The available story topics then appear as
    buttons and are replaced as the Conversation advances.
+   Present room documents can be read in place. Carried takeable items can be
+   read anywhere. Discovered evidence records can be reread with `read`.
+   A takeable readable item must be carried first. A record attached to a
+   physical source cannot be read by its record name until that source is
+   inspected. Comparing a record with itself does not advance the story.
    Visible room details described by the Adventure can be examined by `look at`,
    `examine` or `inspect`. Use the names shown in the game.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
    `inventory` to see what you are carrying, or `undo` to go back a turn.
 
-Optional discoveries sit alongside the main investigation. The screen shows
-your inventory, found clues and turn count. A newly found Clue is announced in the same response and recorded in
-**Evidence found**. Repeated visits and finding it again after undo do not
-announce it as new. **Open questions** shows spoiler-safe questions until their
-supporting Story facts are proved. Proved facts appear alongside them, and
-**Things carried** lists held items. Readable items show their text when taken
-and keep it under **Things carried** for later review. Use `use` to apply an
-item, not to read it. The
-**Visited Places** map shows every Place you have visited and the open routes
-between them. Arrows show the direction of travel; the layout is schematic,
-not a compass. Select a directly reachable Place to travel there, or keep
-using typed commands. Unvisited Places and locked routes stay off the map.
+Optional discoveries sit alongside the main investigation. The first arrival
+uses full scene prose; later arrival and `look` responses stay concise. They
+list visible room targets, Characters and exits without recording physical
+evidence. The `inventory` command reports physical items. The compact **Carried items**
+drawer lists those items only. The Evidence notebook is one carried item. While
+it is carried, **Evidence recorded** appears beneath it and lists discovered
+records currently in the notebook. Discoveries made before taking it appear
+once it is carried. If the notebook is absent, those records remain internal
+and the subsection stays hidden. It does not show People, pending Story questions,
+proved-fact checklists or action hints. A newly found Clue is
+announced in the response with its source when one was inspected. Repeated
+visits and finding it again after undo do not announce it as new. Taking a
+readable item keeps its contents closed. Type `read` or `look at` to read a
+carried item, a present fixed document or a discovered record. The notebook
+has no per-record read buttons. Use `use` to apply an item, not to read it.
+Successful comparisons show their concrete authored result in the response
+before it is announced. The winnability checker models real `read`, `use` and
+`compare` actions; merely carrying records or reading a notebook does not
+complete a corroborating comparison. Scene prose and `look` stop listing a
+takeable physical item after it moves to carried inventory. The
+**Places** map shows every visited Place and the current Place's directly
+reachable open frontier. Arrows show the direction of travel; the layout is
+schematic, not a compass. Select Travel here for a visited destination or
+Explore here for a frontier Place. Locked routes and hidden or unreachable
+Places stay off the map.
 Each Hint stage adds detail: first the missing case requirements, then a useful
 discovered item, Clue, Character or Place, and finally one valid action.
 Repeated Hints cycle through those stages without changing progress. Clues are
 recorded evidence, not takeable room objects.
 
 The screens have keyboard controls and announce new responses to screen
-readers. The replacement visual world is a late-night transmission log: the
-story and command lead, with evidence, inventory, map, save and recovery held
-as quieter field notes. It has not yet been checked with a real screen reader.
+readers. Opening, arrival and command-response body text uses the same size and
+line height. The replacement visual world is a late-night transmission log:
+the story and command lead, with the carried-items panel, map, save and recovery held
+as quieter field notes. Travel here is clearly styled as an action, while
+Current and Visited remain statuses. This has not yet been checked with a real
+screen reader or by a complete manual desktop and mobile pass.
 
 ### What's unfinished
 
@@ -68,7 +90,11 @@ to hidden places, people, items and clues stay generic until they are
 discovered. Named characters offer authored conversation topics and answer typed
 topic aliases; unknown topics receive a safe in-world response without changing the saved command history. Topic
 buttons appear after the opening response, use story labels and replace
-themselves as the Conversation advances. Conversation text stays in the
+themselves as the Conversation advances. Ordinary topics disappear after they
+are answered; asking again says they were already discussed without changing
+progress, including after leaving and returning to the Character. Consequential
+choices still follow their authored one-time rules.
+Conversation text stays in the
 response log and does not add found clues. Successful puzzle
 completions and the authored Ending also appear in that log. The current
 location, history and command box form one play workspace, with the Ending in
@@ -82,9 +108,9 @@ also replays from a save.
 Hand-built worlds support mutually exclusive choices and recoverable endings.
 The private story uses connected, consequential Character Conversation
 choices. They change disclosed testimony, later prose and Ending tone while
-keeping the same responsible Character, proof and Objective. The
-**People involved** list shows only neutral summaries of
-testimony the player has disclosed. Older typed topic aliases still work, but
+keeping the same responsible Character, proof and Objective. Conversation
+testimony appears only in the narration log. Older typed topic aliases still
+work, but
 the play log uses the authored spoiler-safe label while a hidden name is
 undiscovered. Release acceptance still awaits the required human blind
 playtest and checks with a real screen reader.
@@ -111,9 +137,14 @@ commands stay in the command field and do not change the save. If storage
 cannot save, the message on the play screen explains the problem and you can
 keep playing without losing the current screen.
 
-The save form still lets you choose a name or select **Save adventure** to
-save the current commands now. A new run starts with the story title as its
-name. To continue later, open **Your saves** on the start screen and select
+The play screen shows a compact **Autosave on** or **Autosave off** control and
+beside it, an equally sized **Back to start** control. It only displays save
+text when an operation fails. The setting is kept in this browser. With
+autosave off, progress continues in memory without being saved. Turning it on
+again saves the current run. A new run starts with the story title as its name.
+Naming, export, import and deletion stay on **Your saves**. The empty Saves
+screen has no Delete all control or confirmation. To continue
+later, open **Your saves** on the start screen and select
 **Resume**. Returning to the start screen ends the current play session.
 
 Saves stay in that browser for that site; they are not uploaded to an
@@ -122,8 +153,8 @@ loaded. Old catalogue and development saves are not accepted. Clearing browser d
 **Your saves** to download a `.json` file as a backup, and **Import save** to
 add it to another browser. Importing creates a new save without replacing
 existing ones. A save file contains your commands and progress, so share it
-only if you want the recipient to see them. You can also delete a save from
-this screen after confirming.
+only if you want the recipient to see them. You can delete one save after
+confirming, or use **Delete all saves** and confirm the whole set.
 
 To keep tabs from overwriting one another, textQuest uses a browser feature
 called Web Locks. If it is unavailable, every save creates a new copy and
@@ -230,8 +261,8 @@ Then start it in Docker with:
 docker compose run --rm --service-ports -e VITE_SOLUTION_MODE=1 app npm run dev
 ```
 
-Open <http://localhost:5173>. Solution mode does not save progress or expose
-Save adventure controls.
+Open <http://localhost:5173>. Solution mode does not save progress or expose an
+automatic save status.
 
 To build solution mode for a static host:
 

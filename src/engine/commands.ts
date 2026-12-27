@@ -1,9 +1,25 @@
+import type { Prose } from '../content/format';
+
 /** A named thing or authored option already discovered by the player. */
 export interface CommandTarget {
   readonly id: string;
   readonly name: string;
   readonly kind: 'place' | 'exit' | 'item' | 'person' | 'clue' | 'object' | 'choice';
   readonly aliases?: readonly string[];
+  /** Authored inspect summary to render for an item or Clue. */
+  readonly description?: Prose | string;
+  /** Authored text to render for a carried item or discovered Clue. */
+  readonly reading?: Prose | string;
+  /** False when this visible item is fixed in place and cannot be carried. */
+  readonly carryable?: false;
+  /** In-world explanation when a visible target cannot be carried. */
+  readonly nonCarryReason?: string;
+  /** Clues discovered by inspecting or reading this item. */
+  readonly revealClueIds?: readonly string[];
+  /** True when this carried item displays the player's discovered Clues. */
+  readonly recordsClues?: true;
+  /** Visible object this evidence record came from. */
+  readonly sourceName?: string;
 }
 
 /** A compass direction or a simple relative movement. */
@@ -60,7 +76,7 @@ export type CommandResult =
 
 /** Help for the supported grammar, without world details or puzzle advice. */
 export const commandHelp =
-  'Try north (n), go/move/walk/travel <place or exit>, look (l), examine/inspect/check <name> (x), inventory (i), '
+  'Try north (n), go/move/walk/travel <place or exit>, look (l), examine/inspect/check/read <name> (x), inventory (i), '
   + 'take/get/grab or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
   + 'show/present <item or clue> to <person>, return to <place> or go back to <place>, '
   + 'return/place/put <item> [to or on <name>], ring <item>, '
@@ -85,7 +101,7 @@ const simpleCommands = new Map<string, 'help' | 'inventory' | 'hint' | 'undo' | 
 export const commandKeywords = [
   ...directions.keys(),
   ...simpleCommands.keys(),
-  'look', 'l', 'around', 'at', 'examine', 'inspect', 'check', 'x',
+  'look', 'l', 'around', 'at', 'examine', 'inspect', 'check', 'read', 'x',
   'go', 'move', 'walk', 'travel', 'to', 'back', 'take', 'get', 'grab', 'pick', 'up',
   'talk', 'speak', 't', 'ask', 'about', 'choose', 'c', 'restore',
   'use', 'show', 'present', 'compare', 'return', 'ring', 'place', 'put',
@@ -93,7 +109,9 @@ export const commandKeywords = [
 ] as const;
 
 function normalise(input: string): string {
-  return input.toLowerCase().trim().replace(/\s+/g, ' ');
+  return input.toLowerCase().trim()
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, ' ');
 }
 
 /**
@@ -193,9 +211,13 @@ function targetLabels(targets: readonly CommandTarget[]): string[] {
       return target.name;
     }
     const sameKind = sameName.filter((candidate) => candidate.kind === target.kind);
-    return sameKind.length < 2
-      ? `${target.name} (${target.kind})`
-      : `${target.name} (${target.kind}: ${target.id})`;
+    const publicName = target.name.replace(
+      /\s+\((?:place|exit|item|person|clue|object|choice)(?::\s*[^)]*)?\)$/i,
+      '',
+    );
+    const publicKind = target.kind === 'object' ? 'nearby record' : target.kind;
+    return `${publicName} (${sameKind.length < 2 ? publicKind : sameKind.indexOf(target) === 0
+      ? 'first' : 'another'})`;
   });
 }
 
@@ -230,16 +252,27 @@ function findTarget(
   }
   const options = kinds ? matches.filter((target) => kinds.includes(target.kind)) : matches;
   if (!options.length) {
-    if (kinds?.includes('item') && matches.some(({ kind }) => kind === 'clue')) {
+    if (kinds?.includes('item')) {
+      const target = matches[0];
+      const reason = target.nonCarryReason;
       return {
         found: false,
         error: error('invalid',
-          'That is already recorded evidence, not something you can take. Try look at <name> or check Clues found.'),
+          reason ?? `You can ${target.kind === 'clue' ? 'read' : 'inspect'} ${
+            target.name
+          }, but it is not something you can carry.`),
       };
     }
     return {
       found: false,
       error: error('invalid', 'That kind of thing does not fit this command. Type help for commands.'),
+    };
+  }
+  if (kinds?.length === 1 && kinds[0] === 'item' && options[0].carryable === false) {
+    return {
+      found: false,
+      error: error('invalid', options[0].nonCarryReason
+        ?? `You cannot carry ${options[0].name}, but you can read it here.`),
     };
   }
   if (options.length > 1) {
@@ -306,7 +339,7 @@ export function parseCommand(
       name = rest.replace(/^at(?: |$)/, '');
       kind = 'examine';
       break;
-    case 'examine': case 'inspect': case 'check': case 'x':
+    case 'examine': case 'inspect': case 'check': case 'read': case 'x':
       kind = 'examine';
       break;
     case 'go': case 'move': case 'walk': case 'travel': {

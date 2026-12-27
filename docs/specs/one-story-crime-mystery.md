@@ -33,7 +33,12 @@ game, while the player still has to interpret what those facts mean.
 - Reactive prose and Conversations driven by knowledge and completed actions.
 - One objective, fair Adventure proof and complete Ending explanation.
 - Recoverable wrong or incomplete accusations.
-- Deterministic saves identified by a private stable story ID.
+- Deterministic autosaves identified by a private stable story ID, with compact
+  Autosave on/off control during play. The browser preference persists;
+  switching off keeps progress in memory, while switching on saves it.
+  Save details appear only for errors. Delete all saves requires confirmation.
+  The Carried items, nested Evidence recorded, map, save and recovery controls
+  remain usable in the mobile layout.
 - Undo, save/resume and local recovery state for new stories.
 - A blind-player quality gate in addition to automated correctness checks.
 
@@ -117,7 +122,7 @@ The parser must accept a small, intelligible set of core intentions:
 - travel to an available Place;
 - ask a discovered Character about an available topic;
 - show a discovered item or Clue to a Character;
-- compare two discovered facts, items or Clues;
+- compare two distinct discovered facts, items or Clues;
 - take or use an item where the authored world permits it;
 - return to a previously visited Place by an available route;
 - request help, a Hint, inventory, discovered Clues and undo.
@@ -128,9 +133,12 @@ intended action or the named target is not yet discoverable. The parser must
 not require an unannounced exact phrase.
 
 The play interface is an **Experience** surface: the story leads and controls
-recede. The current scene, response history and command field form the primary
-reading path. Secondary information such as discovered evidence, inventory,
-the map and save controls must remain available without competing with the
+recede. One newest-first response history and the command field form the
+primary reading path. The opening and first arrival keep the full scene;
+later `look` actions give a concise recap. All body narration uses one type
+size and line height. Secondary information such as discovered evidence in a compact **Carried items**
+panel, physical inventory state through the typed `inventory` command, the map and
+save controls must remain available without competing with the
 scene or making the correct deduction visually obvious.
 
 ### Failed input
@@ -149,22 +157,49 @@ If one target can be inferred safely from a minor spelling error, the game
 may correct it. If several targets match, it must ask which target the player
 means.
 
-### Clues and open questions
+### Clues and notebook
 
 A Clue is an authored fact the player has discovered. It is not the same as a
 Hint, item or optional detail.
 
-The player-facing evidence view may list discovered Clue names and their
-known text. It must not:
+The player-facing evidence view is **Evidence recorded** beneath a carried item
+that records Clues. It may list discovered Clue names and their known text. It
+must not:
 
 - mark which Clues are more important;
 - group Clues into an implied correct theory;
 - expose undiscovered facts;
 - reveal hidden connections automatically.
+- show People, pending Story questions or established-fact checklists;
+- replace typed reads with per-record action buttons.
 
-Open questions may express what the player is trying to resolve, but must not
-name a hidden answer. Once a question is proved, its established fact may be
-shown with the evidence supporting it.
+Arrival and `look` may name visible physical targets, present Characters and
+available exits, but must not read their records or reveal their evidence.
+Explicit inspect or read actions record physical Clues. The Evidence notebook
+is one physical item in **Carried items** and gates the evidence view.
+**Evidence recorded** appears beneath it and shows only records currently in
+the notebook. Evidence remains internal and that subsection does not render
+when the notebook is absent. The UI derives its list from physical carried
+items and discovered Clues, without story-specific item IDs. Taking something
+never reads it. Fixed room
+documents are read in place; takeable readable items must be carried before
+they can be read; and discovered records can be reread by the typed `read`
+command. A record attached to a physical source is not a direct read target
+until that source has been inspected. Comparison responses must
+include the concrete authored result before sanitising, paragraph construction
+and live announcement, not only repeat the action.
+Comparing an operand with itself must leave play state unchanged and cannot
+complete a puzzle step.
+After a takeable item is carried, it is absent from current-room scene copy and
+target lists as a physical item there. It remains available to inspect, read or
+use only through held inventory.
+
+The Places view must fit its narrow supporting area, preserve complete Place
+labels and connectors, and distinguish Travel here and Explore here actions
+from Current or Visited status. It includes visited Places and only the current
+Place's directly reachable open frontier. Locked and otherwise unreachable
+Places stay hidden. It may use vertical overflow only when the graph genuinely
+cannot fit.
 
 ### Reactive world
 
@@ -357,6 +392,9 @@ The Adventure proof must link:
 
 Proof validation must reject an unreachable Ending entity, unsupported claim
 or winning route that does not establish the Outcome condition.
+Winnability validation must model the actual read, use and compare actions a
+player can run. Carrying or reading a records item is not by itself a
+corroborating comparison, and genuine action routes must remain winnable.
 
 ## Accessibility requirements
 
@@ -398,6 +436,9 @@ The design work must:
 - record durable product and visual decisions in `PRODUCT.md` and `DESIGN.md`
   if the redesign establishes them;
 - verify the implemented start and play surfaces at desktop and mobile sizes.
+
+Automated narrow-layout coverage does not complete the human desktop, mobile or
+screen-reader acceptance gate.
 
 The final visual review must include at least:
 

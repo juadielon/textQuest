@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// @ts-expect-error Vitest runs in Node, but browser source intentionally omits Node types.
+import { readFileSync } from 'node:fs';
 import { privateCrimeMystery } from './private-crime-mystery';
 import {
   createSave, createSaveStore, MAX_SAVE_FILE_LENGTH, PLAYED_KEY_PREFIX,
@@ -9,6 +11,8 @@ import {
   buildSaveForm, formatSaveTime, noLocksMessage, noSavesMessage, recordPlayed, renderSavesScreen,
   SAVE_LOCK_NAME, saveNameMessage, type SaveLocks,
 } from './saves-screen';
+
+const style = readFileSync('src/style.css', 'utf8');
 
 class MemoryStorage implements StorageLike {
   readonly items = new Map<string, string>();
@@ -237,6 +241,42 @@ describe('buildSaveForm', () => {
     });
     expect(status.textContent).toBe('Saved “Tower trip”.');
     expect(lock.request.mock.calls.map(([lockName]) => lockName)).toEqual([SAVE_LOCK_NAME, SAVE_LOCK_NAME]);
+  });
+
+  it('keeps the Save adventure name while showing a decorative icon', () => {
+    const { form, name } = mountForm(['look']);
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const icon = button.querySelector('[aria-hidden="true"]');
+
+    expect(form.classList.contains('save-form-vertical')).toBe(true);
+    expect(name.classList.contains('save-name-input')).toBe(true);
+    expect(button.classList.contains('save-submit-button')).toBe(true);
+    expect(name.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .not.toBe(0);
+    expect(button.getAttribute('aria-label')).toBe('Save adventure');
+    expect(icon).not.toBeNull();
+    expect(icon?.textContent?.trim()).not.toBe('');
+  });
+
+  it('styles the save controls to remain wide and visibly contrastive', () => {
+    expect(style).toMatch(
+      /\.save-name-input\s*\{[^}]*box-sizing:\s*border-box[^}]*min-width:\s*0[^}]*width:\s*100%/s,
+    );
+    expect(style).toMatch(
+      /\.save-form-vertical\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s,
+    );
+    expect(style).toMatch(
+      /\.save-form-vertical > \*\s*\{[^}]*grid-column:\s*1/s,
+    );
+    expect(style).toMatch(
+      /\.save-submit-button\s*\{[^}]*color:\s*var\(--paper\)[^}]*background:\s*var\(--signal\)/s,
+    );
+    expect(style).toMatch(
+      /\.save-submit-button:hover:not\(:disabled\)\s*\{[^}]*background:\s*var\(--ink\)/s,
+    );
+    expect(style).toMatch(
+      /\.save-submit-button:focus-visible\s*\{[^}]*outline:/s,
+    );
   });
 
   it('updates a resumed save and keeps its private story ID', async () => {
@@ -502,6 +542,8 @@ describe('renderSavesScreen', () => {
       .toBe(app.querySelector('.save-import h2')?.id);
     expect(document.activeElement).toBe(app.querySelector('h1'));
     expect(texts('.saves-list li')).toEqual([noSavesMessage]);
+    expect(app.querySelector('.delete-all-saves')).toBeNull();
+    expect(app.textContent).not.toContain('Delete every save?');
     [...app.querySelectorAll('button')].find((node) => node.textContent === 'Back to start')!.click();
     expect(onBack).toHaveBeenCalledOnce();
   });
@@ -667,8 +709,84 @@ describe('renderSavesScreen', () => {
 
     expect(store.list()).toEqual([]);
     expect(app.querySelector('[role="status"]')?.textContent).toBe('Deleted “Trip”.');
+    expect(texts('.saves-list li')).toEqual([noSavesMessage]);
+    expect(app.querySelector('.delete-all-saves')).toBeNull();
     expect(document.activeElement).toBe(app.querySelector('[role="status"]'));
     expect(texts('.saves-list li')).toEqual([noSavesMessage]);
+  });
+
+  it('deletes every save only after a guarded confirmation', async () => {
+    store.add(createSave('Trip', storyId, [], earlier));
+    store.add(createSave('Second', storyId, ['look'], later));
+    render();
+
+    const deleteAll = app.querySelector<HTMLButtonElement>('.delete-all-saves')!;
+    deleteAll.click();
+    expect(app.textContent).toContain('Delete every save? This can’t be undone.');
+    const question = app.querySelector<HTMLElement>(
+      '.delete-all-confirmation p',
+    )!;
+    const yes = [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Yes, delete all')!;
+    const keep = [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Keep saves')!;
+    expect(question.id).not.toBe('');
+    expect(yes.getAttribute('aria-describedby')).toBe(question.id);
+    expect(keep.getAttribute('aria-describedby')).toBe(question.id);
+    expect(store.list()).toHaveLength(2);
+    app.querySelector<HTMLButtonElement>('.delete-all-saves')?.click();
+    const confirm = [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Yes, delete all')!;
+    confirm.click();
+    await lock.settled();
+
+    expect(store.list()).toEqual([]);
+    expect(app.querySelector('[role="status"]')?.textContent).toBe('Deleted 2 saves.');
+  });
+
+  it('guards bulk deletion while pending and keeps saves added after activation', async () => {
+    store.add(createSave('Trip', storyId, [], earlier));
+    render();
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    void lock.request(SAVE_LOCK_NAME, () => held);
+    app.querySelector<HTMLButtonElement>('.delete-all-saves')!.click();
+    const yes = [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Yes, delete all')!;
+    const keep = [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Keep saves')!;
+
+    yes.click();
+    yes.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(yes.disabled).toBe(true);
+    expect(keep.disabled).toBe(true);
+    const laterId = store.add(createSave('New save', storyId, ['look'], later));
+    release();
+    await lock.settled();
+
+    expect(store.load(laterId).name).toBe('New save');
+    expect(app.querySelector('[role="status"]')?.textContent).toBe('Deleted 1 save.');
+  });
+
+  it('restores bulk delete controls after the save list cannot be read', async () => {
+    store.add(createSave('Trip', storyId, [], earlier));
+    render();
+
+    app.querySelector<HTMLButtonElement>('.delete-all-saves')!.click();
+    vi.spyOn(store, 'list').mockImplementationOnce(() => {
+      throw new Error('storage blocked');
+    });
+    [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Yes, delete all')!.click();
+    await lock.settled();
+
+    expect(app.querySelector('[role="status"]')?.textContent)
+      .toContain('Something went wrong with your saves');
+    expect(app.querySelector<HTMLButtonElement>('.delete-all-saves')).not.toBeNull();
+    expect(buttonNamed('Resume: Trip').disabled).toBe(false);
+    expect([...app.querySelectorAll<HTMLButtonElement>('.delete-all-confirmation button')])
+      .toEqual([]);
+    expect(store.list()).toHaveLength(1);
   });
 
   it.each(['ready', 'unreadable'])('Keep cancels a queued deletion of a %s save', async (kind) => {

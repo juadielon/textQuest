@@ -100,6 +100,14 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
     throw new RangeError('The Adventure proof has a repeated Story fact ID.');
   }
   const goalSteps = requiredGoalSteps(adventure.world);
+  const readableClueIds = new Set([
+    ...adventure.world.clues.filter(({ requiresExamination }) => requiresExamination)
+      .map(({ id }) => id),
+    ...adventure.world.items.flatMap(({ revealClueIds = [] }) => revealClueIds),
+  ]);
+  const provesReadAction = (step: (typeof adventure.world.solution.steps)[number]) =>
+    (step.conditions.cluesRevealed ?? []).some((id) => readableClueIds.has(id))
+    && (step.conditions.itemsHeld?.length ?? 0) >= 0;
   for (const fact of adventure.proof.facts) {
     if (!fact.question?.trim() || !fact.question.trim().endsWith('?')) {
       throw new RangeError(`The Story fact "${fact.id}" needs an open question.`);
@@ -108,7 +116,8 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
     if (!sourceStep) {
       throw new RangeError(`The Story fact "${fact.id}" has no source step.`);
     }
-    const explicitAction = (sourceStep.conditions.itemsHeld?.length ?? 0) > 0
+    const explicitAction = provesReadAction(sourceStep)
+      || (sourceStep.conditions.itemsHeld?.length ?? 0) > 0
       || sourceStep.choiceId !== undefined
       || sourceStep.effects.some(({ kind }) => kind === 'end-adventure');
     if (!explicitAction) {
@@ -131,7 +140,8 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
         );
       }
       const explicitAlternateAction =
-        (alternateStep.conditions.itemsHeld?.length ?? 0) > 0
+        provesReadAction(alternateStep)
+        || (alternateStep.conditions.itemsHeld?.length ?? 0) > 0
         || alternateStep.choiceId !== undefined
         || alternateStep.effects.some(({ kind }) => kind === 'end-adventure');
       if (!explicitAlternateAction) {

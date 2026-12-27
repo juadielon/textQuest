@@ -8,7 +8,7 @@ import { useStepOptions } from './use-rules';
  * This covers the fixed authored catalogue plus stories with independent
  * alternate evidence routes while keeping a finite validation budget.
  */
-export const MAX_SEARCH_STATES = 500_000;
+export const MAX_SEARCH_STATES = 750_000;
 
 /** The result for a world that the checker searched completely. */
 export interface CheckedWinnability {
@@ -47,6 +47,8 @@ interface SearchState {
   stepsDone: Set<string>;
   cluesRevealed: Set<string>;
   unlockedExits: Set<string>;
+  searchKey?: string;
+  settled?: true;
 }
 
 /**
@@ -239,16 +241,20 @@ function automaticStepsByPlace(world: AdventureWorld): Map<string, PuzzleStep[]>
   return byPlace;
 }
 
-// Only arrival and automatic steps are forced; taking and using items can end play.
-// Automatic steps only add progress, so the order they are taken in can't change
-// the settled state. Each step waits on its missing steps and clues, so settling
-// reads each condition once instead of rescanning the list after every step.
+// Useful items can be taken without harming any route, so their order does not
+// need a separate state. Reading stays explicit because it can settle one of
+// several alternate evidence routes.
 function settleHere(
-  world: AdventureWorld, state: SearchState, automatic: ReadonlyMap<string, readonly PuzzleStep[]>,
+  world: AdventureWorld,
+  state: SearchState,
+  automatic: ReadonlyMap<string, readonly PuzzleStep[]>,
+  arrivalClues: ReadonlyMap<string, readonly string[]>,
+  usefulItems: ReadonlyMap<string, readonly { readonly id: string }[]>,
 ): string[] {
   state.placesVisited.add(state.placeId);
-  for (const clue of world.clues) {
-    if (clue.placeId === state.placeId) state.cluesRevealed.add(clue.id);
+  for (const item of usefulItems.get(state.placeId) ?? []) state.itemsHeld.add(item.id);
+  for (const id of arrivalClues.get(state.placeId) ?? []) {
+    state.cluesRevealed.add(id);
   }
   while (true) {
     const step = automatic.get(state.placeId)?.find((entry) =>
@@ -270,18 +276,68 @@ function copyState(state: SearchState, placeId: string): SearchState {
   };
 }
 
+function searchScore(world: AdventureWorld, state: SearchState): number {
+  return state.stepsDone.size * 1_000
+    + state.itemsHeld.size * 100
+    + state.cluesRevealed.size * 10
+    + state.placesVisited.size
+    + (state.placeId === world.solution.goal.placeId ? 100 : 0);
+}
+
+function pushSearchState(
+  heap: SearchState[],
+  state: SearchState,
+  world: AdventureWorld,
+): void {
+  heap.push(state);
+  let index = heap.length - 1;
+  while (index > 0) {
+    const parent = Math.floor((index - 1) / 2);
+    if (searchScore(world, heap[parent]) >= searchScore(world, heap[index])) break;
+    [heap[parent], heap[index]] = [heap[index], heap[parent]];
+    index = parent;
+  }
+}
+
+function popSearchState(
+  heap: SearchState[],
+  world: AdventureWorld,
+): SearchState {
+  const best = heap[0];
+  const last = heap.pop();
+  if (heap.length && last) {
+    heap[0] = last;
+    let index = 0;
+    while (true) {
+      const left = index * 2 + 1;
+      const right = left + 1;
+      let next = index;
+      if (left < heap.length
+        && searchScore(world, heap[left]) > searchScore(world, heap[next])) next = left;
+      if (right < heap.length
+        && searchScore(world, heap[right]) > searchScore(world, heap[next])) next = right;
+      if (next === index) break;
+      [heap[index], heap[next]] = [heap[next], heap[index]];
+      index = next;
+    }
+  }
+  return best;
+}
+
 function stateKey(
   areaId: string,
   state: SearchState,
   relevantClueIds: ReadonlySet<string>,
+  relevantItemIds: ReadonlySet<string>,
+  relevantPlaceIds: ReadonlySet<string>,
   canonicalProofStepIds: ReadonlyMap<string, string>,
   presentationChoiceIds: ReadonlyMap<string, string>,
   requiredPresentationChoiceIds: ReadonlySet<string>,
 ): string {
   return JSON.stringify([
     areaId,
-    [...state.itemsHeld].sort(),
-    [...state.placesVisited].sort(),
+    [...state.itemsHeld].filter((id) => relevantItemIds.has(id)).sort(),
+    [...state.placesVisited].filter((id) => relevantPlaceIds.has(id)).sort(),
     [...state.stepsDone]
       .flatMap((id) => {
         const presentationId = presentationChoiceIds.get(id);
@@ -294,28 +350,6 @@ function stateKey(
     [...state.cluesRevealed].filter((id) => relevantClueIds.has(id)).sort(),
     [...state.unlockedExits].sort(),
   ]);
-}
-
-function canonicalProofStepIds(
-  world: AdventureWorld,
-  relevantClueIds: ReadonlySet<string>,
-): ReadonlyMap<string, string> {
-  const canonical = new Map<string, string>();
-  const normallyRequired = new Set(world.solution.steps.flatMap(({ conditions }) =>
-    conditions.stepsDone ?? []));
-  for (const group of world.solution.goal.conditions.oneOfStepsDone ?? []) {
-    const steps = group.map((id) => world.solution.steps.find((step) => step.id === id));
-    if (steps.some((step) => !step
-      || step.choiceId !== undefined
-      || normallyRequired.has(step.id)
-      || step.effects.some((effect) =>
-        effect.kind !== 'reveal-clue' || relevantClueIds.has(effect.clueId)))) {
-      continue;
-    }
-    const [first] = group;
-    for (const id of group) canonical.set(id, first);
-  }
-  return canonical;
 }
 
 /**
@@ -383,12 +417,14 @@ export function canonicalPresentationChoiceIds(
  * @param world - Complete world rules to search.
  * @param additionalConditions - Conditions outside the world that still
  * require exact step, Clue and choice identities in the search.
+ * @param stateLimit - Maximum states to create before returning an unknown result.
  * @throws RangeError when the world has invalid references, empty or repeated
  * IDs or an unknown effect.
  */
 export function checkWinnability(
   world: AdventureWorld,
   additionalConditions: readonly Conditions[] = [],
+  stateLimit = MAX_SEARCH_STATES,
 ): WinnabilityResult {
   validateWorld(world);
   const links = linksFor(world);
@@ -423,11 +459,28 @@ export function checkWinnability(
       conditions.cluesRevealed ?? []),
     ...additionalConditions.flatMap((conditions) => conditions.cluesRevealed ?? []),
   ]);
-  const searchStepIds = canonicalProofStepIds(world, relevantClueIds);
+  const relevantItemIds = new Set([
+    ...(world.solution.goal.conditions.itemsHeld ?? []),
+    ...world.solution.steps.flatMap(({ conditions }) => conditions.itemsHeld ?? []),
+    ...additionalConditions.flatMap((conditions) => conditions.itemsHeld ?? []),
+  ]);
+  for (const item of world.items) {
+    if (item.revealClueIds?.some((id) => relevantClueIds.has(id))) {
+      relevantItemIds.add(item.id);
+    }
+  }
+  const relevantPlaceIds = new Set([
+    ...(world.solution.goal.conditions.placesVisited ?? []),
+    ...world.solution.steps.flatMap(({ conditions }) => conditions.placesVisited ?? []),
+    ...additionalConditions.flatMap((conditions) => conditions.placesVisited ?? []),
+  ]);
+  const searchStepIds = new Map<string, string>();
   queued.add(stateKey(
     world.startPlaceId,
     queue[0],
     relevantClueIds,
+    relevantItemIds,
+    relevantPlaceIds,
     searchStepIds,
     canonicalStepIds,
     requiredPresentationChoiceIds,
@@ -442,48 +495,78 @@ export function checkWinnability(
   const itemUses = world.solution.steps.filter((step) =>
     !isChoice.has(step) && (step.conditions.itemsHeld ?? []).length > 0);
   const automatic = automaticStepsByPlace(world);
+  const arrivalClues = new Map<string, string[]>();
+  const directClues = new Map<string, string[]>();
+  for (const clue of world.clues) {
+    if (clue.placeId === undefined) continue;
+    const direct = directClues.get(clue.placeId);
+    if (direct) direct.push(clue.id);
+    else directClues.set(clue.placeId, [clue.id]);
+    if (clue.requiresExamination === true) continue;
+    const arrival = arrivalClues.get(clue.placeId);
+    if (arrival) arrival.push(clue.id);
+    else arrivalClues.set(clue.placeId, [clue.id]);
+  }
+  const takeableItemsByPlace = new Map<string, (typeof world.items)[number][]>();
+  for (const item of world.items) {
+    if (!relevantItemIds.has(item.id) || item.placeId === undefined
+      || item.carryable === false) continue;
+    const items = takeableItemsByPlace.get(item.placeId);
+    if (items) items.push(item);
+    else takeableItemsByPlace.set(item.placeId, [item]);
+  }
+  const readableItems = world.items.filter((item) => item.revealClueIds?.length);
   const choiceOfStep = new Map(world.solution.steps.flatMap(({ id, choiceId }) =>
     choiceId === undefined ? [] : [[id, choiceId] as const]));
   // Links each searched state to the states it leads to, to find any that can't win.
-  const ledFrom = new Map<string, string[]>();
+  const ledFrom = new Map<string, Set<string>>();
   const winningKeys: string[] = [];
   let winnable = false;
   const enqueue = (next: SearchState, parentKey: string): boolean => {
-    const nextArea = settleHere(world, next, automatic);
+    const nextArea = settleHere(world, next, automatic, arrivalClues, takeableItemsByPlace);
     const nextKey = stateKey(
       nextArea[0],
       next,
       relevantClueIds,
+      relevantItemIds,
+      relevantPlaceIds,
       searchStepIds,
       canonicalStepIds,
       requiredPresentationChoiceIds,
     );
     const sources = ledFrom.get(nextKey);
     if (sources) {
-      if (!sources.includes(parentKey)) sources.push(parentKey);
+      sources.add(parentKey);
     } else {
-      ledFrom.set(nextKey, [parentKey]);
+      ledFrom.set(nextKey, new Set([parentKey]));
     }
     if (seen.has(nextKey) || queued.has(nextKey)) return true;
     queued.add(nextKey);
     // Count each state queued, so work and memory stay capped.
-    if (statesCreated >= MAX_SEARCH_STATES) return false;
+    if (statesCreated >= stateLimit) return false;
     statesCreated++;
-    queue.push(next);
+    next.searchKey = nextKey;
+    next.settled = true;
+    pushSearchState(queue, next, world);
     return true;
   };
+  const tooLarge = { winnable: false, tooLarge: true } as const;
 
-  for (let index = 0; index < queue.length; index++) {
-    const state = queue[index];
-    const area = settleHere(world, state, automatic);
-    const key = stateKey(
-      area[0],
-      state,
-      relevantClueIds,
-      searchStepIds,
-      canonicalStepIds,
-      requiredPresentationChoiceIds,
-    );
+  while (queue.length) {
+    const state = popSearchState(queue, world);
+    const area = state.settled
+      ? [state.placeId]
+      : settleHere(world, state, automatic, arrivalClues, takeableItemsByPlace);
+    const key = state.searchKey ?? stateKey(
+        area[0],
+        state,
+        relevantClueIds,
+        relevantItemIds,
+        relevantPlaceIds,
+        searchStepIds,
+        canonicalStepIds,
+        requiredPresentationChoiceIds,
+      );
     if (seen.has(key)) continue;
     seen.add(key);
     for (const id of state.stepsDone) reachableSteps.add(id);
@@ -495,11 +578,22 @@ export function checkWinnability(
       continue;
     }
     const inArea = new Set(area);
-    for (const item of world.items) {
-      if (item.placeId !== state.placeId || state.itemsHeld.has(item.id)) continue;
-      const taken = copyState(state, state.placeId);
-      taken.itemsHeld.add(item.id);
-      if (!enqueue(taken, key)) return { winnable: false, tooLarge: true };
+    const directRecords = (directClues.get(state.placeId) ?? []).filter((id) =>
+      relevantClueIds.has(id) && !state.cluesRevealed.has(id));
+    if (directRecords.length) {
+      const read = copyState(state, state.placeId);
+      for (const id of directRecords) read.cluesRevealed.add(id);
+      if (!enqueue(read, key)) return tooLarge;
+    }
+    for (const item of readableItems) {
+      if (item.carryable !== false && !state.itemsHeld.has(item.id)) continue;
+      if (item.carryable === false && item.placeId !== state.placeId) continue;
+      const revealed = item.revealClueIds?.filter((id) =>
+        relevantClueIds.has(id) && !state.cluesRevealed.has(id)) ?? [];
+      if (!revealed.length) continue;
+      const read = copyState(state, state.placeId);
+      for (const id of revealed) read.cluesRevealed.add(id);
+      if (!enqueue(read, key)) return tooLarge;
     }
     // Built once per state, so each option is checked without rescanning every step.
     const closedChoices = new Set<string>();
@@ -515,15 +609,17 @@ export function checkWinnability(
     for (const exit of links.outgoing.get(state.placeId)!) {
       for (const step of uses.byExit.get(exit.id)?.values() ?? []) selected.add(step);
     }
-    candidates = world.solution.steps.filter((step) => isChoice.has(step) || selected.has(step));
+    candidates = [...decisions, ...itemUses.filter((step) => selected.has(step))];
     for (const step of candidates) {
       if (!inArea.has(step.placeId) || !canTakeStep(world, state, step, closedChoices)) continue;
-      if (statesCreated >= MAX_SEARCH_STATES) return { winnable: false, tooLarge: true };
+      if (statesCreated >= stateLimit) {
+        return tooLarge;
+      }
       const chosen = copyState(state, step.placeId);
       reachableSteps.add(step.id);
       const endingId = completeStep(chosen, step, canonicalStepIds);
       if (endingId === undefined) {
-        if (!enqueue(chosen, key)) return { winnable: false, tooLarge: true };
+        if (!enqueue(chosen, key)) return tooLarge;
         continue;
       }
       // An ending stops the adventure, so there is no later state to search.
@@ -539,13 +635,16 @@ export function checkWinnability(
     for (const placeId of area) {
       for (const exit of links.outgoing.get(placeId)!) {
         if (!isOpen(state, exit) || inArea.has(exit.toPlaceId)) continue;
-        if (!enqueue(copyState(state, exit.toPlaceId), key)) return { winnable: false, tooLarge: true };
+        if (!enqueue(copyState(state, exit.toPlaceId), key)) {
+          return tooLarge;
+        }
       }
     }
   }
 
   const unreachableStepIds = world.solution.steps
-    .filter((step) => !reachableSteps.has(step.id)).map((step) => step.id);
+    .filter((step) => !reachableSteps.has(step.id))
+    .map((step) => step.id);
 
   const canStillWin = new Set(winningKeys);
   for (const key of canStillWin) {

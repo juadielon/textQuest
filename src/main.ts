@@ -67,6 +67,8 @@ if (app) {
     let latestPlayTime: Date | undefined;
     let detachedSaveId: string | undefined;
     let autosave: (() => void) | undefined;
+    const autosaveKey = 'textquest:autosave-enabled';
+    let autosaveEnabled = localStorage.getItem(autosaveKey) !== 'false';
     const record = (id: string, time: Date): void => {
       recordPlayed(store, id, {
         now: time,
@@ -101,7 +103,7 @@ if (app) {
       onCommand: (latest) => {
         commands = latest;
         markPlayed();
-        autosave?.();
+        if (autosaveEnabled) autosave?.();
       },
     });
     const header = document.createElement('header');
@@ -123,21 +125,34 @@ if (app) {
     }
     const back = document.createElement('button');
     back.type = 'button';
-    back.textContent = 'Back to start';
+    back.className = 'play-header-action play-navigation';
+    back.setAttribute('aria-label', 'Back to start');
+    const backArrow = document.createElement('span');
+    backArrow.className = 'play-navigation-arrow';
+    backArrow.setAttribute('aria-hidden', 'true');
+    backArrow.textContent = '←';
+    const backLong = document.createElement('span');
+    backLong.className = 'play-navigation-long';
+    backLong.textContent = 'Back to start';
+    const backShort = document.createElement('span');
+    backShort.className = 'play-navigation-short';
+    backShort.textContent = 'Back';
+    backShort.setAttribute('aria-hidden', 'true');
+    back.append(backArrow, backLong, backShort);
     back.addEventListener('click', backToStart);
     const notice = document.createElement('p');
     notice.className = 'hint';
-    notice.textContent = 'Progress saves after each successful command. Going back ends this play session.';
-    const navigation = document.createElement('nav');
-    navigation.className = 'play-navigation';
-    navigation.setAttribute('aria-label', 'Play navigation');
-    navigation.append(back);
-    header.append(details, navigation, notice, trackingStatus);
+    notice.textContent = '';
+    const actions = document.createElement('div');
+    actions.className = 'play-header-actions';
+    actions.append(back);
+    header.append(details, actions, notice, trackingStatus);
     if (playable && solutionModeEnabled()) {
       notice.textContent = 'Solution mode is development-only. Progress in this screen is not saved.';
     } else if (playable) {
       const saveForm = buildSaveForm({
         store,
+        automatic: true,
         storyId: story.id,
         resumed,
         suggestedName: story.metadata.title,
@@ -162,11 +177,39 @@ if (app) {
         },
       });
       autosave = () => saveForm.requestSubmit();
-      const savePanel = document.createElement('section');
-      savePanel.className = 'play-save-panel';
-      savePanel.setAttribute('aria-label', 'Save this adventure');
-      savePanel.append(saveForm);
-      header.append(savePanel);
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'autosave-toggle play-header-action';
+      toggle.setAttribute('role', 'switch');
+      const switchTrack = document.createElement('span');
+      switchTrack.className = 'autosave-switch';
+      switchTrack.setAttribute('aria-hidden', 'true');
+      const toggleLabel = document.createElement('span');
+      toggleLabel.className = 'autosave-label';
+      toggleLabel.textContent = 'Autosave';
+      const showAutosaveState = (): void => {
+        toggle.setAttribute('aria-checked', String(autosaveEnabled));
+        toggle.setAttribute(
+          'aria-label',
+          autosaveEnabled ? 'Autosave on' : 'Autosave off',
+        );
+      };
+      showAutosaveState();
+      toggle.append(switchTrack, toggleLabel);
+      const saveStatus = saveForm.querySelector<HTMLElement>('#save-status')!;
+      toggle.addEventListener('click', () => {
+        autosaveEnabled = !autosaveEnabled;
+        localStorage.setItem(autosaveKey, String(autosaveEnabled));
+        showAutosaveState();
+        if (autosaveEnabled) saveStatus.textContent = '';
+        else saveStatus.textContent = '';
+        if (autosaveEnabled) autosave?.();
+      });
+      if (!autosaveEnabled) {
+        saveStatus.textContent = '';
+      }
+      actions.prepend(toggle);
+      header.append(saveStatus);
     }
     heading.after(header);
     if (playable) markPlayed();

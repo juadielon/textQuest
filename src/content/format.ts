@@ -21,6 +21,12 @@ export interface ContentSceneDetail {
   readonly name: string;
   readonly aliases?: readonly string[];
   readonly description: string;
+  /** In-world explanation when the player tries to carry this detail away. */
+  readonly nonCarryReason?: string;
+  /** A Clue discovered by examining this detail, rather than by entering the Place. */
+  readonly revealClueId?: string;
+  /** Safe response when the player tries to read a non-document detail. */
+  readonly readPrompt?: string;
 }
 
 /** A named Place whose description must remain true before and after puzzles. */
@@ -71,14 +77,27 @@ export interface ContentItem extends Item {
   readonly description: Prose;
   /** Full text read when taken and available while carried. */
   readonly reading?: Prose;
+  /** False when this visible item is fixed in place and cannot be carried. */
+  readonly carryable?: false;
+  /** In-world reason a visible fixed object cannot be carried. */
+  readonly nonCarryReason?: string;
+  /** Evidence records exposed only when the item is inspected or read. */
+  readonly revealClueIds?: readonly string[];
+  /** True when this carried item displays the player's discovered Clues. */
+  readonly recordsClues?: true;
 }
 
 /** A clue, either placed initially or revealed by a step. */
 export interface ContentClue extends Clue {
   readonly name: string;
+  /** Short inspect summary when this Clue also has document text to read. */
+  readonly description?: Prose;
+  /** The authored evidence or document text available to read after discovery. */
   readonly text: Prose;
   /** Spoiler-safe explanation for the moment this Clue is found. */
   readonly discoveryText?: Prose;
+  /** Visible source name used to attribute the recorded evidence. */
+  readonly sourceName?: string;
 }
 
 /** Puzzle families describe the player's reasoning, not runtime command syntax. */
@@ -89,6 +108,8 @@ export interface PuzzleTemplate extends Pick<PuzzleStep, 'id' | 'placeId'> {
   readonly family: PuzzleFamily;
   readonly prompt: Prose;
   readonly completion: Prose;
+  /** Concrete comparison result shown when these records are compared. */
+  readonly comparison?: Prose;
 }
 
 /** Optional actions use the same condition and effect rules as required puzzles. */
