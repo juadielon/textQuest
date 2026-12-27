@@ -160,7 +160,7 @@ The same visual system covers:
 
 Failed identical comparisons stay in that ordinary failure treatment and do
 not change the narration state. The mobile arrangement keeps story, command,
-Carried items, Evidence recorded, map, save and recovery controls available,
+Carried items, Evidence recorded, map, save and recovery controls available.
 The final manual wide and narrow visual matrix, including Ending and recovery,
 is recorded in
 [`docs/playtests/issue-174-visual-acceptance.md`](docs/playtests/issue-174-visual-acceptance.md).
