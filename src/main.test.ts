@@ -150,10 +150,13 @@ it('starts, saves, resumes and returns from the private story', async () => {
     /\.play-header-actions\s*\{[^}]*width:\s*100%;[^}]*flex-wrap:\s*nowrap;[^}]*justify-content:\s*space-between;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-screen\s*\{[^}]*gap:\s*0\.75rem;/s,
+    /\.play-masthead > p:empty\s*\{[^}]*display:\s*none;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-workspace\s*\{[^}]*padding-block:\s*0 0\.6rem;[^}]*border-top-width:\s*0\.3rem;/s,
+    /\.play-screen\s*\{[^}]*gap:\s*0\.3rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-workspace\s*\{[^}]*padding-block:\s*0;[^}]*border-top-width:\s*0\.3rem;/s,
   );
   expect(narrowStyle).toMatch(
     /\.play-history\s*\{[^}]*margin-top:\s*0;[^}]*padding-top:\s*0;[^}]*border-top:\s*0;/s,
