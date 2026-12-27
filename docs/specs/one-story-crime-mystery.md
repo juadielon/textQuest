@@ -134,8 +134,8 @@ The play interface is an **Experience** surface: the story leads and controls
 recede. One newest-first response history and the command field form the
 primary reading path. The opening and first arrival keep the full scene;
 later `look` actions give a concise recap. All body narration uses one type
-size and line height. Secondary information such as discovered evidence,
-physical inventory state through the typed `inventory` command, the map and
+size and line height. Secondary information such as discovered evidence in a compact **Carried items**
+panel, physical inventory state through the typed `inventory` command, the map and
 save controls must remain available without competing with the
 scene or making the correct deduction visually obvious.
 
@@ -160,8 +160,9 @@ means.
 A Clue is an authored fact the player has discovered. It is not the same as a
 Hint, item or optional detail.
 
-The player-facing evidence view may list discovered Clue names and their
-known text. It must not:
+The player-facing evidence view is **Evidence recorded** beneath a carried item
+that records Clues. It may list discovered Clue names and their known text. It
+must not:
 
 - mark which Clues are more important;
 - group Clues into an implied correct theory;
@@ -173,8 +174,12 @@ known text. It must not:
 Arrival and `look` may name visible physical targets, present Characters and
 available exits, but must not read their records or reveal their evidence.
 Explicit inspect or read actions record physical Clues. The Evidence notebook
-is a carried physical item that gates the evidence view. That view shows only
-records currently in the notebook. Taking something never reads it. Fixed room
+is one physical item in **Carried items** and gates the evidence view.
+**Evidence recorded** appears beneath it and shows only records currently in
+the notebook. Evidence remains internal and that subsection does not render
+when the notebook is absent. The UI derives its list from physical carried
+items and discovered Clues, without story-specific item IDs. Taking something
+never reads it. Fixed room
 documents are read in place; carried items can be read anywhere; discovered
 records can be reread by the typed `read` command. Comparison responses must
 include the concrete authored result before sanitising, paragraph construction

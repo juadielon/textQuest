@@ -723,6 +723,16 @@ describe('renderSavesScreen', () => {
     const deleteAll = app.querySelector<HTMLButtonElement>('.delete-all-saves')!;
     deleteAll.click();
     expect(app.textContent).toContain('Delete every save? This can’t be undone.');
+    const question = app.querySelector<HTMLElement>(
+      '.delete-all-confirmation p',
+    )!;
+    const yes = [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Yes, delete all')!;
+    const keep = [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Keep saves')!;
+    expect(question.id).not.toBe('');
+    expect(yes.getAttribute('aria-describedby')).toBe(question.id);
+    expect(keep.getAttribute('aria-describedby')).toBe(question.id);
     expect(store.list()).toHaveLength(2);
     app.querySelector<HTMLButtonElement>('.delete-all-saves')?.click();
     const confirm = [...app.querySelectorAll<HTMLButtonElement>('button')]
@@ -732,6 +742,25 @@ describe('renderSavesScreen', () => {
 
     expect(store.list()).toEqual([]);
     expect(app.querySelector('[role="status"]')?.textContent).toBe('Deleted 2 saves.');
+  });
+
+  it('restores bulk delete controls after the save list cannot be read', async () => {
+    store.add(createSave('Trip', storyId, [], earlier));
+    render();
+
+    app.querySelector<HTMLButtonElement>('.delete-all-saves')!.click();
+    vi.spyOn(store, 'list').mockImplementationOnce(() => {
+      throw new Error('storage blocked');
+    });
+    [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Yes, delete all')!.click();
+    await lock.settled();
+
+    expect(app.querySelector('[role="status"]')?.textContent)
+      .toContain('Something went wrong with your saves');
+    expect(app.querySelector<HTMLButtonElement>('.delete-all-saves')).not.toBeNull();
+    expect(buttonNamed('Resume: Trip').disabled).toBe(false);
+    expect(store.list()).toHaveLength(1);
   });
 
   it.each(['ready', 'unreadable'])('Keep cancels a queued deletion of a %s save', async (kind) => {

@@ -81,6 +81,8 @@ export interface ContentItem extends Item {
   readonly nonCarryReason?: string;
   /** Evidence records exposed only when the item is inspected or read. */
   readonly revealClueIds?: readonly string[];
+  /** True when this carried item displays the player's discovered Clues. */
+  readonly recordsClues?: true;
 }
 
 /** A clue, either placed initially or revealed by a step. */

@@ -321,8 +321,9 @@ const pack = {
       placeId: 'reception',
       name: 'Evidence notebook',
       description: ['A ruled notebook for keeping discovered records together.'],
+      recordsClues: true,
       reading: [
-        'The cloth cover reads “Evidence”. The pages inside are blank; discovered records appear in the Evidence notebook panel while you carry it.',
+        'The cloth cover reads “Evidence”. The pages inside are blank; discovered records appear under Evidence recorded while you carry it.',
       ],
     },
   ],

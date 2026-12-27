@@ -38,6 +38,31 @@ describe('checkWinnability', () => {
     expect(checkWinnability(blocked)).toMatchObject({ winnable: false });
   });
 
+  it('rejects an unwinnable world with apparently sourced evidence', () => {
+    const clues = Array.from({ length: 10 }, (_, index) => ({
+      id: `record-${index}`,
+      placeId: 'sealed',
+      requiresExamination: true as const,
+    }));
+    const checked = world({
+      places: [{ id: 'gate' }, { id: 'goal' }, { id: 'sealed' }],
+      exits: [{ id: 'path', fromPlaceId: 'gate', toPlaceId: 'goal', locked: false }],
+      clues,
+      solution: {
+        steps: [{
+          id: 'finish-case',
+          placeId: 'goal',
+          conditions: { cluesRevealed: clues.map(({ id }) => id) },
+          effects: [],
+        }],
+        goal: { placeId: 'goal', conditions: { stepsDone: ['finish-case'] } },
+      },
+    });
+
+    expect(checkWinnability(checked)).toMatchObject({ winnable: false });
+    expect(checkWinnability(checked)).not.toHaveProperty('tooLarge');
+  });
+
   it('checks items and puzzle steps', () => {
     const checked = world({
       items: [{ id: 'key', placeId: 'gate' }],

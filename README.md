@@ -41,10 +41,12 @@ authored and deterministic.
 Optional discoveries sit alongside the main investigation. The first arrival
 uses full scene prose; later arrival and `look` responses stay concise. They
 list visible room targets, Characters and exits without recording physical
-evidence. The `inventory` command reports physical items without a Things
-carried panel. After you take the Evidence notebook, its drawer shows only
-discovered records currently in that notebook. Discoveries made before taking
-it appear once it is carried. It does not show People, pending Story questions,
+evidence. The `inventory` command reports physical items. The compact **Carried items**
+drawer lists those items only. The Evidence notebook is one carried item. While
+it is carried, **Evidence recorded** appears beneath it and lists discovered
+records currently in the notebook. Discoveries made before taking it appear
+once it is carried. If the notebook is absent, those records remain internal
+and the subsection stays hidden. It does not show People, pending Story questions,
 proved-fact checklists or action hints. A newly found Clue is
 announced in the response with its source when one was inspected. Repeated
 visits and finding it again after undo do not announce it as new. Taking a
@@ -66,7 +68,7 @@ recorded evidence, not takeable room objects.
 The screens have keyboard controls and announce new responses to screen
 readers. Opening, arrival and command-response body text uses the same size and
 line height. The replacement visual world is a late-night transmission log:
-the story and command lead, with notebook evidence, map, save and recovery held
+the story and command lead, with the carried-items panel, map, save and recovery held
 as quieter field notes. Travel here is clearly styled as an action, while
 Current and Visited remain statuses. This has not yet been checked with a real
 screen reader or by a complete manual desktop and mobile pass.

@@ -49,10 +49,11 @@ for the player.
 - Arrival and `look` do not read documents or record physical evidence.
   Explicit inspect or read actions do. There are no Things, People or Story
   fact panels when authored narration and notebook records can carry it.
-- Physical carried items and notebook evidence records are distinct. The
-  Evidence notebook is deliberately taken as a physical tool and gates the
-  evidence view. That view holds only discovered records currently in the
-  notebook, never a Story, People, open-question or next-action checklist.
+- Physical carried items and notebook evidence records are distinct. One
+  compact **Carried items** panel lists physical items. The Evidence notebook
+  is one such item. Its **Evidence recorded** subsection appears only while
+  that item is carried and holds discovered records, never a Story, People,
+  open-question or next-action checklist.
 - A fixed room document is read in place and cannot be taken. Attached records
   are notebook evidence, not loose carried objects. A failed take gets an
   in-world reason.
@@ -62,7 +63,7 @@ for the player.
 - Read eligibility is exact: taking an item does not read it. A present room
   document can be read there, a carried takeable item can be read anywhere,
   and a discovered evidence record can be reread with the typed read command.
-  The `inventory` command remains available without a carried-items drawer.
+  Typed `inventory` remains available and reports the same physical items.
 - Incidental or unknown visible nouns receive a safe generic observation.
   Errors never expose hidden names, internal IDs or progression advice.
   Recovery suggestions name only current, public targets and are executable.

@@ -581,9 +581,16 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
   const deleteAll = create('button', { type: 'button', className: 'delete-all-saves' },
     'Delete all saves');
   deleteAll.addEventListener('click', () => {
-    const question = create('p', {}, 'Delete every save? This can’t be undone.');
+    const question = create(
+      'p',
+      { id: 'delete-all-question' },
+      'Delete every save? This can’t be undone.',
+    );
     const confirm = create('button', { type: 'button' }, 'Yes, delete all');
     const keep = create('button', { type: 'button' }, 'Keep saves');
+    for (const choice of [confirm, keep]) {
+      choice.setAttribute('aria-describedby', question.id);
+    }
     const confirmation = create(
       'div',
       { className: 'save-actions delete-all-confirmation' },
@@ -602,9 +609,9 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
       pendingDeletes += 1;
       updateNavigation();
       withSaveLock(locks, () => {
-        const entries = options.store.list();
         let deleted = 0;
         try {
+          const entries = options.store.list();
           for (const entry of entries) {
             options.store.remove(entry.id, entry.status === 'ready' || entry.status === 'unreadable'
               ? entry.snapshot : undefined);
@@ -615,6 +622,7 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
           reportDeletion(`Deleted ${deleted} saves before this error. ${messageFor(error)}`);
         } finally {
           pendingDeletes -= 1;
+          confirmation.replaceWith(deleteAll);
           refresh();
         }
       }, () => {

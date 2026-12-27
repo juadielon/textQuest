@@ -32,6 +32,8 @@ export interface Item {
   readonly carryable?: false;
   /** Clues made readable by inspecting this item in place or while carrying it. */
   readonly revealClueIds?: readonly string[];
+  /** True when this carried item displays the player's discovered Clues. */
+  readonly recordsClues?: true;
 }
 
 /** A piece of information that helps solve a puzzle. */

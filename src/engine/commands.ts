@@ -16,6 +16,8 @@ export interface CommandTarget {
   readonly nonCarryReason?: string;
   /** Clues discovered by inspecting or reading this item. */
   readonly revealClueIds?: readonly string[];
+  /** True when this carried item displays the player's discovered Clues. */
+  readonly recordsClues?: true;
   /** Visible object this evidence record came from. */
   readonly sourceName?: string;
 }

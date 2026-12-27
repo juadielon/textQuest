@@ -275,7 +275,7 @@ describe('the private crime mystery', () => {
     expect(playCommand(world, holdingDiscovered, 'read Evidence notebook').message)
       .toBe(`Duty log\n${dutyLogText}`);
     expect(notebookText)
-      .toContain('discovered records appear in the Evidence notebook panel');
+      .toContain('discovered records appear under Evidence recorded');
     expect(playCommand(world, start, 'take Evidence notebook').state.itemsHeld)
       .toContain('evidence-notebook');
     expect(playCommand(world, playCommand(world, start, 'take Evidence notebook').state,
@@ -485,7 +485,7 @@ describe('the private crime mystery', () => {
     for (const { sourceStepId, corroboratingStepId } of privateCrimeMystery.evidenceRoutes) {
       expect(sourceStepId).not.toBe(corroboratingStepId);
       expect(unreachable.has(sourceStepId)).toBe(false);
-      expect(unreachable.has(corroboratingStepId)).toBe(false);
+      expect(unreachable.has(corroboratingStepId), corroboratingStepId).toBe(false);
       const source = privateCrimeMystery.world.solution.steps
         .find(({ id }) => id === sourceStepId)!;
       const corroborating = privateCrimeMystery.world.solution.steps

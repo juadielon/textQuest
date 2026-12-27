@@ -197,7 +197,7 @@ selection, play, clues, inventory and saves.
 **Depends on:** Milestones 2–6.
 
 `renderPlayScreen` starts the selected story and plays typed commands with one
-newest-first response log, notebook evidence, help, hint, undo and an ending. It
+newest-first response log, one carried-items panel, help, hint, undo and an ending. It
 works by
 keyboard, announces responses to screen readers and fits narrow and wide
 screens. A story card opens play directly, with a way back to start.
@@ -219,9 +219,10 @@ hidden branch names. Replayed command history records the canonical
 spoiler-safe topic label.
 Puzzle completions and the authored Ending are appended to the response log.
 The current location, history and command form share one workspace, with a
-separately labelled Ending. The sidebar has no Things carried, People involved
-or pending Story-fact panel. Physical inventory stays in typed command state,
-and the notebook shows discovered records only.
+separately labelled Ending. The sidebar has no People involved or pending
+Story-fact panel. One **Carried items** drawer lists physical items and nests
+**Evidence recorded** under a carried notebook item. Evidence records are not
+shown as carried objects and remain hidden without that notebook.
 Newly found Clues
 are announced in the command response with their authored names, including
 after save replay, while revisits do not announce them again.

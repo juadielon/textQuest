@@ -34,6 +34,7 @@ export function worldNamesFrom(
     readonly carryable?: false;
     readonly nonCarryReason?: string;
     readonly revealClueIds?: readonly string[];
+    readonly recordsClues?: true;
     readonly sourceName?: string;
   }[]) =>
     world[`${kind}s`].map(({ id }): NamedThing => {
@@ -53,6 +54,7 @@ export function worldNamesFrom(
         ...(kind === 'clue' && nonCarryReasons.has(id)
           ? { nonCarryReason: nonCarryReasons.get(id)! } : {}),
         ...(entry.revealClueIds?.length ? { revealClueIds: entry.revealClueIds } : {}),
+        ...(entry.recordsClues ? { recordsClues: true as const } : {}),
         ...(entry.sourceName ? { sourceName: entry.sourceName } : {}),
         ...(kind === 'clue' && examinationClues.has(id) ? { requiresExamination: true } : {}),
       };

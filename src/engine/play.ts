@@ -76,6 +76,8 @@ export interface NamedThing {
   readonly nonCarryReason?: string;
   /** Clues discovered by inspecting or reading this item. */
   readonly revealClueIds?: readonly string[];
+  /** True when this carried item displays the player's discovered Clues. */
+  readonly recordsClues?: true;
   /** Visible object this evidence record came from. */
   readonly sourceName?: string;
   /** True when entering the Place must not reveal this Clue. */
@@ -202,6 +204,7 @@ function baseTargets(world: PlayWorld): CommandTarget[] {
     ...found?.carryable === false ? { carryable: false as const } : {},
     ...found?.nonCarryReason ? { nonCarryReason: found.nonCarryReason } : {},
     ...found?.revealClueIds?.length ? { revealClueIds: found.revealClueIds } : {},
+    ...found?.recordsClues ? { recordsClues: true as const } : {},
     ...found?.sourceName ? { sourceName: found.sourceName } : {},
   });
   const placeIds = new Set(world.places.map(({ id }) => id));
@@ -427,6 +430,7 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
       ...authored.aliases?.length ? { aliases: authored.aliases } : {},
       ...authored.description ? { description: authored.description } : {},
       ...authored.reading ? { reading: authored.reading } : {},
+      ...authored.recordsClues ? { recordsClues: true as const } : {},
       ...authored.sourceName ? { sourceName: authored.sourceName } : {},
       ...(kind === 'clue'
         ? (() => {
@@ -604,7 +608,8 @@ function arrive(world: PlayWorld, progress: Progress, placeId: string): string[]
   progress.placesVisited.add(placeId);
   const found = world.clues.filter((clue) => clue.placeId === placeId
     && !progress.cluesRevealed.has(clue.id)
-    && !world.names?.clues.find(({ id }) => id === clue.id)?.requiresExamination)
+    && clue.requiresExamination !== true
+    && world.names?.clues.find(({ id }) => id === clue.id)?.requiresExamination !== true)
     .map(({ id }) => id);
   for (const id of found) progress.cluesRevealed.add(id);
   return found;
@@ -879,7 +884,7 @@ function examine(
     case 'item':
       if (progress.itemsHeld.has(id)) {
         const item = targets.find((target) => target.kind === 'item' && target.id === id);
-        if (id === 'evidence-notebook') {
+        if (item?.recordsClues) {
           const records = progress.cluesRevealed.size
             ? [...progress.cluesRevealed].flatMap((clueId) => {
             const clue = world.names?.clues.find(({ id }) => id === clueId);
@@ -1255,7 +1260,11 @@ function settleGreedily(world: PlayWorld, progress: Progress): void {
       for (const clueId of item.revealClueIds ?? []) progress.cluesRevealed.add(clueId);
     }
     for (const clue of world.clues) {
-      if (clue.placeId === progress.placeId) progress.cluesRevealed.add(clue.id);
+      if (clue.placeId === progress.placeId
+        && clue.requiresExamination !== true
+        && world.names?.clues.find(({ id }) => id === clue.id)?.requiresExamination !== true) {
+        progress.cluesRevealed.add(clue.id);
+      }
     }
     for (const step of stepsReadyHere(world, progress)) {
       completeStep(world, progress, step, false);
@@ -1753,23 +1762,23 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           return reply('These records do not offer a clear comparison.');
         }
         const completed = completeStep(world, progress, ready);
+        const comparedState: PlayState = {
+          ...state,
+          ...stateFrom(world, progress, state),
+        };
         const recordTexts = [action.firstId, action.secondId].flatMap((id) => {
           const record = world.names?.clues.find((entry) => entry.id === id);
           return record?.reading ? [
-            typeof record.reading === 'string' ? record.reading
-              : record.reading.filter((part): part is string => typeof part === 'string').join(''),
+            world.names?.renderProse
+              ? world.names.renderProse(record.reading, comparedState)
+              : typeof record.reading === 'string' ? record.reading
+                : record.reading.filter(
+                  (part): part is string => typeof part === 'string',
+                ).join(''),
           ] : [];
         });
-        return {
-          state: {
-            ...stateFrom(world, progress, state),
-            turns: state.turns,
-            goalReached: state.goalReached,
-            failureReached: state.failureReached,
-            previous: state,
-            recoveryPoints: state.recoveryPoints,
-            hintStage: 0,
-          },
+        change = {
+          done: true,
           message: [...recordTexts, ...completed].filter(Boolean).join(' '),
         };
       }

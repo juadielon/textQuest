@@ -77,20 +77,22 @@ guidance is a separate plain paragraph from the room prose. Conversation
 controls remain inside the relevant current-state area, in a clearly labelled
 topic group.
 
-On wide screens the quieter field-notes folio holds the Evidence notebook,
-recovery and the map. Physical carried items remain in typed command state
-without a Things panel. The supporting regions use
+On wide screens the quieter field-notes folio holds **Carried items**,
+recovery and the map. Physical carried items are the only entries in that
+panel's main list. The supporting regions use
 compact headings and do not acquire card-like emphasis. On narrow screens they
 follow the reading stream and can be scanned without interrupting it.
 
-Evidence, recovery and the map use labelled native drawers. Recovery is
+Carried items, recovery and the map use labelled native drawers. Recovery is
 conditional: its drawer, history and restore action are absent from the DOM
 until an authored irreversible choice creates a recovery point. People and visible
 room objects stay in authored arrival and `look` narration rather than duplicate
-catalogue panels. Empty drawers stay out of view. The Evidence notebook drawer
-appears after the player takes the physical notebook. It shows only discovered
-records currently in the notebook, with source attribution and no Story facts,
-People list, progress counts or per-record read-action checklist. Attached
+catalogue panels. Empty drawers stay out of view. The Carried items drawer
+appears after the player takes a physical item. If that item records Clues,
+an **Evidence recorded** subsection nests beneath it and lists only discovered
+records, with source attribution and no Story facts, People list, progress
+counts or per-record read-action checklist. Without a notebook-like carried
+item, the subsection is absent. Attached
 records are never physical inventory items. Taking a readable item does not
 read it; the typed `read` command opens fixed room documents in place, carried
 items anywhere and discovered records from the notebook.

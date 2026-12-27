@@ -122,6 +122,135 @@ it('shows discovered evidence to a present Character without changing progress',
   );
 });
 
+it('renders compared record Prose with the state before and after discovery', () => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }, { id: 'archive' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'first' }, { id: 'second' }],
+    solution: {
+      steps: [{
+        id: 'compare-records',
+        placeId: 'room',
+        conditions: { cluesRevealed: ['first', 'second'] },
+        effects: [],
+      }],
+      goal: { placeId: 'room', conditions: { stepsDone: ['compare-records'] } },
+    },
+    names: worldNamesFrom({
+      genre: 'crime-mystery',
+      places: [
+        { id: 'room', name: 'Reading room', description: [] },
+        { id: 'archive', name: 'Secret archive', description: [] },
+      ],
+      items: [],
+      clues: [
+        {
+          id: 'first',
+          name: 'First record',
+          text: ['The Secret archive is not in the public record.'],
+        },
+        {
+          id: 'second',
+          name: 'Second record',
+          text: ['The route ends at the Secret archive.'],
+        },
+      ],
+      characters: [],
+    }, {
+      startPlaceId: 'room',
+      places: [{ id: 'room' }, { id: 'archive' }],
+      exits: [],
+      items: [],
+      clues: [{ id: 'first' }, { id: 'second' }],
+      solution: {
+        steps: [{
+          id: 'compare-records',
+          placeId: 'room',
+          conditions: { cluesRevealed: ['first', 'second'] },
+          effects: [],
+        }],
+        goal: { placeId: 'room', conditions: { stepsDone: ['compare-records'] } },
+      },
+    }),
+  };
+  const discovered = {
+    ...startPlay(world),
+    cluesRevealed: ['first', 'second'],
+  };
+  const hidden = playCommand(
+    world, discovered, 'compare First record with Second record',
+  );
+  const known = playCommand(
+    world,
+    { ...discovered, placesVisited: ['room', 'archive'], goalReached: false },
+    'compare First record with Second record',
+  );
+
+  expect(hidden.message).not.toContain('Secret archive');
+  expect(hidden.message).toContain('somewhere');
+  expect(known.message).toContain('Secret archive');
+});
+
+it('settles a final comparison through the normal ending path', () => {
+  const world: AdventureWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'first' }, { id: 'second' }],
+    solution: {
+      steps: [{
+        id: 'compare-records',
+        placeId: 'room',
+        conditions: { cluesRevealed: ['first', 'second'] },
+        effects: [],
+      }],
+      goal: { placeId: 'room', conditions: { stepsDone: ['compare-records'] } },
+    },
+  };
+  const state = {
+    ...startPlay(world),
+    cluesRevealed: ['first', 'second'],
+  };
+
+  const turn = playCommand(world, state, 'compare first with second');
+
+  expect(turn.state.goalReached).toBe(true);
+  expect(turn.state.turns).toBe(1);
+  expect(turn.message).toContain('You have reached your goal. Well done!');
+});
+
+it('does not auto-discover examination records while finding a hint route', () => {
+  const world: AdventureWorld = {
+    startPlaceId: 'entry',
+    places: [{ id: 'entry' }, { id: 'archive' }, { id: 'finish' }],
+    exits: [
+      { id: 'to-archive', fromPlaceId: 'entry', toPlaceId: 'archive', locked: false },
+      { id: 'to-finish', fromPlaceId: 'archive', toPlaceId: 'finish', locked: true },
+    ],
+    items: [],
+    clues: [{ id: 'record', placeId: 'archive', requiresExamination: true }],
+    solution: {
+      steps: [{
+        id: 'open-route',
+        placeId: 'archive',
+        conditions: { cluesRevealed: ['record'] },
+        effects: [{ kind: 'unlock-exit', exitId: 'to-finish' }],
+      }],
+      goal: { placeId: 'finish', conditions: {} },
+    },
+  };
+  let state = playCommand(world, startPlay(world), 'go archive').state;
+  expect(state.cluesRevealed).not.toContain('record');
+  state = playCommand(world, state, 'hint').state;
+  state = playCommand(world, state, 'hint').state;
+
+  expect(playCommand(world, state, 'hint').message)
+    .toContain('Try reading the record');
+});
+
 it('suggests a winning place instead of search-limit advice', () => {
   const world: AdventureWorld = {
      startPlaceId: 'entry',

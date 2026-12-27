@@ -188,7 +188,7 @@ export function renderPlayScreen(
   form.setAttribute('aria-label', 'Give a command');
   history.insertBefore(form, log);
 
-  const clues = element('ul');
+  const carriedItems = element('ul', 'play-carried-items');
   const map = element('section', 'play-map');
   map.setAttribute('aria-label', 'Visited Places map');
   const turns = element('p');
@@ -207,11 +207,11 @@ export function renderPlayScreen(
     details.append(element('summary', 'play-drawer-summary', title), ...children);
     return details;
   };
-  const evidenceDrawer = drawer('Evidence notebook', 'play-evidence-drawer', clues);
+  const carriedDrawer = drawer('Carried items', 'play-carried-drawer', carriedItems);
   const recoveryDrawer = drawer('Recovery', 'play-recovery-drawer', turns, recovery);
   const mapDrawer = drawer('Places', 'play-map-drawer', map);
-  const sidebar = element('section', 'play-sidebar', evidenceDrawer);
-  sidebar.setAttribute('aria-label', 'Evidence and progress');
+  const sidebar = element('section', 'play-sidebar', carriedDrawer);
+  sidebar.setAttribute('aria-label', 'Carried items and progress');
   const fieldNotes = element('aside', 'play-field-notes', sidebar, mapDrawer);
   fieldNotes.setAttribute('aria-label', 'Field notes');
   const automaticOptionalSteps = new Set(pack.optionalDiscoveries.flatMap(({ id }) => {
@@ -313,13 +313,32 @@ export function renderPlayScreen(
         ).replace(/^Recorded evidence:\s*/i, '')}`,
       }] : [];
     });
-    clues.replaceChildren(...(foundEvidence.length
-      ? foundEvidence.map(({ name, text }) => {
-        return element('li', undefined,
-          element('strong', undefined, name), element('p', undefined, text));
-      })
-      : [element('li', undefined, 'No evidence found yet.')]));
-    evidenceDrawer.hidden = !state.itemsHeld.includes('evidence-notebook');
+    carriedItems.replaceChildren(...state.itemsHeld.map((id) => {
+      const item = world.items.find((entry) => entry.id === id);
+      const target = targets.find((entry) => entry.kind === 'item' && entry.id === id);
+      const entry = element('li', undefined, element('strong', undefined, target?.name ?? id));
+      if (item?.recordsClues) {
+        const records = element(
+          'ul',
+          'play-evidence-records',
+          ...(foundEvidence.length
+            ? foundEvidence.map(({ name, text }) => element(
+              'li', undefined,
+              element('strong', undefined, name),
+              element('p', undefined, text),
+            ))
+            : [element('li', undefined, 'No evidence recorded yet.')]),
+        );
+        entry.append(
+          element('section', 'play-evidence-recorded',
+            element('h3', undefined, 'Evidence recorded'),
+            records,
+          ),
+        );
+      }
+      return entry;
+    }));
+    carriedDrawer.hidden = state.itemsHeld.length === 0;
     turns.textContent = `Turns taken: ${view.turns}`;
     if (state.recoveryPoints.length) {
       if (!recoveryDrawer.isConnected) sidebar.append(recoveryDrawer);

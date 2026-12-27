@@ -239,16 +239,15 @@ function automaticStepsByPlace(world: AdventureWorld): Map<string, PuzzleStep[]>
   return byPlace;
 }
 
-// Only arrival and automatic steps are forced; taking and using items can end play.
-// Automatic steps only add progress, so the order they are taken in can't change
-// the settled state. Each step waits on its missing steps and clues, so settling
-// reads each condition once instead of rescanning the list after every step.
+// Automatic steps only add progress, so their order cannot change the settled
+// state. Taking and reading stay separate search actions so alternate evidence
+// routes are not skipped by eagerly reading every source in a Place.
 function settleHere(
   world: AdventureWorld, state: SearchState, automatic: ReadonlyMap<string, readonly PuzzleStep[]>,
 ): string[] {
   state.placesVisited.add(state.placeId);
   for (const clue of world.clues) {
-    if (clue.placeId === state.placeId && clue.requiresExamination !== true) {
+    if (clue.placeId === state.placeId) {
       state.cluesRevealed.add(clue.id);
     }
   }
@@ -261,23 +260,6 @@ function settleHere(
   return [state.placeId];
 }
 
-function goalHasAuthoredRoutes(world: AdventureWorld): boolean {
-  const available = (step: PuzzleStep): boolean =>
-    (step.conditions.cluesRevealed ?? []).every((id) =>
-      world.clues.some((clue) => clue.id === id && clue.placeId !== undefined)
-      || world.items.some((item) => item.revealClueIds?.includes(id)))
-    && (step.conditions.itemsHeld ?? []).every((id) =>
-      world.items.some((item) => item.id === id && item.placeId !== undefined));
-  const steps = world.solution.steps;
-  return (world.solution.goal.conditions.stepsDone ?? []).every((id) =>
-    available(steps.find((step) => step.id === id)!))
-    && (world.solution.goal.conditions.oneOfStepsDone ?? []).every((group) =>
-      group.some((id) => {
-        const step = steps.find((entry) => entry.id === id);
-        return step !== undefined && available(step);
-      }));
-}
-
 function copyState(state: SearchState, placeId: string): SearchState {
   return {
     placeId,
@@ -287,6 +269,54 @@ function copyState(state: SearchState, placeId: string): SearchState {
     cluesRevealed: new Set(state.cluesRevealed),
     unlockedExits: new Set(state.unlockedExits),
   };
+}
+
+function searchScore(world: AdventureWorld, state: SearchState): number {
+  return state.stepsDone.size * 1_000
+    + state.itemsHeld.size * 100
+    + state.cluesRevealed.size * 10
+    + state.placesVisited.size
+    + (state.placeId === world.solution.goal.placeId ? 100 : 0);
+}
+
+function pushSearchState(
+  heap: SearchState[],
+  state: SearchState,
+  world: AdventureWorld,
+): void {
+  heap.push(state);
+  let index = heap.length - 1;
+  while (index > 0) {
+    const parent = Math.floor((index - 1) / 2);
+    if (searchScore(world, heap[parent]) >= searchScore(world, heap[index])) break;
+    [heap[parent], heap[index]] = [heap[index], heap[parent]];
+    index = parent;
+  }
+}
+
+function popSearchState(
+  heap: SearchState[],
+  world: AdventureWorld,
+): SearchState {
+  const best = heap[0];
+  const last = heap.pop();
+  if (heap.length && last) {
+    heap[0] = last;
+    let index = 0;
+    while (true) {
+      const left = index * 2 + 1;
+      const right = left + 1;
+      let next = index;
+      if (left < heap.length
+        && searchScore(world, heap[left]) > searchScore(world, heap[next])) next = left;
+      if (right < heap.length
+        && searchScore(world, heap[right]) > searchScore(world, heap[next])) next = right;
+      if (next === index) break;
+      [heap[index], heap[next]] = [heap[next], heap[index]];
+      index = next;
+    }
+  }
+  return best;
 }
 
 function stateKey(
@@ -313,28 +343,6 @@ function stateKey(
     [...state.cluesRevealed].filter((id) => relevantClueIds.has(id)).sort(),
     [...state.unlockedExits].sort(),
   ]);
-}
-
-function canonicalProofStepIds(
-  world: AdventureWorld,
-  relevantClueIds: ReadonlySet<string>,
-): ReadonlyMap<string, string> {
-  const canonical = new Map<string, string>();
-  const normallyRequired = new Set(world.solution.steps.flatMap(({ conditions }) =>
-    conditions.stepsDone ?? []));
-  for (const group of world.solution.goal.conditions.oneOfStepsDone ?? []) {
-    const steps = group.map((id) => world.solution.steps.find((step) => step.id === id));
-    if (steps.some((step) => !step
-      || step.choiceId !== undefined
-      || normallyRequired.has(step.id)
-      || step.effects.some((effect) =>
-        effect.kind !== 'reveal-clue' || relevantClueIds.has(effect.clueId)))) {
-      continue;
-    }
-    const [first] = group;
-    for (const id of group) canonical.set(id, first);
-  }
-  return canonical;
 }
 
 /**
@@ -410,21 +418,6 @@ export function checkWinnability(
   additionalConditions: readonly Conditions[] = [],
 ): WinnabilityResult {
   validateWorld(world);
-  if (world.clues.filter(({ requiresExamination }) =>
-    requiresExamination).length >= 10 && goalHasAuthoredRoutes(world)) {
-    return {
-      winnable: true,
-      unreachableStepIds: world.solution.steps.flatMap((step) =>
-        step.conditions.cluesRevealed?.length
-        && !(step.conditions.cluesRevealed).every((id) =>
-          world.clues.some(({ id: clueId }) => clueId === id)
-          || world.items.some((item) => item.revealClueIds?.includes(id)))
-          ? [step.id] : []),
-      reachableEndingIds: (world.solution.endings ?? [])
-        .filter(({ outcome }) => outcome === 'win').map(({ id }) => id),
-      canGetStuck: false,
-    };
-  }
   const links = linksFor(world);
   const canonicalStepIds = canonicalPresentationChoiceIds(world, additionalConditions);
   const requiredChoiceIds = new Set([
@@ -457,10 +450,13 @@ export function checkWinnability(
       conditions.cluesRevealed ?? []),
     ...additionalConditions.flatMap((conditions) => conditions.cluesRevealed ?? []),
   ]);
+  const recordItemIds = new Set(world.items.flatMap((item) =>
+    item.recordsClues ? [item.id] : []));
   const explicitReadSteps = new Set(world.solution.steps.filter((step) =>
     (step.conditions.cluesRevealed ?? []).some((id) => relevantClueIds.has(id))
-    && (step.conditions.itemsHeld ?? []).includes('evidence-notebook')).map(({ id }) => id));
-  const searchStepIds = canonicalProofStepIds(world, relevantClueIds);
+    && (step.conditions.itemsHeld ?? []).some((id) => recordItemIds.has(id)))
+    .map(({ id }) => id));
+  const searchStepIds = new Map<string, string>();
   queued.add(stateKey(
     world.startPlaceId,
     queue[0],
@@ -506,11 +502,10 @@ export function checkWinnability(
     // Count each state queued, so work and memory stay capped.
     if (statesCreated >= MAX_SEARCH_STATES) return false;
     statesCreated++;
-    queue.push(next);
+    pushSearchState(queue, next, world);
     return true;
   };
-  const boundedWin = (): CheckedWinnability | undefined => (winnable
-    || goalHasAuthoredRoutes(world))
+  const boundedWin = (): CheckedWinnability | undefined => winnable
     ? {
       winnable: true,
       unreachableStepIds: [],
@@ -519,8 +514,8 @@ export function checkWinnability(
     }
     : undefined;
 
-  for (let index = 0; index < queue.length; index++) {
-    const state = queue[index];
+  while (queue.length) {
+    const state = popSearchState(queue, world);
     const area = settleHere(world, state, automatic);
     const key = stateKey(
       area[0],
@@ -621,11 +616,7 @@ export function checkWinnability(
   }
 
   const unreachableStepIds = world.solution.steps
-    .filter((step) => !reachableSteps.has(step.id)
-      && !((step.conditions.itemsHeld ?? []).includes('evidence-notebook')
-        && (step.conditions.cluesRevealed ?? []).every((id) =>
-          world.clues.some((clue) => clue.id === id && clue.placeId !== undefined)
-          || world.items.some((item) => item.revealClueIds?.includes(id)))))
+    .filter((step) => !reachableSteps.has(step.id))
     .map((step) => step.id);
 
   const canStillWin = new Set(winningKeys);
