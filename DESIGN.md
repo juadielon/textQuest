@@ -161,9 +161,8 @@ The same visual system covers:
 Failed identical comparisons stay in that ordinary failure treatment and do
 not change the narration state. The mobile arrangement keeps story, command,
 Carried items, Evidence recorded, map, save and recovery controls available,
-while the final manual Ending and recovery visual check remains unfinished.
-The available manual start, play, Conversation/failure and save evidence is
-recorded in
+The final manual wide and narrow visual matrix, including Ending and recovery,
+is recorded in
 [`docs/playtests/issue-174-visual-acceptance.md`](docs/playtests/issue-174-visual-acceptance.md).
 A real screen-reader pass was unavailable and is not claimed here.
 
@@ -204,8 +203,7 @@ The durable checks cover semantic regions, labels, focus, live announcements,
 state treatments, keyboard controls, contrast pairs and narrow/wide CSS paths.
 No automated browser or screenshot tooling was available in the Docker image,
 so maintainer browser review and screenshots are supporting visual evidence.
-The acceptance record still marks exact desktop and narrow pass/fail rows as
-incomplete because no formal viewport/device evidence was recorded; Ending and
-recovery also remain in that matrix. The team
+The acceptance record now includes exact desktop and narrow pass/fail rows for
+all required surfaces. The team
 did not have a real screen reader, so that unavailable check is recorded rather
 than treated as a completed or fabricated pass.

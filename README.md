@@ -76,10 +76,10 @@ readers. Opening, arrival and command-response body text uses the same size and
 line height. The replacement visual world is a late-night transmission log:
 the story and command lead, with the carried-items panel, map, save and recovery held
 as quieter field notes. Travel here is clearly styled as an action, while
-Current and Visited remain statuses. This has not yet been checked with a real
-screen reader. The issue #174 manual visual record is in
-[`docs/playtests/issue-174-visual-acceptance.md`](docs/playtests/issue-174-visual-acceptance.md);
-Ending and recovery still need that final visual pass.
+Current and Visited remain statuses. The completed issue #174 wide and narrow
+manual visual record is in
+[`docs/playtests/issue-174-visual-acceptance.md`](docs/playtests/issue-174-visual-acceptance.md).
+A real screen-reader pass was unavailable and is not claimed.
 
 ### What's unfinished
 
