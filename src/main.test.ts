@@ -51,6 +51,11 @@ function readySaves() {
 }
 
 it('mounts the private story catalogue and focuses its heading', () => {
+  const narrowStyle = style.slice(
+    style.indexOf('@media (max-width: 28rem)'),
+    style.indexOf('@media (prefers-reduced-motion: reduce)'),
+  );
+
   expect(get('h1').textContent).toBe('textQuest');
   expect(get('[data-story-title]').textContent).toBe(
     privateCrimeMystery.metadata.title,
@@ -69,6 +74,30 @@ it('mounts the private story catalogue and focuses its heading', () => {
   expect(get('[data-start-story]').textContent).toBe('Start story');
   expect(get('#open-saves')).not.toBeNull();
   expect(document.activeElement).toBe(get('h1'));
+  expect([...get('.start-screen').children].map(
+    (element) => element.className,
+  )).toEqual(['start-intro', 'story-cards', 'start-saves']);
+  expect(narrowStyle).toMatch(
+    /main\s*\{[^}]*padding-block:\s*1\.25rem 1\.5rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.start-screen\s*\{[^}]*gap:\s*1\.25rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.story-card\s*\{[^}]*min-height:\s*auto;[^}]*padding:\s*1\.5rem 1\.25rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.intro\s*\{[^}]*margin-top:\s*0\.75rem;[^}]*font-size:\s*1\.1rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.story-meta\s*\{[^}]*margin-bottom:\s*0\.75rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.story-description\s*\{[^}]*margin-top:\s*1rem;[^}]*font-size:\s*1\.05rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.story-card button\s*\{[^}]*margin-top:\s*1\.25rem;/s,
+  );
 });
 
 it('starts, saves, resumes and returns from the private story', async () => {
@@ -92,6 +121,38 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect(toggleAction.classList.contains('play-header-action')).toBe(true);
   expect(backAction.classList.contains('play-header-action')).toBe(true);
   expect(actions.querySelector('form')).toBeNull();
+  const narrowStyle = style.slice(
+    style.indexOf('@media (max-width: 28rem)'),
+    style.indexOf('@media (prefers-reduced-motion: reduce)'),
+  );
+  expect(get('.play-title').nextElementSibling).toBe(get('.play-masthead'));
+  expect(get('.play-history > h2').compareDocumentPosition(
+    get('.play-command'),
+  ) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  expect(narrowStyle).toMatch(
+    /\.play-title\s*\{[^}]*margin-bottom:\s*0;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-masthead\s*\{[^}]*gap:\s*0\.25rem 0\.5rem;[^}]*margin:\s*0\.5rem 0 0\.75rem;[^}]*padding:\s*0\.4rem 0;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-header-actions\s*\{[^}]*gap:\s*0\.4rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-workspace\s*\{[^}]*padding-block:\s*0\.85rem 1rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-history > h2\s*\{[^}]*margin-top:\s*0\.5rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-command\s*\{[^}]*gap:\s*0\.45rem;[^}]*margin:\s*0\.65rem -0\.1rem;[^}]*padding:\s*0\.75rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-narration\s*\{[^}]*font-size:\s*1rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-command input,\s*\.play-command button\s*\{[^}]*min-height:\s*2\.75rem;/s,
+  );
   expect(style).toMatch(
     /\.play-header-actions\s*\{[^}]*align-items:\s*center;[^}]*justify-content:\s*flex-end;/s,
   );
