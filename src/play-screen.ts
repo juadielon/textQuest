@@ -375,7 +375,19 @@ export function renderPlayScreen(
       : undefined;
     const conversationTopic = chooseTopic && conversationPerson
       ? availableConversationTopics(world, state, conversationPerson.id).find((topic) =>
-        [topic.label, ...(topic.aliases ?? [])].some((label) =>
+        [
+          topic.label,
+          ...(topic.aliases ?? []),
+          hideUndiscoveredNames(
+            topic.label,
+            pack,
+            world,
+            state,
+            discoveredTargets(world, state),
+            knownPlacesByState.get(state) ?? currentPlaceTargets(state),
+            true,
+          ),
+        ].some((label) =>
           normaliseName(label) === normaliseName(chooseTopic)))
       : undefined;
     const playerCommand = conversationPerson && conversationTopic

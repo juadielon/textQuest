@@ -114,12 +114,13 @@ keeping the same responsible Character, proof and Objective. Conversation
 testimony appears only in the narration log. Older typed topic aliases still
 work, but
 the play log uses the authored spoiler-safe label while a hidden name is
-undiscovered. The independent first-player blind playtest completed the case
-from player-visible evidence and recorded a Revise result for visible topic
-selection and ending-prose friction. Its
+undiscovered. An automated first-player command-loop playtest completed the
+case from rendered, player-visible evidence and recorded a Revise result for
+visible topic selection and ending-prose friction. Its
 [spoiler-free record](docs/playtests/independent-first-player-2026-12-28.md)
-documents the run and follow-up fixes. Release acceptance still needs the
-required check with a real screen reader.
+documents the simulation and follow-up fixes. This does not replace the
+independent human acceptance playtest. Release acceptance still needs that
+human playtest and the required check with a real screen reader.
 The private crime-mystery source uses the same deterministic choice state for
 an investigation approach and the final treatment of its responsible
 Character. The approach and wrong or incomplete conclusions remain undoable,

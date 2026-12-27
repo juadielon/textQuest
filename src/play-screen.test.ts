@@ -43,6 +43,16 @@ function render(options: Parameters<typeof renderPlayScreen>[2] = {}): HTMLEleme
   return target;
 }
 
+function renderStory(
+  story: typeof privateCrimeMystery,
+  options: Parameters<typeof renderPlayScreen>[2] = {},
+): HTMLElement {
+  const target = document.createElement('main');
+  document.body.append(target);
+  renderPlayScreen(target, story, options);
+  return target;
+}
+
 function type(target: HTMLElement, command: string): void {
   const input = target.querySelector<HTMLInputElement>('#play-command')!;
   input.value = command;
@@ -608,6 +618,22 @@ describe('the private story play screen', () => {
     expect([...target.querySelectorAll('.play-conversation-topic')].map(
       ({ textContent }) => textContent,
     )).not.toContain('Tonight’s handover');
+  });
+
+  it('accepts choose with the displayed topic label when a name is hidden', () => {
+    const story = structuredClone(privateCrimeMystery);
+    const owen = story.pack.characters.find(({ id }) => id === 'owen-reed')!;
+    owen.placeId = 'reception';
+    owen.conversations![0].label = 'Ask about Nia Bell';
+    const target = renderStory(story);
+
+    type(target, 'talk to Owen Reed');
+    const button = target.querySelector<HTMLButtonElement>('.play-conversation-topic')!;
+    expect(button.textContent).not.toContain('Nia Bell');
+    type(target, `choose ${button.textContent}`);
+
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('“I moved the figures,” Owen says.');
   });
 
   it('replays the private story route, shows its ending and undoes the last turn', () => {
