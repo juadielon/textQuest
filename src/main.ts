@@ -126,7 +126,19 @@ if (app) {
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'play-header-action play-navigation';
-    back.textContent = 'Back to start';
+    back.setAttribute('aria-label', 'Back to start');
+    const backArrow = document.createElement('span');
+    backArrow.className = 'play-navigation-arrow';
+    backArrow.setAttribute('aria-hidden', 'true');
+    backArrow.textContent = '←';
+    const backLong = document.createElement('span');
+    backLong.className = 'play-navigation-long';
+    backLong.textContent = 'Back to start';
+    const backShort = document.createElement('span');
+    backShort.className = 'play-navigation-short';
+    backShort.textContent = 'Back';
+    backShort.setAttribute('aria-hidden', 'true');
+    back.append(backArrow, backLong, backShort);
     back.addEventListener('click', backToStart);
     const notice = document.createElement('p');
     notice.className = 'hint';
@@ -168,14 +180,27 @@ if (app) {
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.className = 'autosave-toggle play-header-action';
-      toggle.setAttribute('aria-pressed', String(autosaveEnabled));
-      toggle.textContent = autosaveEnabled ? 'Autosave on' : 'Autosave off';
+      toggle.setAttribute('role', 'switch');
+      const switchTrack = document.createElement('span');
+      switchTrack.className = 'autosave-switch';
+      switchTrack.setAttribute('aria-hidden', 'true');
+      const toggleLabel = document.createElement('span');
+      toggleLabel.className = 'autosave-label';
+      toggleLabel.textContent = 'Autosave';
+      const showAutosaveState = (): void => {
+        toggle.setAttribute('aria-checked', String(autosaveEnabled));
+        toggle.setAttribute(
+          'aria-label',
+          autosaveEnabled ? 'Autosave on' : 'Autosave off',
+        );
+      };
+      showAutosaveState();
+      toggle.append(switchTrack, toggleLabel);
       const saveStatus = saveForm.querySelector<HTMLElement>('#save-status')!;
       toggle.addEventListener('click', () => {
         autosaveEnabled = !autosaveEnabled;
         localStorage.setItem(autosaveKey, String(autosaveEnabled));
-        toggle.setAttribute('aria-pressed', String(autosaveEnabled));
-        toggle.textContent = autosaveEnabled ? 'Autosave on' : 'Autosave off';
+        showAutosaveState();
         if (autosaveEnabled) saveStatus.textContent = '';
         else saveStatus.textContent = '';
         if (autosaveEnabled) autosave?.();

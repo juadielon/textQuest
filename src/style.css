@@ -288,27 +288,83 @@ button:disabled {
 .play-header-actions {
   grid-column: 2 / -1;
   display: flex;
-  flex-wrap: wrap;
+  width: 100%;
+  flex-wrap: nowrap;
   gap: 0.6rem;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
 }
 
 .play-navigation {
+  display: inline-flex;
+  gap: 0.35rem;
   justify-self: end;
+  align-items: center;
   width: max-content;
   margin-inline-start: auto;
 }
 
 .play-header-action {
-  box-sizing: border-box;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   margin: 0;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid currentcolor;
+  padding: 0 0.25rem;
+  border: 0;
   border-radius: 0;
   font-size: 0.85rem;
   line-height: 1;
+}
+
+.play-header-action:hover:not(:disabled),
+.play-header-action:active:not(:disabled) {
+  background: transparent;
+  color: var(--signal);
+  box-shadow: none;
+}
+
+.autosave-toggle {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.autosave-switch {
+  position: relative;
+  width: 2rem;
+  height: 1.125rem;
+  flex: 0 0 auto;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.autosave-switch::after {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: currentcolor;
+  content: "";
+  transition: translate 140ms ease-out;
+}
+
+.autosave-toggle[aria-checked="true"] .autosave-switch::after {
+  translate: 0.875rem 0;
+}
+
+.autosave-toggle[aria-checked="true"] .autosave-switch {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+.play-navigation-long {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.play-navigation-short {
+  display: none;
 }
 
 .play-masthead > .hint,
@@ -577,6 +633,10 @@ button:disabled {
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
   font-size: 1.25rem;
   font-weight: 700;
+}
+
+.play-command-label-short {
+  display: none;
 }
 
 .play-command-hint {
@@ -1189,7 +1249,7 @@ input[type='file'] {
 
   .play-header-actions {
     grid-column: 1 / -1;
-    justify-content: flex-end;
+    justify-content: space-between;
   }
 
   .play-workspace {
@@ -1242,6 +1302,10 @@ input[type='file'] {
     padding: 1.5rem 1.25rem;
   }
 
+  .story-card::after {
+    content: none;
+  }
+
   .story-card h2 {
     font-size: clamp(2.35rem, 13vw, 3.5rem);
   }
@@ -1265,27 +1329,66 @@ input[type='file'] {
 
   .play-masthead {
     gap: 0.25rem 0.5rem;
-    margin: 0.5rem 0 0.75rem;
-    padding: 0.4rem 0;
+    margin: 0.35rem 0 0.25rem;
+    padding: 0.2rem 0;
+    border-bottom: 0;
   }
 
   .play-header-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: space-between;
     gap: 0.4rem;
   }
 
+  .play-navigation-long {
+    display: none;
+  }
+
+  .play-navigation-short {
+    display: inline;
+  }
+
   .play-workspace {
-    padding-block: 0.85rem 1rem;
+    padding-block: 0.25rem 0.75rem;
+  }
+
+  .play-history {
+    margin-top: 0.25rem;
+    padding-top: 0;
   }
 
   .play-history > h2 {
-    margin-top: 0.5rem;
+    margin-top: 0.15rem;
   }
 
   .play-command {
-    gap: 0.45rem;
-    grid-template-columns: 1fr;
-    margin: 0.65rem -0.1rem;
-    padding: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.5rem;
+    margin: 0.4rem -0.1rem 0.5rem;
+    padding: 0.5rem;
+  }
+
+  .play-command-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .play-command-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .play-narration {
@@ -1297,15 +1400,15 @@ input[type='file'] {
     min-height: 2.75rem;
   }
 
-  .play-command input,
-  .play-command button,
-  .play-command label,
-  .play-command-hint {
+  .play-command input {
     grid-column: 1;
+    grid-row: 1;
   }
 
   .play-command button {
-    width: 100%;
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
   }
 
 }

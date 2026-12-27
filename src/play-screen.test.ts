@@ -63,8 +63,7 @@ describe('the private story play screen', () => {
 
     expect(target.querySelector('.play-turn-marker')?.textContent)
       .toBe('Control room');
-    expect(target.querySelector('.play-recovery-drawer > p')?.textContent)
-      .toBe('Turns taken: 1');
+    expect(target.querySelector('.play-recovery-drawer')).toBeNull();
     expect(target.querySelector('.play-typed')?.textContent)
       .toBe('> go Control room');
     expect(target.querySelector('[aria-live="polite"]')?.textContent)
@@ -89,6 +88,8 @@ describe('the private story play screen', () => {
       .toBe('Give a command');
     expect(target.querySelector('.play-command-hint')?.textContent)
       .toContain('Type look');
+    expect(target.textContent).not.toContain('Recovery points');
+    expect(target.querySelector('.play-restore-recovery')).toBeNull();
     expect(target.querySelector('#play-response')?.getAttribute('role'))
       .toBe('status');
   });
@@ -190,13 +191,14 @@ describe('the private story play screen', () => {
       '.play-field-notes details',
     )];
 
-    expect(drawers).toHaveLength(3);
+    expect(drawers).toHaveLength(2);
     expect(drawers.every((item) =>
       item.querySelector('summary')?.textContent?.trim())).toBe(true);
     expect(target.querySelector<HTMLDetailsElement>('.play-evidence-drawer')?.hidden)
       .toBe(true);
     expect(target.querySelector<HTMLDetailsElement>('.play-map-drawer')?.hidden)
       .toBe(false);
+    expect(target.querySelector('.play-recovery-drawer')).toBeNull();
   });
 
   it('offers accessible read controls only for carried items and discovered evidence', () => {
@@ -609,6 +611,7 @@ describe('the private story play screen', () => {
     const restore = target.querySelector<HTMLButtonElement>('.play-restore-recovery');
 
     expect(restore).not.toBeNull();
+    expect(target.querySelector('.play-recovery-drawer')).not.toBeNull();
     expect(restore?.textContent).toBe('Restore latest recovery point');
     expect(target.querySelector('.play-recovery')?.textContent)
       .toContain('Let Nia hear the complete case');
@@ -637,8 +640,7 @@ describe('the private story play screen', () => {
     expect(correction).not.toContain('Recorded voice note');
     expect(target.querySelector<HTMLInputElement>('#play-command')?.value)
       .toBe('take Recorded voice note');
-    expect(target.querySelector('.play-recovery-drawer > p')?.textContent)
-      .toBe('Turns taken: 0');
+    expect(target.querySelector('.play-recovery-drawer')).toBeNull();
   });
 
   it('blocks play after the private story reaches the save command limit', () => {

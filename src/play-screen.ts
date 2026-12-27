@@ -171,8 +171,13 @@ export function renderPlayScreen(
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.maxLength = MAX_COMMAND_LENGTH;
+  input.placeholder = 'Type a command';
   input.setAttribute('aria-describedby', announcer.id);
-  const label = element('label', undefined, 'What do you do?');
+  const labelLong = element('span', 'play-command-label-long', 'What do you do?');
+  const labelShort = element('span', 'play-command-label-short', 'Command');
+  labelShort.setAttribute('aria-hidden', 'true');
+  const label = element('label', 'play-command-label', labelLong, labelShort);
+  label.setAttribute('aria-label', 'What do you do?');
   label.htmlFor = input.id;
   const commandHint = element('p', 'play-command-hint',
     'Type look to inspect a place, or name a visible action.');
@@ -205,7 +210,7 @@ export function renderPlayScreen(
   const evidenceDrawer = drawer('Evidence notebook', 'play-evidence-drawer', clues);
   const recoveryDrawer = drawer('Recovery', 'play-recovery-drawer', turns, recovery);
   const mapDrawer = drawer('Places', 'play-map-drawer', map);
-  const sidebar = element('section', 'play-sidebar', evidenceDrawer, recoveryDrawer);
+  const sidebar = element('section', 'play-sidebar', evidenceDrawer);
   sidebar.setAttribute('aria-label', 'Evidence and progress');
   const fieldNotes = element('aside', 'play-field-notes', sidebar, mapDrawer);
   fieldNotes.setAttribute('aria-label', 'Field notes');
@@ -316,15 +321,17 @@ export function renderPlayScreen(
       : [element('li', undefined, 'No evidence found yet.')]));
     evidenceDrawer.hidden = !state.itemsHeld.includes('evidence-notebook');
     turns.textContent = `Turns taken: ${view.turns}`;
-    recovery.hidden = !state.recoveryPoints.length;
-    recoveryDrawer.open = state.recoveryPoints.length > 0;
+    if (state.recoveryPoints.length) {
+      if (!recoveryDrawer.isConnected) sidebar.append(recoveryDrawer);
+      recoveryDrawer.open = true;
+    } else {
+      recoveryDrawer.remove();
+    }
     recoveryHistory.replaceChildren(...state.recoveryPoints.map((point) =>
       element('li', undefined,
         `Point ${point.id}: before “${point.label}” at ${point.turns} `
         + `${point.turns === 1 ? 'turn' : 'turns'}.`)));
-    restore.disabled = !state.recoveryPoints.length;
-    if (state.recoveryPoints.length) restore.setAttribute('aria-describedby', recoveryHistory.id);
-    else restore.removeAttribute('aria-describedby');
+    restore.setAttribute('aria-describedby', recoveryHistory.id);
     ending.hidden = !view.ended && !view.failed;
     endingText.textContent = view.failed
       ? 'This choice ended the current path. Restore your latest recovery point to keep playing.'

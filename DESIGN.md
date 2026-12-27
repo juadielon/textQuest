@@ -65,7 +65,12 @@ response happened as its deterministic marker; no wall clock or numeric
 countdown competes with the story.
 The command strip sits directly above the stream and remains sticky there, so
 the latest response and next command stay within reach on desktop and narrow
-screens. Authored exit guidance is a separate plain paragraph from the room
+screens. On mobile it becomes a compact single-row control with the visible
+label removed, a `Type a command` placeholder, a flexible input and 44px Go
+action. The label remains linked and available to assistive technology.
+Helper copy becomes visually hidden while the full input description remains
+available. The outer spacing and masthead transition are kept tight so
+receiving-room prose arrives quickly. Authored exit guidance is a separate plain paragraph from the room
 prose. Conversation controls remain inside the relevant current-state area, in
 a clearly labelled topic group.
 
@@ -75,7 +80,9 @@ without a Things panel. The supporting regions use
 compact headings and do not acquire card-like emphasis. On narrow screens they
 follow the reading stream and can be scanned without interrupting it.
 
-Evidence, recovery and the map use labelled native drawers. People and visible
+Evidence, recovery and the map use labelled native drawers. Recovery is
+conditional: its drawer, history and restore action are absent from the DOM
+until an authored irreversible choice creates a recovery point. People and visible
 room objects stay in authored arrival and `look` narration rather than duplicate
 catalogue panels. Empty drawers stay out of view. The Evidence notebook drawer
 appears after the player takes the physical notebook. It shows only discovered
@@ -114,11 +121,14 @@ field or Save adventure action. **Your saves** owns naming and save management.
 The only normal autosave copy is the on/off control; save text appears only
 for a real error.
 The metadata band is one tight row: Story, Genre and Length at left, automatic
-save status and Back to start as directly aligned sibling buttons at right,
-with the progress note immediately below. They share exact sizing, border and
-type rules and wrap only when the narrow screen needs it. The history heading
-follows without a separate spacer or static scene band; supporting drawers align
-at the top of the content grid instead of stretching the reading column.
+save status and Back to start as directly aligned siblings at right, with the
+progress note immediately below. Autosave is a compact labelled switch and
+Back to start is a text action. Both keep a 44px touch area without large
+bordered button boxes. A shared single-line row places Autosave at the left and
+Back to start at the right; at 320px the navigation label shortens visually to
+Back while its accessible name stays Back to start. The history heading follows
+without a separate spacer or static scene band; supporting drawers align at the
+top of the content grid instead of stretching the reading column.
 The saves screen is a ruled ledger rather than a card grid. Import appears as
 one compact transfer section; each save presents its name, metadata, times and
 actions in a consistent reading row. Empty, unreadable, confirmation and error
@@ -149,6 +159,8 @@ Motion is limited to one story-card unfold and respects reduced-motion.
 
 - Narrow screens preserve this order: one chronological scene/history stream,
   the sticky command control, then supporting material.
+- At the narrowest start-screen breakpoint, the case-file decoration is hidden
+  after the card becomes height-auto, so it cannot cover the Start story action.
 - Wide screens give the primary reading sheet more than twice the supporting
   width.
 - Inputs have visible labels and status descriptions.

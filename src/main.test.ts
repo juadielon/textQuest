@@ -87,6 +87,9 @@ it('mounts the private story catalogue and focuses its heading', () => {
     /\.story-card\s*\{[^}]*min-height:\s*auto;[^}]*padding:\s*1\.5rem 1\.25rem;/s,
   );
   expect(narrowStyle).toMatch(
+    /\.story-card::after\s*\{[^}]*content:\s*none;/s,
+  );
+  expect(narrowStyle).toMatch(
     /\.intro\s*\{[^}]*margin-top:\s*0\.75rem;[^}]*font-size:\s*1\.1rem;/s,
   );
   expect(narrowStyle).toMatch(
@@ -108,7 +111,9 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect(app.querySelectorAll('h1')).toHaveLength(1);
   expect(get('.play-workspace').getAttribute('aria-labelledby'))
     .toBe(get('.play-history > h2').id);
-  expect(get('.play-navigation').textContent).toBe('Back to start');
+  expect(get('.play-navigation').getAttribute('aria-label')).toBe(
+    'Back to start',
+  );
   expect(get('.play-story-details').compareDocumentPosition(
     get('.play-navigation'),
   ) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
@@ -133,19 +138,34 @@ it('starts, saves, resumes and returns from the private story', async () => {
     /\.play-title\s*\{[^}]*margin-bottom:\s*0;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-masthead\s*\{[^}]*gap:\s*0\.25rem 0\.5rem;[^}]*margin:\s*0\.5rem 0 0\.75rem;[^}]*padding:\s*0\.4rem 0;/s,
+    /\.play-masthead\s*\{[^}]*gap:\s*0\.25rem 0\.5rem;[^}]*margin:\s*0\.35rem 0 0\.25rem;[^}]*padding:\s*0\.2rem 0;[^}]*border-bottom:\s*0;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-header-actions\s*\{[^}]*gap:\s*0\.4rem;/s,
+    /\.play-header-actions\s*\{[^}]*width:\s*100%;[^}]*flex-wrap:\s*nowrap;[^}]*justify-content:\s*space-between;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-workspace\s*\{[^}]*padding-block:\s*0\.85rem 1rem;/s,
+    /\.play-workspace\s*\{[^}]*padding-block:\s*0\.25rem 0\.75rem;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-history > h2\s*\{[^}]*margin-top:\s*0\.5rem;/s,
+    /\.play-history\s*\{[^}]*margin-top:\s*0\.25rem;[^}]*padding-top:\s*0;/s,
   );
   expect(narrowStyle).toMatch(
-    /\.play-command\s*\{[^}]*gap:\s*0\.45rem;[^}]*margin:\s*0\.65rem -0\.1rem;[^}]*padding:\s*0\.75rem;/s,
+    /\.play-history > h2\s*\{[^}]*margin-top:\s*0\.15rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-command\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto;[^}]*gap:\s*0\.35rem 0\.5rem;[^}]*margin:\s*0\.4rem -0\.1rem 0\.5rem;[^}]*padding:\s*0\.5rem;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-command-label\s*\{[^}]*position:\s*absolute;[^}]*width:\s*1px;[^}]*height:\s*1px;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-command input\s*\{[^}]*grid-column:\s*1;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-command button\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*1;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-command-hint\s*\{[^}]*position:\s*absolute;[^}]*width:\s*1px;/s,
   );
   expect(narrowStyle).toMatch(
     /\.play-narration\s*\{[^}]*font-size:\s*1rem;/s,
@@ -154,19 +174,32 @@ it('starts, saves, resumes and returns from the private story', async () => {
     /\.play-command input,\s*\.play-command button\s*\{[^}]*min-height:\s*2\.75rem;/s,
   );
   expect(style).toMatch(
-    /\.play-header-actions\s*\{[^}]*align-items:\s*center;[^}]*justify-content:\s*flex-end;/s,
+    /\.play-header-actions\s*\{[^}]*align-items:\s*center;[^}]*justify-content:\s*space-between;/s,
   );
   expect(style).toMatch(
-    /\.play-header-action\s*\{[^}]*box-sizing:\s*border-box;[^}]*min-height:\s*2\.5rem;[^}]*padding:\s*0\.45rem 0\.75rem;[^}]*border:\s*1px solid currentcolor;[^}]*border-radius:\s*0;[^}]*font-size:\s*0\.85rem;[^}]*line-height:\s*1;/s,
+    /\.play-header-action\s*\{[^}]*min-height:\s*2\.75rem;[^}]*padding:\s*0 0\.25rem;[^}]*border:\s*0;[^}]*font-size:\s*0\.85rem;[^}]*line-height:\s*1;/s,
+  );
+  expect(style).toMatch(
+    /\.autosave-switch\s*\{[^}]*width:\s*2rem;[^}]*height:\s*1\.125rem;[^}]*border-radius:\s*999px;/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-navigation-long\s*\{\s*display:\s*none;\s*\}/s,
+  );
+  expect(narrowStyle).toMatch(
+    /\.play-navigation-short\s*\{\s*display:\s*inline;\s*\}/s,
   );
   expect(style).toMatch(
     /\.play-masthead\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto auto;[^}]*gap:\s*0\.35rem 1rem;[^}]*margin:\s*0\.75rem 0 1rem;[^}]*padding:\s*0\.55rem 0;/s,
   );
   const toggle = toggleAction;
-  expect(toggle.textContent).toBe('Autosave on');
-  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  expect(toggle.getAttribute('role')).toBe('switch');
+  expect(toggle.getAttribute('aria-checked')).toBe('true');
+  expect(toggle.getAttribute('aria-label')).toBe('Autosave on');
+  expect(toggle.querySelector('.autosave-switch')).not.toBeNull();
+  expect(toggle.querySelector('.autosave-label')?.textContent).toBe('Autosave');
   toggle.click();
-  expect(toggle.textContent).toBe('Autosave off');
+  expect(toggle.getAttribute('aria-checked')).toBe('false');
+  expect(toggle.getAttribute('aria-label')).toBe('Autosave off');
   expect(localStorage.getItem('textquest:autosave-enabled')).toBe('false');
   toggle.click();
   expect(style).toMatch(
@@ -175,12 +208,22 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect(get('.play-workspace').getAttribute('role')).toBe('region');
   expect(get<HTMLFormElement>('.play-command').getAttribute('aria-label'))
     .toBe('Give a command');
+  expect(get('.play-command-label').getAttribute('aria-label'))
+    .toBe('What do you do?');
+  expect(get<HTMLLabelElement>('.play-command-label').htmlFor)
+    .toBe('play-command');
+  expect(get('.play-command-label-long').textContent).toBe('What do you do?');
+  expect(get('.play-command-label-short').textContent).toBe('Command');
+  expect(get<HTMLInputElement>('#play-command').placeholder)
+    .toBe('Type a command');
   expect(get('#play-response').getAttribute('role')).toBe('status');
   expect(get('.play-command-hint').textContent).toContain('look');
+  expect(app.querySelector('.play-recovery-drawer')).toBeNull();
+  expect(app.textContent).not.toContain('Recovery points');
   expect(document.activeElement).toBe(get('h1'));
   type('go Control room');
   expect(get('.play-turn-marker').textContent).toBe('Control room');
-  expect(get('.play-recovery-drawer > p').textContent).toBe('Turns taken: 1');
+  expect(app.querySelector('.play-recovery-drawer')).toBeNull();
 
   await vi.waitFor(() =>
     expect(get('#save-status').textContent).toBe(''));
@@ -209,7 +252,7 @@ it('starts, saves, resumes and returns from the private story', async () => {
 
   expect(get('h1').textContent).toBe(privateCrimeMystery.metadata.title);
   expect(get('.play-turn-marker').textContent).toBe('Control room');
-  expect(get('.play-recovery-drawer > p').textContent).toBe('Turns taken: 1');
+  expect(app.querySelector('.play-recovery-drawer')).toBeNull();
   expect([...app.querySelectorAll('.play-typed')].map(
     (node) => node.textContent,
   )).toEqual(['> go Control room']);
@@ -247,7 +290,7 @@ it('autosaves accepted commands with the private story and keeps undo replayable
   ).click();
 
   expect(get('.play-turn-marker').textContent).toBe('Receiving room');
-  expect(get('.play-recovery-drawer > p').textContent).toBe('Turns taken: 0');
+  expect(app.querySelector('.play-recovery-drawer')).toBeNull();
 });
 
 it('does not autosave a failed command', async () => {
