@@ -28,6 +28,10 @@ export interface Item {
   readonly id: string;
   /** Where the item starts. Leave it out if only a puzzle step gives it. */
   readonly placeId?: string;
+  /** False when the visible object is fixed in the world and cannot be carried. */
+  readonly carryable?: false;
+  /** Clues made readable by inspecting this item in place or while carrying it. */
+  readonly revealClueIds?: readonly string[];
 }
 
 /** A piece of information that helps solve a puzzle. */
@@ -36,6 +40,8 @@ export interface Clue {
   readonly id: string;
   /** Where the clue is found. Leave it out if only a puzzle step reveals it. */
   readonly placeId?: string;
+  /** True when a physical record must be explicitly examined or read. */
+  readonly requiresExamination?: true;
 }
 
 /** What must be true before something can happen. Every listed ID is required. */

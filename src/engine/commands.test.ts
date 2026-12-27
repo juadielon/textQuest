@@ -490,7 +490,7 @@ describe('parseCommand', () => {
     expect(parseCommand('take guide', sameNames)).toEqual({
       ok: false,
       problem: 'ambiguous',
-      message: 'Which one do you mean? Guide (item: first-guide), Guide (item: second-guide).',
+      message: 'Which one do you mean? Guide (first), Guide (another).',
       options: sameNames,
     });
   });

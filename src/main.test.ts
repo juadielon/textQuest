@@ -72,10 +72,12 @@ it('starts, saves, resumes and returns from the private story', async () => {
   get<HTMLButtonElement>('[data-start-story]').click();
 
   expect(get('h1').textContent).toBe(privateCrimeMystery.metadata.title);
-  expect(get('.play-place-name').textContent).toBe('Receiving room');
+  expect(get('.play-turn-marker').textContent).toBe('Receiving room');
   expect(app.querySelectorAll('h1')).toHaveLength(1);
   expect(get('.play-workspace').getAttribute('aria-labelledby'))
-    .toBe(get('.play-place > h2').id);
+    .toBe(get('.play-history > h2').id);
+  expect(get('.play-navigation').getAttribute('aria-label')).toBe('Play navigation');
+  expect(get('.play-navigation button').textContent).toBe('Back to start');
   expect(get('.play-workspace').getAttribute('role')).toBe('region');
   expect(get<HTMLFormElement>('.play-command').getAttribute('aria-label'))
     .toBe('Give a command');
@@ -83,7 +85,7 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect(get('.play-command-hint').textContent).toContain('look');
   expect(document.activeElement).toBe(get('h1'));
   type('go Control room');
-  expect(get('.play-place-name').textContent).toBe('Control room');
+  expect(get('.play-turn-marker').textContent).toBe('Control room');
   expect(get('.play-recovery-drawer > p').textContent).toBe('Turns taken: 1');
 
   get<HTMLInputElement>('#save-name').value = 'Night check';
@@ -111,7 +113,7 @@ it('starts, saves, resumes and returns from the private story', async () => {
   get<HTMLButtonElement>('button[aria-label="Resume: Night check"]').click();
 
   expect(get('h1').textContent).toBe(privateCrimeMystery.metadata.title);
-  expect(get('.play-place-name').textContent).toBe('Control room');
+  expect(get('.play-turn-marker').textContent).toBe('Control room');
   expect(get('.play-recovery-drawer > p').textContent).toBe('Turns taken: 1');
   expect([...app.querySelectorAll('.play-typed')].map(
     (node) => node.textContent,
@@ -147,7 +149,7 @@ it('autosaves accepted commands with the private story and keeps undo replayable
     `button[aria-label="Resume: ${privateCrimeMystery.metadata.title}"]`,
   ).click();
 
-  expect(get('.play-place-name').textContent).toBe('Receiving room');
+  expect(get('.play-turn-marker').textContent).toBe('Receiving room');
   expect(get('.play-recovery-drawer > p').textContent).toBe('Turns taken: 0');
 });
 
@@ -175,7 +177,7 @@ it('shows autosave storage errors and lets the player continue', async () => {
 
   await vi.waitFor(() => expect(get('#save-status').textContent)
     .toContain('no room left for saves'));
-  expect(get('.play-place-name').textContent).toBe('Control room');
+  expect(get('.play-turn-marker').textContent).toBe('Control room');
   expect(readySaves()).toHaveLength(0);
 
   write.mockRestore();
@@ -204,7 +206,7 @@ it('does not overwrite a run changed in another tab', async () => {
   await vi.waitFor(() => expect(get('#save-status').textContent)
     .toContain('not overwritten'));
   expect(store.load(entry.id)).toEqual(otherRun);
-  expect(get('.play-place-name').textContent).toBe('Receiving room');
+  expect(get('.play-turn-marker').textContent).toBe('Receiving room');
 
   type('go Control room');
   await vi.waitFor(() => expect(readySaves()).toHaveLength(2));

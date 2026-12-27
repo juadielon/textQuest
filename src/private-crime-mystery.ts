@@ -20,10 +20,11 @@ const pack = {
         id: 'night-desk',
         name: 'Night desk',
         aliases: ['desk'],
-        description: 'A log book has been pulled open at tonight’s handover. The ink is still damp.',
+        description: 'The Duty log is open at tonight’s handover. The ink is still damp. Read the Duty log to record its entry.',
       }, {
         id: 'duty-log-on-desk',
         name: 'Duty log',
+        aliases: ['log book'],
         description: 'The open log is signed at the night desk and ready to examine.',
         nonCarryReason: 'The Duty log stays at the night desk, so you read it here instead of carrying it away.',
         revealClueId: 'duty-log-record',
@@ -32,7 +33,7 @@ const pack = {
     {
       id: 'control-room',
       name: 'Control room',
-      description: ['The silent console is lit by one amber lamp. A magnetic tape turns with no one behind the microphone.'],
+      description: ['The silent console is lit by one amber lamp. A fixed Transmission log rests under the source meter, and a magnetic tape turns with no one behind the microphone. Nia Bell stands beside the console. Open doors lead to the Receiving room and Staff room.'],
       descriptionVariants: [{
         conditions: { cluesRevealed: ['playback-marker'] },
         text: ['The amber lamp now feels accusatory. The console is not live; it is a machine repeating a careful delay.'],
@@ -42,24 +43,13 @@ const pack = {
         name: 'Console clock',
         aliases: ['clock'],
         description: 'The clock above the meters stopped at 21:11. The transmission log continued for another nine minutes.',
-      }, {
-        id: 'console-printout',
-        name: 'Console printout',
-        description: 'A machine-source printout is kept beside the transmission log.',
-        revealClueId: 'console-printout-record',
-        nonCarryReason: 'The console printout stays with the station records, so you read it here.',
-      }, {
-        id: 'rebroadcast-slip',
-        name: 'Rebroadcast slip',
-        description: 'A timing slip is kept beside the transmission log.',
-        revealClueId: 'rebroadcast-slip-record',
-        nonCarryReason: 'The rebroadcast slip stays with the station records, so you read it here.',
+        revealClueId: 'console-clock-record',
       }],
     },
     {
       id: 'tape-archive',
       name: 'Tape archive',
-      description: ['Metal shelves fill the soundproof room. One gap interrupts the numbered master tapes.'],
+      description: ['Metal shelves fill the soundproof room. A listening machine waits beside a gap in the numbered master tapes and a Recorded voice note sits by the reel. Mara Fen watches from the aisle. The open door leads to the Receiving room.'],
       descriptionVariants: [{
         conditions: { cluesRevealed: ['voice-print'] },
         text: ['The empty shelf and the listening machine no longer read as untidiness. Someone wanted one voice preserved and another silenced.'],
@@ -74,7 +64,7 @@ const pack = {
     {
       id: 'station-office',
       name: 'Station office',
-      description: ['A locked filing drawer stands open. Rainwater darkens an unposted accounts sheet on the desk.'],
+      description: ['A locked filing drawer stands open. Rainwater darkens an unposted Royalty sheet on the desk, beside a Bank advice, an Original approval copy and a Rights docket. Owen Reed stands over the drawer. Open doors lead to the Receiving room and Interview room.'],
       descriptionVariants: [{
         conditions: { cluesRevealed: ['forged-payments'] },
         text: ['The open drawer now looks less like a burglary and more like a warning that arrived too late.'],
@@ -83,7 +73,7 @@ const pack = {
     {
       id: 'staff-room',
       name: 'Staff room',
-      description: ['Cold mugs and a half-packed bag occupy the table. A green work coat hangs beside the door.'],
+      description: ['Cold mugs and a half-packed bag occupy the table. A green work coat hangs beside the door; a Service key tag, locker photograph and small laundry fibre envelope lie nearby. Edie Moss dries her work shoes beside the heater. Doors lead to the Control room and Transmitter walk.'],
       details: [{
         id: 'green-coat',
         name: 'Green work coat',
@@ -94,7 +84,7 @@ const pack = {
     {
       id: 'transmitter-walk',
       name: 'Transmitter walk',
-      description: ['The cliff path is slick under the mast lights. A snapped railing points towards the black water below.'],
+      description: ['The cliff path is slick under the mast lights. A snapped railing points towards the black water below. A Broken watch, mast clock photograph, door sensor card and Green thread are visible near the rail. Ivo Hart waits at the damaged section. Paths lead to the Staff room and Interview room.'],
       descriptionVariants: [{
         conditions: { cluesRevealed: ['route-evidence'] },
         text: ['The route from the station is clear now. The damage at the rail was not the end of a chase; it was the setting for one.'],
@@ -109,7 +99,7 @@ const pack = {
     {
       id: 'interview-room',
       name: 'Interview room',
-      description: ['A plain table faces five empty chairs. Every answer from the station has led here.'],
+      description: ['A plain table faces five empty chairs. Every answer from the station has led here. Ways lead to the Station office and Transmitter walk.'],
       descriptionVariants: [
         {
           conditions: { stepsDone: ['hear-nia-first'] },
@@ -303,8 +293,10 @@ const pack = {
   items: [
     {
       id: 'transmission-log', placeId: 'control-room', name: 'Transmission log',
-      description: ['A timed list of tonight’s live and recorded feeds, with a console printout and rebroadcast slip kept beside it.'],
-      reading: ['21:20 — Final bulletin. Source: reel 7. Mode: playback.'],
+      description: ['A fixed transmission ledger with a console printout and rebroadcast slip attached behind the latest page.'],
+      reading: ['21:20:00 — Final bulletin. Source: reel 7. Mode: playback. Operator: Nia Bell.'],
+      carryable: false,
+      nonCarryReason: 'The Transmission log is fixed to the console, so you read and inspect it here.',
       revealClueIds: ['console-printout-record', 'rebroadcast-slip-record'],
     },
     {
@@ -329,7 +321,7 @@ const pack = {
       name: 'Evidence notebook',
       description: ['A ruled notebook for keeping discovered records and established facts together.'],
       reading: [
-        'The notebook is used by the Evidence notebook panel to keep discovered records and established facts together while you carry it.',
+        'The cloth cover reads “Evidence”. The pages inside are blank; discovered records appear in the Evidence notebook panel while you carry it.',
       ],
     },
   ],
@@ -341,6 +333,7 @@ const pack = {
     { id: 'fabric-link', name: 'A torn green cuff', text: ['The thread at the rail came from the green work coat used that night.'], discoveryText: ['The torn fibre and coat record point to the same issued coat.'] },
     { id: 'voice-print', name: 'The final recording', text: ['Elias recorded a warning before the broadcast and named the person he feared.'], discoveryText: ['The voice note preserves what Elias expected to confront after the show.'] },
     { id: 'console-check', name: 'The second console trail', text: ['The machine independently confirms that the final speech was prerecorded.'] },
+    { id: 'console-clock-record', placeId: 'control-room', name: 'Console clock record', text: ['Console clock photograph: 21:11:36. The clock display stopped while the log shows final playback at 21:20:00.'] },
     { id: 'clock-check', name: 'The clock discrepancy', text: ['The stopped console clock agrees with the watch and contradicts the live claim.'] },
     { id: 'accounts-check', name: 'The approval discrepancy', text: ['The clean approval copy proves the amendment was deliberate.'] },
     { id: 'key-check', name: 'The signed key route', text: ['Edie’s log independently records who could reach the walk.'] },
@@ -348,38 +341,38 @@ const pack = {
     { id: 'slate-check', name: 'The rehearsal slate', text: ['The tape was prepared before Elias went to the transmitter walk.'] },
     { id: 'weak-suspect', name: 'A weak accusation', text: ['Accusing the journalist leaves the place, method and false alibi unexplained. Keep investigating.'] },
     { id: 'incomplete-account', name: 'An incomplete account', text: ['Knowing why the death happened is not yet proof of who caused it or how the scene was arranged. Keep investigating.'] },
-    { id: 'broken-watch-record', placeId: 'transmitter-walk', name: 'Broken watch', text: ['Elias’s watch stopped at 21:11. Rain has not altered the hands.'] },
-    { id: 'original-approval-record', placeId: 'station-office', name: 'Original approval copy', text: ['The clean original approval is hidden beneath the in-tray.'] },
-    { id: 'issued-coat-record', placeId: 'staff-room', name: 'Issued work coat', text: ['A green station coat has a narrow fray in the right cuff.'] },
-    { id: 'coat-label-record', placeId: 'staff-room', name: 'Coat label', text: ['The stitched coat label names Nia Bell.'] },
-    { id: 'clock-photo-record', placeId: 'transmitter-walk', name: 'Mast clock photograph', text: ['A security photograph fixes the mast clock during the missing interval.'] },
-    { id: 'rights-docket-record', placeId: 'station-office', name: 'Rights docket record', text: ['A separate payment docket names the approved rights account.'] },
-    { id: 'door-sensor-record', placeId: 'transmitter-walk', name: 'Door sensor record', text: ['The service gate sensor records the route opened during the missing interval.'] },
-    { id: 'laundry-fibre-record', placeId: 'staff-room', name: 'Laundry fibre', text: ['A matching green fibre remained in the machine after the issued coat was cleaned.'] },
-    { id: 'console-printout-record', placeId: 'control-room', name: 'Console printout', sourceName: 'Transmission records', text: ['A machine-source strip independently marks the final speech as recorded.'] },
-    { id: 'rebroadcast-slip-record', placeId: 'control-room', name: 'Rebroadcast slip', sourceName: 'Transmission records', text: ['A second timestamp record fixes when the final speech was sent.'] },
-    { id: 'bank-advice-record', placeId: 'station-office', name: 'Bank advice', text: ['A bank notice names the account that received the diverted payment.'] },
+    { id: 'broken-watch-record', placeId: 'transmitter-walk', name: 'Broken watch', text: ['Elias Rook’s watch: stopped 21:11:36. No water crossed the cracked crystal; the hands remain dry. Engraved initials: ER.'] },
+    { id: 'original-approval-record', placeId: 'station-office', name: 'Original approval copy', text: ['Form RP-18 / 14 November. Pay £4,200 to Station Broadcast Trust, account TBT-8841. Approved 14:06 by Owen Reed. Carbon copy; no pasted amendment.'] },
+    { id: 'issued-coat-record', placeId: 'staff-room', name: 'Issued work coat', text: ['Station issue B12: green work coat, right cuff cut 6 mm along the outer seam. Wet stone dust remains inside the cuff.'] },
+    { id: 'coat-label-record', placeId: 'staff-room', name: 'Coat label', text: ['Coat B12 issue label: issued to ', { kind: 'character', id: 'nia-bell' }, ' at 18:30; role: producer.'] },
+    { id: 'clock-photo-record', placeId: 'transmitter-walk', name: 'Mast clock photograph', text: ['Security frame 18, captured 21:18:06. The mast clock in frame reads 21:18; the service gate is open.'] },
+    { id: 'rights-docket-record', placeId: 'station-office', name: 'Rights docket record', text: ['Rights docket R-112: £4,200 approved for Station Broadcast Trust, account TBT-8841, signed 14:06 by Owen Reed.'] },
+    { id: 'door-sensor-record', placeId: 'transmitter-walk', name: 'Door sensor record', text: ['Gate S3 / key 3 / OPEN 21:13:42 / CLOSE 21:16:05. Reader log: no other key event before 21:25.'] },
+    { id: 'laundry-fibre-record', placeId: 'staff-room', name: 'Laundry fibre', text: ['Laundry sack 3, coat B12, 19 November: green loop fibres 4 mm recovered from cuff seam; logged by E. Moss.'] },
+    { id: 'console-printout-record', name: 'Console printout', sourceName: 'Transmission log', text: ['Machine row 44 / 21:20:00 / reel 7 / PLAYBACK / operator N. Bell.'] },
+    { id: 'rebroadcast-slip-record', name: 'Rebroadcast slip', sourceName: 'Transmission log', text: ['REBROADCAST 21:20:00 from reel 7. Scheduled 21:19:52. Delay confirmed 00:08. Initials: NB.'] },
+    { id: 'bank-advice-record', placeId: 'station-office', name: 'Bank advice', text: ['Marsh Bank remittance 7713: £4,200 paid 19 November to Northmast Holdings, account 4B-17. Payer: station rights reserve.'] },
     {
       id: 'duty-log-record', placeId: 'reception', name: 'Duty log',
       description: ['The signed station staff schedule records who carried the service kit.'],
       text: ['20:17 — Service key 3 issued to the station producer for a mast check. Night-desk counter-sign: E. Moss. Return time: blank.'],
     },
-    { id: 'locker-photo-record', placeId: 'staff-room', name: 'Locker photograph', text: ['A photograph shows the issued green coat in Nia Bell’s locker before the shift.'] },
-    { id: 'solicitor-letter-record', placeId: 'tape-archive', name: 'Solicitor’s letter', text: ['A sealed letter records the person Elias planned to name and why.'] },
+    { id: 'locker-photo-record', placeId: 'staff-room', name: 'Locker photograph', text: ['Shift photograph, 18:42: coat B12 hanging in locker 7. The locker tag reads “N. Bell”.'] },
+    { id: 'solicitor-letter-record', placeId: 'tape-archive', name: 'Solicitor’s letter', text: ['A. Vale, solicitor, 18 November: “Elias Rook will attend at 22:00 with form RP-18 and tape 7. He intends to name Nia Bell and describe the £4,200 diversion.”'] },
   ],
   puzzles: [
     { id: 'check-playback', placeId: 'control-room', family: 'read-clue', prompt: ['Check the transmission log.'], completion: ['The source column tells a different story from the voice on air.'] },
-    { id: 'confirm-timeline', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the stopped watch with the transmission record.'], completion: ['The two records leave a gap no live explanation can fill.'] },
+    { id: 'confirm-timeline', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the stopped watch with the transmission record.'], completion: ['The two records leave a gap no live explanation can fill.'], comparison: ['The watch stopped at 21:11:36; the final playback is logged at 21:20:00. The eight-minute 24-second difference contradicts a live 21:20 voice.'] },
     { id: 'prove-forgery', placeId: 'station-office', family: 'compare-clues', prompt: ['Compare the amended accounts with the original.'], completion: ['The copied approval does not match the payment that changed.'] },
     { id: 'verify-access', placeId: 'staff-room', family: 'use-item', prompt: ['Check who used the service key.'], completion: ['The signed tag links the unobserved route to a named member of staff.'] },
     { id: 'match-fabric', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the fibre from the rail with the issued coat record.'], completion: ['The common green weave is visible even without specialist equipment.'] },
     { id: 'link-voice', placeId: 'tape-archive', family: 'read-clue', prompt: ['Listen to Elias’s voice note.'], completion: ['His warning gives the missing reason for the confrontation.'] },
     { id: 'present-complete-case', placeId: 'interview-room', family: 'help-character', prompt: ['Present a complete explanation.'], completion: ['Every fact now belongs to one account, and the station has its answer.'] },
-    { id: 'confirm-console', placeId: 'control-room', family: 'read-clue', prompt: ['Check the separate console printout.'], completion: ['The machine-source strip independently confirms the playback finding.'] },
-    { id: 'confirm-clock', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the mast photograph with the rebroadcast slip.'], completion: ['The two independent records expose the same missing interval.'] },
-    { id: 'confirm-accounts', placeId: 'station-office', family: 'compare-clues', prompt: ['Compare the bank advice with the rights docket.'], completion: ['The independent records expose the same deliberate redirection.'] },
-    { id: 'confirm-key', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the door sensor card with the duty log.'], completion: ['The two independent records identify the service route and its user.'] },
-    { id: 'confirm-coat', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the locker photograph with the laundry tag.'], completion: ['The independent records identify the issued coat and its wearer.'] },
+    { id: 'confirm-console', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the duty log with the console clock record.'], completion: ['The station key time and stopped clock establish the start of the missing interval.'], comparison: ['The Duty log records key 3 issued to the producer at 20:17. The console clock stopped at 21:11:36. The clock time falls 54 minutes 36 seconds after the key issue and begins the missing interval.'] },
+    { id: 'confirm-clock', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the mast photograph with the rebroadcast slip.'], completion: ['The two independent records expose the same missing interval.'], comparison: ['The mast photograph fixes 21:18:06; the slip says the playback began at 21:20:00. The two records agree on a prepared broadcast after the mast event.'] },
+    { id: 'confirm-accounts', placeId: 'station-office', family: 'compare-clues', prompt: ['Compare the bank advice with the rights docket.'], completion: ['The independent records expose the same deliberate redirection.'], comparison: ['The rights docket authorises TBT-8841, but bank advice shows £4,200 entered account 4B-17. The same payment has two different destinations.'] },
+    { id: 'confirm-key', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the door sensor card with the duty log.'], completion: ['The two independent records identify the service route and its user.'], comparison: ['Duty log key 3 was issued to the producer at 20:17; sensor S3 records key 3 opening at 21:13:42 and closing at 21:16:05. The route and key match.'] },
+    { id: 'confirm-coat', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the locker photograph with the laundry tag.'], completion: ['The independent records identify the issued coat and its wearer.'], comparison: ['The 18:42 photograph places coat B12 in N. Bell’s locker; laundry fibre B12 matches the 4 mm green cuff fibre. The garment and wearer line up.'] },
     { id: 'confirm-slate', placeId: 'tape-archive', family: 'read-clue', prompt: ['Read the solicitor’s letter.'], completion: ['The independent letter confirms who Elias expected to name and why.'] },
   ],
   optionalDiscoveries: [
@@ -476,8 +469,8 @@ const pack = {
   ],
   solution: {
     steps: [
-      { id: 'check-playback', placeId: 'control-room', conditions: { itemsHeld: ['transmission-log'] }, effects: [{ kind: 'reveal-clue', clueId: 'playback-marker' }] },
-      { id: 'confirm-timeline', placeId: 'control-room', conditions: { itemsHeld: ['transmission-log'], cluesRevealed: ['broken-watch-record'], stepsDone: ['check-playback'] }, effects: [{ kind: 'reveal-clue', clueId: 'time-before-broadcast' }] },
+      { id: 'check-playback', placeId: 'control-room', conditions: { cluesRevealed: ['console-printout-record', 'rebroadcast-slip-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'playback-marker' }] },
+      { id: 'confirm-timeline', placeId: 'control-room', conditions: { cluesRevealed: ['broken-watch-record', 'console-printout-record'], stepsDone: ['check-playback'] }, effects: [{ kind: 'reveal-clue', clueId: 'time-before-broadcast' }] },
       { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet'], cluesRevealed: ['original-approval-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }] },
       { id: 'verify-access', placeId: 'staff-room', conditions: { itemsHeld: ['service-key-tag'] }, effects: [{ kind: 'reveal-clue', clueId: 'route-evidence' }] },
       { id: 'match-fabric', placeId: 'staff-room', conditions: { itemsHeld: ['green-thread'], cluesRevealed: ['issued-coat-record', 'coat-label-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'fabric-link' }] },
@@ -490,8 +483,8 @@ const pack = {
         ['match-fabric', 'confirm-coat'],
         ['link-voice', 'confirm-slate'],
       ] }, effects: [{ kind: 'end-adventure', endingId: 'case-closed' }] },
-      { id: 'confirm-console', placeId: 'control-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['console-printout-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'console-check' }] },
-      { id: 'confirm-clock', placeId: 'control-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['rebroadcast-slip-record', 'clock-photo-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'clock-check' }] },
+      { id: 'confirm-console', placeId: 'control-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['duty-log-record', 'console-clock-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'console-check' }] },
+      { id: 'confirm-clock', placeId: 'control-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['clock-photo-record', 'console-clock-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'clock-check' }] },
       { id: 'confirm-accounts', placeId: 'station-office', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['bank-advice-record', 'rights-docket-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'accounts-check' }] },
       { id: 'confirm-key', placeId: 'staff-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['duty-log-record', 'door-sensor-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'key-check' }] },
       { id: 'confirm-coat', placeId: 'staff-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['locker-photo-record', 'laundry-fibre-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'cloth-check' }] },
@@ -563,7 +556,7 @@ const facts = [
     claim: 'The final speech was a recording, not a live broadcast.',
     sourceStepId: 'check-playback',
     alternateStepIds: ['confirm-console'],
-    entityRefs: [{ kind: 'item', id: 'transmission-log' }],
+    entityRefs: [{ kind: 'item', id: 'transmission-log' }, { kind: 'clue', id: 'console-printout-record' }],
   },
   {
     id: 'death-preceded-broadcast',
@@ -619,7 +612,9 @@ const world: AdventureWorld = {
   places: pack.places,
   exits: pack.exits,
   items: pack.items,
-  clues: pack.clues,
+  clues: pack.clues.map((clue) => 'placeId' in clue && clue.placeId
+    ? { ...clue, requiresExamination: true as const }
+    : clue),
   solution: {
     ...pack.solution,
     endings: [{ id: 'case-closed', outcome: 'win' }],

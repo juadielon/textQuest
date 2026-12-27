@@ -110,7 +110,7 @@ it('shows discovered evidence to a present Character without changing progress',
   const comparison = playCommand(world, state, 'compare torn note with service record');
   expect(comparison.state).toBe(state);
   expect(comparison.message).toBe(
-    'You compare the torn note with the service record.',
+    'These records do not offer a clear comparison.',
   );
 
   const holdingLedger = playCommand(world, state, 'take station ledger').state;
@@ -118,7 +118,7 @@ it('shows discovered evidence to a present Character without changing progress',
   expect(itemComparison.state).toBe(holdingLedger);
   expect(itemComparison.state.stepsDone).toEqual([]);
   expect(itemComparison.message).toBe(
-    'You compare the station ledger with the torn note.',
+    'These records do not offer a clear comparison.',
   );
 });
 
@@ -1693,7 +1693,7 @@ describe('play with content-pack names', () => {
   it('describes places with pack names and people, without naming unknown places', () => {
     const world = namedWorld();
     const look = playCommand(world, startPlay(world), 'look').message;
-    expect(look).toBe('You are at the front hall. The old guard is here. You can see the round pebble. '
+    expect(look).toBe('You are at the front hall. The old guard is here. You can see the round pebble. Nearby details include Portrait frame. '
       + 'Ways out: the way to the quiet study, the locked way.');
     expect(JSON.stringify(discoveredTargets(world, startPlay(world)))).not.toMatch(/garden|finish/);
   });
@@ -1706,7 +1706,7 @@ describe('play with content-pack names', () => {
       .toBe('A brass frame hangs above the hall table.');
     expect(playCommand(world, start, 'look at cabinet')).toEqual({
       state: start,
-      message: 'That name is not one you have discovered.',
+      message: 'There is nothing unusual about the cabinet.',
     });
     const study = playCommand(world, start, 'go study').state;
     expect(playCommand(world, study, 'look at cabinet').message)
@@ -1718,7 +1718,7 @@ describe('play with content-pack names', () => {
       'go study', 'take token', 'use silver token', 'go front hall', 'use key on locked way', 'go garden',
     ]);
     expect(state.goalReached).toBe(true);
-    expect(messages[0]).toBe('You are at the quiet study. You can see the silver token. '
+    expect(messages[0]).toBe('You are at the quiet study. You can see the silver token. Nearby details include Locked cabinet. '
       + 'New Clue recorded in Clues found: Torn note. Ways out: the way to the front hall. '
       + 'Something changes here. New Clue recorded in Clues found: Hidden answer.');
     expect(messages[2]).toBe('You use the silver token. You now have the brass key.');

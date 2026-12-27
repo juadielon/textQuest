@@ -128,8 +128,10 @@ intended action or the named target is not yet discoverable. The parser must
 not require an unannounced exact phrase.
 
 The play interface is an **Experience** surface: the story leads and controls
-recede. The current scene, response history and command field form the primary
-reading path. Secondary information such as discovered evidence, inventory,
+recede. One newest-first response history and the command field form the
+primary reading path. The first entry for a Place keeps its full arrival
+description; later `look` actions give a concise recap. Secondary information
+such as discovered evidence, inventory,
 the map and save controls must remain available without competing with the
 scene or making the correct deduction visually obvious.
 
@@ -161,6 +163,13 @@ known text. It must not:
 - group Clues into an implied correct theory;
 - expose undiscovered facts;
 - reveal hidden connections automatically.
+
+Arrival and `look` may name visible physical targets, present Characters and
+available exits, but must not read their records or reveal their evidence.
+Explicit inspect or read actions record physical Clues. The Evidence notebook
+is a carried physical item that gates the evidence view. Fixed room documents
+are read in place; carried items can be read anywhere; discovered records can
+be reread in the notebook.
 
 Open questions may express what the player is trying to resolve, but must not
 name a hidden answer. Once a question is proved, its established fact may be

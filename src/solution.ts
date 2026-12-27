@@ -137,10 +137,15 @@ function candidateCommands(world: PlayWorld, state: PlayState): readonly string[
     if (target.kind === 'object') {
       items.push(`examine ${target.name}`);
     }
+    if (target.kind === 'clue' && !state.cluesRevealed.includes(target.id)) {
+      items.push(`read ${target.name}`);
+    }
     if (target.kind === 'place' && target.id !== state.placeId) moves.push(`go to ${target.name}`);
     if (target.kind === 'item') {
       if (target.revealClueIds?.length) items.push(`read ${target.name}`);
-      if (!state.itemsHeld.includes(target.id)) items.push(`take ${target.name}`);
+      if (!state.itemsHeld.includes(target.id) && target.carryable !== false) {
+        items.push(`take ${target.name}`);
+      }
       else {
         items.push(`use ${target.name}`);
       }

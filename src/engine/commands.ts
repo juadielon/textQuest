@@ -10,6 +10,8 @@ export interface CommandTarget {
   readonly description?: Prose | string;
   /** Authored text to render for a carried item or discovered Clue. */
   readonly reading?: Prose | string;
+  /** False when this visible item is fixed in place and cannot be carried. */
+  readonly carryable?: false;
   /** In-world explanation when a visible target cannot be carried. */
   readonly nonCarryReason?: string;
   /** Clues discovered by inspecting or reading this item. */
@@ -205,9 +207,13 @@ function targetLabels(targets: readonly CommandTarget[]): string[] {
       return target.name;
     }
     const sameKind = sameName.filter((candidate) => candidate.kind === target.kind);
-    return sameKind.length < 2
-      ? `${target.name} (${target.kind})`
-      : `${target.name} (${target.kind}: ${target.id})`;
+    const publicName = target.name.replace(
+      /\s+\((?:place|exit|item|person|clue|object|choice)(?::\s*[^)]*)?\)$/i,
+      '',
+    );
+    const publicKind = target.kind === 'object' ? 'nearby record' : target.kind;
+    return `${publicName} (${sameKind.length < 2 ? publicKind : sameKind.indexOf(target) === 0
+      ? 'first' : 'another'})`;
   });
 }
 
@@ -256,6 +262,13 @@ function findTarget(
     return {
       found: false,
       error: error('invalid', 'That kind of thing does not fit this command. Type help for commands.'),
+    };
+  }
+  if (kinds?.length === 1 && kinds[0] === 'item' && options[0].carryable === false) {
+    return {
+      found: false,
+      error: error('invalid', options[0].nonCarryReason
+        ?? `You cannot carry ${options[0].name}, but you can read it here.`),
     };
   }
   if (options.length > 1) {

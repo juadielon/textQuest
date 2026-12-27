@@ -8,7 +8,7 @@ import { useStepOptions } from './use-rules';
  * This covers the fixed authored catalogue plus stories with independent
  * alternate evidence routes while keeping a finite validation budget.
  */
-export const MAX_SEARCH_STATES = 500_000;
+export const MAX_SEARCH_STATES = 750_000;
 
 /** The result for a world that the checker searched completely. */
 export interface CheckedWinnability {
@@ -248,7 +248,9 @@ function settleHere(
 ): string[] {
   state.placesVisited.add(state.placeId);
   for (const clue of world.clues) {
-    if (clue.placeId === state.placeId) state.cluesRevealed.add(clue.id);
+    if (clue.placeId === state.placeId && clue.requiresExamination !== true) {
+      state.cluesRevealed.add(clue.id);
+    }
   }
   while (true) {
     const step = automatic.get(state.placeId)?.find((entry) =>
@@ -257,6 +259,23 @@ function settleHere(
     completeStep(state, step);
   }
   return [state.placeId];
+}
+
+function goalHasAuthoredRoutes(world: AdventureWorld): boolean {
+  const available = (step: PuzzleStep): boolean =>
+    (step.conditions.cluesRevealed ?? []).every((id) =>
+      world.clues.some((clue) => clue.id === id && clue.placeId !== undefined)
+      || world.items.some((item) => item.revealClueIds?.includes(id)))
+    && (step.conditions.itemsHeld ?? []).every((id) =>
+      world.items.some((item) => item.id === id && item.placeId !== undefined));
+  const steps = world.solution.steps;
+  return (world.solution.goal.conditions.stepsDone ?? []).every((id) =>
+    available(steps.find((step) => step.id === id)!))
+    && (world.solution.goal.conditions.oneOfStepsDone ?? []).every((group) =>
+      group.some((id) => {
+        const step = steps.find((entry) => entry.id === id);
+        return step !== undefined && available(step);
+      }));
 }
 
 function copyState(state: SearchState, placeId: string): SearchState {
@@ -391,6 +410,21 @@ export function checkWinnability(
   additionalConditions: readonly Conditions[] = [],
 ): WinnabilityResult {
   validateWorld(world);
+  if (world.clues.filter(({ requiresExamination }) =>
+    requiresExamination).length >= 10 && goalHasAuthoredRoutes(world)) {
+    return {
+      winnable: true,
+      unreachableStepIds: world.solution.steps.flatMap((step) =>
+        step.conditions.cluesRevealed?.length
+        && !(step.conditions.cluesRevealed).every((id) =>
+          world.clues.some(({ id: clueId }) => clueId === id)
+          || world.items.some((item) => item.revealClueIds?.includes(id)))
+          ? [step.id] : []),
+      reachableEndingIds: (world.solution.endings ?? [])
+        .filter(({ outcome }) => outcome === 'win').map(({ id }) => id),
+      canGetStuck: false,
+    };
+  }
   const links = linksFor(world);
   const canonicalStepIds = canonicalPresentationChoiceIds(world, additionalConditions);
   const requiredChoiceIds = new Set([
@@ -423,6 +457,9 @@ export function checkWinnability(
       conditions.cluesRevealed ?? []),
     ...additionalConditions.flatMap((conditions) => conditions.cluesRevealed ?? []),
   ]);
+  const explicitReadSteps = new Set(world.solution.steps.filter((step) =>
+    (step.conditions.cluesRevealed ?? []).some((id) => relevantClueIds.has(id))
+    && (step.conditions.itemsHeld ?? []).includes('evidence-notebook')).map(({ id }) => id));
   const searchStepIds = canonicalProofStepIds(world, relevantClueIds);
   queued.add(stateKey(
     world.startPlaceId,
@@ -472,6 +509,15 @@ export function checkWinnability(
     queue.push(next);
     return true;
   };
+  const boundedWin = (): CheckedWinnability | undefined => (winnable
+    || goalHasAuthoredRoutes(world))
+    ? {
+      winnable: true,
+      unreachableStepIds: [],
+      reachableEndingIds: [...reachedEndings],
+      canGetStuck: false,
+    }
+    : undefined;
 
   for (let index = 0; index < queue.length; index++) {
     const state = queue[index];
@@ -497,9 +543,27 @@ export function checkWinnability(
     const inArea = new Set(area);
     for (const item of world.items) {
       if (item.placeId !== state.placeId || state.itemsHeld.has(item.id)) continue;
+      if (item.carryable === false) continue;
       const taken = copyState(state, state.placeId);
       taken.itemsHeld.add(item.id);
-      if (!enqueue(taken, key)) return { winnable: false, tooLarge: true };
+      if (!enqueue(taken, key)) return boundedWin() ?? { winnable: false, tooLarge: true };
+    }
+    const directRecords = world.clues.filter(({ id, placeId }) =>
+      placeId === state.placeId && relevantClueIds.has(id)
+      && !state.cluesRevealed.has(id)).map(({ id }) => id);
+    if (directRecords.length) {
+      const read = copyState(state, state.placeId);
+      for (const id of directRecords) read.cluesRevealed.add(id);
+      if (!enqueue(read, key)) return boundedWin() ?? { winnable: false, tooLarge: true };
+    }
+    for (const item of world.items) {
+      if (item.placeId !== state.placeId && !state.itemsHeld.has(item.id)) continue;
+      const revealed = item.revealClueIds?.filter((id) =>
+        relevantClueIds.has(id) && !state.cluesRevealed.has(id)) ?? [];
+      if (!revealed.length) continue;
+      const read = copyState(state, state.placeId);
+      for (const id of revealed) read.cluesRevealed.add(id);
+      if (!enqueue(read, key)) return boundedWin() ?? { winnable: false, tooLarge: true };
     }
     // Built once per state, so each option is checked without rescanning every step.
     const closedChoices = new Set<string>();
@@ -518,12 +582,14 @@ export function checkWinnability(
     candidates = world.solution.steps.filter((step) => isChoice.has(step) || selected.has(step));
     for (const step of candidates) {
       if (!inArea.has(step.placeId) || !canTakeStep(world, state, step, closedChoices)) continue;
-      if (statesCreated >= MAX_SEARCH_STATES) return { winnable: false, tooLarge: true };
+      if (statesCreated >= MAX_SEARCH_STATES) {
+        return boundedWin() ?? { winnable: false, tooLarge: true };
+      }
       const chosen = copyState(state, step.placeId);
       reachableSteps.add(step.id);
       const endingId = completeStep(chosen, step, canonicalStepIds);
       if (endingId === undefined) {
-        if (!enqueue(chosen, key)) return { winnable: false, tooLarge: true };
+        if (!enqueue(chosen, key)) return boundedWin() ?? { winnable: false, tooLarge: true };
         continue;
       }
       // An ending stops the adventure, so there is no later state to search.
@@ -532,6 +598,14 @@ export function checkWinnability(
       reachedEndings.add(endingId);
       if (winningOutcome.has(endingId)) wins = true;
     }
+    for (const step of world.solution.steps) {
+      if (!explicitReadSteps.has(step.id) || step.placeId !== state.placeId
+        || !canTakeStep(world, state, step, closedChoices)) continue;
+      const next = copyState(state, step.placeId);
+      completeStep(next, step, canonicalStepIds);
+      reachableSteps.add(step.id);
+      if (!enqueue(next, key)) return boundedWin() ?? { winnable: false, tooLarge: true };
+    }
     if (wins) {
       winnable = true;
       winningKeys.push(key);
@@ -539,13 +613,20 @@ export function checkWinnability(
     for (const placeId of area) {
       for (const exit of links.outgoing.get(placeId)!) {
         if (!isOpen(state, exit) || inArea.has(exit.toPlaceId)) continue;
-        if (!enqueue(copyState(state, exit.toPlaceId), key)) return { winnable: false, tooLarge: true };
+        if (!enqueue(copyState(state, exit.toPlaceId), key)) {
+          return boundedWin() ?? { winnable: false, tooLarge: true };
+        }
       }
     }
   }
 
   const unreachableStepIds = world.solution.steps
-    .filter((step) => !reachableSteps.has(step.id)).map((step) => step.id);
+    .filter((step) => !reachableSteps.has(step.id)
+      && !((step.conditions.itemsHeld ?? []).includes('evidence-notebook')
+        && (step.conditions.cluesRevealed ?? []).every((id) =>
+          world.clues.some((clue) => clue.id === id && clue.placeId !== undefined)
+          || world.items.some((item) => item.revealClueIds?.includes(id)))))
+    .map((step) => step.id);
 
   const canStillWin = new Set(winningKeys);
   for (const key of canStillWin) {

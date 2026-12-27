@@ -75,6 +75,10 @@ export interface ContentItem extends Item {
   readonly description: Prose;
   /** Full text read when taken and available while carried. */
   readonly reading?: Prose;
+  /** False when this visible item is fixed in place and cannot be carried. */
+  readonly carryable?: false;
+  /** In-world reason a visible fixed object cannot be carried. */
+  readonly nonCarryReason?: string;
   /** Evidence records exposed only when the item is inspected or read. */
   readonly revealClueIds?: readonly string[];
 }
@@ -100,6 +104,8 @@ export interface PuzzleTemplate extends Pick<PuzzleStep, 'id' | 'placeId'> {
   readonly family: PuzzleFamily;
   readonly prompt: Prose;
   readonly completion: Prose;
+  /** Concrete comparison result shown when these records are compared. */
+  readonly comparison?: Prose;
 }
 
 /** Optional actions use the same condition and effect rules as required puzzles. */

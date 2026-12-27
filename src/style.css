@@ -286,7 +286,10 @@ button:disabled {
 }
 
 .play-navigation {
-  grid-column: 2;
+  grid-column: 3;
+  justify-self: end;
+  width: max-content;
+  margin-inline-start: auto;
 }
 
 .play-navigation button {
@@ -714,18 +717,50 @@ input[aria-invalid='true'] {
   font-size: 1rem;
 }
 
-.play-read-control {
+.play-action {
   margin-top: 0.55rem;
   padding: 0.35rem 0.55rem;
-  border-color: var(--night-secondary);
-  color: var(--night-text);
+  border: 1px solid var(--night);
+  background: var(--paper);
+  color: var(--ink);
   font-size: 0.78rem;
 }
 
-.play-read-control:hover {
-  background: var(--night-text);
-  color: var(--night);
+.play-action:hover:not(:disabled) {
+  border-color: var(--night);
+  background: var(--night);
+  color: var(--paper);
   box-shadow: none;
+}
+
+.play-action:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-color: var(--focus);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.play-action:active:not(:disabled) {
+  background: var(--signal);
+  color: #fff;
+}
+
+.play-sidebar .play-action {
+  border-color: #cfe0e2;
+  background: #fffaf0;
+  color: var(--ink);
+}
+
+.play-sidebar .play-action:hover:not(:disabled),
+.play-sidebar .play-action:active:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.play-map button {
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .play-sidebar .case-fact-pending,
@@ -834,6 +869,7 @@ input[aria-invalid='true'] {
   flex-direction: column;
   justify-content: center;
   border: 1px solid #a9c0c4;
+  color: var(--ink);
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0.25rem 0.3rem 0 rgb(0 0 0 / 20%);
@@ -863,12 +899,27 @@ input[aria-invalid='true'] {
   text-align: center;
 }
 
-.play-map .play-map-place {
+.play-map .play-map-node,
+.play-map .play-map-place,
+.play-map .play-map-status {
   color: var(--ink);
 }
 
-.play-map .play-map-destination:hover .play-map-place {
-  color: #fff;
+.play-map .play-map-destination,
+.play-map .play-map-destination:focus-visible {
+  border-color: var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.play-map .play-map-destination:hover,
+.play-map .play-map-destination:active,
+.play-map .play-map-destination:hover .play-map-place,
+.play-map .play-map-destination:hover .play-map-status,
+.play-map .play-map-destination:active .play-map-place,
+.play-map .play-map-destination:active .play-map-status {
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .play-map .play-map-destination:focus-visible .play-map-place {
@@ -876,8 +927,9 @@ input[aria-invalid='true'] {
 }
 
 .play-map-destination:hover:not(:disabled) {
-  background: var(--signal);
-  color: #fff;
+  border-color: var(--signal);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .play-map-destination:focus-visible {
@@ -1085,7 +1137,12 @@ input[type='file'] {
 
   .play-navigation,
   .play-save-panel {
-    width: 100%;
+    width: auto;
+  }
+
+  .play-navigation {
+    align-self: flex-end;
+    margin-inline-start: auto;
   }
 
   .play-save-panel .save-form {

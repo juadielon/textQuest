@@ -27,8 +27,8 @@ state, while hidden story facts remain withheld.
 ## Operating Context
 
 The current release contains one private-story catalogue entry. Play happens in
-the browser and saves stay in that browser. The story card, current scene,
-response history and command field form the main reading path. Evidence,
+the browser and saves stay in that browser. The story card, one response
+history and command field form the main reading path. Evidence,
 inventory, map, save and recovery controls support play without solving the case
 for the player.
 
@@ -43,6 +43,35 @@ for the player.
   not part of the product.
 - Public screenshots, fixtures and copy must not expose hidden story data.
 - Project tools and checks run only in Docker.
+- The play screen has one narration stream. It is newest first, labelled by
+  Place rather than turn number. A first arrival has full atmosphere; later
+  `look` actions give a shorter recap of visible targets, people and exits.
+- Arrival and `look` do not read documents or record physical evidence.
+  Explicit inspect or read actions do. Evidence is not listed in separate
+  Things and People panels when authored narration can carry it.
+- Physical carried items and notebook evidence records are distinct. The
+  Evidence notebook is deliberately taken as a physical tool and gates the
+  evidence view. That view holds found records and established facts only,
+  never a Story, open-question or next-action checklist.
+- A fixed room document is read in place and cannot be taken. Attached records
+  are notebook evidence, not loose carried objects. A failed take gets an
+  in-world reason.
+- Readable items contain concrete authored facts. Each document part gets its
+  own paragraph, with attached records named and attributed to their source.
+  Taking an item does not read it automatically.
+- Read eligibility is exact: a present room document can be read there, a
+  carried takeable item can be read anywhere, and a discovered evidence record
+  can be reread from the notebook.
+- Incidental or unknown visible nouns receive a safe generic observation.
+  Errors never expose hidden names, internal IDs or progression advice.
+  Recovery suggestions name only current, public targets and are executable.
+- Conversation separates its opening prose from a labelled topic group and
+  avoids a redundant generic lead-in.
+- Current commands, supporting controls and save fields remain compact and
+  high contrast in wide and narrow layouts. Labels must stay visible without
+  hover.
+- Old catalogue and development saves need no compatibility or versioning
+  path.
 
 ## Brand Commitments
 

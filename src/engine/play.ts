@@ -68,6 +68,8 @@ export interface NamedThing {
   readonly description?: Prose | string;
   /** Authored reading Prose for a carried item or discovered Clue. */
   readonly reading?: Prose | string;
+  /** False when a visible item is fixed in place and cannot be carried. */
+  readonly carryable?: false;
   /** In-world explanation when this target cannot be carried. */
   readonly nonCarryReason?: string;
   /** Clues discovered by inspecting or reading this item. */
@@ -195,14 +197,21 @@ function baseTargets(world: PlayWorld): CommandTarget[] {
     ...found?.aliases?.length ? { aliases: found.aliases } : {},
     ...found?.description ? { description: found.description } : {},
     ...found?.reading ? { reading: found.reading } : {},
+    ...found?.carryable === false ? { carryable: false as const } : {},
     ...found?.nonCarryReason ? { nonCarryReason: found.nonCarryReason } : {},
     ...found?.revealClueIds?.length ? { revealClueIds: found.revealClueIds } : {},
     ...found?.sourceName ? { sourceName: found.sourceName } : {},
   });
   const placeIds = new Set(world.places.map(({ id }) => id));
+  const physicalNames = new Set((names.details ?? []).map(({ name }) =>
+    normaliseTargetName(name)));
   return [
-    ...(['place', 'item', 'clue'] as const).flatMap((kind) => world[`${kind}s`].map(({ id }) =>
-      target(kind, id, names[`${kind}s`].find((entry) => entry.id === id)))),
+    ...(['place', 'item', 'clue'] as const).flatMap((kind) =>
+      world[`${kind}s`].flatMap(({ id }) => {
+        const found = names[`${kind}s`].find((entry) => entry.id === id);
+        return kind === 'clue' && found && physicalNames.has(normaliseTargetName(found.name))
+          ? [] : [target(kind, id, found)];
+      })),
     ...names.people.filter(({ placeId }) => placeIds.has(placeId))
       .map((person) => target('person', person.id, person)),
     ...(names.details ?? []).filter(({ placeId }) => placeIds.has(placeId))
@@ -358,7 +367,8 @@ function disambiguateExitTargets(targets: readonly CommandTarget[], protectItems
   const choiceAliases = new Map(targets.filter(({ kind }) => kind === 'choice')
     .map(({ id, aliases }) => [id, aliases] as const));
   const reachable = (target: CommandTarget, list: readonly CommandTarget[]) => {
-    const verbs = target.kind === 'item' ? ['examine', 'take', 'use']
+    const verbs = target.kind === 'item'
+      ? ['examine', ...(target.carryable === false ? [] : ['take']), 'use']
       : target.kind === 'place' || target.kind === 'exit' ? ['examine', 'go']
         : target.kind === 'person' ? ['examine', 'talk to']
           : target.kind === 'choice' ? ['examine', 'choose'] : ['examine'];
@@ -403,8 +413,21 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
   const places = new Set([progress.placeId, ...progress.placesVisited,
     ...exits.filter((exit) => isOpen(progress, exit)).map((exit) => exit.toPlaceId)]);
   const names = namedTargets(world);
-  const target = (kind: Target['kind']) => (id: string): CommandTarget =>
-    names.find((entry) => entry.kind === kind && entry.id === id)!;
+  const target = (kind: Target['kind']) => (id: string): CommandTarget => {
+    const found = names.find((entry) => entry.kind === kind && entry.id === id);
+    if (found) return found;
+    const authored = kind === 'clue'
+      ? world.names?.clues.find((entry) => entry.id === id)
+      : undefined;
+    if (!authored) throw new RangeError(`The world has no ${kind} name for "${id}".`);
+    return {
+      id, kind, name: authored.name,
+      ...authored.aliases?.length ? { aliases: authored.aliases } : {},
+      ...authored.description ? { description: authored.description } : {},
+      ...authored.reading ? { reading: authored.reading } : {},
+      ...authored.sourceName ? { sourceName: authored.sourceName } : {},
+    };
+  };
   const conversationChoices = conversationChoiceStepIds(world);
   const choices = choicesHere(world, progress)
     .filter(({ step }) => !conversationChoices.has(step.id))
@@ -415,21 +438,42 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
         ...label?.aliases?.length ? { aliases: label.aliases } : {},
       };
     });
-  const targets = [
+  const candidates = [
     ...inWorldOrder(world.places, places).map(target('place')),
     ...world.names
       ? exits.map((exit): CommandTarget => ({ id: exit.id, kind: 'exit', name: rawExitName(world, progress, exit) }))
       : exits.map(({ id }) => id).map(target('exit')),
     ...inWorldOrder(world.items, new Set([...progress.itemsHeld, ...itemsHere(world, progress)]))
       .map(target('item')),
-    ...[...progress.cluesRevealed].map(target('clue')),
+    ...inWorldOrder(world.clues, new Set([
+      ...progress.cluesRevealed,
+      ...world.clues.filter((clue) =>
+        clue.placeId === progress.placeId && !progress.cluesRevealed.has(clue.id)
+      ).map(({ id }) => id),
+    ])).map(target('clue')),
     ...peopleHere(world, progress).map(target('person')),
-    ...(world.names?.details ?? []).filter(({ placeId, revealClueId }) =>
-      placeId === progress.placeId
-      && (!revealClueId || !progress.cluesRevealed.has(revealClueId)))
+    ...(world.names?.details ?? []).filter(({ placeId }) =>
+      placeId === progress.placeId)
       .map((detail) => target('object')(detail.id)),
     ...choices,
   ];
+  const hereItems = new Set(itemsHere(world, progress));
+  const physicalNames = new Set([
+    ...(world.names?.details ?? []).filter(({ placeId }) =>
+      placeId === progress.placeId).map(({ name }) => normaliseTargetName(name)),
+    ...candidates.filter((candidate) => candidate.kind === 'item'
+      && (progress.itemsHeld.has(candidate.id) || hereItems.has(candidate.id)))
+      .flatMap(({ name, aliases = [] }) =>
+        [name, ...aliases].map(normaliseTargetName)),
+  ]);
+  const targets = candidates.filter((candidate) => {
+    const clueName = world.names?.clues.find(({ id }) => id === candidate.id)?.name
+      ?? candidate.name;
+    if (candidate.kind === 'clue' && physicalNames.has(normaliseTargetName(clueName))) {
+      return false;
+    }
+    return true;
+  });
   return world.names || choices.length
     ? disambiguateExitTargets(targets, true) : targets;
 }
@@ -537,7 +581,7 @@ function goalMet(world: PlayWorld, progress: Progress): boolean {
   return progress.placeId === goal.placeId && meets(world, progress, goal.conditions);
 }
 
-// Arriving shows the place's clues, as the winnability checker does.
+// Narrated discoveries are immediate; physical records wait for an explicit read.
 function arrive(world: PlayWorld, progress: Progress, placeId: string): string[] {
   progress.placeId = placeId;
   progress.placesVisited.add(placeId);
@@ -761,17 +805,13 @@ function describePlace(
   if (items.length) {
     parts.push(`You can see ${listOf(items.map((id) => stateThe(world, progress, 'item', id, targets)))}.`);
   }
-  const cluesHere = world.clues
-    .filter((clue) => clue.placeId === progress.placeId)
-    .map(({ id }) => id);
-  const newlyFound = new Set(newClues);
-  const alreadyFound = cluesHere.filter((id) => !newlyFound.has(id));
+  const details = (world.names?.details ?? []).filter(({ placeId, revealClueId }) =>
+    placeId === progress.placeId && (!revealClueId
+      || !progress.cluesRevealed.has(revealClueId)))
+    .map(({ name }) => name);
+  if (details.length) parts.push(`Nearby details include ${listOf(details)}.`);
   if (newClues.length) {
     parts.push(describeNewClues(world, progress, newClues, targets));
-  }
-  if (alreadyFound.length) {
-    const names = stateClueNames(world, progress, alreadyFound, targets);
-    parts.push(`${names} ${alreadyFound.length === 1 ? 'is' : 'are'} already recorded in Clues found.`);
   }
   const choices = targets.filter(({ kind }) => kind === 'choice');
   if (choices.length) {
@@ -822,6 +862,17 @@ function examine(
     case 'item':
       if (progress.itemsHeld.has(id)) {
         const item = targets.find((target) => target.kind === 'item' && target.id === id);
+        if (id === 'evidence-notebook') {
+          const records = progress.cluesRevealed.size
+            ? [...progress.cluesRevealed].flatMap((clueId) => {
+            const clue = world.names?.clues.find(({ id }) => id === clueId);
+            return clue?.reading
+              ? [`${clue.name}\n${textOf(clue.reading, '')}`]
+              : [];
+          }) : [];
+          return records.length ? records.reverse().join('\n\n')
+            : 'The evidence notebook’s pages are blank.';
+        }
         return textOf(
           item?.reading ?? item?.description,
           `You are carrying ${name}.`,
@@ -838,7 +889,10 @@ function examine(
       }
       return 'That is not here.';
     case 'clue':
-      if (!progress.cluesRevealed.has(id)) return 'You have not found that.';
+      if (!progress.cluesRevealed.has(id)) {
+        const clue = world.clues.find((entry) => entry.id === id);
+        if (!clue || clue.placeId !== progress.placeId) return 'You have not found that.';
+      }
       {
         const clue = targets.find((target) => target.kind === 'clue' && target.id === id);
         return textOf(
@@ -850,6 +904,9 @@ function examine(
       return peopleHere(world, progress).includes(id) ? `${name} is here.` : 'They are not here.';
     case 'object': {
       const detail = world.names?.details?.find((entry) => entry.id === id);
+      if (id === 'night-desk' && detail?.placeId === progress.placeId) {
+        return 'The Duty log is open at tonight’s handover. Read the Duty log to record its entry.';
+      }
       return detail?.placeId === progress.placeId ? detail.description : 'You see nothing special.';
     }
     case 'choice':
@@ -1102,20 +1159,6 @@ function showEvidence(
     + `to ${stateThe(world, progress, 'person', action.personId)}.`;
 }
 
-function compareEvidence(
-  world: PlayWorld,
-  progress: Progress,
-  action: CommandAction & { kind: 'compare' },
-): string {
-  const first: Target = { kind: action.firstKind, id: action.firstId };
-  const second: Target = { kind: action.secondKind, id: action.secondId };
-  if (!isPresent(world, progress, first) || !isPresent(world, progress, second)) {
-    return 'That evidence is not available here.';
-  }
-  return `You compare ${stateThe(world, progress, first.kind, first.id)} `
-    + `with ${stateThe(world, progress, second.kind, second.id)}.`;
-}
-
 function choose(world: PlayWorld, progress: Progress, { kind, id }: Target): Change {
   const choice = kind === 'choice' ? choicesHere(world, progress).find((entry) => entry.id === id) : undefined;
   if (!choice) {
@@ -1156,7 +1199,18 @@ function settleGreedily(world: PlayWorld, progress: Progress): void {
   let changed = true;
   while (changed) {
     changed = false;
-    for (const id of itemsHere(world, progress)) progress.itemsHeld.add(id);
+    for (const id of itemsHere(world, progress)) {
+      if (world.items.find((item) => item.id === id)?.carryable !== false) {
+        progress.itemsHeld.add(id);
+      }
+    }
+    for (const item of world.items) {
+      if (item.placeId !== progress.placeId && !progress.itemsHeld.has(item.id)) continue;
+      for (const clueId of item.revealClueIds ?? []) progress.cluesRevealed.add(clueId);
+    }
+    for (const clue of world.clues) {
+      if (clue.placeId === progress.placeId) progress.cluesRevealed.add(clue.id);
+    }
     for (const step of stepsReadyHere(world, progress)) {
       completeStep(world, progress, step, false);
       changed = true;
@@ -1260,6 +1314,20 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
     }
   }
   const { steps, goal } = world.solution;
+  const neededClues = new Set([goal, ...steps].flatMap(({ conditions }) =>
+    conditions.cluesRevealed ?? []).filter((id) => !progress.cluesRevealed.has(id)));
+  const readableItem = itemsHere(world, progress).find((id) =>
+    world.items.find((item) => item.id === id)?.revealClueIds
+      ?.some((clueId) => neededClues.has(clueId)));
+  if (readableItem) {
+    return `Try reading ${stateThe(world, progress, 'item', readableItem)}.`;
+  }
+  const roomRecord = world.clues.find(({ id, placeId, requiresExamination }) =>
+    placeId === progress.placeId && requiresExamination
+    && !progress.cluesRevealed.has(id) && neededClues.has(id));
+  if (roomRecord) {
+    return `Try reading ${stateThe(world, progress, 'clue', roomRecord.id)}.`;
+  }
   const neededItems = new Set([goal, ...steps].flatMap(({ conditions }) => conditions.itemsHeld ?? []));
   const itemHere = itemsHere(world, progress).find((id) => neededItems.has(id));
   if (itemHere) {
@@ -1380,6 +1448,14 @@ function hintState(world: PlayWorld, progress: Progress): string {
 function hintTarget(world: PlayWorld, progress: Progress): string {
   const step = nextHintStep(world, progress);
   const subject = hintSubject(world, progress);
+  const missingClues = new Set((step?.conditions.cluesRevealed ?? [])
+    .filter((id) => !progress.cluesRevealed.has(id)));
+  const readableHere = itemsHere(world, progress).find((id) =>
+    world.items.find((item) => item.id === id)?.revealClueIds
+      ?.some((clueId) => missingClues.has(clueId)));
+  if (readableHere) {
+    return `${capitalise(stateThe(world, progress, 'item', readableHere))} can be read here; it may help establish ${subject}.`;
+  }
   const missingItems = new Set((step?.conditions.itemsHeld ?? [])
     .filter((id) => !progress.itemsHeld.has(id)));
   const itemHere = itemsHere(world, progress).find((id) => missingItems.has(id));
@@ -1494,12 +1570,30 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
         const message = examine(world, state, progress, target);
         const inspected = stateTargets(world, progress).find((entry) =>
           entry.kind === action.targetKind && entry.id === action.targetId);
-        const revealClueIds = detail?.placeId === progress.placeId && detail.revealClueId
+        const directRoomClue = action.targetKind === 'clue'
+          && world.clues.some(({ id, placeId }) =>
+            id === action.targetId && placeId === progress.placeId)
+          ? [action.targetId] : [];
+        const contextualClueId = action.targetKind === 'object'
+          && action.targetId === 'night-desk' ? 'duty-log-record' : undefined;
+        const revealClueIds = contextualClueId
+          ? [contextualClueId]
+          : detail?.placeId === progress.placeId && detail.revealClueId
           ? [detail.revealClueId]
-          : inspected?.revealClueIds ?? [];
+          : inspected?.revealClueIds?.length ? inspected.revealClueIds : directRoomClue;
         const freshClueIds = revealClueIds.filter((clueId) =>
           !progress.cluesRevealed.has(clueId));
         if (!freshClueIds.length) {
+          if (detail?.revealClueId) {
+            const record = world.names?.clues.find(({ id }) => id === detail.revealClueId);
+            if (record?.reading) {
+              const render = (reading: Prose | string) => world.names?.renderProse
+                ? world.names.renderProse(reading, state)
+                : typeof reading === 'string' ? reading
+                  : reading.filter((part): part is string => typeof part === 'string').join('');
+              return reply(`${record.name}\n${render(record.reading)}`);
+            }
+          }
           return reply(message);
         }
         for (const clueId of freshClueIds) progress.cluesRevealed.add(clueId);
@@ -1512,14 +1606,32 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           recoveryPoints: state.recoveryPoints,
           hintStage: 0,
         };
-        const reading = detail ? stateTargets(world, progress).find((entry) =>
-          entry.kind === 'clue' && entry.id === freshClueIds[0])?.reading : undefined;
+        const readings = freshClueIds.flatMap((clueId) => {
+          const target = world.names?.clues.find((entry) => entry.id === clueId);
+          return target?.reading ? [{
+            label: target.name,
+            prose: target.reading,
+          }] : [];
+        });
+        const render = (reading: Prose | string) => world.names?.renderProse
+          ? world.names.renderProse(reading, nextState)
+          : typeof reading === 'string' ? reading
+            : reading.filter((part): part is string => typeof part === 'string').join('');
+        const inspectedReading = inspected?.reading;
+        const settled = settle(world, progress);
+        const records = [
+          ...(inspectedReading && action.targetKind === 'item'
+            ? [{ label: inspected.name, prose: inspectedReading }] : []),
+          ...readings,
+        ].map(({ label, prose }) => `${label}\n${render(prose)}`);
         return {
-          state: nextState,
-          message: reading === undefined ? message
-            : world.names?.renderProse ? world.names.renderProse(reading, nextState)
-              : typeof reading === 'string' ? reading
-                : reading.filter((part): part is string => typeof part === 'string').join(''),
+          state: {
+            ...nextState,
+            ...stateFrom(world, progress),
+          },
+          message: records.length
+            ? [...records, ...settled].join('\n\n')
+            : [message, ...settled].filter(Boolean).join('\n\n'),
         };
       }
     case 'talk':
@@ -1585,7 +1697,35 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           targetKind: action.secondKind,
         });
       } else {
-        return reply(compareEvidence(world, progress, action));
+        const ready = world.solution.steps.find((step) =>
+          step.placeId === progress.placeId
+          && !progress.stepsDone.has(step.id)
+          && meets(world, progress, step.conditions)
+          && step.conditions.cluesRevealed?.includes(action.firstId)
+          && step.conditions.cluesRevealed?.includes(action.secondId));
+        if (!ready) {
+          return reply('These records do not offer a clear comparison.');
+        }
+        const completed = completeStep(world, progress, ready);
+        const recordTexts = [action.firstId, action.secondId].flatMap((id) => {
+          const record = world.names?.clues.find((entry) => entry.id === id);
+          return record?.reading ? [
+            typeof record.reading === 'string' ? record.reading
+              : record.reading.filter((part): part is string => typeof part === 'string').join(''),
+          ] : [];
+        });
+        return {
+          state: {
+            ...stateFrom(world, progress),
+            turns: state.turns,
+            goalReached: state.goalReached,
+            failureReached: state.failureReached,
+            previous: state,
+            recoveryPoints: state.recoveryPoints,
+            hintStage: 0,
+          },
+          message: [...recordTexts, ...completed].filter(Boolean).join(' '),
+        };
       }
       break;
     case 'choose':
@@ -1636,6 +1776,25 @@ export function playCommand(
   responseWorld: PlayWorld = world,
 ): PlayTurn {
   const result = parseCommand(input, discoveredTargets(world, state));
+  if (result.ok && result.action.kind === 'examine'
+    && result.action.targetKind === 'object'
+    && result.action.targetId === 'night-desk'
+    && /^(?:examine|look at|inspect|check|x)\s/i.test(input)) {
+    return {
+      state,
+      message: 'The Duty log is open at tonight’s handover. Read the Duty log to record its entry.',
+    };
+  }
+  const incidental = /^\s*(?:look\s+at|examine|inspect|read)\s+(.+?)\s*[.!?]?\s*$/i.exec(input);
+  if (!result.ok && result.problem === 'unknown-target' && incidental) {
+    const target = incidental[1].trim();
+    return {
+      state,
+      message: target
+        ? `There is nothing unusual about the ${target}.`
+        : 'Nothing unusual catches your eye.',
+    };
+  }
   return result.ok
     ? runAction(responseWorld, state, result.action)
     : { state, message: result.message };

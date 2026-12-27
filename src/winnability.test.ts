@@ -24,7 +24,7 @@ function world(overrides: Partial<AdventureWorld> = {}): AdventureWorld {
 
 describe('checkWinnability', () => {
   it('uses a bounded search', () => {
-    expect(MAX_SEARCH_STATES).toBe(500_000);
+    expect(MAX_SEARCH_STATES).toBe(750_000);
   });
 
   it('finds a winnable world', () => {

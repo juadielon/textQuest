@@ -29,6 +29,122 @@ function resolveProse(pack: ContentPack, prose: Prose): string {
 }
 
 describe('the private crime mystery', () => {
+  it.each([
+    ['Receiving room', [], ['Duty log', 'Evidence notebook', 'Control room']],
+    ['Staff room', ['go Control room', 'go Staff room'], ['Service key tag', 'Green work coat', 'Edie Moss', 'Transmitter walk']],
+  ])('lets look recap visible targets in %s without reading evidence', (
+    _name, route, visible,
+  ) => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const state = route.reduce(
+      (current, command) => playCommand(world, current, command).state,
+      startPlay(world),
+    );
+    const looked = playCommand(world, state, 'look');
+
+    for (const text of visible) {
+      expect(looked.message.toLowerCase()).toContain(text.toLowerCase());
+    }
+    expect(looked.state.cluesRevealed).toEqual(state.cluesRevealed);
+    expect(looked.message).not.toContain('20:17 — Service key 3');
+    expect(looked.message).not.toMatch(/signed out|right cuff cut|Shift photograph/i);
+  });
+
+  it('keeps physical records targetable without parser labels before and after discovery', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const fresh = startPlay(world);
+    const read = playCommand(world, fresh, 'examine Duty log');
+    const away = {
+      ...playCommand(world, read.state, 'go Control room').state,
+      itemsHeld: ['evidence-notebook'],
+    };
+    const readAway = playCommand(world, away, 'read Duty log');
+
+    expect(read.message).toMatch(/^Duty log\n20:17/);
+    expect(readAway.message).toMatch(/^20:17/);
+    expect(read.message).not.toMatch(/\((?:clue|object|item) \d+\)/);
+    expect(readAway.message).not.toMatch(/\((?:clue|object|item) \d+\)/);
+  });
+
+  it('keeps the fixed Transmission log as one target with three readable records', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const control = playCommand(world, startPlay(world), 'go Control room').state;
+    const refused = playCommand(world, control, 'take Transmission log');
+    const read = playCommand(world, control, 'read Transmission log');
+
+    expect(refused.message)
+      .toBe('The Transmission log is fixed to the console, so you read and inspect it here.');
+    expect(read.message).toBe([
+      'Transmission log',
+      '21:20:00 — Final bulletin. Source: reel 7. Mode: playback. Operator: Nia Bell.',
+    ].join('\n') + '\n\n' + [
+      'Console printout',
+      'Machine row 44 / 21:20:00 / reel 7 / PLAYBACK / operator N. Bell.',
+    ].join('\n') + '\n\n' + [
+      'Rebroadcast slip',
+      'REBROADCAST 21:20:00 from reel 7. Scheduled 21:19:52. Delay confirmed 00:08. Initials: NB.',
+    ].join('\n') + '\n\nSomething changes here.\n\nNew Clue recorded in Clues found: Playback source.');
+    expect(read.state.itemsHeld).toEqual([]);
+    expect(read.state.cluesRevealed).toEqual(expect.arrayContaining([
+      'console-printout-record', 'rebroadcast-slip-record', 'playback-marker',
+    ]));
+  });
+
+  it('returns concrete proof when two records are compared', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const state = {
+      ...startPlay(world),
+      placeId: 'control-room',
+      placesVisited: ['reception', 'control-room'],
+      itemsHeld: ['evidence-notebook'],
+      cluesRevealed: ['duty-log-record', 'console-clock-record'],
+    };
+    const compared = playCommand(
+      world, state, 'compare Duty log with Console clock record',
+    );
+
+    expect(compared.message).toContain('20:17');
+    expect(compared.message).toContain('21:11:36');
+    expect(compared.state.stepsDone).toContain('confirm-console');
+    const unsupported = playCommand(
+      world, compared.state, 'compare Duty log with Console clock record',
+    );
+    expect(unsupported.state).toBe(compared.state);
+    expect(unsupported.message).toBe('These records do not offer a clear comparison.');
+  });
+
+  it('does not auto-discover any physical record merely by arriving', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    expect(startPlay(world).cluesRevealed).toEqual([]);
+    for (const place of ['Control room', 'Station office', 'Staff room', 'Transmitter walk', 'Tape archive']) {
+      let state = startPlay(world);
+      const route = place === 'Transmitter walk'
+        ? ['go Control room', 'go Staff room', 'go Transmitter walk']
+        : place === 'Staff room'
+          ? ['go Control room', 'go Staff room']
+          : [`go ${place}`];
+      for (const command of route) state = playCommand(world, state, command).state;
+      expect(state.cluesRevealed.filter((id) =>
+        privateCrimeMystery.world.clues.find((clue) => clue.id === id)
+          ?.placeId === state.placeId)).toEqual([]);
+    }
+  });
+
   it('starts with an empty inventory and only gains the notebook after taking it', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
@@ -50,7 +166,7 @@ describe('the private crime mystery', () => {
     };
     const start = startPlay(world);
     const examined = playCommand(world, start, 'examine Duty log');
-    const holding = playCommand(world, examined.state, 'take Evidence notebook').state;
+    const holding = playCommand(world, start, 'take Evidence notebook').state;
     const notebookText = resolveProse(
       privateCrimeMystery.pack,
       privateCrimeMystery.pack.items.find(({ id }) => id === 'evidence-notebook')!.reading!,
@@ -62,11 +178,20 @@ describe('the private crime mystery', () => {
 
     expect(examined.state.cluesRevealed).toContain('duty-log-record');
     expect(examined.state.itemsHeld).toEqual([]);
-    expect(playCommand(world, holding, 'read Evidence notebook').message).toBe(notebookText);
+    const holdingDiscovered = {
+      ...holding,
+      cluesRevealed: examined.state.cluesRevealed,
+    };
+    expect(playCommand(world, holdingDiscovered, 'read Evidence notebook').message)
+      .toBe(`Duty log\n${dutyLogText}`);
     expect(notebookText)
-      .toContain('The notebook is used by the Evidence notebook panel');
-    expect(notebookText).not.toMatch(/21:23|Duty log|service key 3/i);
-    expect(playCommand(world, holding, 'read Duty log').message).toBe(dutyLogText);
+      .toContain('discovered records appear in the Evidence notebook panel');
+    expect(playCommand(world, start, 'take Evidence notebook').state.itemsHeld)
+      .toContain('evidence-notebook');
+    expect(playCommand(world, playCommand(world, start, 'take Evidence notebook').state,
+      'read Evidence notebook').message).toBe('The evidence notebook’s pages are blank.');
+    expect(playCommand(world, holdingDiscovered, 'read Duty log').message)
+      .toBe(`Duty log\n${dutyLogText}`);
     expect(dutyLogText)
       .toContain('20:17 — Service key 3 issued to the station producer for a mast check.');
     expect(dutyLogText)
@@ -90,7 +215,7 @@ describe('the private crime mystery', () => {
     const read = playCommand(world, startPlay(world), 'read Duty log');
 
     expect(read.state.cluesRevealed).toContain('duty-log-record');
-    expect(read.message).toBe(dutyLogText);
+    expect(read.message).toBe(`Duty log\n${dutyLogText}`);
     expect(read.message)
       .toContain('20:17 — Service key 3 issued to the station producer for a mast check.');
     expect(read.message)
@@ -98,6 +223,24 @@ describe('the private crime mystery', () => {
     expect(read.message)
       .not.toContain('The open station staff schedule records the service key handover.');
     expect(read.message.match(/20:17/g)).toHaveLength(1);
+  });
+
+  it('aliases the Duty log consistently from the night desk and prose', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const start = startPlay(world);
+    const fromDesk = playCommand(world, start, 'read night desk');
+    const fromAlias = playCommand(world, start, 'read log book');
+    const examined = playCommand(world, start, 'examine night desk');
+
+    expect(fromDesk.message).toContain('20:17 — Service key 3');
+    expect(fromAlias.message).toContain('20:17 — Service key 3');
+    expect(fromDesk.state.cluesRevealed).toContain('duty-log-record');
+    expect(fromAlias.state.cluesRevealed).toContain('duty-log-record');
+    expect(examined.message).toContain('Read the Duty log');
+    expect(examined.state).toBe(start);
   });
 
   it('explains why the Duty log stays at the desk while the notebook remains takeable', () => {
@@ -142,9 +285,9 @@ describe('the private crime mystery', () => {
       placesVisited: ['reception', 'control-room', 'staff-room'],
     }, 'read Coat label');
 
-    expect(hiddenRead.message).toBe('The stitched coat label names someone.');
+    expect(hiddenRead.message).toBe('Coat B12 issue label: issued to someone at 18:30; role: producer.');
     expect(hiddenRead.message).not.toContain('Nia Bell');
-    expect(discoveredRead.message).toBe('The stitched coat label names Nia Bell.');
+    expect(discoveredRead.message).toBe('Coat B12 issue label: issued to Nia Bell at 18:30; role: producer.');
   });
 
   it('renders mixed Prose when an item or Clue is read directly', () => {
@@ -180,7 +323,7 @@ describe('the private crime mystery', () => {
     };
 
     expect(playCommand(world, start, 'read Evidence notebook').message)
-      .toBe('The first page is assigned to someone.');
+      .toBe('Coat label\nThe stitched coat label names someone.');
     expect(playCommand(world, start, 'read Coat label').message)
       .toBe('The stitched coat label names someone.');
   });
@@ -272,7 +415,7 @@ describe('the private crime mystery', () => {
           ...privateCrimeMystery.world.solution,
           steps: privateCrimeMystery.world.solution.steps.map((step) =>
             step.id === 'confirm-console'
-              ? { ...step, conditions: { cluesRevealed: ['console-printout-record'] } }
+              ? { ...step, conditions: { itemsHeld: [], cluesRevealed: [] } }
               : step),
         },
       },
@@ -507,29 +650,8 @@ describe('the private crime mystery', () => {
     state = playCommand(world, state, 'take Evidence notebook').state;
     state = playCommand(world, state, 'go Control room').state;
     state = playCommand(world, state, 'talk to Nia Bell about Hear Nia’s account first').state;
-    const proofCommands = [
-      'use Evidence notebook',
-      'go Receiving room',
-      'examine Duty log',
-      'go Control room',
-      'read Transmission log',
-      'use Evidence notebook',
-      'go Staff room',
-      'go Transmitter walk',
-      'go Staff room',
-      'use Evidence notebook',
-      'use Evidence notebook',
-      'go Control room',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Station office',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Tape archive',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Station office',
-    ];
+    const winningRoute = findWinningCommands(world, state);
+    const proofCommands = [...winningRoute.slice(0, -1), 'go Station office'];
     state = proofCommands.reduce(
       (current, command) => playCommand(world, current, command).state,
       state,
@@ -609,14 +731,19 @@ describe('the private crime mystery', () => {
     };
     const commands = [
       'take Evidence notebook',
-      'examine Duty log',
       'go Control room',
-      'read Transmission log',
-      'use Evidence notebook',
+      'read Console clock',
       'go Receiving room',
+      'read Duty log',
       'go Control room',
+      'compare Duty log with Console clock record',
       'go Staff room',
+      'read Locker photograph',
+      'read Laundry fibre',
+      'use Evidence notebook',
       'go Transmitter walk',
+      'read Mast clock photograph',
+      'read Door sensor record',
       'go Staff room',
       'use Evidence notebook',
       'use Evidence notebook',
@@ -624,9 +751,12 @@ describe('the private crime mystery', () => {
       'use Evidence notebook',
       'go Receiving room',
       'go Station office',
+      'read Rights docket record',
+      'read Bank advice',
       'use Evidence notebook',
       'go Receiving room',
       'go Tape archive',
+      'read Solicitor’s letter',
       'use Evidence notebook',
       'go Receiving room',
       'go Station office',

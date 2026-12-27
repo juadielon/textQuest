@@ -15,8 +15,9 @@ authored and deterministic.
 
 1. Select the story card and start the exact catalogue entry. The story card
    shows its title, spoiler-free description, genre and qualitative length.
-2. Type a command in **What do you do?** and press Enter. Try `look` to see
-   where you are, `go` followed by a place's name to move, or `pick up` (or
+2. Type a command in **What do you do?** and press Enter. Try `look` for a
+   concise recap of visible targets, Characters and exits, `go` followed by a
+   place's name to move, or `pick up` (or
    `take`) followed by an item's name. Natural forms such as `look at`,
    `ask Mabel about the teapot`, `compare X with Y`, `return X to a stand`,
    `ring X`, `show or present X to a Character`, and `use X with Y` use the same
@@ -30,22 +31,26 @@ authored and deterministic.
    a discovered name when several Characters are present. The Character's
    opening response appears first. The available story topics then appear as
    buttons and are replaced as the Conversation advances.
+   Present room documents can be read in place. Carried takeable items can be
+   read anywhere. Discovered evidence records can be reread in the notebook.
    Visible room details described by the Adventure can be examined by `look at`,
    `examine` or `inspect`. Use the names shown in the game.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
    `inventory` to see what you are carrying, or `undo` to go back a turn.
 
-Optional discoveries sit alongside the main investigation. **Things here**
-lists visible room targets and takeable items. **Things carried** lists held
-items only. After you take the Evidence notebook, the **Evidence notebook**
+Optional discoveries sit alongside the main investigation. Arrival and look
+prose lists visible room targets, Characters and exits without recording
+physical evidence. **Things carried** lists held physical items only. After
+you take the Evidence notebook, the **Evidence notebook**
 drawer records discovered Clues and proved Story facts without showing unresolved
 questions or counts. Discoveries made before taking the notebook appear once it
 is carried, but are never shown as notebook-created facts. A newly found Clue is
 announced in the response with its source when one was inspected. Repeated
 visits and finding it again after undo do not announce it as new. Taking a
-readable item keeps its contents closed. Use its **Read** control, or type
-`read`/`look at`, to read it. Discovered Clues have the same review controls in
-the notebook. Use `use` to apply an item, not to read it. The
+readable item keeps its contents closed. Use its **Read carried item** control,
+or type `read`/`look at`, to read it. A fixed room document uses **Read here**.
+Discovered Clues use **Read record** in the notebook. Use `use` to apply an
+item, not to read it. The
 **Visited Places** map shows every Place you have visited and the open routes
 between them. Arrows show the direction of travel; the layout is schematic,
 not a compass. Select a directly reachable Place to travel there, or keep

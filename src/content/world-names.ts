@@ -17,6 +17,7 @@ export function worldNamesFrom(
   world: AdventureWorld,
 ): WorldNames {
   const examinationClues = new Set([
+    ...pack.clues.flatMap(({ id, placeId }) => placeId ? [id] : []),
     ...pack.places.flatMap((place) =>
       (place.details ?? []).flatMap(({ revealClueId }) => revealClueId ? [revealClueId] : [])),
     ...pack.items.flatMap(({ revealClueIds = [] }) => revealClueIds),
@@ -30,6 +31,8 @@ export function worldNamesFrom(
     readonly description?: Prose;
     readonly reading?: Prose;
     readonly text?: Prose;
+    readonly carryable?: false;
+    readonly nonCarryReason?: string;
     readonly revealClueIds?: readonly string[];
     readonly sourceName?: string;
   }[]) =>
@@ -45,6 +48,8 @@ export function worldNamesFrom(
         id, name: entry.name, aliases: aliasesFor(entry.name),
         ...(description ? { description } : {}),
         ...(reading ? { reading } : {}),
+        ...(entry.carryable === false ? { carryable: false as const } : {}),
+        ...(entry.nonCarryReason ? { nonCarryReason: entry.nonCarryReason } : {}),
         ...(kind === 'clue' && nonCarryReasons.has(id)
           ? { nonCarryReason: nonCarryReasons.get(id)! } : {}),
         ...(entry.revealClueIds?.length ? { revealClueIds: entry.revealClueIds } : {}),
