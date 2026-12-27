@@ -84,7 +84,8 @@ topic aliases; unknown topics receive a safe in-world response without changing 
 buttons appear after the opening response, use story labels and replace
 themselves as the Conversation advances. Ordinary topics disappear after they
 are answered; asking again says they were already discussed without changing
-progress. Consequential choices still follow their authored one-time rules.
+progress, including after leaving and returning to the Character. Consequential
+choices still follow their authored one-time rules.
 Conversation text stays in the
 response log and does not add found clues. Successful puzzle
 completions and the authored Ending also appear in that log. The current
@@ -129,10 +130,12 @@ cannot save, the message on the play screen explains the problem and you can
 keep playing without losing the current screen.
 
 The play screen shows a compact **Autosave on** or **Autosave off** control and
-only displays save text when an operation fails. The setting is kept in this
-browser. With autosave off, progress continues in memory without being saved.
-Turning it on again saves the current run. A new run starts with the story title as its
-name. Naming, export, import and deletion stay on **Your saves**. To continue
+beside it, an equally sized **Back to start** control. It only displays save
+text when an operation fails. The setting is kept in this browser. With
+autosave off, progress continues in memory without being saved. Turning it on
+again saves the current run. A new run starts with the story title as its name.
+Naming, export, import and deletion stay on **Your saves**. The empty Saves
+screen has no Delete all control or confirmation. To continue
 later, open **Your saves** on the start screen and select
 **Resume**. Returning to the start screen ends the current play session.
 

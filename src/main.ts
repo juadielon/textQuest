@@ -125,16 +125,16 @@ if (app) {
     }
     const back = document.createElement('button');
     back.type = 'button';
+    back.className = 'play-header-action play-navigation';
     back.textContent = 'Back to start';
     back.addEventListener('click', backToStart);
     const notice = document.createElement('p');
     notice.className = 'hint';
     notice.textContent = '';
-    const navigation = document.createElement('nav');
-    navigation.className = 'play-navigation';
-    navigation.setAttribute('aria-label', 'Play navigation');
-    navigation.append(back);
-    header.append(details, navigation, notice, trackingStatus);
+    const actions = document.createElement('div');
+    actions.className = 'play-header-actions';
+    actions.append(back);
+    header.append(details, actions, notice, trackingStatus);
     if (playable && solutionModeEnabled()) {
       notice.textContent = 'Solution mode is development-only. Progress in this screen is not saved.';
     } else if (playable) {
@@ -165,13 +165,9 @@ if (app) {
         },
       });
       autosave = () => saveForm.requestSubmit();
-      const savePanel = document.createElement('section');
-      savePanel.className = 'play-save-panel';
-      savePanel.setAttribute('aria-label', 'Automatic save status');
-      savePanel.append(saveForm);
       const toggle = document.createElement('button');
       toggle.type = 'button';
-      toggle.className = 'autosave-toggle';
+      toggle.className = 'autosave-toggle play-header-action';
       toggle.setAttribute('aria-pressed', String(autosaveEnabled));
       toggle.textContent = autosaveEnabled ? 'Autosave on' : 'Autosave off';
       const saveStatus = saveForm.querySelector<HTMLElement>('#save-status')!;
@@ -187,11 +183,8 @@ if (app) {
       if (!autosaveEnabled) {
         saveStatus.textContent = '';
       }
-      savePanel.prepend(toggle);
-      const actions = document.createElement('div');
-      actions.className = 'play-header-actions';
-      actions.append(savePanel, navigation);
-      header.append(actions);
+      actions.prepend(toggle);
+      header.append(saveStatus);
     }
     heading.after(header);
     if (playable) markPlayed();

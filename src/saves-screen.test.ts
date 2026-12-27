@@ -542,6 +542,8 @@ describe('renderSavesScreen', () => {
       .toBe(app.querySelector('.save-import h2')?.id);
     expect(document.activeElement).toBe(app.querySelector('h1'));
     expect(texts('.saves-list li')).toEqual([noSavesMessage]);
+    expect(app.querySelector('.delete-all-saves')).toBeNull();
+    expect(app.textContent).not.toContain('Delete every save?');
     [...app.querySelectorAll('button')].find((node) => node.textContent === 'Back to start')!.click();
     expect(onBack).toHaveBeenCalledOnce();
   });
@@ -707,6 +709,8 @@ describe('renderSavesScreen', () => {
 
     expect(store.list()).toEqual([]);
     expect(app.querySelector('[role="status"]')?.textContent).toBe('Deleted “Trip”.');
+    expect(texts('.saves-list li')).toEqual([noSavesMessage]);
+    expect(app.querySelector('.delete-all-saves')).toBeNull();
     expect(document.activeElement).toBe(app.querySelector('[role="status"]'));
     expect(texts('.saves-list li')).toEqual([noSavesMessage]);
   });

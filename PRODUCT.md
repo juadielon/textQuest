@@ -69,8 +69,8 @@ for the player.
 - Conversation separates its opening prose from a labelled topic group and
   avoids a redundant generic lead-in. An ordinary topic disappears after a
   successful answer; asking it again gives an already-discussed response
-  without changing state. Consequential authored choices retain their normal
-  mutually exclusive rules.
+  without changing state, even after leaving and returning to the Character.
+  Consequential authored choices retain their normal mutually exclusive rules.
 - Current commands, supporting controls and save status remain compact and
   high contrast in wide and narrow layouts. Labels must stay visible without
   hover.
@@ -84,9 +84,9 @@ for the player.
 - Save forms, plain recoverable errors, safe Hints and direct travel actions
   keep high-contrast focus, hover and active states.
 - Successful commands autosave by default. Play shows only an Autosave on/off
-  control and an error when saving fails; naming and save management belong on
-  the Saves screen. The choice persists in this browser. Off keeps progress in
-  memory; switching on saves it again.
+  control beside Back to start and an error when saving fails; naming and save
+  management belong on the Saves screen. The choice persists in this browser.
+  Off keeps progress in memory; switching on saves it again.
 - The Saves screen includes Delete all saves, guarded by confirmation and the
   same Web Lock and storage-error safety as individual deletion.
 - Old catalogue and development saves need no compatibility or versioning

@@ -53,6 +53,36 @@ describe('the private crime mystery', () => {
     expect(looked.message).not.toMatch(/signed out|right cuff cut|Shift photograph/i);
   });
 
+  it('keeps answered ordinary topics finished after leaving and returning', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const commands = [
+      'go Control room',
+      'talk to Nia Bell about Tonight’s handover',
+      'go Receiving room',
+      'go Control room',
+      'talk to Nia Bell',
+    ];
+    let state = startPlay(world);
+    for (const command of commands) state = playCommand(world, state, command).state;
+
+    expect(availableConversationTopics(world, state, 'nia-bell')
+      .map(({ label }) => label))
+      .not.toContain('Tonight’s handover');
+    const repeated = playCommand(
+      world, state, 'talk to Nia Bell about Tonight’s handover',
+    );
+    expect(repeated.message)
+      .toBe('You and Nia Bell have already discussed Tonight’s handover.');
+    expect(repeated.state).toBe(state);
+    expect(replayCommands(world, commands)).toStrictEqual(state);
+    expect(playCommand(world, state, 'undo').state).toStrictEqual(
+      replayCommands(world, commands.slice(0, -1)),
+    );
+  });
+
   it('gives the Service key tag a distinct physical source and concrete fields', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,

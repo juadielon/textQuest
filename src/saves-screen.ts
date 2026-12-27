@@ -432,6 +432,11 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
       if (!entries.some((entry) => entry.id === id)) items.push(item);
     }
     if (!items.length) items.push(create('li', {}, noSavesMessage));
+    const deleteAllConfirmation = screen.querySelector('.delete-all-confirmation');
+    const bulkControl = deleteAllConfirmation ?? deleteAll;
+    if (entries.length) {
+      if (!bulkControl.isConnected) list.after(bulkControl);
+    } else bulkControl.remove();
     for (const old of [...list.children]) {
       if (!items.some((item) => item === old)) old.remove();
     }
@@ -579,7 +584,11 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
     const question = create('p', {}, 'Delete every save? This can’t be undone.');
     const confirm = create('button', { type: 'button' }, 'Yes, delete all');
     const keep = create('button', { type: 'button' }, 'Keep saves');
-    const confirmation = create('div', { className: 'save-actions' }, question, confirm, keep);
+    const confirmation = create(
+      'div',
+      { className: 'save-actions delete-all-confirmation' },
+      question, confirm, keep,
+    );
     keep.addEventListener('click', () => {
       confirmation.replaceWith(deleteAll);
       deleteAll.focus();

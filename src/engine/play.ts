@@ -42,6 +42,8 @@ export interface PlayState {
     readonly personId: string;
     readonly topicIdsUsed: readonly string[];
   };
+  /** Completed ordinary Conversation topic IDs, grouped by Character. */
+  readonly completedTopicIdsByPerson: Readonly<Record<string, readonly string[]>>;
 }
 
 /** A state kept before an irreversible choice, with safe words for its control. */
@@ -579,7 +581,7 @@ function inWorldOrder(entries: readonly { readonly id: string }[], ids: Set<stri
 }
 
 // World order keeps states identical however the player got there.
-function stateFrom(world: PlayWorld, progress: Progress) {
+function stateFrom(world: PlayWorld, progress: Progress, state?: PlayState) {
   return {
     placeId: progress.placeId,
     itemsHeld: inWorldOrder(world.items, progress.itemsHeld),
@@ -587,6 +589,7 @@ function stateFrom(world: PlayWorld, progress: Progress) {
     cluesRevealed: inWorldOrder(world.clues, progress.cluesRevealed),
     stepsDone: inWorldOrder(world.solution.steps, progress.stepsDone),
     unlockedExits: inWorldOrder(world.exits, progress.unlockedExits),
+    completedTopicIdsByPerson: state?.completedTopicIdsByPerson ?? {},
   };
 }
 
@@ -955,8 +958,11 @@ function availableTopicsFor(
 ): NamedConversationTopic[] {
   const conversations = world.names?.people.find((person) => person.id === personId)
     ?.conversations ?? [];
-  const topicIdsUsed = state.conversation?.personId === personId
-    ? state.conversation.topicIdsUsed : [];
+  const topicIdsUsed = [
+    ...(state.completedTopicIdsByPerson[personId] ?? []),
+    ...(state.conversation?.personId === personId
+      ? state.conversation.topicIdsUsed : []),
+  ];
   const readyChoiceSteps = new Set(choicesHere(world, progress).map(({ step }) => step.id));
   return conversations.filter((topic) =>
     !topicIdsUsed.includes(topic.id)
@@ -989,7 +995,8 @@ function talk(
   const personName = stateNameOf(world, progress, 'person', id, targets);
   const activeConversation = state.conversation?.personId === id
     ? state.conversation : undefined;
-  const topicIdsUsed = activeConversation?.topicIdsUsed ?? [];
+  const topicIdsUsed = activeConversation?.topicIdsUsed
+    ?? state.completedTopicIdsByPerson[id] ?? [];
   if (!topic) {
     return {
       state: {
@@ -1025,6 +1032,15 @@ function talk(
     personId: id,
     topicIdsUsed: [...topicIdsUsed, conversation.id],
   };
+  const completedTopicIdsByPerson = conversation.choiceStepId !== undefined
+    ? state.completedTopicIdsByPerson
+    : {
+      ...state.completedTopicIdsByPerson,
+      [id]: [...new Set([
+        ...(state.completedTopicIdsByPerson[id] ?? []),
+        conversation.id,
+      ])],
+    };
   const conversationOpening = activeConversation ? undefined
     : `${capitalise(personName.replace(/^The\s/, 'the '))} greets you.`;
   if (conversation.choiceStepId !== undefined) {
@@ -1051,7 +1067,7 @@ function talk(
     );
     return {
       state: {
-        ...stateFrom(world, progress),
+        ...stateFrom(world, progress, state),
         turns: state.turns + 1,
         goalReached,
         failureReached: failed,
@@ -1059,6 +1075,7 @@ function talk(
         recoveryPoints,
         hintStage: 0,
         conversation: nextConversation,
+        completedTopicIdsByPerson,
       },
       message: messages.join(' '),
       ...(conversationOpening ? { conversationOpening } : {}),
@@ -1068,6 +1085,7 @@ function talk(
     state: {
       ...state,
       conversation: nextConversation,
+      completedTopicIdsByPerson,
       previous: state,
     },
     message: '',
@@ -1626,7 +1644,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
         }
         for (const clueId of freshClueIds) progress.cluesRevealed.add(clueId);
         const nextState: PlayState = {
-          ...stateFrom(world, progress),
+          ...stateFrom(world, progress, state),
           turns: state.turns,
           goalReached: state.goalReached,
           failureReached: state.failureReached,
@@ -1655,7 +1673,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
         return {
           state: {
             ...nextState,
-            ...stateFrom(world, progress),
+            ...stateFrom(world, progress, state),
           },
           message: records.length
             ? [...records, ...settled].join('\n\n')
@@ -1744,7 +1762,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
         });
         return {
           state: {
-            ...stateFrom(world, progress),
+            ...stateFrom(world, progress, state),
             turns: state.turns,
             goalReached: state.goalReached,
             failureReached: state.failureReached,
@@ -1778,7 +1796,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
   );
   return {
     state: {
-      ...stateFrom(world, progress), turns: state.turns + 1, goalReached,
+      ...stateFrom(world, progress, state), turns: state.turns + 1, goalReached,
       failureReached: failed,
       previous: recoveryPoints.length > state.recoveryPoints.length || failed ? null : state,
       recoveryPoints, hintStage: 0,

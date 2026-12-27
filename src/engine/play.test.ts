@@ -161,7 +161,7 @@ describe('startPlay', () => {
     expect(state).toEqual({
       placeId: 'entry', itemsHeld: [], placesVisited: ['entry'], cluesRevealed: [],
       stepsDone: [], unlockedExits: [], turns: 0, goalReached: false, failureReached: false,
-      previous: null, recoveryPoints: [],
+      previous: null, recoveryPoints: [], completedTopicIdsByPerson: {},
     });
   });
 

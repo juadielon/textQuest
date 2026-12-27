@@ -114,14 +114,16 @@ field or Save adventure action. **Your saves** owns naming and save management.
 The only normal autosave copy is the on/off control; save text appears only
 for a real error.
 The metadata band is one tight row: Story, Genre and Length at left, automatic
-save status and Back to start at right, with the progress note immediately
-below. It wraps only when the narrow screen needs it. The history heading
+save status and Back to start as directly aligned sibling buttons at right,
+with the progress note immediately below. They share exact sizing, border and
+type rules and wrap only when the narrow screen needs it. The history heading
 follows without a separate spacer or static scene band; supporting drawers align
 at the top of the content grid instead of stretching the reading column.
 The saves screen is a ruled ledger rather than a card grid. Import appears as
 one compact transfer section; each save presents its name, metadata, times and
 actions in a consistent reading row. Empty, unreadable, confirmation and error
-states use the same document language.
+states use the same document language. Bulk delete controls are absent when
+there are no saves, including after the last save is deleted.
 
 ## Components and States
 

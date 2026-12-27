@@ -79,24 +79,29 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect(app.querySelectorAll('h1')).toHaveLength(1);
   expect(get('.play-workspace').getAttribute('aria-labelledby'))
     .toBe(get('.play-history > h2').id);
-  expect(get('.play-navigation').getAttribute('aria-label')).toBe('Play navigation');
-  expect(get('.play-navigation button').textContent).toBe('Back to start');
+  expect(get('.play-navigation').textContent).toBe('Back to start');
   expect(get('.play-story-details').compareDocumentPosition(
     get('.play-navigation'),
   ) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
   const actions = get('.play-header-actions');
-  expect(actions.contains(get('.autosave-toggle'))).toBe(true);
-  expect(actions.contains(get('.play-navigation button'))).toBe(true);
+  const toggleAction = get<HTMLButtonElement>('.autosave-toggle');
+  const backAction = get<HTMLButtonElement>('button.play-navigation');
+  expect([...actions.children]).toEqual([toggleAction, backAction]);
+  expect(toggleAction.parentElement).toBe(actions);
+  expect(backAction.parentElement).toBe(actions);
+  expect(toggleAction.classList.contains('play-header-action')).toBe(true);
+  expect(backAction.classList.contains('play-header-action')).toBe(true);
+  expect(actions.querySelector('form')).toBeNull();
   expect(style).toMatch(
     /\.play-header-actions\s*\{[^}]*align-items:\s*center;[^}]*justify-content:\s*flex-end;/s,
   );
   expect(style).toMatch(
-    /\.play-header-actions button\s*\{[^}]*min-height:\s*2\.5rem;[^}]*padding:\s*0\.45rem 0\.75rem;[^}]*font-size:\s*0\.85rem;/s,
+    /\.play-header-action\s*\{[^}]*box-sizing:\s*border-box;[^}]*min-height:\s*2\.5rem;[^}]*padding:\s*0\.45rem 0\.75rem;[^}]*border:\s*1px solid currentcolor;[^}]*border-radius:\s*0;[^}]*font-size:\s*0\.85rem;[^}]*line-height:\s*1;/s,
   );
   expect(style).toMatch(
     /\.play-masthead\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto auto;[^}]*gap:\s*0\.35rem 1rem;[^}]*margin:\s*0\.75rem 0 1rem;[^}]*padding:\s*0\.55rem 0;/s,
   );
-  const toggle = get<HTMLButtonElement>('.autosave-toggle');
+  const toggle = toggleAction;
   expect(toggle.textContent).toBe('Autosave on');
   expect(toggle.getAttribute('aria-pressed')).toBe('true');
   toggle.click();
@@ -121,7 +126,8 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect(app.textContent).not.toContain('Progress saves after each successful command');
   expect(app.textContent).not.toContain('Saved locally');
   expect(app.querySelector('.play-save-drawer')).toBeNull();
-  expect(get<HTMLFormElement>('.autosave-status').hidden).toBe(false);
+  expect(app.querySelector('.autosave-status')).toBeNull();
+  expect(get<HTMLElement>('#save-status').hidden).toBe(false);
 
   const store = createSaveStore(localStorage);
   const entry = store.list().find((item) => item.status === 'ready');
@@ -131,7 +137,7 @@ it('starts, saves, resumes and returns from the private story', async () => {
     commandCount: 1,
   });
 
-  get<HTMLButtonElement>('.play-navigation button').click();
+  get<HTMLButtonElement>('button.play-navigation').click();
   expect(get('h1').textContent).toBe('textQuest');
   expect(document.activeElement).toBe(get('h1'));
   get<HTMLButtonElement>('#open-saves').click();
@@ -150,7 +156,7 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect(app.querySelector('button[aria-label="Save adventure"]')).toBeNull();
   expect(app.textContent).not.toContain('Save adventure');
 
-  get<HTMLButtonElement>('.play-navigation button').click();
+  get<HTMLButtonElement>('button.play-navigation').click();
   expect(get('h1').textContent).toBe('textQuest');
   expect(app.querySelector('.play-screen')).toBeNull();
   expect(app.querySelector('header')).toBeNull();
@@ -173,7 +179,7 @@ it('autosaves accepted commands with the private story and keeps undo replayable
     commands: ['go Control room', 'undo'],
   });
 
-  get<HTMLButtonElement>('.play-navigation button').click();
+  get<HTMLButtonElement>('button.play-navigation').click();
   get<HTMLButtonElement>('#open-saves').click();
   get<HTMLButtonElement>(
     `button[aria-label="Resume: ${privateCrimeMystery.metadata.title}"]`,
@@ -263,7 +269,7 @@ it('preserves recovery history on resume and protects a changed run when restori
   });
   const saved = readySaves()[0];
 
-  get<HTMLButtonElement>('.play-navigation button').click();
+  get<HTMLButtonElement>('button.play-navigation').click();
   get<HTMLButtonElement>('#open-saves').click();
   get<HTMLButtonElement>(
     `button[aria-label="Resume: ${privateCrimeMystery.metadata.title}"]`,
