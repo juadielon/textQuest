@@ -1926,6 +1926,23 @@ describe('play with content-pack names', () => {
     });
   });
 
+  it('consumes an ordinary topic once and gives a clear repeat response', () => {
+    const world = namedWorld();
+    const opened = playCommand(world, startPlay(world), 'talk to old guard');
+    const answered = playCommand(
+      world, opened.state, 'talk to old guard about The locked door',
+    );
+    const repeated = playCommand(
+      world, answered.state, 'talk to old guard about The locked door',
+    );
+
+    expect(availableConversationTopics(world, answered.state, 'guard')).toEqual([]);
+    expect(repeated.state).toBe(answered.state);
+    expect(repeated.message).toBe(
+      'You and the old guard have already discussed The locked door.',
+    );
+  });
+
   it('records consequential Conversation topics as undoable mutually exclusive choices', () => {
     const world: PlayWorld = {
       startPlaceId: 'hall',

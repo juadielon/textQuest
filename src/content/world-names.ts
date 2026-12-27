@@ -59,14 +59,33 @@ export function worldNamesFrom(
     });
   const placeIds = new Set(world.places.map(({ id }) => id));
   const details = pack.places.filter(({ id }) => placeIds.has(id))
-    .flatMap((place) => (place.details ?? []).map((detail) => ({
-      ...detail,
-      placeId: place.id,
-    })));
+    .flatMap((place) => (place.details ?? []).map((detail) => {
+      const record = detail.revealClueId
+        ? pack.clues.find(({ id }) => id === detail.revealClueId)
+        : undefined;
+      return {
+        ...detail,
+        placeId: place.id,
+        ...(record ? {
+          aliases: [...new Set([
+            ...detail.aliases ?? [],
+            ...aliasesFor(record.name),
+            record.name,
+          ])],
+        } : {}),
+      };
+    }));
   const names: WorldNames = {
     places: named('place', pack.places),
     items: named('item', pack.items),
-    clues: named('clue', pack.clues),
+    clues: named('clue', pack.clues).map((clue) => {
+      const detailAliases = pack.places.flatMap(({ details = [] }) =>
+        details.flatMap((detail) => detail.revealClueId === clue.id
+          ? detail.aliases ?? [] : []));
+      return detailAliases.length
+        ? { ...clue, aliases: [...new Set([...(clue.aliases ?? []), ...detailAliases])] }
+        : clue;
+    }),
     people: pack.characters.filter(({ placeId }) => placeIds.has(placeId))
       .map(({ id, name, aliases = [], placeId, conversations }) => ({
         id,

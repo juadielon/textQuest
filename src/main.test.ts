@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+// @ts-expect-error Vitest runs in Node, but browser source intentionally omits Node types.
+import { readFileSync } from 'node:fs';
 import { createSaveStore } from './saves';
 import { privateCrimeMystery } from './private-crime-mystery';
 import { worldNamesFrom } from './content/world-names';
 import { findWinningCommands } from './solution';
 
+const style = readFileSync('src/style.css', 'utf8');
 let app: HTMLElement;
 
 beforeEach(async () => {
@@ -78,6 +81,31 @@ it('starts, saves, resumes and returns from the private story', async () => {
     .toBe(get('.play-history > h2').id);
   expect(get('.play-navigation').getAttribute('aria-label')).toBe('Play navigation');
   expect(get('.play-navigation button').textContent).toBe('Back to start');
+  expect(get('.play-story-details').compareDocumentPosition(
+    get('.play-navigation'),
+  ) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  const actions = get('.play-header-actions');
+  expect(actions.contains(get('.autosave-toggle'))).toBe(true);
+  expect(actions.contains(get('.play-navigation button'))).toBe(true);
+  expect(style).toMatch(
+    /\.play-header-actions\s*\{[^}]*align-items:\s*center;[^}]*justify-content:\s*flex-end;/s,
+  );
+  expect(style).toMatch(
+    /\.play-header-actions button\s*\{[^}]*min-height:\s*2\.5rem;[^}]*padding:\s*0\.45rem 0\.75rem;[^}]*font-size:\s*0\.85rem;/s,
+  );
+  expect(style).toMatch(
+    /\.play-masthead\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto auto;[^}]*gap:\s*0\.35rem 1rem;[^}]*margin:\s*0\.75rem 0 1rem;[^}]*padding:\s*0\.55rem 0;/s,
+  );
+  const toggle = get<HTMLButtonElement>('.autosave-toggle');
+  expect(toggle.textContent).toBe('Autosave on');
+  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  toggle.click();
+  expect(toggle.textContent).toBe('Autosave off');
+  expect(localStorage.getItem('textquest:autosave-enabled')).toBe('false');
+  toggle.click();
+  expect(style).toMatch(
+    /\.play-history\s*\{[^}]*margin-top:\s*0;[^}]*padding-top:\s*0\.25rem;/s,
+  );
   expect(get('.play-workspace').getAttribute('role')).toBe('region');
   expect(get<HTMLFormElement>('.play-command').getAttribute('aria-label'))
     .toBe('Give a command');
@@ -88,29 +116,29 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect(get('.play-turn-marker').textContent).toBe('Control room');
   expect(get('.play-recovery-drawer > p').textContent).toBe('Turns taken: 1');
 
-  get<HTMLInputElement>('#save-name').value = 'Night check';
-  const saveDrawer = get<HTMLDetailsElement>('.play-save-drawer');
-  expect(saveDrawer.querySelector('summary')?.textContent).toBe('Save adventure');
-  get<HTMLFormElement>('.save-form').requestSubmit();
   await vi.waitFor(() =>
-    expect(get('#save-status').textContent).toBe('Saved “Night check”.'));
+    expect(get('#save-status').textContent).toBe(''));
+  expect(app.textContent).not.toContain('Progress saves after each successful command');
+  expect(app.textContent).not.toContain('Saved locally');
+  expect(app.querySelector('.play-save-drawer')).toBeNull();
+  expect(get<HTMLFormElement>('.autosave-status').hidden).toBe(false);
 
   const store = createSaveStore(localStorage);
-  const entry = store.list().find(
-    (item) => item.status === 'ready' && item.name === 'Night check',
-  );
+  const entry = store.list().find((item) => item.status === 'ready');
   expect(entry).toMatchObject({
     status: 'ready',
     storyId: privateCrimeMystery.id,
     commandCount: 1,
   });
 
-  get<HTMLButtonElement>('header button').click();
+  get<HTMLButtonElement>('.play-navigation button').click();
   expect(get('h1').textContent).toBe('textQuest');
   expect(document.activeElement).toBe(get('h1'));
   get<HTMLButtonElement>('#open-saves').click();
   expect(get('h1').textContent).toBe('Your saves');
-  get<HTMLButtonElement>('button[aria-label="Resume: Night check"]').click();
+  get<HTMLButtonElement>(
+    `button[aria-label="Resume: ${privateCrimeMystery.metadata.title}"]`,
+  ).click();
 
   expect(get('h1').textContent).toBe(privateCrimeMystery.metadata.title);
   expect(get('.play-turn-marker').textContent).toBe('Control room');
@@ -118,9 +146,11 @@ it('starts, saves, resumes and returns from the private story', async () => {
   expect([...app.querySelectorAll('.play-typed')].map(
     (node) => node.textContent,
   )).toEqual(['> go Control room']);
-  expect(get<HTMLInputElement>('#save-name').value).toBe('Night check');
+  expect(app.querySelector('#save-name')).toBeNull();
+  expect(app.querySelector('button[aria-label="Save adventure"]')).toBeNull();
+  expect(app.textContent).not.toContain('Save adventure');
 
-  get<HTMLButtonElement>('header button').click();
+  get<HTMLButtonElement>('.play-navigation button').click();
   expect(get('h1').textContent).toBe('textQuest');
   expect(app.querySelector('.play-screen')).toBeNull();
   expect(app.querySelector('header')).toBeNull();
@@ -143,7 +173,7 @@ it('autosaves accepted commands with the private story and keeps undo replayable
     commands: ['go Control room', 'undo'],
   });
 
-  get<HTMLButtonElement>('header button').click();
+  get<HTMLButtonElement>('.play-navigation button').click();
   get<HTMLButtonElement>('#open-saves').click();
   get<HTMLButtonElement>(
     `button[aria-label="Resume: ${privateCrimeMystery.metadata.title}"]`,
@@ -233,7 +263,7 @@ it('preserves recovery history on resume and protects a changed run when restori
   });
   const saved = readySaves()[0];
 
-  get<HTMLButtonElement>('header button').click();
+  get<HTMLButtonElement>('.play-navigation button').click();
   get<HTMLButtonElement>('#open-saves').click();
   get<HTMLButtonElement>(
     `button[aria-label="Resume: ${privateCrimeMystery.metadata.title}"]`,

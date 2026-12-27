@@ -183,12 +183,9 @@ export function renderPlayScreen(
   form.setAttribute('aria-label', 'Give a command');
   history.insertBefore(form, log);
 
-  const inventory = element('ul');
   const clues = element('ul');
   const map = element('section', 'play-map');
   map.setAttribute('aria-label', 'Visited Places map');
-  const caseProgress = element('section', 'play-case-progress');
-  const peopleInvolved = element('ul', 'play-people-involved');
   const turns = element('p');
   const recoveryHeading = element('h2', undefined, 'Recovery points');
   const recoveryHistory = element('ol', 'play-recovery-history');
@@ -205,13 +202,10 @@ export function renderPlayScreen(
     details.append(element('summary', 'play-drawer-summary', title), ...children);
     return details;
   };
-  const carriedDrawer = drawer('Things carried', 'play-carried-drawer', inventory);
-  const evidenceDrawer = drawer('Evidence notebook', 'play-evidence-drawer', clues, caseProgress);
-  const peopleDrawer = drawer('People involved', 'play-people-drawer', peopleInvolved);
+  const evidenceDrawer = drawer('Evidence notebook', 'play-evidence-drawer', clues);
   const recoveryDrawer = drawer('Recovery', 'play-recovery-drawer', turns, recovery);
-  const mapDrawer = drawer('Visited Places', 'play-map-drawer', map);
-  const sidebar = element('section', 'play-sidebar',
-    carriedDrawer, evidenceDrawer, peopleDrawer, recoveryDrawer);
+  const mapDrawer = drawer('Places', 'play-map-drawer', map);
+  const sidebar = element('section', 'play-sidebar', evidenceDrawer, recoveryDrawer);
   sidebar.setAttribute('aria-label', 'Evidence and progress');
   const fieldNotes = element('aside', 'play-field-notes', sidebar, mapDrawer);
   fieldNotes.setAttribute('aria-label', 'Field notes');
@@ -232,25 +226,16 @@ export function renderPlayScreen(
   const ending = element('section', 'play-ending',
     element('h2', undefined, 'Ending'), endingText, authoredEnding);
   ending.setAttribute('aria-label', 'Ending');
-  const readButton = (name: string, label: string): HTMLButtonElement => {
-    const button = element('button', 'play-action play-read-control', label);
-    button.type = 'button';
-    button.setAttribute('aria-label', `${label}: ${name}`);
-    button.addEventListener('click', () => {
-      input.value = `read ${name}`;
-      form.requestSubmit();
-    });
-    return button;
-  };
   const update = () => {
     historyEmpty.hidden = log.children.length > 0;
     const view = describePlay(world, state);
     const targets = discoveredTargets(world, state);
     const knownPlaces = knownPlacesByState.get(state) ?? currentPlaceTargets(state);
-    renderVisitedMap(map, world, state, targets.filter(({ kind }) => kind === 'place').map((place) => ({
-      ...place,
-      safeName: hideUndiscoveredNames(place.name, pack, world, state, targets, knownPlaces),
-    })), (name) => {
+    const mapPlaces = pack.places.map(({ id, name }) => ({
+      id, kind: 'place' as const, name,
+      safeName: hideUndiscoveredNames(name, pack, world, state, targets, knownPlaces),
+    }));
+    renderVisitedMap(map, world, state, mapPlaces, (name) => {
       input.value = `go ${name}`;
       form.requestSubmit();
     });
@@ -266,9 +251,10 @@ export function renderPlayScreen(
     if (!openingEntry.querySelector('.play-description')) {
       const description = element('div', 'play-description');
       const paragraphs = sceneParagraphs(sceneText).map((text, index, all) => {
-        const paragraph = element(
-          'p', index === all.length - 1 && all.length > 1 ? 'play-exit-summary' : undefined, text,
-        );
+        const paragraph = element('p', [
+          'play-narration',
+          index === all.length - 1 && all.length > 1 ? 'play-exit-summary' : '',
+        ].filter(Boolean).join(' '), text);
         return paragraph;
       });
       description.replaceChildren(...paragraphs);
@@ -312,23 +298,6 @@ export function renderPlayScreen(
         log.firstElementChild?.append(topics);
       }
     }
-    const carried = state.itemsHeld.map((id, index) => {
-      const item = pack.items.find((entry) => entry.id === id);
-      const row = element('li', undefined,
-        element('strong', undefined, view.inventory[index]));
-      if (item) {
-        row.append(element('p', undefined,
-          renderProse(item.description, pack, world, state, targets, knownPlaces)));
-        if (item.reading) row.append(readButton(
-          view.inventory[index],
-          id === 'evidence-notebook' ? 'Read' : 'Read carried item',
-        ));
-      }
-      return row;
-    });
-    inventory.replaceChildren(...(carried.length
-      ? carried : [element('li', undefined, 'You are not carrying anything.')]));
-    carriedDrawer.hidden = !carried.length;
     const foundEvidence = state.cluesRevealed.flatMap((id) => {
       const clue = pack.clues.find((entry) => entry.id === id);
       return clue ? [{
@@ -346,23 +315,6 @@ export function renderPlayScreen(
       })
       : [element('li', undefined, 'No evidence found yet.')]));
     evidenceDrawer.hidden = !state.itemsHeld.includes('evidence-notebook');
-    const establishedFacts = storyFacts.flatMap((fact) =>
-      storyFactIsProved(fact, state.stepsDone)
-        ? [element('li', undefined,
-          element('p', 'play-established-fact', fact.claim))]
-        : []);
-    caseProgress.replaceChildren(...(establishedFacts.length
-      ? [element('h3', undefined, 'Established facts'),
-        element('ul', undefined, ...establishedFacts)]
-      : []));
-    fillDetails(peopleInvolved, pack.characters.flatMap((person) =>
-      (person.testimony ?? []).flatMap((entry) =>
-        state.stepsDone.includes(entry.sourceStepId) ? [{
-          name: person.name,
-          text: renderProse(entry.summary, pack, world, state, targets, knownPlaces),
-        }] : [])),
-    );
-    peopleDrawer.hidden = !peopleInvolved.children.length;
     turns.textContent = `Turns taken: ${view.turns}`;
     recovery.hidden = !state.recoveryPoints.length;
     recoveryDrawer.open = state.recoveryPoints.length > 0;
@@ -498,6 +450,14 @@ export function renderPlayScreen(
         completion, pack, world, state, discoveredTargets(world, state), knownPlaces,
       )).join(' ')}`;
     }
+    if (parsed.ok && parsed.action.kind === 'compare' && completedSteps.length) {
+      const comparisons = completedSteps.flatMap(({ comparison }) =>
+        comparison ? [renderProse(
+          comparison, pack, world, state,
+          discoveredTargets(world, state), knownPlaces,
+        )] : []);
+      if (comparisons.length) response = `${comparisons.join(' ')} ${response}`.trim();
+    }
     const newFacts = storyFacts.filter((fact) =>
       storyFactIsProved(fact, state.stepsDone)
       && !storyFactIsProved(fact, previousState.stepsDone));
@@ -540,21 +500,13 @@ export function renderPlayScreen(
       : command;
     const paragraphs = responseParagraphs.flatMap((text) =>
       text.split(/(?=You also find )/).filter(Boolean).map((part) => part.trim()));
-    if (parsed.ok && parsed.action.kind === 'compare' && completedSteps.length) {
-      const comparisons = completedSteps.flatMap(({ comparison }) =>
-        comparison ? [renderProse(
-          comparison, pack, world, state,
-          discoveredTargets(world, state), knownPlaces,
-        )] : []);
-      if (comparisons.length) response = `${comparisons.join(' ')} ${response}`.trim();
-    }
     const responsePlace = pack.places.find(({ id }) => id === state.placeId)?.name
       ?? arrivalName;
     log.prepend(element('li', 'play-entry',
       element('p', 'play-turn-marker', responsePlace),
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
         loggedCommand, pack, world, state, discoveredTargets(world, state), knownPlaces,
-      )}`), ...paragraphs.map((text) => element('p', undefined, text))));
+      )}`), ...paragraphs.map((text) => element('p', 'play-narration', text))));
     return { message: safeResponse, accepted };
   };
   commands.forEach(run);
@@ -727,13 +679,18 @@ function renderVisitedMap(
   travel: (name: string) => void,
 ): void {
   const visited = new Set(state.placesVisited);
-  const edges = world.exits.filter((exit) => visited.has(exit.fromPlaceId)
-    && visited.has(exit.toPlaceId) && exit.fromPlaceId !== exit.toPlaceId
+  const open = world.exits.filter((exit) => exit.fromPlaceId !== exit.toPlaceId
     && (!exit.locked || state.unlockedExits.includes(exit.id)));
-  const visible = places.filter(({ id }) => visited.has(id));
+  const frontier = new Set(open.filter(({ fromPlaceId }) =>
+    fromPlaceId === state.placeId).map(({ toPlaceId }) => toPlaceId));
+  const edges = open.filter((exit) =>
+    (visited.has(exit.fromPlaceId) && visited.has(exit.toPlaceId))
+    || (exit.fromPlaceId === state.placeId && frontier.has(exit.toPlaceId)));
+  const visibleIds = new Set([...visited, ...frontier]);
+  const visible = places.filter(({ id }) => visibleIds.has(id));
   const levels = new Map<string, number>();
   for (const root of [world.startPlaceId, ...visible.map(({ id }) => id)]) {
-    if (!visited.has(root) || levels.has(root)) continue;
+    if (!visibleIds.has(root) || levels.has(root)) continue;
     const firstLevel = levels.size ? Math.max(...levels.values()) + 1 : 0;
     levels.set(root, firstLevel);
     const queue = [root];
@@ -754,14 +711,17 @@ function renderVisitedMap(
     const level = levels.get(place.id)!;
     (rows[level] ??= []).push(place);
   }
-  const columns = Math.max(...rows.map((row) => row.length));
-  const width = Math.max(184, columns * 184);
-  const height = rows.length * 140;
+  const ordered = rows.flat();
+  const width = 220;
+  const rowHeight = 68;
+  const height = Math.max(rowHeight, ordered.length * rowHeight);
   const positions = new Map<string, { x: number; y: number }>();
-  rows.forEach((row, level) => row.forEach((place, column) => {
-    positions.set(place.id, { x: (width - row.length * 184) / 2 + column * 184 + 92, y: level * 140 + 50 });
-  }));
-
+  ordered.forEach((place, index) => {
+    positions.set(place.id, {
+      x: index % 2 === 0 ? 54 : 166,
+      y: index * rowHeight + 34,
+    });
+  });
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.classList.add('play-map-routes');
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -787,7 +747,7 @@ function renderVisitedMap(
     if (!from || !to) continue;
     const dx = to.x - from.x;
     const dy = to.y - from.y;
-    const inset = Math.min(75 / Math.abs(dx || 0.001), 38 / Math.abs(dy || 0.001));
+    const inset = Math.min(46 / Math.abs(dx || 0.001), 27 / Math.abs(dy || 0.001));
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     line.setAttribute('x1', String(from.x + dx * inset));
     line.setAttribute('y1', String(from.y + dy * inset));
@@ -798,7 +758,7 @@ function renderVisitedMap(
   }
 
   const list = element('ul', 'play-map-list');
-  for (const place of visible) {
+  for (const place of ordered) {
     const position = positions.get(place.id)!;
     const current = place.id === state.placeId;
     const nearby = edges.some((edge) => edge.fromPlaceId === state.placeId && edge.toPlaceId === place.id);
@@ -807,11 +767,11 @@ function renderVisitedMap(
     node.style.top = `${position.y}px`;
     if (current) {
       node.append(element('strong', 'play-map-place', place.safeName),
-        element('span', 'play-map-status', ' (current Place)'));
+        element('span', 'play-map-status', 'Current'));
     } else if (nearby) {
-      const button = element('button', 'play-map-destination',
+      const button = element('button', 'play-map-destination play-map-travel',
         element('strong', 'play-map-place', place.safeName),
-        element('span', 'play-map-status', 'Travel here'));
+        element('span', 'play-map-status', visited.has(place.id) ? 'Travel here' : 'Explore here'));
       button.type = 'button';
       button.disabled = state.goalReached;
       button.setAttribute('aria-label', `Go to ${place.safeName}`);
@@ -819,7 +779,7 @@ function renderVisitedMap(
       node.append(button);
     } else {
       node.append(element('strong', 'play-map-place', place.safeName),
-        element('span', 'play-map-status', 'Visited'));
+        element('span', 'play-map-status', visited.has(place.id) ? 'Visited' : 'Nearby'));
     }
     const routes = visible.filter((other) =>
       edges.some((edge) => edge.fromPlaceId === place.id && edge.toPlaceId === other.id));
@@ -835,28 +795,16 @@ function renderVisitedMap(
   scroll.tabIndex = 0;
   scroll.setAttribute('role', 'region');
   scroll.setAttribute('aria-label', 'Map of visited Places');
-  const count = `${visible.length} ${visible.length === 1 ? 'Place' : 'Places'} explored`;
+  const count = `${visible.length} ${visible.length === 1 ? 'Place' : 'Places'} shown`;
   map.replaceChildren(element('div', 'play-map-heading',
-    element('h2', undefined, 'Visited Places'), element('p', 'play-map-count', count)),
+    element('h2', undefined, 'Places'), element('p', 'play-map-count', count)),
     element('p', 'play-map-help',
       'Arrows show open routes between visited Places. Select a nearby Place to travel.'),
     scroll);
   requestAnimationFrame(() => {
     const current = positions.get(state.placeId);
-    if (current) {
-      scroll.scrollLeft = Math.max(0, current.x - scroll.clientWidth / 2);
-      scroll.scrollTop = Math.max(0, current.y - scroll.clientHeight / 2);
-    }
+    if (current) scroll.scrollTop = Math.max(0, current.y - scroll.clientHeight / 2);
   });
-}
-
-function fillDetails(
-  list: HTMLElement, details: readonly { readonly name: string; readonly text: string }[], empty?: string,
-): void {
-  const rows = details.map(({ name, text }) =>
-    element('li', undefined, element('strong', undefined, name), element('p', undefined, text)));
-  if (!rows.length && empty) rows.push(element('li', undefined, empty));
-  list.replaceChildren(...rows);
 }
 
 function playerLanguage(text: string): string {

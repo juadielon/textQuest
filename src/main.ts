@@ -67,6 +67,8 @@ if (app) {
     let latestPlayTime: Date | undefined;
     let detachedSaveId: string | undefined;
     let autosave: (() => void) | undefined;
+    const autosaveKey = 'textquest:autosave-enabled';
+    let autosaveEnabled = localStorage.getItem(autosaveKey) !== 'false';
     const record = (id: string, time: Date): void => {
       recordPlayed(store, id, {
         now: time,
@@ -101,7 +103,7 @@ if (app) {
       onCommand: (latest) => {
         commands = latest;
         markPlayed();
-        autosave?.();
+        if (autosaveEnabled) autosave?.();
       },
     });
     const header = document.createElement('header');
@@ -127,7 +129,7 @@ if (app) {
     back.addEventListener('click', backToStart);
     const notice = document.createElement('p');
     notice.className = 'hint';
-    notice.textContent = 'Progress saves after each successful command. Going back ends this play session.';
+    notice.textContent = '';
     const navigation = document.createElement('nav');
     navigation.className = 'play-navigation';
     navigation.setAttribute('aria-label', 'Play navigation');
@@ -138,6 +140,7 @@ if (app) {
     } else if (playable) {
       const saveForm = buildSaveForm({
         store,
+        automatic: true,
         storyId: story.id,
         resumed,
         suggestedName: story.metadata.title,
@@ -164,15 +167,31 @@ if (app) {
       autosave = () => saveForm.requestSubmit();
       const savePanel = document.createElement('section');
       savePanel.className = 'play-save-panel';
-      savePanel.setAttribute('aria-label', 'Save this adventure');
+      savePanel.setAttribute('aria-label', 'Automatic save status');
       savePanel.append(saveForm);
-      const saveDrawer = document.createElement('details');
-      saveDrawer.className = 'play-drawer play-save-drawer';
-      const saveSummary = document.createElement('summary');
-      saveSummary.className = 'play-drawer-summary';
-      saveSummary.textContent = 'Save adventure';
-      saveDrawer.append(saveSummary, savePanel);
-      app.querySelector('.play-field-notes')?.append(saveDrawer);
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'autosave-toggle';
+      toggle.setAttribute('aria-pressed', String(autosaveEnabled));
+      toggle.textContent = autosaveEnabled ? 'Autosave on' : 'Autosave off';
+      const saveStatus = saveForm.querySelector<HTMLElement>('#save-status')!;
+      toggle.addEventListener('click', () => {
+        autosaveEnabled = !autosaveEnabled;
+        localStorage.setItem(autosaveKey, String(autosaveEnabled));
+        toggle.setAttribute('aria-pressed', String(autosaveEnabled));
+        toggle.textContent = autosaveEnabled ? 'Autosave on' : 'Autosave off';
+        if (autosaveEnabled) saveStatus.textContent = '';
+        else saveStatus.textContent = '';
+        if (autosaveEnabled) autosave?.();
+      });
+      if (!autosaveEnabled) {
+        saveStatus.textContent = '';
+      }
+      savePanel.prepend(toggle);
+      const actions = document.createElement('div');
+      actions.className = 'play-header-actions';
+      actions.append(savePanel, navigation);
+      header.append(actions);
     }
     heading.after(header);
     if (playable) markPlayed();

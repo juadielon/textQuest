@@ -426,6 +426,13 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
       ...authored.description ? { description: authored.description } : {},
       ...authored.reading ? { reading: authored.reading } : {},
       ...authored.sourceName ? { sourceName: authored.sourceName } : {},
+      ...(kind === 'clue'
+        ? (() => {
+          const detail = world.names?.details?.find(({ placeId, revealClueId }) =>
+            placeId === progress.placeId && revealClueId === id);
+          return detail?.nonCarryReason ? { nonCarryReason: detail.nonCarryReason } : {};
+        })()
+        : {}),
     };
   };
   const conversationChoices = conversationChoiceStepIds(world);
@@ -470,7 +477,14 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
     const clueName = world.names?.clues.find(({ id }) => id === candidate.id)?.name
       ?? candidate.name;
     if (candidate.kind === 'clue' && physicalNames.has(normaliseTargetName(clueName))) {
-      return false;
+      const detail = (world.names?.details ?? []).find(({ placeId, name, revealClueId }) =>
+        placeId === progress.placeId && revealClueId === candidate.id
+        && normaliseTargetName(name) === normaliseTargetName(clueName));
+      return !detail || progress.cluesRevealed.has(candidate.id);
+    }
+    if (candidate.kind === 'object') {
+      const detail = world.names?.details?.find(({ id }) => id === candidate.id);
+      if (detail?.revealClueId && progress.cluesRevealed.has(detail.revealClueId)) return false;
     }
     return true;
   });
@@ -880,6 +894,9 @@ function examine(
       }
       if (itemsHere(world, progress).includes(id)) {
         const item = targets.find((target) => target.kind === 'item' && target.id === id);
+        if (item?.reading && !item.revealClueIds?.length) {
+          return `${capitalise(name)}\n${textOf(item.reading, '')}`;
+        }
         if (item?.revealClueIds?.length && item.reading) {
           return textOf(item.reading, '');
         }
@@ -983,10 +1000,21 @@ function talk(
       message: `${capitalise(personName.replace(/^The\s/, 'the '))} greets you.`,
     };
   }
+  const allConversations = world.names?.people.find((person) => person.id === id)
+    ?.conversations ?? [];
   const conversations = availableTopicsFor(world, state, progress, id);
   const conversation = conversations.find((entry) =>
     [entry.label, ...(entry.aliases ?? [])].some((label) =>
       normaliseName(label) === normaliseName(topic)));
+  const discussed = allConversations.find((entry) =>
+    topicIdsUsed.includes(entry.id)
+    && [entry.label, ...(entry.aliases ?? [])].some((label) =>
+      normaliseName(label) === normaliseName(topic)));
+  if (discussed) {
+    return reply(`You and ${personName.replace(/^The\s/, 'the ')} have already discussed ${
+      discussed.label
+    }.`);
+  }
   const topics = conversations.map(({ label }) => label);
   if (!conversation) {
     return reply(`${capitalise(personName.replace(/^The\s/, 'the '))} does not know about that. ${
@@ -1591,7 +1619,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
                 ? world.names.renderProse(reading, state)
                 : typeof reading === 'string' ? reading
                   : reading.filter((part): part is string => typeof part === 'string').join('');
-              return reply(`${record.name}\n${render(record.reading)}`);
+              return reply(`${detail.name}\n${render(record.reading)}`);
             }
           }
           return reply(message);
@@ -1609,7 +1637,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
         const readings = freshClueIds.flatMap((clueId) => {
           const target = world.names?.clues.find((entry) => entry.id === clueId);
           return target?.reading ? [{
-            label: target.name,
+            label: detail?.revealClueId === clueId ? detail.name : target.name,
             prose: target.reading,
           }] : [];
         });

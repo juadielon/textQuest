@@ -73,12 +73,13 @@ const pack = {
     {
       id: 'staff-room',
       name: 'Staff room',
-      description: ['Cold mugs and a half-packed bag occupy the table. A green work coat hangs beside the door; a Service key tag, locker photograph and small laundry fibre envelope lie nearby. Edie Moss dries her work shoes beside the heater. Doors lead to the Control room and Transmitter walk.'],
+      description: ['Cold mugs and a half-packed bag occupy the table. A green work coat hangs beside the door. A Service key tag is clipped beside an empty hook, with a locker photograph and small laundry fibre envelope nearby. Edie Moss dries her work shoes beside the heater. Doors lead to the Control room and Transmitter walk.'],
       details: [{
         id: 'green-coat',
         name: 'Green work coat',
-        aliases: ['coat', 'work coat'],
-        description: 'The right cuff is rough with a narrow frayed tear. The lining carries the smell of wet stone.',
+        aliases: ['coat', 'work coat', 'issued work coat'],
+        description: 'Station issue B12: green work coat, right cuff cut 6 mm along the outer seam. Wet stone dust remains inside the cuff.',
+        revealClueId: 'issued-coat-record',
       }],
     },
     {
@@ -311,15 +312,15 @@ const pack = {
     },
     {
       id: 'service-key-tag', placeId: 'staff-room', name: 'Service key tag',
-      description: ['A numbered tag signed out from the night desk.'],
-      reading: ['Service key 3. Out: 20:17. Holder: station producer. Reason: mast check. Return: blank.'],
+      description: ['A numbered brass tag clipped beside an empty key hook.'],
+      reading: ['Service key 3. Tag issued out at 20:17 to the station producer for a mast check. No return was entered on the tag.'],
     },
     { id: 'green-thread', placeId: 'transmitter-walk', name: 'Green thread', description: ['A short green fibre caught in the fresh tool mark.'] },
     {
       id: 'evidence-notebook',
       placeId: 'reception',
       name: 'Evidence notebook',
-      description: ['A ruled notebook for keeping discovered records and established facts together.'],
+      description: ['A ruled notebook for keeping discovered records together.'],
       reading: [
         'The cloth cover reads “Evidence”. The pages inside are blank; discovered records appear in the Evidence notebook panel while you carry it.',
       ],
@@ -343,7 +344,7 @@ const pack = {
     { id: 'incomplete-account', name: 'An incomplete account', text: ['Knowing why the death happened is not yet proof of who caused it or how the scene was arranged. Keep investigating.'] },
     { id: 'broken-watch-record', placeId: 'transmitter-walk', name: 'Broken watch', text: ['Elias Rook’s watch: stopped 21:11:36. No water crossed the cracked crystal; the hands remain dry. Engraved initials: ER.'] },
     { id: 'original-approval-record', placeId: 'station-office', name: 'Original approval copy', text: ['Form RP-18 / 14 November. Pay £4,200 to Station Broadcast Trust, account TBT-8841. Approved 14:06 by Owen Reed. Carbon copy; no pasted amendment.'] },
-    { id: 'issued-coat-record', placeId: 'staff-room', name: 'Issued work coat', text: ['Station issue B12: green work coat, right cuff cut 6 mm along the outer seam. Wet stone dust remains inside the cuff.'] },
+    { id: 'issued-coat-record', placeId: 'staff-room', name: 'Green work coat', text: ['Station issue B12: green work coat, right cuff cut 6 mm along the outer seam. Wet stone dust remains inside the cuff.'] },
     { id: 'coat-label-record', placeId: 'staff-room', name: 'Coat label', text: ['Coat B12 issue label: issued to ', { kind: 'character', id: 'nia-bell' }, ' at 18:30; role: producer.'] },
     { id: 'clock-photo-record', placeId: 'transmitter-walk', name: 'Mast clock photograph', text: ['Security frame 18, captured 21:18:06. The mast clock in frame reads 21:18; the service gate is open.'] },
     { id: 'rights-docket-record', placeId: 'station-office', name: 'Rights docket record', text: ['Rights docket R-112: £4,200 approved for Station Broadcast Trust, account TBT-8841, signed 14:06 by Owen Reed.'] },
@@ -363,9 +364,9 @@ const pack = {
   puzzles: [
     { id: 'check-playback', placeId: 'control-room', family: 'read-clue', prompt: ['Check the transmission log.'], completion: ['The source column tells a different story from the voice on air.'] },
     { id: 'confirm-timeline', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the stopped watch with the transmission record.'], completion: ['The two records leave a gap no live explanation can fill.'], comparison: ['The watch stopped at 21:11:36; the final playback is logged at 21:20:00. The eight-minute 24-second difference contradicts a live 21:20 voice.'] },
-    { id: 'prove-forgery', placeId: 'station-office', family: 'compare-clues', prompt: ['Compare the amended accounts with the original.'], completion: ['The copied approval does not match the payment that changed.'] },
+    { id: 'prove-forgery', placeId: 'station-office', family: 'compare-clues', prompt: ['Compare the amended accounts with the original.'], completion: ['The copied approval does not match the payment that changed.'], comparison: ['The original approval names Station Broadcast Trust and account TBT-8841, while the amended sheet replaces the payee with account 4B-17. The pasted approval hides a changed destination.'] },
     { id: 'verify-access', placeId: 'staff-room', family: 'use-item', prompt: ['Check who used the service key.'], completion: ['The signed tag links the unobserved route to a named member of staff.'] },
-    { id: 'match-fabric', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the fibre from the rail with the issued coat record.'], completion: ['The common green weave is visible even without specialist equipment.'] },
+    { id: 'match-fabric', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the fibre from the rail with the issued coat record.'], completion: ['The common green weave is visible even without specialist equipment.'], comparison: ['The rail fibre and issued coat B12 share a green loop weave and the same damaged cuff origin, linking the thread at the rail to the issued work coat.'] },
     { id: 'link-voice', placeId: 'tape-archive', family: 'read-clue', prompt: ['Listen to Elias’s voice note.'], completion: ['His warning gives the missing reason for the confrontation.'] },
     { id: 'present-complete-case', placeId: 'interview-room', family: 'help-character', prompt: ['Present a complete explanation.'], completion: ['Every fact now belongs to one account, and the station has its answer.'] },
     { id: 'confirm-console', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the duty log with the console clock record.'], completion: ['The station key time and stopped clock establish the start of the missing interval.'], comparison: ['The Duty log records key 3 issued to the producer at 20:17. The console clock stopped at 21:11:36. The clock time falls 54 minutes 36 seconds after the key issue and begins the missing interval.'] },

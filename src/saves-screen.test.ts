@@ -711,6 +711,25 @@ describe('renderSavesScreen', () => {
     expect(texts('.saves-list li')).toEqual([noSavesMessage]);
   });
 
+  it('deletes every save only after a guarded confirmation', async () => {
+    store.add(createSave('Trip', storyId, [], earlier));
+    store.add(createSave('Second', storyId, ['look'], later));
+    render();
+
+    const deleteAll = app.querySelector<HTMLButtonElement>('.delete-all-saves')!;
+    deleteAll.click();
+    expect(app.textContent).toContain('Delete every save? This can’t be undone.');
+    expect(store.list()).toHaveLength(2);
+    app.querySelector<HTMLButtonElement>('.delete-all-saves')?.click();
+    const confirm = [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Yes, delete all')!;
+    confirm.click();
+    await lock.settled();
+
+    expect(store.list()).toEqual([]);
+    expect(app.querySelector('[role="status"]')?.textContent).toBe('Deleted 2 saves.');
+  });
+
   it.each(['ready', 'unreadable'])('Keep cancels a queued deletion of a %s save', async (kind) => {
     const id = store.add(createSave('Trip', storyId, [], earlier));
     if (kind === 'unreadable') storage.items.set(SAVE_KEY_PREFIX + id, 'broken');

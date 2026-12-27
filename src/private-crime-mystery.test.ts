@@ -53,6 +53,31 @@ describe('the private crime mystery', () => {
     expect(looked.message).not.toMatch(/signed out|right cuff cut|Shift photograph/i);
   });
 
+  it('gives the Service key tag a distinct physical source and concrete fields', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const state = ['go Control room', 'go Staff room'].reduce(
+      (current, command) => playCommand(world, current, command).state,
+      startPlay(world),
+    );
+    const staffPlace = privateCrimeMystery.pack.places.find(({ id }) =>
+      id === 'staff-room')!;
+    const arrival = staffPlace.description.filter(
+      (part): part is string => typeof part === 'string',
+    ).join('');
+    const read = playCommand(world, state, 'read Service key tag');
+
+    expect(arrival).toContain('clipped beside an empty hook');
+    expect(read.message).toMatch(/Service key tag/i);
+    expect(read.message).toContain(
+      'Tag issued out at 20:17 to the station producer for a mast check.',
+    );
+    expect(read.message).toContain('No return was entered on the tag.');
+    expect(read.message).not.toContain('Duty log');
+  });
+
   it('keeps physical records targetable without parser labels before and after discovery', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
@@ -125,6 +150,41 @@ describe('the private crime mystery', () => {
     expect(unsupported.message).toBe('These records do not offer a clear comparison.');
   });
 
+  it('uses one Green work coat identity for all inspection aliases', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const control = playCommand(world, startPlay(world), 'go Control room');
+    const staff = playCommand(world, control.state, 'go Staff room');
+    const arrived = playCommand(world, staff.state, 'look');
+    const inspection = [
+      'Green work coat',
+      'Station issue B12: green work coat, right cuff cut 6 mm along the outer seam. '
+      + 'Wet stone dust remains inside the cuff.',
+    ].join('\n');
+
+    expect(arrived.message).toContain('Green work coat');
+    expect(arrived.message).not.toContain('Issued work coat');
+    for (const input of [
+      'check coat',
+      'check work coat',
+      'check green work coat',
+      'check issued work coat',
+    ]) {
+      const inspected = playCommand(world, arrived.state, input);
+      expect(inspected.message).toBe(inspection);
+      expect(inspected.message.match(/Station issue B12/g)).toHaveLength(1);
+      expect(inspected.message).not.toContain('Which one');
+      expect(inspected.state.cluesRevealed.filter((id) =>
+        id === 'issued-coat-record')).toHaveLength(1);
+    }
+
+    const once = playCommand(world, arrived.state, 'check coat');
+    const repeated = playCommand(world, once.state, 'check coat');
+    expect(repeated.message).toBe(inspection.split('\n')[1]);
+  });
+
   it('does not auto-discover any physical record merely by arriving', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
@@ -191,7 +251,7 @@ describe('the private crime mystery', () => {
     expect(playCommand(world, playCommand(world, start, 'take Evidence notebook').state,
       'read Evidence notebook').message).toBe('The evidence notebook’s pages are blank.');
     expect(playCommand(world, holdingDiscovered, 'read Duty log').message)
-      .toBe(`Duty log\n${dutyLogText}`);
+      .toBe(dutyLogText);
     expect(dutyLogText)
       .toContain('20:17 — Service key 3 issued to the station producer for a mast check.');
     expect(dutyLogText)

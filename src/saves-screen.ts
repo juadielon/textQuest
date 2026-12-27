@@ -122,6 +122,8 @@ export interface SaveFormOptions {
   readonly commands: () => readonly string[];
   /** The save this adventure was resumed from, so saving updates it. */
   readonly resumed?: StoredSave;
+  /** Hides manual controls and shows only automatic save progress. */
+  readonly automatic?: boolean;
   /** The name to suggest for a new save. */
   readonly suggestedName: string;
   /** The current time. Defaults to the clock. */
@@ -167,43 +169,57 @@ export function buildSaveForm(options: SaveFormOptions): HTMLFormElement {
   let failures: string[] = [];
   let savedMessage = '';
 
-  const input = create('input', {
+  const input = options.automatic ? undefined : create('input', {
     type: 'text', id: 'save-name', className: 'save-name-input',
     maxLength: MAX_SAVE_NAME_LENGTH, autocomplete: 'off',
     value: current?.save.name ?? options.suggestedName,
   });
   const status = create('p', { className: 'save-status', id: 'save-status' });
   status.setAttribute('role', 'status');
-  input.setAttribute('aria-describedby', status.id);
-  const saveIcon = create('span', { className: 'save-icon' }, '↓');
-  saveIcon.setAttribute('aria-hidden', 'true');
-  const saveButton = create('button', { type: 'submit', className: 'save-submit-button' }, saveIcon,
-    document.createTextNode('Save adventure'));
-  saveButton.setAttribute('aria-label', 'Save adventure');
-  const form = create('form', { className: 'save-form save-form-vertical', noValidate: true },
-    create('label', { htmlFor: input.id }, 'Save name'), input, saveButton, status);
+  input?.setAttribute('aria-describedby', status.id);
+  const saveIcon = options.automatic ? undefined
+    : create('span', { className: 'save-icon' }, '↓');
+  saveIcon?.setAttribute('aria-hidden', 'true');
+  const saveButton = options.automatic ? undefined
+    : create('button', { type: 'submit', className: 'save-submit-button' }, saveIcon!,
+      document.createTextNode('Save adventure'));
+  saveButton?.setAttribute('aria-label', 'Save adventure');
+  const form = create('form', {
+    className: options.automatic ? 'autosave-status' : 'save-form save-form-vertical',
+    noValidate: true,
+  },
+    ...(options.automatic
+      ? [status]
+      : [create('label', { htmlFor: input!.id }, 'Save name'), input!, saveButton!, status]));
   const showStatus = (): void => {
     const problems = [nameProblem, ...failures].filter(Boolean);
     status.textContent = problems.length ? problems.join(' ')
-      : pending > 0 ? 'Saving the commands from when Save was pressed. Stay here until saving finishes.'
-        : savedMessage;
+      : pending > 0 ? options.automatic ? ''
+        : 'Saving the commands from when Save was pressed. Stay here until saving finishes.'
+        : options.automatic ? '' : savedMessage;
   };
   const reportFailure = (message: string): void => {
-    if (!failures.includes(message)) failures.push(message);
+    const visible = options.automatic
+      ? message.replace(
+        /Choose Save adventure again to keep this progress as a new save\.$/,
+        'Turn Autosave off and on to keep this progress as a new save.',
+      )
+      : message;
+    if (!failures.includes(visible)) failures.push(visible);
   };
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const name = input.value.trim();
+    const name = input?.value.trim() ?? current?.save.name ?? options.suggestedName;
     if (!name || name.length > MAX_SAVE_NAME_LENGTH || controlCharacterPattern.test(name)) {
       validationCount += 1;
       nameProblem = saveNameMessage;
       showStatus();
-      input.setAttribute('aria-invalid', 'true');
-      input.focus();
+      input?.setAttribute('aria-invalid', 'true');
+      input?.focus();
       return;
     }
-    input.removeAttribute('aria-invalid');
+    input?.removeAttribute('aria-invalid');
     nameProblem = '';
     if (pending === 0) failures = [];
     savedMessage = '';
@@ -557,6 +573,51 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
 
   const screen = create('section', { className: 'saves-screen' },
     heading, status, exportStatus, saveImport, list, back);
+  const deleteAll = create('button', { type: 'button', className: 'delete-all-saves' },
+    'Delete all saves');
+  deleteAll.addEventListener('click', () => {
+    const question = create('p', {}, 'Delete every save? This can’t be undone.');
+    const confirm = create('button', { type: 'button' }, 'Yes, delete all');
+    const keep = create('button', { type: 'button' }, 'Keep saves');
+    const confirmation = create('div', { className: 'save-actions' }, question, confirm, keep);
+    keep.addEventListener('click', () => {
+      confirmation.replaceWith(deleteAll);
+      deleteAll.focus();
+    });
+    confirm.addEventListener('click', () => {
+      if (!locks) {
+        status.textContent = 'This browser can’t safely delete saves without Web Locks. Your saves have been kept.';
+        status.focus();
+        return;
+      }
+      pendingDeletes += 1;
+      updateNavigation();
+      withSaveLock(locks, () => {
+        const entries = options.store.list();
+        let deleted = 0;
+        try {
+          for (const entry of entries) {
+            options.store.remove(entry.id, entry.status === 'ready' || entry.status === 'unreadable'
+              ? entry.snapshot : undefined);
+            deleted += 1;
+          }
+          reportDeletion(`Deleted ${deleted} ${deleted === 1 ? 'save' : 'saves'}.`);
+        } catch (error) {
+          reportDeletion(`Deleted ${deleted} saves before this error. ${messageFor(error)}`);
+        } finally {
+          pendingDeletes -= 1;
+          refresh();
+        }
+      }, () => {
+        pendingDeletes -= 1;
+        reportDeletion(lockFailureMessage);
+        refresh();
+      });
+    });
+    deleteAll.replaceWith(confirmation);
+    keep.focus();
+  });
+  list.after(deleteAll);
   screen.setAttribute('aria-labelledby', heading.id);
   target.replaceChildren(screen);
   heading.focus();

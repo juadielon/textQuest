@@ -33,7 +33,10 @@ game, while the player still has to interpret what those facts mean.
 - Reactive prose and Conversations driven by knowledge and completed actions.
 - One objective, fair Adventure proof and complete Ending explanation.
 - Recoverable wrong or incomplete accusations.
-- Deterministic saves identified by a private stable story ID.
+- Deterministic autosaves identified by a private stable story ID, with compact
+  Autosave on/off control during play. The browser preference persists;
+  switching off keeps progress in memory, while switching on saves it.
+  Save details appear only for errors. Delete all saves requires confirmation.
 - Undo, save/resume and local recovery state for new stories.
 - A blind-player quality gate in addition to automated correctness checks.
 
@@ -129,10 +132,11 @@ not require an unannounced exact phrase.
 
 The play interface is an **Experience** surface: the story leads and controls
 recede. One newest-first response history and the command field form the
-primary reading path. The first entry for a Place keeps its full arrival
-description; later `look` actions give a concise recap. Secondary information
-such as discovered evidence, inventory,
-the map and save controls must remain available without competing with the
+primary reading path. The opening and first arrival keep the full scene;
+later `look` actions give a concise recap. All body narration uses one type
+size and line height. Secondary information such as discovered evidence,
+physical inventory state through the typed `inventory` command, the map and
+save controls must remain available without competing with the
 scene or making the correct deduction visually obvious.
 
 ### Failed input
@@ -151,7 +155,7 @@ If one target can be inferred safely from a minor spelling error, the game
 may correct it. If several targets match, it must ask which target the player
 means.
 
-### Clues and open questions
+### Clues and notebook
 
 A Clue is an authored fact the player has discovered. It is not the same as a
 Hint, item or optional detail.
@@ -163,17 +167,25 @@ known text. It must not:
 - group Clues into an implied correct theory;
 - expose undiscovered facts;
 - reveal hidden connections automatically.
+- show People, pending Story questions or established-fact checklists;
+- replace typed reads with per-record action buttons.
 
 Arrival and `look` may name visible physical targets, present Characters and
 available exits, but must not read their records or reveal their evidence.
 Explicit inspect or read actions record physical Clues. The Evidence notebook
-is a carried physical item that gates the evidence view. Fixed room documents
-are read in place; carried items can be read anywhere; discovered records can
-be reread in the notebook.
+is a carried physical item that gates the evidence view. That view shows only
+records currently in the notebook. Taking something never reads it. Fixed room
+documents are read in place; carried items can be read anywhere; discovered
+records can be reread by the typed `read` command. Comparison responses must
+include the concrete authored result before sanitising, paragraph construction
+and live announcement, not only repeat the action.
 
-Open questions may express what the player is trying to resolve, but must not
-name a hidden answer. Once a question is proved, its established fact may be
-shown with the evidence supporting it.
+The Places view must fit its narrow supporting area, preserve complete Place
+labels and connectors, and distinguish Travel here and Explore here actions
+from Current or Visited status. It includes visited Places and only the current
+Place's directly reachable open frontier. Locked and otherwise unreachable
+Places stay hidden. It may use vertical overflow only when the graph genuinely
+cannot fit.
 
 ### Reactive world
 

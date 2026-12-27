@@ -69,37 +69,55 @@ screens. Authored exit guidance is a separate plain paragraph from the room
 prose. Conversation controls remain inside the relevant current-state area, in
 a clearly labelled topic group.
 
-On wide screens the quieter field-notes folio holds inventory, the Evidence
-notebook, testimony, recovery and the map. Read controls revisit carried items and
-recorded Evidence without taking or solving them. The supporting regions use
+On wide screens the quieter field-notes folio holds the Evidence notebook,
+recovery and the map. Physical carried items remain in typed command state
+without a Things panel. The supporting regions use
 compact headings and do not acquire card-like emphasis. On narrow screens they
 follow the reading stream and can be scanned without interrupting it.
 
-Evidence, carried items, recovery and the map use labelled native
-drawers. People and visible room objects are part of the authored arrival and
-look narration, not duplicate catalogue panels. Empty drawers stay out of
-view. A drawer lists a title and compact
-status, then offers an explicit Read control; it never repeats the full
-document contents in the sidebar. The Evidence notebook is distinct from
-Things carried: the drawer remains hidden until the player
-takes the notebook, then becomes the consolidated record of discovered evidence
-and established facts with clear source attribution. Physical items remain in
-Things carried. Attached records are never inventory items. The notebook never shows unresolved
-questions or progress counts. Conversation topics form a separate labelled
-choice group and do not repeat dialogue lines already heard in the transcript.
+Evidence, recovery and the map use labelled native drawers. People and visible
+room objects stay in authored arrival and `look` narration rather than duplicate
+catalogue panels. Empty drawers stay out of view. The Evidence notebook drawer
+appears after the player takes the physical notebook. It shows only discovered
+records currently in the notebook, with source attribution and no Story facts,
+People list, progress counts or per-record read-action checklist. Attached
+records are never physical inventory items. Taking a readable item does not
+read it; the typed `read` command opens fixed room documents in place, carried
+items anywhere and discovered records from the notebook.
+Ordinary Conversation topics disappear once answered; consequential choices
+still follow their authored one-time decision rules.
+
+The Places graph keeps its compact coordinate layout and visible route
+connectors. Compact card padding, a narrower canvas, tight 1.15 line height and
+regular-weight 13px labels fit the sidebar without clipping or horizontal
+overflow. Complete labels wrap naturally. The graph
+shows visited Places plus only the current Place's directly reachable open
+frontier. Current and Visited are quiet statuses. Travel here and Explore here
+are distinct signal-bordered, underlined buttons with hover, active and
+focus-visible states.
 
 The direction follows durable interaction patterns rather than copied visuals:
 one constrained transcript, progressive disclosure, a persistent command edge,
 explicit choices and forgiving evidence verbs. The source-backed review plan
 covers wide and narrow layouts in two bounded passes: verify one-opening/no
-duplicate narration, command adjacency and mobile keyboard order, then check
-drawer labels, focus, map labels, live announcements and conversation controls.
+duplicate narration, shared opening/response typography, command adjacency and
+mobile keyboard order, then check drawer labels, focus, map labels, concrete
+comparison results, live announcements and conversation controls.
 
 The treatment does not rank, group or colour Clues by importance. No theory is
 taught by the layout.
 
 ### Saves
 
+Play shows autosave as compact truthful text in the masthead rather than a name
+field or Save adventure action. **Your saves** owns naming and save management.
+The only normal autosave copy is the on/off control; save text appears only
+for a real error.
+The metadata band is one tight row: Story, Genre and Length at left, automatic
+save status and Back to start at right, with the progress note immediately
+below. It wraps only when the narrow screen needs it. The history heading
+follows without a separate spacer or static scene band; supporting drawers align
+at the top of the content grid instead of stretching the reading column.
 The saves screen is a ruled ledger rather than a card grid. Import appears as
 one compact transfer section; each save presents its name, metadata, times and
 actions in a consistent reading row. Empty, unreadable, confirmation and error
@@ -117,13 +135,13 @@ The same visual system covers:
 - active Conversation topic controls;
 - failed commands, kept in place with a visible inline explanation;
 - optional Hints in the ordinary response history;
-- save validation, conflicts and storage errors;
+- automatic save status, validation, conflicts and storage errors;
 - recovery history and the explicit restore control;
 - Ending prose and a distinct success rule.
 
 Loading uses the existing truthful save and import status text. Disabled
-controls remain legible. Empty Evidence, inventory and save states do not invent
-content. Motion is limited to one story-card unfold and respects reduced-motion.
+controls remain legible. Empty Evidence and save states do not invent content.
+Motion is limited to one story-card unfold and respects reduced-motion.
 
 ## Responsive and Accessibility Contract
 
@@ -132,6 +150,8 @@ content. Motion is limited to one story-card unfold and respects reduced-motion.
 - Wide screens give the primary reading sheet more than twice the supporting
   width.
 - Inputs have visible labels and status descriptions.
+- Opening, arrival and command-response narration uses one 1rem body size and
+  1.7 line height at every breakpoint.
 - Focus moves to the new screen heading; failed commands and validation return
   focus to the control that needs correction.
 - New responses use one polite live status region.

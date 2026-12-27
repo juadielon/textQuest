@@ -47,29 +47,48 @@ for the player.
   Place rather than turn number. A first arrival has full atmosphere; later
   `look` actions give a shorter recap of visible targets, people and exits.
 - Arrival and `look` do not read documents or record physical evidence.
-  Explicit inspect or read actions do. Evidence is not listed in separate
-  Things and People panels when authored narration can carry it.
+  Explicit inspect or read actions do. There are no Things, People or Story
+  fact panels when authored narration and notebook records can carry it.
 - Physical carried items and notebook evidence records are distinct. The
   Evidence notebook is deliberately taken as a physical tool and gates the
-  evidence view. That view holds found records and established facts only,
-  never a Story, open-question or next-action checklist.
+  evidence view. That view holds only discovered records currently in the
+  notebook, never a Story, People, open-question or next-action checklist.
 - A fixed room document is read in place and cannot be taken. Attached records
   are notebook evidence, not loose carried objects. A failed take gets an
   in-world reason.
 - Readable items contain concrete authored facts. Each document part gets its
   own paragraph, with attached records named and attributed to their source.
   Taking an item does not read it automatically.
-- Read eligibility is exact: a present room document can be read there, a
-  carried takeable item can be read anywhere, and a discovered evidence record
-  can be reread from the notebook.
+- Read eligibility is exact: taking an item does not read it. A present room
+  document can be read there, a carried takeable item can be read anywhere,
+  and a discovered evidence record can be reread with the typed read command.
+  The `inventory` command remains available without a carried-items drawer.
 - Incidental or unknown visible nouns receive a safe generic observation.
   Errors never expose hidden names, internal IDs or progression advice.
   Recovery suggestions name only current, public targets and are executable.
 - Conversation separates its opening prose from a labelled topic group and
-  avoids a redundant generic lead-in.
-- Current commands, supporting controls and save fields remain compact and
+  avoids a redundant generic lead-in. An ordinary topic disappears after a
+  successful answer; asking it again gives an already-discussed response
+  without changing state. Consequential authored choices retain their normal
+  mutually exclusive rules.
+- Current commands, supporting controls and save status remain compact and
   high contrast in wide and narrow layouts. Labels must stay visible without
   hover.
+- Opening, arrival and command-response body text shares one size and line
+  height. The Places graph fits its narrow sidebar, preserves complete labels
+  and connectors, and separates Travel here or Explore here actions from
+  Current and Visited statuses. Only visited Places and directly reachable
+  open frontier Places are shown.
+- Successful comparisons include their concrete authored result in the visible
+  response and live announcement, not only an action echo.
+- Save forms, plain recoverable errors, safe Hints and direct travel actions
+  keep high-contrast focus, hover and active states.
+- Successful commands autosave by default. Play shows only an Autosave on/off
+  control and an error when saving fails; naming and save management belong on
+  the Saves screen. The choice persists in this browser. Off keeps progress in
+  memory; switching on saves it again.
+- The Saves screen includes Delete all saves, guarded by confirmation and the
+  same Web Lock and storage-error safety as individual deletion.
 - Old catalogue and development saves need no compatibility or versioning
   path.
 

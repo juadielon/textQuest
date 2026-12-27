@@ -107,7 +107,9 @@ export const commandKeywords = [
 ] as const;
 
 function normalise(input: string): string {
-  return input.toLowerCase().trim().replace(/\s+/g, ' ');
+  return input.toLowerCase().trim()
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, ' ');
 }
 
 /**

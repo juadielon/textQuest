@@ -141,8 +141,8 @@ names and aliases, and lets the player talk to people at their place. Hint
 stages now state what the next case fact still needs, point to useful
 discovered evidence or a Place, then name one valid action. Asking again cycles
 those useful stages. Hints stay optional, free, undo-safe and spoiler-free. The
-play screen presents open questions linked to required Story facts and shows
-those facts as they are proved. Authored irreversible choices and failure
+play screen keeps Story progress in authored narration rather than presenting
+open questions or established-fact checklists. Authored irreversible choices and failure
 endings create recovery
 points before their state change. The play screen keeps those points visible
 and offers an explicit restore control; command replay, undo and local saves
@@ -196,8 +196,9 @@ selection, play, clues, inventory and saves.
 
 **Depends on:** Milestones 2–6.
 
-`renderPlayScreen` starts the selected story and plays typed commands with a response
-log, inventory, found clues, help, hint, undo and an ending. It works by
+`renderPlayScreen` starts the selected story and plays typed commands with one
+newest-first response log, notebook evidence, help, hint, undo and an ending. It
+works by
 keyboard, announces responses to screen readers and fits narrow and wide
 screens. A story card opens play directly, with a way back to start.
 Navigation focuses the new heading. Returning to start ends the session.
@@ -212,35 +213,40 @@ clicked choices follow the same action as typed aliases. Conversation responses
 stay in the response log and do not create found-clue entries; undo and replay
 keep their state coherent. The private story's consequential topics use the
 same controls and are recorded as normal mutually exclusive choices. People
-involved lists only selected, disclosed testimony. Scene prose and Ending tone
+testimony stays in the narration log rather than a separate People panel. Scene prose and Ending tone
 update from the same saved PlayState, without showing scores, predictions or
 hidden branch names. Replayed command history records the canonical
 spoiler-safe topic label.
 Puzzle completions and the authored Ending are appended to the response log.
 The current location, history and command form share one workspace, with a
-separately labelled Ending. The sidebar separates things carried from recorded
-evidence and shows authored open questions without exposing pending claims.
+separately labelled Ending. The sidebar has no Things carried, People involved
+or pending Story-fact panel. Physical inventory stays in typed command state,
+and the notebook shows discovered records only.
 Newly found Clues
 are announced in the command response with their authored names, including
 after save replay, while revisits do not announce them again.
-The Visited Places map shows all visited Places and open routes between them,
-with keyboard-accessible travel to direct destinations using the normal command path.
+The Places map uses a compact coordinate graph for visited Places and the
+current Place's open, directly reachable frontier, with complete labels and
+keyboard-accessible Travel here and Explore here actions using the normal
+command path. Current and Visited remain non-action statuses.
 Undo and save replay restore the map without changing the save format
 ([issue #148](https://github.com/juadielon/textQuest/issues/148)).
 Invalid settings or worlds show the accessible unplayable message; unexpected
 errors while opening play are rethrown
 ([issue #74](https://github.com/juadielon/textQuest/issues/74)).
-Readable items show their authored reading text when taken and can be read
-again from Inventory; discovered Clues have the same inspect control. Ordinary
-items retain their concise take response. These responses use the same live
+Taking a readable item keeps its contents closed. Its authored text opens with
+`read` or `look at`; discovered records use the same command. Ordinary items
+retain their concise take response. These responses use the same live
 announcement and save replay as other commands.
 The play heading uses the selected plot's authored name. The play screen shows
 matching pack names and prose, withholding hidden
 references until discovered. The saves screen resumes, deletes, exports and
 imports saved adventures using the current command grammar. Issue
 #174 replaces the old multi-panel shell with one Experience-focused visual
-world: the story card, current scene and command field lead, while evidence,
-inventory, map, saves and recovery remain secondary. Keyboard semantics and
+world: the story card, current scene and command field lead, while notebook
+evidence, map, saves and recovery remain secondary. Opening, arrival and
+command responses share narration typography, and comparisons show their
+concrete result before announcement. Keyboard semantics and
 unit coverage are verified; a real screen-reader pass is still required.
 
 ### 8. Release checks and hosting guide
