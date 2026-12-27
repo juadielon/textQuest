@@ -397,6 +397,28 @@ it('keeps the autosave toggle usable when its preference cannot be saved', () =>
   expect(get('.play-turn-marker').textContent).toBe('Receiving room');
 });
 
+it('preserves the solution-mode notice when preference storage is blocked', async () => {
+  vi.resetModules();
+  vi.doMock('./solution', async (importOriginal) => {
+    const original = await importOriginal<typeof import('./solution')>();
+    return { ...original, solutionModeEnabled: () => true };
+  });
+  document.body.replaceChildren(app);
+  const read = vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError');
+  });
+  await import('./main');
+
+  try {
+    get<HTMLButtonElement>('[data-start-story]').click();
+    expect(get('.play-masthead .hint').textContent)
+      .toBe('Solution mode is development-only. Progress in this screen is not saved.');
+  } finally {
+    read.mockRestore();
+    vi.doUnmock('./solution');
+  }
+}, 30_000);
+
 it('does not overwrite a run changed in another tab', async () => {
   get<HTMLButtonElement>('[data-start-story]').click();
   type('go Control room');

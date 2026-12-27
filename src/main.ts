@@ -226,7 +226,7 @@ if (app) {
       header.append(saveStatus);
     }
     heading.after(header);
-    if (playable) {
+    if (playable && !solutionModeEnabled()) {
       notice.textContent = autosavePreferenceWarning;
     }
     if (playable) markPlayed();

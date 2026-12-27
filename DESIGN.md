@@ -203,8 +203,9 @@ The approved direction was not changed after build.
 The durable checks cover semantic regions, labels, focus, live announcements,
 state treatments, keyboard controls, contrast pairs and narrow/wide CSS paths.
 No automated browser or screenshot tooling was available in the Docker image,
-so maintainer browser review and screenshots are the visual evidence. Desktop
-and narrow start, play, Conversation/failure and save states are recorded in
-the acceptance record; Ending/recovery remain the final human check. The team
+so maintainer browser review and screenshots are supporting visual evidence.
+The acceptance record still marks exact desktop and narrow pass/fail rows as
+incomplete because no formal viewport/device evidence was recorded; Ending and
+recovery also remain in that matrix. The team
 did not have a real screen reader, so that unavailable check is recorded rather
 than treated as a completed or fabricated pass.

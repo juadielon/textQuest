@@ -50,5 +50,5 @@ Run a final wide and narrow browser pass at the same revision and add:
 6. Record the browser, exact viewport or device, pass/fail and any issue link.
 
 Do not use screenshots that reveal hidden story details in public PR or issue
-records. Once the Ending/recovery rows are recorded as pass, #174 can be
-closed.
+records. Once every row has exact browser and viewport/device pass evidence,
+#174 can be closed.
