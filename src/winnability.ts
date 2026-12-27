@@ -592,7 +592,8 @@ export function checkWinnability(
       if (!enqueue(read, key)) return tooLarge;
     }
     for (const item of readableItems) {
-      if (item.placeId !== state.placeId && !state.itemsHeld.has(item.id)) continue;
+      if (item.carryable !== false && !state.itemsHeld.has(item.id)) continue;
+      if (item.carryable === false && item.placeId !== state.placeId) continue;
       const revealed = item.revealClueIds?.filter((id) =>
         relevantClueIds.has(id) && !state.cluesRevealed.has(id)) ?? [];
       if (!revealed.length) continue;

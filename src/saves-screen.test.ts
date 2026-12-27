@@ -744,6 +744,30 @@ describe('renderSavesScreen', () => {
     expect(app.querySelector('[role="status"]')?.textContent).toBe('Deleted 2 saves.');
   });
 
+  it('guards bulk deletion while pending and keeps saves added after activation', async () => {
+    store.add(createSave('Trip', storyId, [], earlier));
+    render();
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    void lock.request(SAVE_LOCK_NAME, () => held);
+    app.querySelector<HTMLButtonElement>('.delete-all-saves')!.click();
+    const yes = [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Yes, delete all')!;
+    const keep = [...app.querySelectorAll<HTMLButtonElement>('button')]
+      .find(({ textContent }) => textContent === 'Keep saves')!;
+
+    yes.click();
+    yes.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(yes.disabled).toBe(true);
+    expect(keep.disabled).toBe(true);
+    const laterId = store.add(createSave('New save', storyId, ['look'], later));
+    release();
+    await lock.settled();
+
+    expect(store.load(laterId).name).toBe('New save');
+    expect(app.querySelector('[role="status"]')?.textContent).toBe('Deleted 1 save.');
+  });
+
   it('restores bulk delete controls after the save list cannot be read', async () => {
     store.add(createSave('Trip', storyId, [], earlier));
     render();
@@ -760,6 +784,8 @@ describe('renderSavesScreen', () => {
       .toContain('Something went wrong with your saves');
     expect(app.querySelector<HTMLButtonElement>('.delete-all-saves')).not.toBeNull();
     expect(buttonNamed('Resume: Trip').disabled).toBe(false);
+    expect([...app.querySelectorAll<HTMLButtonElement>('.delete-all-confirmation button')])
+      .toEqual([]);
     expect(store.list()).toHaveLength(1);
   });
 

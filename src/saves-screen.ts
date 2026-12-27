@@ -596,22 +596,35 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
       { className: 'save-actions delete-all-confirmation' },
       question, confirm, keep,
     );
+    let pending = false;
     keep.addEventListener('click', () => {
+      if (pending) return;
       confirmation.replaceWith(deleteAll);
       deleteAll.focus();
     });
     confirm.addEventListener('click', () => {
+      if (pending) return;
       if (!locks) {
         status.textContent = 'This browser can’t safely delete saves without Web Locks. Your saves have been kept.';
         status.focus();
         return;
       }
+      let entries: SaveListEntry[];
+      try {
+        entries = options.store.list();
+      } catch (error) {
+        reportDeletion(`Deleted 0 saves before this error. ${messageFor(error)}`);
+        confirmation.replaceWith(deleteAll);
+        refresh();
+        return;
+      }
+      pending = true;
+      confirm.disabled = keep.disabled = true;
       pendingDeletes += 1;
       updateNavigation();
       withSaveLock(locks, () => {
         let deleted = 0;
         try {
-          const entries = options.store.list();
           for (const entry of entries) {
             options.store.remove(entry.id, entry.status === 'ready' || entry.status === 'unreadable'
               ? entry.snapshot : undefined);
@@ -621,12 +634,15 @@ export function renderSavesScreen(target: HTMLElement, options: SavesScreenOptio
         } catch (error) {
           reportDeletion(`Deleted ${deleted} saves before this error. ${messageFor(error)}`);
         } finally {
+          pending = false;
           pendingDeletes -= 1;
           confirmation.replaceWith(deleteAll);
           refresh();
         }
       }, () => {
+        pending = false;
         pendingDeletes -= 1;
+        confirm.disabled = keep.disabled = false;
         reportDeletion(lockFailureMessage);
         refresh();
       });

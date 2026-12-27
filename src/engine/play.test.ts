@@ -251,6 +251,35 @@ it('does not auto-discover examination records while finding a hint route', () =
     .toContain('Try reading the record');
 });
 
+it('preserves arrival discovery when pack placement is only presentation data', () => {
+  const rules: AdventureWorld = {
+    startPlaceId: 'entry',
+    places: [{ id: 'entry' }],
+    exits: [],
+    items: [],
+    clues: [{ id: 'welcome', placeId: 'entry' }],
+    solution: {
+      steps: [],
+      goal: { placeId: 'entry', conditions: { cluesRevealed: ['welcome'] } },
+    },
+  };
+  const world: PlayWorld = {
+    ...rules,
+    names: worldNamesFrom({
+      genre: 'crime-mystery',
+      places: [{ id: 'entry', name: 'Entry hall', description: [] }],
+      items: [],
+      clues: [{ id: 'welcome', name: 'Welcome clue', text: [], placeId: 'entry' }],
+      characters: [],
+    }, rules),
+  };
+
+  expect(startPlay(world)).toMatchObject({
+    cluesRevealed: ['welcome'],
+    goalReached: true,
+  });
+});
+
 it('does not greedily read an item while finding a hint route', () => {
   const world: AdventureWorld = {
     startPlaceId: 'entry',
@@ -275,6 +304,67 @@ it('does not greedily read an item while finding a hint route', () => {
   expect(playCommand(world, state, 'hint').message).not.toContain('go finish');
   expect(state.cluesRevealed).not.toContain('entry-record');
   expect(state.itemsHeld).toContain('ledger');
+});
+
+it('requires taking a readable item before reading it while fixed documents remain readable in place', () => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [
+      { id: 'voice-note', placeId: 'room', revealClueIds: ['message'] },
+      { id: 'duty-log', placeId: 'room', carryable: false, revealClueIds: ['entry'] },
+    ],
+    clues: [{ id: 'message' }, { id: 'entry' }],
+    names: {
+      places: [],
+      items: [
+        {
+          id: 'voice-note',
+          name: 'Recorded voice note',
+          reading: 'The caller names the archive.',
+        },
+        {
+          id: 'duty-log',
+          name: 'Duty log',
+          reading: 'The door opened at midnight.',
+          carryable: false,
+        },
+      ],
+      clues: [
+        { id: 'message', name: 'Caller message', reading: 'The caller names the archive.' },
+        { id: 'entry', name: 'Duty entry', reading: 'The door opened at midnight.' },
+      ],
+      people: [],
+    },
+    solution: {
+      steps: [],
+      goal: { placeId: 'room', conditions: { cluesRevealed: ['message', 'entry'] } },
+    },
+  };
+  const start = startPlay(world);
+
+  const presentRead = playCommand(world, start, 'read Recorded voice note');
+
+  expect(presentRead.state).toBe(start);
+  expect(presentRead.message).toContain('before reading it');
+  expect(presentRead.state.cluesRevealed).not.toContain('message');
+
+  let hinted = start;
+  hinted = playCommand(world, hinted, 'hint').state;
+  hinted = playCommand(world, hinted, 'hint').state;
+  expect(playCommand(world, hinted, 'hint').message)
+    .toContain('Try taking the recorded voice note before reading it.');
+
+  const carried = playCommand(world, start, 'take Recorded voice note').state;
+  const carriedRead = playCommand(world, carried, 'read Recorded voice note');
+  expect(carriedRead.message).toContain('The caller names the archive.');
+  expect(carriedRead.state.cluesRevealed).toContain('message');
+
+  const fixedRead = playCommand(world, carriedRead.state, 'read Duty log');
+  expect(fixedRead.message).toContain('The door opened at midnight.');
+  expect(fixedRead.state.cluesRevealed).toContain('entry');
+  expect(fixedRead.state.goalReached).toBe(true);
 });
 
 it('uses authored detail prose and clues for a different night desk', () => {

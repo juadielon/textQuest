@@ -612,8 +612,7 @@ function arrive(world: PlayWorld, progress: Progress, placeId: string): string[]
   progress.placesVisited.add(placeId);
   const found = world.clues.filter((clue) => clue.placeId === placeId
     && !progress.cluesRevealed.has(clue.id)
-    && clue.requiresExamination !== true
-    && world.names?.clues.find(({ id }) => id === clue.id)?.requiresExamination !== true)
+    && clue.requiresExamination !== true)
     .map(({ id }) => id);
   for (const id of found) progress.cluesRevealed.add(id);
   return found;
@@ -906,6 +905,12 @@ function examine(
       }
       if (itemsHere(world, progress).includes(id)) {
         const item = targets.find((target) => target.kind === 'item' && target.id === id);
+        const canReadHere = world.items.find((entry) => entry.id === id)?.carryable === false;
+        if (!canReadHere) {
+          return item?.description
+            ? `${textOf(item.description, '')} You could take it.`
+            : `${capitalise(name)} is here. You could take it.`;
+        }
         if (item?.reading && !item.revealClueIds?.length) {
           return `${capitalise(name)}\n${textOf(item.reading, '')}`;
         }
@@ -1259,8 +1264,7 @@ function settleGreedily(world: PlayWorld, progress: Progress): void {
     }
     for (const clue of world.clues) {
       if (clue.placeId === progress.placeId
-        && clue.requiresExamination !== true
-        && world.names?.clues.find(({ id }) => id === clue.id)?.requiresExamination !== true) {
+        && clue.requiresExamination !== true) {
         progress.cluesRevealed.add(clue.id);
       }
     }
@@ -1369,11 +1373,19 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
   const { steps, goal } = world.solution;
   const neededClues = new Set([goal, ...steps].flatMap(({ conditions }) =>
     conditions.cluesRevealed ?? []).filter((id) => !progress.cluesRevealed.has(id)));
-  const readableItem = itemsHere(world, progress).find((id) =>
-    world.items.find((item) => item.id === id)?.revealClueIds
-      ?.some((clueId) => neededClues.has(clueId)));
+  const readableItem = inWorldOrder(world.items, new Set([
+    ...progress.itemsHeld,
+    ...itemsHere(world, progress),
+  ])).find((id) => {
+    const item = world.items.find((entry) => entry.id === id);
+    return item?.revealClueIds?.some((clueId) => neededClues.has(clueId));
+  });
   if (readableItem) {
-    return `Try reading ${stateThe(world, progress, 'item', readableItem)}.`;
+    const canRead = progress.itemsHeld.has(readableItem)
+      || world.items.find(({ id }) => id === readableItem)?.carryable === false;
+    return canRead
+      ? `Try reading ${stateThe(world, progress, 'item', readableItem)}.`
+      : `Try taking ${stateThe(world, progress, 'item', readableItem)} before reading it.`;
   }
   const roomRecord = world.clues.find(({ id, placeId, requiresExamination }) =>
     placeId === progress.placeId && requiresExamination
@@ -1503,15 +1515,23 @@ function hintTarget(world: PlayWorld, progress: Progress): string {
   const subject = hintSubject(world, progress);
   const missingClues = new Set((step?.conditions.cluesRevealed ?? [])
     .filter((id) => !progress.cluesRevealed.has(id)));
-  const readableHere = itemsHere(world, progress).find((id) =>
-    world.items.find((item) => item.id === id)?.revealClueIds
-      ?.some((clueId) => missingClues.has(clueId)));
+  const readableHere = inWorldOrder(world.items, new Set([
+    ...progress.itemsHeld,
+    ...itemsHere(world, progress),
+  ])).find((id) => {
+    const item = world.items.find((entry) => entry.id === id);
+    const canRead = progress.itemsHeld.has(id) || item?.carryable === false;
+    return canRead && item?.revealClueIds?.some((clueId) => missingClues.has(clueId));
+  });
   if (readableHere) {
     return `${capitalise(stateThe(world, progress, 'item', readableHere))} can be read here; it may help establish ${subject}.`;
   }
   const missingItems = new Set((step?.conditions.itemsHeld ?? [])
     .filter((id) => !progress.itemsHeld.has(id)));
-  const itemHere = itemsHere(world, progress).find((id) => missingItems.has(id));
+  const itemHere = itemsHere(world, progress).find((id) =>
+    missingItems.has(id)
+    || world.items.find((item) => item.id === id)?.revealClueIds
+      ?.some((clueId) => missingClues.has(clueId)));
   if (itemHere) {
     return `${capitalise(stateThe(world, progress, 'item', itemHere))} is nearby; it may help establish ${subject}.`;
   }
@@ -1656,9 +1676,17 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           && world.clues.some(({ id, placeId }) =>
             id === action.targetId && placeId === progress.placeId)
           ? [action.targetId] : [];
+        const itemClueIds = action.targetKind === 'item'
+          ? world.items.find(({ id }) => id === action.targetId)?.revealClueIds
+          : undefined;
         const revealClueIds = detail?.placeId === progress.placeId && detail.revealClueId
           ? [detail.revealClueId]
-          : inspected?.revealClueIds?.length ? inspected.revealClueIds : directRoomClue;
+          : action.targetKind === 'item'
+            && !progress.itemsHeld.has(action.targetId)
+            && world.items.find(({ id }) => id === action.targetId)?.carryable !== false
+            ? []
+            : itemClueIds?.length ? itemClueIds
+              : inspected?.revealClueIds?.length ? inspected.revealClueIds : directRoomClue;
         const freshClueIds = revealClueIds.filter((clueId) =>
           !progress.cluesRevealed.has(clueId));
         if (!freshClueIds.length) {
@@ -1828,6 +1856,20 @@ export function playCommand(
   responseWorld: PlayWorld = world,
 ): PlayTurn {
   const result = parseCommand(input, discoveredTargets(world, state));
+  if (result.ok && result.action.kind === 'examine' && result.action.targetKind === 'item') {
+    const targetId = result.action.targetId;
+    const fixed = responseWorld.items.find(({ id }) => id === targetId)?.carryable === false;
+    if (!state.itemsHeld.includes(targetId) && /^\s*read\b/i.test(input) && !fixed) {
+      const item = discoveredTargets(responseWorld, state).find((target) =>
+        target.kind === 'item' && target.id === targetId);
+      return {
+        state,
+        message: item
+          ? `Take ${withThe(item.name, Boolean(responseWorld.names))} before reading it.`
+          : 'Take that item before reading it.',
+      };
+    }
+  }
   if (result.ok && result.action.kind === 'examine'
     && result.action.targetKind === 'object') {
     const targetId = result.action.targetId;

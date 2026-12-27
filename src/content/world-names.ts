@@ -17,7 +17,8 @@ export function worldNamesFrom(
   world: AdventureWorld,
 ): WorldNames {
   const examinationClues = new Set([
-    ...pack.clues.flatMap(({ id, placeId }) => placeId ? [id] : []),
+    ...world.clues.flatMap(({ id, requiresExamination }) =>
+      requiresExamination ? [id] : []),
     ...pack.places.flatMap((place) =>
       (place.details ?? []).flatMap(({ revealClueId }) => revealClueId ? [revealClueId] : [])),
     ...pack.items.flatMap(({ revealClueIds = [] }) => revealClueIds),

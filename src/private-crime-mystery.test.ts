@@ -97,10 +97,14 @@ describe('the private crime mystery', () => {
     const arrival = staffPlace.description.filter(
       (part): part is string => typeof part === 'string',
     ).join('');
-    const read = playCommand(world, state, 'read Service key tag');
+    const presentRead = playCommand(world, state, 'read Service key tag');
+    const carried = playCommand(world, state, 'take Service key tag').state;
+    const read = playCommand(world, carried, 'read Service key tag');
 
     expect(arrival).toContain('clipped beside an empty hook');
-    expect(read.message).toMatch(/Service key tag/i);
+    expect(presentRead.state).toBe(state);
+    expect(presentRead.message).toMatch(/take the service key tag before reading it/i);
+    expect(read.message).toMatch(/Service key/i);
     expect(read.message).toContain(
       'Tag issued out at 20:17 to the station producer for a mast check.',
     );
