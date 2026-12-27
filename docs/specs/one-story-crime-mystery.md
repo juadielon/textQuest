@@ -437,8 +437,13 @@ The design work must:
   if the redesign establishes them;
 - verify the implemented start and play surfaces at desktop and mobile sizes.
 
-Automated narrow-layout coverage does not complete the human desktop, mobile or
-screen-reader acceptance gate.
+Automated narrow-layout coverage does not complete the human desktop and mobile
+visual acceptance gate. A real screen-reader check remains separate. It was
+unavailable during issue #174, and the operator chose not to make it a blocker
+for that issue; keyboard semantics, names, focus, announcements and contrast
+still require automated verification. The recorded #174 evidence and remaining
+Ending/recovery check are in
+`docs/playtests/issue-174-visual-acceptance.md`.
 
 The final visual review must include at least:
 

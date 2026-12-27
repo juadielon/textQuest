@@ -68,7 +68,14 @@ if (app) {
     let detachedSaveId: string | undefined;
     let autosave: (() => void) | undefined;
     const autosaveKey = 'textquest:autosave-enabled';
-    let autosaveEnabled = localStorage.getItem(autosaveKey) !== 'false';
+    let autosaveEnabled = true;
+    let autosavePreferenceWarning = '';
+    try {
+      autosaveEnabled = localStorage.getItem(autosaveKey) !== 'false';
+    } catch {
+      autosavePreferenceWarning =
+        'Autosave preference could not be read. Autosave remains on for this session.';
+    }
     const record = (id: string, time: Date): void => {
       recordPlayed(store, id, {
         now: time,
@@ -142,6 +149,7 @@ if (app) {
     back.addEventListener('click', backToStart);
     const notice = document.createElement('p');
     notice.className = 'hint';
+    notice.setAttribute('role', 'status');
     notice.textContent = '';
     const actions = document.createElement('div');
     actions.className = 'play-header-actions';
@@ -199,10 +207,16 @@ if (app) {
       const saveStatus = saveForm.querySelector<HTMLElement>('#save-status')!;
       toggle.addEventListener('click', () => {
         autosaveEnabled = !autosaveEnabled;
-        localStorage.setItem(autosaveKey, String(autosaveEnabled));
+        try {
+          localStorage.setItem(autosaveKey, String(autosaveEnabled));
+          autosavePreferenceWarning = '';
+        } catch {
+          autosavePreferenceWarning =
+            'Autosave preference could not be saved. This change applies to this session only.';
+        }
         showAutosaveState();
-        if (autosaveEnabled) saveStatus.textContent = '';
-        else saveStatus.textContent = '';
+        saveStatus.textContent = '';
+        notice.textContent = autosavePreferenceWarning;
         if (autosaveEnabled) autosave?.();
       });
       if (!autosaveEnabled) {
@@ -212,6 +226,9 @@ if (app) {
       header.append(saveStatus);
     }
     heading.after(header);
+    if (playable) {
+      notice.textContent = autosavePreferenceWarning;
+    }
     if (playable) markPlayed();
     heading.focus();
   };

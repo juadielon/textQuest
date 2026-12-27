@@ -100,7 +100,8 @@ for the player.
   same Web Lock and storage-error safety as individual deletion.
 - Mobile play keeps the command, narration, Carried items, map, autosave and
   recovery controls usable at narrow widths. This does not claim that the manual
-  mobile or screen-reader release gate is complete.
+  Ending/recovery visual gate is complete. A real screen-reader pass was
+  unavailable and is not a blocker for issue #174.
 - Old catalogue and development saves need no compatibility or versioning
   path.
 
@@ -117,7 +118,9 @@ The approved one-story contract is in
 `docs/specs/one-story-crime-mystery.md`. The current authored metadata and story
 are held in the private catalogue. Existing deterministic tests cover the story,
 parser, proof, saves and browser flows. No public visual assets or completed
-screen-reader audit are available; neither should be invented.
+screen-reader audit are available; neither should be invented. The #174
+desktop and mobile evidence record is in
+`docs/playtests/issue-174-visual-acceptance.md`.
 
 ## Product Principles
 
@@ -131,4 +134,6 @@ screen-reader audit are available; neither should be invented.
 
 Keyboard controls, visible focus, labelled inputs and controls, polite
 announcements, robust narrow layouts and readable contrast are release
-requirements. A real screen-reader check remains unfinished.
+requirements. Keyboard semantics, labels, focus, announcements and contrast
+are verified automatically. A real screen-reader check was unavailable and is
+recorded as unperformed rather than fabricated.

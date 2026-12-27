@@ -77,7 +77,9 @@ line height. The replacement visual world is a late-night transmission log:
 the story and command lead, with the carried-items panel, map, save and recovery held
 as quieter field notes. Travel here is clearly styled as an action, while
 Current and Visited remain statuses. This has not yet been checked with a real
-screen reader or by a complete manual desktop and mobile pass.
+screen reader. The issue #174 manual visual record is in
+[`docs/playtests/issue-174-visual-acceptance.md`](docs/playtests/issue-174-visual-acceptance.md);
+Ending and recovery still need that final visual pass.
 
 ### What's unfinished
 

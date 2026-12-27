@@ -354,6 +354,49 @@ it('shows autosave storage errors and lets the player continue', async () => {
     .toEqual(['go Control room', 'undo']);
 });
 
+it('opens play when browser storage blocks the autosave preference', () => {
+  const read = vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError');
+  });
+
+  try {
+    expect(() => get<HTMLButtonElement>('[data-start-story]').click())
+      .not.toThrow();
+  } finally {
+    read.mockRestore();
+  }
+
+  expect(get('h1').textContent).toBe(privateCrimeMystery.metadata.title);
+  expect(get('.play-masthead .hint').isConnected).toBe(true);
+  expect(get<HTMLButtonElement>('.autosave-toggle').getAttribute('aria-checked'))
+    .toBe('true');
+  expect(get('.play-masthead .hint').textContent)
+    .toContain('Autosave preference could not be read');
+  expect(get('.play-masthead .hint').getAttribute('role')).toBe('status');
+  type('go Control room');
+  expect(get('.play-turn-marker').textContent).toBe('Control room');
+});
+
+it('keeps the autosave toggle usable when its preference cannot be saved', () => {
+  get<HTMLButtonElement>('[data-start-story]').click();
+  const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError');
+  });
+  const toggle = get<HTMLButtonElement>('.autosave-toggle');
+
+  try {
+    expect(() => toggle.click()).not.toThrow();
+  } finally {
+    write.mockRestore();
+  }
+  expect(toggle.getAttribute('aria-checked')).toBe('false');
+  expect(toggle.getAttribute('aria-label')).toBe('Autosave off');
+  expect(get('.play-masthead .hint').textContent)
+    .toContain('Autosave preference could not be saved');
+  expect(get('.play-masthead .hint').getAttribute('role')).toBe('status');
+  expect(get('.play-turn-marker').textContent).toBe('Receiving room');
+});
+
 it('does not overwrite a run changed in another tab', async () => {
   get<HTMLButtonElement>('[data-start-story]').click();
   type('go Control room');
