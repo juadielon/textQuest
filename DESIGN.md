@@ -90,8 +90,9 @@ room objects stay in authored arrival and `look` narration rather than duplicate
 catalogue panels. Empty drawers stay out of view. The Carried items drawer
 appears after the player takes a physical item. If that item records Clues,
 an **Evidence recorded** subsection nests beneath it and lists only discovered
-records, with source attribution and no Story facts, People list, progress
-counts or per-record read-action checklist. Without a notebook-like carried
+records, with source attribution. A separate **Confirmed case facts** section
+lists only proved facts, not pending questions, hidden claims, progress counts
+or a next-action checklist. Without a notebook-like carried
 item, the subsection is absent. Attached
 records are never physical inventory items. Taking a readable item does not
 read it; the typed `read` command opens fixed room documents in place, carried
@@ -99,7 +100,9 @@ items anywhere and discovered records from the notebook. A takeable item must
 be carried first. Attached records become direct read targets only after the
 player inspects their visible physical source.
 Ordinary Conversation topics disappear once answered; consequential choices
-still follow their authored one-time decision rules.
+still follow their authored one-time decision rules. Clicked topics submit a
+grammatical `choose` command, and available non-Conversation choices use the
+same button treatment and remain keyboard accessible.
 
 The Places graph keeps its compact coordinate layout and visible route
 connectors. Compact card padding, a narrower canvas, tight 1.15 line height and

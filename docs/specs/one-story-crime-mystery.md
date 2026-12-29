@@ -163,14 +163,15 @@ A Clue is an authored fact the player has discovered. It is not the same as a
 Hint, item or optional detail.
 
 The player-facing evidence view is **Evidence recorded** beneath a carried item
-that records Clues. It may list discovered Clue names and their known text. It
-must not:
+that records Clues. It may list discovered Clue names and their known text.
+It may also list confirmed case facts once their required evidence step is
+complete. It must not:
 
 - mark which Clues are more important;
 - group Clues into an implied correct theory;
 - expose undiscovered facts;
 - reveal hidden connections automatically.
-- show People, pending Story questions or established-fact checklists;
+- show People or pending Story questions;
 - replace typed reads with per-record action buttons.
 
 Arrival and `look` may name visible physical targets, present Characters and

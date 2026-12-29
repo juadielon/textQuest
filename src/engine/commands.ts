@@ -76,7 +76,7 @@ export type CommandResult =
 
 /** Help for the supported grammar, without world details or puzzle advice. */
 export const commandHelp =
-  'Try north (n), go/move/walk/travel <place or exit>, look (l), examine/inspect/check/read <name> (x), inventory (i), '
+  'Try go/move/walk/travel <place or exit>, look (l), examine/inspect/check/read <name> (x), inventory (i), '
   + 'take/get/grab or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
   + 'show/present <item or clue> to <person>, return to <place> or go back to <place>, '
   + 'return/place/put <item> [to or on <name>], ring <item>, '

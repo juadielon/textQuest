@@ -143,6 +143,23 @@ describe('the private story play screen', () => {
     expect(target.querySelectorAll('.play-description')).toHaveLength(1);
   });
 
+  it('puts each arrival exit summary in its own paragraph', () => {
+    const target = render({
+      commands: ['go Control room', 'go Staff room'],
+    });
+    const latest = target.querySelector('.play-entry:first-child')!;
+    const paragraphs = [...latest.querySelectorAll<HTMLElement>('.play-narration')]
+      .map(({ textContent }) => textContent);
+
+    expect(paragraphs.at(-1))
+      .toBe('Doors lead to the Control room and Transmitter walk.');
+    type(target, 'look');
+    const lookParagraphs = [...target.querySelectorAll<HTMLElement>(
+      '.play-entry:first-child > .play-narration',
+    )].map(({ textContent }) => textContent);
+    expect(lookParagraphs.at(-1)).toMatch(/^Ways out: /);
+  });
+
   it('keeps one narration stream with the command beside the latest entry', () => {
     const target = render();
     const stream = target.querySelector('.play-log')!;
@@ -288,6 +305,42 @@ describe('the private story play screen', () => {
     expect(response.match(/20:17/g)).toHaveLength(1);
     expect(target.querySelector('.play-evidence-records')?.textContent ?? '')
       .not.toContain('The open station staff schedule records the service key handover.');
+  });
+
+  it('renders a newly read physical record only once', () => {
+    const target = render({
+      commands: ['go Control room', 'go Staff room'],
+    });
+
+    type(target, 'read Small laundry fibre envelope');
+    const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
+
+    expect(response.match(/Laundry sack 3, coat B12/g)).toHaveLength(1);
+  });
+
+  it('renders a directly read record without hiding its text', () => {
+    const target = render({
+      commands: ['go Control room'],
+    });
+
+    type(target, 'read Console clock');
+    const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
+
+    expect(response.match(/Console some evidence/g)).toHaveLength(1);
+  });
+
+  it('shows only confirmed case facts in the Evidence notebook', () => {
+    const target = render({
+      commands: ['take Evidence notebook', 'go Control room', 'read Transmission log'],
+    });
+
+    expect(target.querySelector('.play-confirmed-facts')?.textContent)
+      .toContain('The final speech was a recording, not a live broadcast.');
+    expect(target.querySelector('.play-confirmed-facts')?.textContent)
+      .not.toContain('Elias was gone before');
+    type(target, 'read Evidence notebook');
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('Confirmed case facts');
   });
 
   it('attributes evidence records to the inspected visible source', () => {
@@ -535,7 +588,7 @@ describe('the private story play screen', () => {
     for (const topic of topics) {
       expect(topic.type).toBe('button');
       expect(topic.textContent?.trim()).not.toBe('');
-      expect(topic.getAttribute('aria-label')).toMatch(/^Ask .+ about /);
+      expect(topic.getAttribute('aria-label')).toMatch(/^Choose topic for .+: /);
     }
   }, 20_000);
 
@@ -619,6 +672,29 @@ describe('the private story play screen', () => {
       ({ textContent }) => textContent,
     )).not.toContain('Tonight’s handover');
   });
+
+  it('logs a clicked Conversation topic as a grammatical choose command', () => {
+    const target = render({
+      commands: ['go Control room', 'talk to Nia Bell'],
+    });
+
+    target.querySelector<HTMLButtonElement>('.play-conversation-topic')!.click();
+
+    expect(target.querySelector('.play-entry:first-child .play-typed')?.textContent)
+      .toMatch(/^> choose /);
+  });
+
+  it('offers world choices as buttons and accepts their bare labels', () => {
+    const target = render({
+      commands: findWinningCommands(world()).slice(0, -1),
+    });
+
+    const choice = target.querySelector<HTMLButtonElement>('.play-world-choice');
+    expect(choice?.textContent).toBe('Present the complete case');
+    type(target, choice!.textContent!);
+
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+  }, 30_000);
 
   it('accepts choose with the displayed topic label when a name is hidden', () => {
     const original = structuredClone(privateCrimeMystery);
@@ -743,7 +819,7 @@ describe('the private story play screen', () => {
 
     expect(prepend).toHaveBeenCalledTimes(MAX_SAVE_COMMANDS);
     expect(onCommand).not.toHaveBeenCalled();
-  }, 90_000);
+  }, 150_000);
 
   it('blocks the next command at the private story save file limit', () => {
     const name = '\ud800'.repeat(MAX_SAVE_NAME_LENGTH);

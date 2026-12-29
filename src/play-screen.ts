@@ -267,6 +267,8 @@ export function renderPlayScreen(
     }
     const presentPeople = pack.characters.filter(({ placeId }) =>
       placeId === state.placeId && world.places.some(({ id }) => id === placeId));
+    log.querySelectorAll('.play-conversation-topics, .play-world-choices')
+      .forEach((group) => group.remove());
     for (const person of presentPeople) {
       const conversation = state.conversation?.personId === person.id
         ? state.conversation : undefined;
@@ -292,16 +294,32 @@ export function renderPlayScreen(
           );
           const button = element('button', 'play-conversation-topic', visibleLabel);
           button.type = 'button';
-          button.setAttribute('aria-label', `Ask ${person.name} about ${visibleLabel}`);
+          button.setAttribute('aria-label', `Choose topic for ${person.name}: ${visibleLabel}`);
           button.addEventListener('click', () => {
-            input.value = `talk to ${person.name} about ${topic.label}`;
+            input.value = `choose ${visibleLabel}`;
             form.requestSubmit();
           });
           topics.append(button);
         }
-        log.querySelector('.play-conversation-topics')?.remove();
         log.firstElementChild?.append(topics);
       }
+    }
+    const worldChoices = targets.filter(({ kind }) => kind === 'choice');
+    if (worldChoices.length) {
+      const choices = element('div', 'play-world-choices');
+      choices.setAttribute('role', 'group');
+      choices.setAttribute('aria-label', 'Available actions');
+      choices.append(element('h3', 'play-choice-heading', 'Choose an action'));
+      for (const choice of worldChoices) {
+        const button = element('button', 'play-world-choice', choice.name);
+        button.type = 'button';
+        button.addEventListener('click', () => {
+          input.value = `choose ${choice.name}`;
+          form.requestSubmit();
+        });
+        choices.append(button);
+      }
+      log.firstElementChild?.append(choices);
     }
     const foundEvidence = state.cluesRevealed.flatMap((id) => {
       const clue = pack.clues.find((entry) => entry.id === id);
@@ -313,6 +331,11 @@ export function renderPlayScreen(
         ).replace(/^Recorded evidence:\s*/i, '')}`,
       }] : [];
     });
+    const confirmedFacts = storyFacts
+      .filter((fact) => storyFactIsProved(fact, state.stepsDone))
+      .map(({ claim }) => renderProse(
+        claim, pack, world, state, targets, knownPlaces,
+      ));
     carriedItems.replaceChildren(...state.itemsHeld.map((id) => {
       const item = world.items.find((entry) => entry.id === id);
       const target = targets.find((entry) => entry.kind === 'item' && entry.id === id);
@@ -335,6 +358,15 @@ export function renderPlayScreen(
             records,
           ),
         );
+        if (confirmedFacts.length) {
+          entry.append(
+            element('section', 'play-confirmed-facts',
+              element('h3', undefined, 'Confirmed case facts'),
+              element('ul', undefined, ...confirmedFacts.map((claim) =>
+                element('li', undefined, claim))),
+            ),
+          );
+        }
       }
       return entry;
     }));
@@ -369,7 +401,11 @@ export function renderPlayScreen(
   const commands = [...options.commands ?? []];
   const seenClues = new Set(state.cluesRevealed);
   const run = (command: string): { message: string; accepted: boolean } => {
-    const chooseTopic = command.match(/^choose\s+(.+)$/i)?.[1];
+    const directChoice = discoveredTargets(world, state).find((target) =>
+      target.kind === 'choice'
+        && normaliseName(target.name) === normaliseName(command));
+    const effectiveCommand = directChoice ? `choose ${directChoice.name}` : command;
+    const chooseTopic = effectiveCommand.match(/^choose\s+(.+)$/i)?.[1];
     const conversationPerson = state.conversation
       ? pack.characters.find(({ id }) => id === state.conversation?.personId)
       : undefined;
@@ -388,11 +424,11 @@ export function renderPlayScreen(
             true,
           ),
         ].some((label) =>
-          normaliseName(label) === normaliseName(chooseTopic)))
+          normaliseTopicName(label) === normaliseTopicName(chooseTopic)))
       : undefined;
     const playerCommand = conversationPerson && conversationTopic
       ? `talk to ${conversationPerson.name} about ${conversationTopic.label}`
-      : command;
+      : effectiveCommand;
     const parsed = parseCommand(playerCommand, discoveredTargets(world, state));
     const previousState = state;
     const turn = playCommand(world, state, playerCommand, {
@@ -420,7 +456,7 @@ export function renderPlayScreen(
       ? person.conversations?.find((entry) =>
         availableTopicIds.has(entry.id)
         && [entry.label, ...(entry.aliases ?? [])].some((label) =>
-          normaliseName(label) === normaliseName(topic)))
+          normaliseTopicName(label) === normaliseTopicName(topic)))
       : undefined;
     const unknownTopic = parsed.ok && parsed.action.kind === 'talk'
       && 'topic' in parsed.action && !conversation;
@@ -464,10 +500,13 @@ export function renderPlayScreen(
     const examinedObjectId = parsed.ok && parsed.action.kind === 'examine'
       && parsed.action.targetKind === 'object' && 'targetId' in parsed.action
       ? parsed.action.targetId : undefined;
-    const inspectedClueId = examinedObjectId
-      ? pack.places.flatMap(({ details = [] }) => details)
-        .find(({ id }) => id === examinedObjectId)?.revealClueId
-      : undefined;
+    const inspectedClueId = parsed.ok && parsed.action.kind === 'examine'
+      && parsed.action.targetKind === 'clue' && 'targetId' in parsed.action
+      ? parsed.action.targetId
+      : examinedObjectId
+        ? pack.places.flatMap(({ details = [] }) => details)
+          .find(({ id }) => id === examinedObjectId)?.revealClueId
+        : undefined;
     const inspectedItemId = parsed.ok && parsed.action.kind === 'examine'
       && parsed.action.targetKind === 'item' && 'targetId' in parsed.action
       ? parsed.action.targetId : undefined;
@@ -547,7 +586,7 @@ export function renderPlayScreen(
         ),
       ]
       : sceneParagraphs(safeResponse);
-    const loggedCommand = person && conversation
+    const loggedCommand = person && conversation && !/^choose\s+/i.test(command)
       ? `talk to ${person.name} about ${conversation.label}`
       : command;
     const paragraphs = responseParagraphs.flatMap((text) =>
@@ -863,6 +902,11 @@ function playerLanguage(text: string): string {
   return text.replace(/Clues found/g, 'Evidence found');
 }
 
+/** Matches a displayed topic while ignoring its optional sentence punctuation. */
+function normaliseTopicName(topic: string): string {
+  return normaliseName(topic.replace(/[\s.!?,;:]+$/, ''));
+}
+
 // Scene prose is authored as visible-room copy, so takeable items leave it once carried.
 function withoutHeldItemSentences(
   prose: Prose,
@@ -929,7 +973,9 @@ function sceneParagraphs(text: string): string[] {
   if (text.includes('\n')) {
     return text.split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean);
   }
-  const exitStart = text.lastIndexOf('Open doors lead to ');
+  const exitPattern = /(?:Open doors|Doors|Paths|Ways) lead to |The open door leads to |Ways out: /g;
+  const exits = [...text.matchAll(exitPattern)];
+  const exitStart = exits.at(-1)?.index ?? -1;
   if (exitStart <= 0 || !text.endsWith('.')) return [text];
   return [text.slice(0, exitStart).trim(), text.slice(exitStart).trim()];
 }
@@ -969,14 +1015,6 @@ function actionRecovery(
     if (explicit) {
       const goal = prompt.replace(/\s+To do that,\s*type:\s*[^.!?]+[.!?]?$/i, '');
       return naturalRecovery(goal, explicit, targets);
-    }
-    const step = world.solution.steps.find((candidate) => candidate.id === current.id);
-    const requiredItem = (step?.conditions.itemsHeld ?? []).find((id) =>
-      state.itemsHeld.includes(id));
-    if (requiredItem) {
-      const item = targets.find((target) =>
-        target.kind === 'item' && target.id === requiredItem);
-      if (item) return `Try now: use ${item.name}`;
     }
     const actionNames = targets.flatMap((target) => {
       if (target.kind === 'item' && state.itemsHeld.includes(target.id)) {

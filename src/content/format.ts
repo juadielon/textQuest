@@ -67,6 +67,12 @@ export interface ContentCharacter {
   readonly description: Prose;
   readonly motive: Prose;
   readonly conversations?: readonly ConversationTopic[];
+  /** Character replies to relevant evidence shown through the typed command. */
+  readonly evidenceResponses?: readonly {
+    readonly evidenceKind: 'item' | 'clue';
+    readonly evidenceId: string;
+    readonly response: string;
+  }[];
   /** Only completed source steps may contribute summaries to People involved. */
   readonly testimony?: readonly CharacterTestimony[];
 }

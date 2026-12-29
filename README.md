@@ -49,8 +49,9 @@ drawer lists those items only. The Evidence notebook is one carried item. While
 it is carried, **Evidence recorded** appears beneath it and lists discovered
 records currently in the notebook. Discoveries made before taking it appear
 once it is carried. If the notebook is absent, those records remain internal
-and the subsection stays hidden. It does not show People, pending Story questions,
-proved-fact checklists or action hints. A newly found Clue is
+and the subsection stays hidden. A separate **Confirmed case facts** section
+lists only Story facts the player has proved; it does not show People, pending
+questions, hidden claims or action hints. A newly found Clue is
 announced in the response with its source when one was inspected. Repeated
 visits and finding it again after undo do not announce it as new. Taking a
 readable item keeps its contents closed. Type `read` or `look at` to read a
@@ -66,8 +67,9 @@ reachable open frontier. Arrows show the direction of travel; the layout is
 schematic, not a compass. Select Travel here for a visited destination or
 Explore here for a frontier Place. Locked routes and hidden or unreachable
 Places stay off the map.
-Each Hint stage adds detail: first the missing case requirements, then a useful
-discovered item, Clue, Character or Place, and finally one valid action.
+Each Hint stage adds detail: first the missing case requirements and the facts
+already confirmed, then a useful discovered item, Clue, Character or Place, and
+finally one valid action.
 Repeated Hints cycle through those stages without changing progress. Clues are
 recorded evidence, not takeable room objects.
 

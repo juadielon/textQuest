@@ -95,6 +95,11 @@ it('shows discovered evidence to a present Character without changing progress',
       people: [{
         id: 'keeper', name: 'Gate Keeper', placeId: 'room',
         aliases: ['keeper'],
+        evidenceResponses: [{
+          evidenceKind: 'clue',
+          evidenceId: 'note',
+          response: 'The Keeper recognises the handwriting.',
+        }],
       }],
     },
   };
@@ -103,7 +108,9 @@ it('shows discovered evidence to a present Character without changing progress',
   const turn = playCommand(world, state, 'show torn note to keeper');
 
   expect(turn.state).toBe(state);
-  expect(turn.message).toBe('You show the torn note to the Gate Keeper.');
+  expect(turn.message).toBe(
+    'You show the torn note to Gate Keeper. The Keeper recognises the handwriting.',
+  );
   expect(turn.state.turns).toBe(0);
   expect(turn.state.stepsDone).toEqual([]);
 
@@ -120,6 +127,38 @@ it('shows discovered evidence to a present Character without changing progress',
   expect(itemComparison.message).toBe(
     'These records do not offer a clear comparison.',
   );
+});
+
+it('carries authored evidence replies into player-facing world names', () => {
+  const rules: AdventureWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [{ id: 'ledger', placeId: 'room' }],
+    clues: [],
+    solution: { steps: [], goal: { placeId: 'room', conditions: {} } },
+  };
+  const evidenceResponses = [{
+    evidenceKind: 'item' as const,
+    evidenceId: 'ledger',
+    response: 'The Keeper recognises the ledger.',
+  }];
+  const names = worldNamesFrom({
+    genre: 'crime-mystery',
+    places: [{ id: 'room', name: 'Reading room', description: [] }],
+    items: [{ id: 'ledger', name: 'Station ledger', description: [] }],
+    clues: [],
+    characters: [{
+      id: 'keeper',
+      name: 'Gate Keeper',
+      placeId: 'room',
+      description: [],
+      motive: [],
+      evidenceResponses,
+    }],
+  }, rules);
+
+  expect(names.people[0].evidenceResponses).toEqual(evidenceResponses);
 });
 
 it('renders compared record Prose with the state before and after discovery', () => {
@@ -1908,7 +1947,9 @@ describe('hints', () => {
     };
     expect(finalHint([])).toBe('Try going to the study.');
     expect(finalHint(['go study'])).toBe('Try taking the token.');
-    expect(finalHint(['go study', 'take token'])).toBe('Try using the token here.');
+    expect(finalHint(['go study', 'take token'])).toBe(
+      'Try comparing the token with the answer.',
+    );
     expect(finalHint(['go study', 'take token', 'use token'])).toBe('Try going to the entry.');
     expect(finalHint(['go study', 'take token', 'use token', 'go entry']))
       .toBe('Try using the key here.');
@@ -1960,6 +2001,7 @@ function playByHints(world: PlayWorld, commands: string[] = []): PlayState {
     const place = /^Try going to the (.+)\.$/.exec(message);
     const taking = /^Try taking the (.+)\.$/.exec(message);
     const using = /^Try using the (.+) here\.$/.exec(message);
+    const comparing = /^Try comparing the (.+) with the (.+)\.$/.exec(message);
     const talking = /^Try talking to (.+) about (.+)\.$/.exec(message);
     let inputs: string[];
     if (place) {
@@ -1968,6 +2010,8 @@ function playByHints(world: PlayWorld, commands: string[] = []): PlayState {
       inputs = [`take ${taking[1]}`];
     } else if (using) {
       inputs = [`use ${using[1]}`];
+    } else if (comparing) {
+      inputs = [`compare ${comparing[1]} with ${comparing[2]}`];
     } else if (talking) {
       inputs = [`talk to ${talking[1]} about ${talking[2]}`];
     } else if (message.includes('worth taking')) {
@@ -2443,6 +2487,32 @@ describe('play with content-pack names', () => {
     expect([first.message, second.message, final.message].join(' ')).not.toMatch(/secret|hidden vault/i);
   });
 
+  it('includes only proved claims in the rendered first Hint', () => {
+    const base = sampleWorld();
+    const world: PlayWorld = {
+      ...base,
+      names: {
+        places: base.places.map(({ id }) => ({ id, name: id })),
+        items: base.items.map(({ id }) => ({ id, name: id })),
+        clues: base.clues.map(({ id }) => ({ id, name: id })),
+        people: [],
+        renderProse: (prose) => typeof prose === 'string'
+          ? prose
+          : prose.filter((part): part is string => typeof part === 'string').join(''),
+      },
+      storyFacts: [
+        { id: 'found-note', claim: 'The note was read.', sourceStepId: 'read-note' },
+        { id: 'opened-door', claim: 'The vault is open.', sourceStepId: 'open-door' },
+      ],
+    };
+    const state = replayCommands(world, ['go study']);
+
+    expect(playCommand(world, state, 'hint').message)
+      .toContain('Confirmed so far: The note was read.');
+    expect(playCommand(world, state, 'hint').message)
+      .not.toContain('The vault is open.');
+  });
+
   it('points at the final goal after every Story fact is proved', () => {
     const world = {
       ...sampleWorld(),
@@ -2481,6 +2551,65 @@ describe('play with content-pack names', () => {
     });
     expect(playCommand(world, atStudy.state, 'examine note').message)
       .toBe('The note is already recorded in Clues found.');
+  });
+
+  it('names unrevealed room records that still need examination', () => {
+    const world: PlayWorld = {
+      ...sampleWorld(),
+      clues: [
+        { id: 'note', placeId: 'study', requiresExamination: true },
+        { id: 'answer' },
+      ],
+      names: {
+        places: [
+          { id: 'entry', name: 'Entry' },
+          { id: 'study', name: 'Study' },
+          { id: 'finish', name: 'Finish' },
+        ],
+        items: [],
+        clues: [
+          { id: 'note', name: 'Torn note', requiresExamination: true },
+          { id: 'answer', name: 'Answer' },
+        ],
+        people: [],
+      },
+    };
+    const state = replayCommands(world, ['go study']);
+
+    expect(playCommand(world, state, 'look').message)
+      .toContain('Nearby details include Torn note.');
+    expect(state.cluesRevealed).toEqual([]);
+  });
+
+  it('adds confirmed case facts when reading a carried evidence notebook', () => {
+    const base = sampleWorld();
+    const world: PlayWorld = {
+      ...base,
+      items: [...base.items, { id: 'notebook', placeId: 'entry' }],
+      clues: base.clues.map((clue) =>
+        clue.id === 'note' ? { ...clue, requiresExamination: true } : clue),
+      names: {
+        places: base.places.map(({ id }) => ({ id, name: id })),
+        items: [
+          ...base.items.map(({ id }) => ({ id, name: id })),
+          { id: 'notebook', name: 'Evidence notebook', recordsClues: true },
+        ],
+        clues: base.clues.map(({ id }) => ({ id, name: id, reading: `${id} text` })),
+        people: [],
+        renderProse: (prose) => typeof prose === 'string'
+          ? prose
+          : prose.filter((part): part is string => typeof part === 'string').join(''),
+      },
+      storyFacts: [
+        { id: 'found-note', claim: 'The note was read.', sourceStepId: 'read-note' },
+      ],
+    };
+    const state = replayCommands(world, [
+      'take Evidence notebook', 'go study', 'read note',
+    ]);
+
+    expect(playCommand(world, state, 'read Evidence notebook').message)
+      .toContain('Confirmed case facts\nThe note was read.');
   });
 
   it('reads authored evidence contents instead of its inspect summary', () => {

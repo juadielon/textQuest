@@ -546,18 +546,24 @@ button:disabled {
   margin-top: 0.75rem;
 }
 
+.play-confirmed-facts ul {
+  margin-bottom: 0;
+}
+
 .play-place li p,
 .play-sidebar li p {
   margin: 0.15rem 0 0;
 }
 
-.play-evidence-recorded {
+.play-evidence-recorded,
+.play-confirmed-facts {
   margin-top: 0.65rem;
   padding-top: 0.65rem;
   border-top: 1px solid rgb(255 250 240 / 25%);
 }
 
-.play-evidence-recorded h3 {
+.play-evidence-recorded h3,
+.play-confirmed-facts h3 {
   margin: 0;
 }
 
@@ -713,7 +719,8 @@ input[aria-invalid='true'] {
   white-space: normal;
 }
 
-.play-conversation-topics {
+.play-conversation-topics,
+.play-world-choices {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -723,12 +730,14 @@ input[aria-invalid='true'] {
   border-top: 1px solid rgb(255 250 240 / 30%);
 }
 
-.play-conversation-heading {
+.play-conversation-heading,
+.play-choice-heading {
   margin: 0;
   font-size: 0.9rem;
 }
 
-.play-conversation-topic {
+.play-conversation-topic,
+.play-world-choice {
   display: block;
   margin: 0;
   border-color: var(--signal);
