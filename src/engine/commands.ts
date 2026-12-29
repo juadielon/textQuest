@@ -79,7 +79,8 @@ export const commandHelp =
   'Try go/move/walk/travel <place or exit>, look (l), examine/inspect/check/read <name> (x), inventory (i), '
   + 'take/get/grab or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
   + 'show/present <item or clue> to <person>, return to <place> or go back to <place>, '
-  + 'return/place/put/insert <item> [to, on, in or into <name>], ring <item>, '
+  + 'play/load/insert <item> [on, in or into <name>], return/place/put <item> '
+  + '[to, on, in or into <name>], listen to <item>, ring <item>, '
   + 'ask, talk or speak [to <person>] [about <topic>], choose <option>, '
   + 'hint (h), undo (u), restore or help (?). Use names you have discovered.';
 
@@ -105,6 +106,7 @@ export const commandKeywords = [
   'go', 'move', 'walk', 'travel', 'to', 'back', 'take', 'get', 'grab', 'pick', 'up',
   'talk', 'speak', 't', 'ask', 'about', 'choose', 'c', 'restore',
   'use', 'show', 'present', 'compare', 'return', 'ring', 'place', 'put', 'insert',
+  'play', 'load', 'listen',
   'with', 'against', 'on', 'by', 'at', 'into', 'in',
 ] as const;
 
@@ -348,6 +350,15 @@ export function parseCommand(
     case 'examine': case 'inspect': case 'check': case 'read': case 'x':
       kind = 'examine';
       break;
+    case 'listen':
+      if (words[0] !== 'to') {
+        return error('incomplete', 'Try listen to <item>.');
+      }
+      name = words.slice(1).join(' ');
+      const listened = find(name, ['item']);
+      return listened.found
+        ? action({ kind: 'use', itemId: listened.target.id })
+        : listened.error;
     case 'go': case 'move': case 'walk': case 'travel': {
       name = rest.replace(/^to(?: |$)/, '');
       if (forgiving) name = name.replace(/^back(?:\s+to)?\s+/, '');
@@ -468,7 +479,7 @@ export function parseCommand(
       return !person.found ? person.error : showAction(evidence.target, person.target);
     }
     case 'use': case 'compare': case 'return': case 'ring': case 'place': case 'put':
-    case 'insert': {
+    case 'insert': case 'play': case 'load': {
       if (verb === 'compare' && forgiving) {
         for (const index of words.flatMap((word, position) =>
           ['with', 'against'].includes(word) ? [position] : [])) {
@@ -507,7 +518,7 @@ export function parseCommand(
         return error('incomplete', 'Try compare <item> with <name>.');
       }
       const separatorWords = verb === 'use' || verb === 'place' || verb === 'put'
-        || verb === 'insert'
+        || verb === 'insert' || verb === 'play' || verb === 'load'
         ? ['on', 'with', 'by', 'at', 'into', 'in']
         : verb === 'compare' ? ['with', 'against'] : ['to'];
       const separators = words.flatMap((word, index) =>

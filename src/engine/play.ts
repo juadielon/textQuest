@@ -2002,10 +2002,32 @@ export function playCommand(
   input: string,
   responseWorld: PlayWorld = world,
 ): PlayTurn {
-  const result = parseCommand(input, discoveredTargets(world, state));
+  const progress = progressFrom(state);
+  let result = parseCommand(input, discoveredTargets(world, state));
+  if (result.ok && result.action.kind === 'use' && !('targetId' in result.action)) {
+    const action = result.action;
+    const requiredTargets = actionsReadyHere(world, progress)
+      .filter((step) =>
+        step.conditions.itemsHeld?.includes(action.itemId)
+        && step.useTarget !== undefined);
+    const uniqueTargets = [...new Map(requiredTargets.flatMap((step) =>
+      step.useTarget
+        ? [[JSON.stringify([step.useTarget.kind, step.useTarget.id]), step.useTarget] as const]
+        : [])).values()];
+    if (uniqueTargets.length === 1) {
+      const [target] = uniqueTargets;
+      result = {
+        ok: true,
+        action: {
+          ...action,
+          targetId: target.id,
+          targetKind: target.kind,
+        },
+      };
+    }
+  }
   const useObject = /^\s*use\s+(.+?)\s*[.!?]?\s*$/i.exec(input)?.[1];
   if (!result.ok && useObject) {
-    const progress = progressFrom(state);
     const target = discoveredTargets(world, state).find((entry) =>
       entry.kind === 'object'
         && normaliseName(entry.name.replace(/[\s.!?]+$/, '')) === normaliseName(useObject));

@@ -310,10 +310,7 @@ describe('the private crime mystery', () => {
     const played = playCommand(world, read.state, 'use Recorded voice note on Listening machine');
 
     expect(read.state.stepsDone).not.toContain('link-voice');
-    expect(unplaced.state).toBe(read.state);
-    expect(unplaced.message).toBe(
-      'Use the recorded voice note on the listening machine.',
-    );
+    expect(unplaced.state.stepsDone).toContain('link-voice');
     expect(playCommand(
       world, read.state, 'use Listening machine',
     ).message).toBe(
@@ -358,6 +355,9 @@ describe('the private crime mystery', () => {
       'place cassette in listening device',
       'use cassette into listening device',
       'insert cassette into listening device',
+      'play cassette into listening device',
+      'load cassette into listening device',
+      'listen to cassette',
     ]) {
       const state = replayCommands(world, [
         'go Tape archive',

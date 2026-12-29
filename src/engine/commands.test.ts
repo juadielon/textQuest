@@ -40,6 +40,9 @@ describe('parseCommand', () => {
     ['place oil lamp into door lock', { kind: 'use', itemId: 'lamp', targetId: 'lock', targetKind: 'object' }],
     ['insert brass key into the door lock', { kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object' }],
     ['use brass key in the door lock', { kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object' }],
+    ['play oil lamp on door lock', { kind: 'use', itemId: 'lamp', targetId: 'lock', targetKind: 'object' }],
+    ['load brass key into door lock', { kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object' }],
+    ['listen to oil lamp', { kind: 'use', itemId: 'lamp' }],
     ['talk gate keeper', { kind: 'talk', targetId: 'keeper', targetKind: 'person' }],
     ['talk to the keeper', { kind: 'talk', targetId: 'keeper', targetKind: 'person' }],
     ['talk to the keeper about the locked door', {
@@ -684,7 +687,7 @@ describe('parseCommand', () => {
   it('keeps help about grammar rather than puzzles or undiscovered names', () => {
     for (const verb of [
       'go', 'look', 'examine', 'inventory', 'take', 'use', 'show', 'return to', 'talk',
-      'choose', 'hint', 'undo', 'restore', 'insert', 'help',
+      'choose', 'hint', 'undo', 'restore', 'insert', 'play', 'load', 'listen', 'help',
     ]) {
       expect(commandHelp).toContain(verb);
     }
