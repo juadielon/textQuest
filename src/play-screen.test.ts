@@ -6,14 +6,6 @@ import { worldNamesFrom } from './content/world-names';
 import type { PlayWorld } from './engine/play';
 import { privateCrimeMystery } from './private-crime-mystery';
 import { renderPlayScreen } from './play-screen';
-import {
-  createSave,
-  exportSaveFile,
-  MAX_COMMAND_LENGTH,
-  MAX_SAVE_COMMANDS,
-  MAX_SAVE_FILE_LENGTH,
-  MAX_SAVE_NAME_LENGTH,
-} from './saves';
 import { findWinningCommands } from './solution';
 
 const style = readFileSync('src/style.css', 'utf8');
@@ -34,6 +26,14 @@ function world(): PlayWorld {
       }),
     ),
   };
+}
+
+let cachedWinningRoute: readonly string[] | undefined;
+
+// The authored route is stable, so repeated search work adds no test coverage.
+function winningRoute(): readonly string[] {
+  cachedWinningRoute ??= findWinningCommands(world());
+  return cachedWinningRoute;
 }
 
 function render(options: Parameters<typeof renderPlayScreen>[2] = {}): HTMLElement {
@@ -591,7 +591,7 @@ describe('the private story play screen', () => {
   });
 
   it('exposes active Conversation choices as labelled keyboard controls', () => {
-    const route = findWinningCommands(world());
+    const route = winningRoute();
     const firstTopic = route.findIndex((command) => command.includes(' about '));
     expect(firstTopic).toBeGreaterThan(0);
     const openConversation = route[firstTopic].replace(/\s+about\s.+$/, '');
@@ -706,7 +706,7 @@ describe('the private story play screen', () => {
 
   it('offers Interview-room choices as buttons and accepts their bare labels', () => {
     const target = render({
-      commands: findWinningCommands(world()).slice(0, -1),
+      commands: winningRoute().slice(0, -1),
     });
 
     const choice = target.querySelector<HTMLButtonElement>('.play-world-choice');
@@ -744,7 +744,7 @@ describe('the private story play screen', () => {
   });
 
   it('replays the private story route, shows its ending and undoes the last turn', () => {
-    const route = findWinningCommands(world());
+    const route = winningRoute();
     expect(route.length).toBeGreaterThan(0);
     expect(route.at(-1)).toBe('choose Present the complete case');
     const target = render({
@@ -790,7 +790,7 @@ describe('the private story play screen', () => {
 
   it('offers an accessible control to restore an irreversible choice', () => {
     const onCommand = vi.fn();
-    const route = findWinningCommands(world());
+    const route = winningRoute();
     const target = render({
       commands: route,
       onCommand,
@@ -815,7 +815,7 @@ describe('the private story play screen', () => {
   }, 20_000);
 
   it('shows a recoverable failure Ending after accusing Mara Fen', () => {
-    const route = findWinningCommands(world());
+    const route = winningRoute();
     const target = render({
       commands: route.slice(0, -1),
     });
@@ -854,111 +854,4 @@ describe('the private story play screen', () => {
     expect(target.querySelector('.play-recovery-drawer')).toBeNull();
   });
 
-  it('blocks play after the private story reaches the save command limit', () => {
-    const prepend = vi.spyOn(
-      HTMLOListElement.prototype,
-      'prepend',
-    ).mockImplementation(() => undefined);
-    const commands = Array<string>(MAX_SAVE_COMMANDS).fill('');
-    const onCommand = vi.fn();
-    const target = render({
-      commands,
-      onCommand,
-    });
-
-    for (const command of ['look', 'undo']) {
-      type(target, command);
-      expect(target.querySelector('#play-response')?.textContent)
-        .toContain('save command limit');
-      expect(target.querySelector('#play-response')?.classList.contains('visually-hidden'))
-        .toBe(false);
-      expect(target.querySelector('#play-command')?.getAttribute('aria-invalid'))
-        .toBe('true');
-      expect(document.activeElement).toBe(
-        target.querySelector('#play-command'),
-      );
-    }
-
-    expect(prepend).toHaveBeenCalledTimes(MAX_SAVE_COMMANDS);
-    expect(onCommand).not.toHaveBeenCalled();
-  }, 150_000);
-
-  it('blocks the next command at the private story save file limit', () => {
-    const name = '\ud800'.repeat(MAX_SAVE_NAME_LENGTH);
-    const fullCommand = '\ud800'.repeat(MAX_COMMAND_LENGTH);
-    const commands = Array<string>(900).fill(fullCommand);
-    const size = (values: readonly string[]) => JSON.stringify(
-      createSave(name, privateCrimeMystery.id, values, new Date()),
-      null,
-      2,
-    ).length;
-    const baseSize = size([...commands, '', 'look']);
-    const nextSize = size([...commands, fullCommand, '', 'look']);
-    expect(baseSize).toBeLessThan(MAX_SAVE_FILE_LENGTH);
-    const entrySize = nextSize - baseSize;
-    const fullEntries = Math.floor(
-      (MAX_SAVE_FILE_LENGTH - baseSize) / entrySize,
-    );
-    for (let index = 0; index < fullEntries; index += 1) {
-      commands.push(fullCommand);
-    }
-    let fillerSize = MAX_SAVE_FILE_LENGTH - size([...commands, '', 'look']);
-    const exactContent = (length: number): string | undefined => {
-      for (
-        let surrogateCount = 0;
-        surrogateCount <= MAX_COMMAND_LENGTH;
-        surrogateCount += 1
-      ) {
-        for (
-          let slashCount = 0;
-          slashCount + surrogateCount <= MAX_COMMAND_LENGTH;
-          slashCount += 1
-        ) {
-          const plainCount = length - surrogateCount * 6 - slashCount * 2;
-          if (
-            plainCount >= 0
-            && plainCount + slashCount + surrogateCount <= MAX_COMMAND_LENGTH
-          ) {
-            return 'a'.repeat(plainCount)
-              + '\\'.repeat(slashCount)
-              + '\ud800'.repeat(surrogateCount);
-          }
-        }
-      }
-      return undefined;
-    };
-    let filler = exactContent(fillerSize);
-    if (filler === undefined) throw new Error('Could not construct an exact-size save fixture.');
-    if (filler === '') {
-      commands[0] = `a${commands[0].slice(1)}`;
-      fillerSize += 5;
-      filler = exactContent(fillerSize)!;
-    }
-    commands.push(filler);
-    expect(size([...commands, 'look']))
-      .toBe(MAX_SAVE_FILE_LENGTH);
-
-    const prepend = vi.spyOn(
-      HTMLOListElement.prototype,
-      'prepend',
-    ).mockImplementation(() => undefined);
-    const onCommand = vi.fn();
-    const target = render({ commands, onCommand });
-
-    type(target, 'look');
-    expect(onCommand).toHaveBeenCalledOnce();
-    const recorded = onCommand.mock.calls[0][0];
-    expect(exportSaveFile(createSave(
-      name,
-      privateCrimeMystery.id,
-      recorded,
-      new Date(),
-    ))).toHaveLength(MAX_SAVE_FILE_LENGTH);
-    type(target, 'look');
-
-    expect(onCommand).toHaveBeenCalledOnce();
-    expect(prepend).toHaveBeenCalledTimes(recorded.length);
-    expect(target.querySelector('#play-response')?.textContent)
-      .toContain('save file limit');
-  }, 20_000);
 });

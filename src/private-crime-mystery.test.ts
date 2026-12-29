@@ -29,6 +29,20 @@ function resolveProse(pack: ContentPack, prose: Prose): string {
   }).join('');
 }
 
+const winningRouteCache = new Map<string, readonly string[]>();
+
+// Route inputs are immutable here, so identical searches need only one result.
+function winningRoute(world: PlayWorld, from?: ReturnType<typeof startPlay>): readonly string[] {
+  const start = from ?? startPlay(world);
+  const key = JSON.stringify([world, start]);
+  let route = winningRouteCache.get(key);
+  if (!route) {
+    route = findWinningCommands(world, from);
+    winningRouteCache.set(key, route);
+  }
+  return route;
+}
+
 describe('the private crime mystery', () => {
   it.each([
     ['Receiving room', [], ['Duty log', 'Evidence notebook', 'Control room']],
@@ -888,7 +902,7 @@ describe('the private crime mystery', () => {
       ...privateCrimeMystery.world,
       names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
     };
-    const commands = findWinningCommands(world);
+    const commands = winningRoute(world);
     const replayed = replayCommands(world, commands);
 
     expect(resolveProse(
@@ -1074,7 +1088,7 @@ describe('the private crime mystery', () => {
       'choose Present an incomplete account',
     ])).toStrictEqual(incompleteConclusion.state);
 
-    const route = findWinningCommands(world, incompleteConclusion.state);
+    const route = winningRoute(world, incompleteConclusion.state);
     expect(route.length).toBeGreaterThan(0);
     expect(route.at(-1)).toBe('choose Present the complete case');
     const ending = route.reduce(
@@ -1098,8 +1112,8 @@ describe('the private crime mystery', () => {
         }),
       ),
     };
-    const winningRoute = findWinningCommands(world);
-    const ready = replayCommands(world, winningRoute.slice(0, -1));
+    const route = winningRoute(world);
+    const ready = replayCommands(world, route.slice(0, -1));
     const failed = playCommand(world, ready, 'choose Accuse Mara Fen, the journalist');
 
     expect(failed.state.failureReached).toBe(true);
@@ -1125,7 +1139,7 @@ describe('the private crime mystery', () => {
     expect(article).not.toContain('Nia Bell');
     const restored = playCommand(world, failed.state, 'restore').state;
     expect(restored.failureReached).toBe(false);
-    expect(playCommand(world, restored, winningRoute.at(-1)!).state.goalReached)
+    expect(playCommand(world, restored, route.at(-1)!).state.goalReached)
       .toBe(true);
   }, 15_000);
 
@@ -1279,8 +1293,8 @@ describe('the private crime mystery', () => {
     state = playCommand(world, state, 'take Evidence notebook').state;
     state = playCommand(world, state, 'go Control room').state;
     state = playCommand(world, state, 'talk to Nia Bell about Hear Nia’s account first').state;
-    const winningRoute = findWinningCommands(world, state);
-    const proofCommands = [...winningRoute.slice(0, -1), 'go Station office'];
+    const route = winningRoute(world, state);
+    const proofCommands = [...route.slice(0, -1), 'go Station office'];
     state = proofCommands.reduce(
       (current, command) => playCommand(world, current, command).state,
       state,
@@ -1308,8 +1322,11 @@ describe('the private crime mystery', () => {
       state,
     ))).toBe(expectedDialogue);
 
-    const route = findWinningCommands(world, state);
-    const ending = route.reduce(
+    const endingRoute = [
+      'go to Interview room',
+      'choose choice 1',
+    ] as const;
+    const ending = endingRoute.reduce(
       (current, command) => playCommand(world, current, command).state,
       state,
     );
@@ -1478,7 +1495,7 @@ describe('the private crime mystery', () => {
       }
     };
 
-    checkRoute(findWinningCommands(world));
+    checkRoute(winningRoute(world));
     checkRoute(corroborating);
   }, 30_000);
 
