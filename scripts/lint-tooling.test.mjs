@@ -33,6 +33,21 @@ test('npm test stays a plain Vitest run so selectors and flags reach Vitest', ()
   assert.equal(scripts.test, 'vitest run');
 });
 
+test('Vitest uses four workers by default', async () => {
+  const { default: config } = await import('../vitest.config.js');
+  assert.equal(config.test.maxWorkers, 4);
+});
+
+test('Vite reads release metadata from Git for each build', async () => {
+  const source = readFileSync('vite.config.js', 'utf8');
+  const { default: config } = await import('../vite.config.js');
+  const definitions = config.define;
+  assert.match(source, /execFileSync\('git', \['log', '-1'/);
+  assert.doesNotMatch(source, /[0-9a-f]{40}/);
+  assert.match(definitions['import.meta.env.VITE_RELEASE_COMMIT'], /^"[0-9a-f]{40}"$/);
+  assert.match(definitions['import.meta.env.VITE_RELEASE_DATE'], /^"\d{4}-\d{2}-\d{2}T/);
+});
+
 test('every locked minimatch and actual lint consumer uses the checked patch', () => {
   const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
   const copies = Object.entries(lock.packages).filter(([name]) =>

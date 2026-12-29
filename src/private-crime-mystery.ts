@@ -59,8 +59,8 @@ const pack = {
       details: [{
         id: 'listening-machine',
         name: 'Listening machine',
-        aliases: ['machine'],
-        description: 'The listening machine has an empty cassette slot. Place a carried recorded note here to hear it.',
+        aliases: ['machine', 'listening device', 'device', 'player', 'cassette player'],
+        description: 'The listening machine has an empty cassette slot. Use the carried Recorded voice note on the Listening machine to hear it.',
       }],
     },
     {
@@ -351,8 +351,9 @@ const pack = {
     },
     {
       id: 'voice-note', placeId: 'tape-archive', name: 'Recorded voice note',
+      aliases: ['cassette', 'tape', 'Elias cassette'],
       description: ['A small cassette labelled “Elias — solicitor copy”.'],
-      reading: ['The cassette label says “Elias — solicitor copy”. Use it with the listening machine to hear the recording.'],
+      reading: ['The cassette label says “Elias — solicitor copy”. Use the Recorded voice note on the Listening machine to hear the recording.'],
     },
     {
       id: 'royalty-sheet', placeId: 'station-office', name: 'Royalty sheet',
@@ -449,7 +450,7 @@ const pack = {
       'prove-forgery': [],
       'verify-access': [],
       'match-fabric': [],
-      'link-voice': ['prove-forgery'],
+      'link-voice': [],
       'present-complete-case': ['confirm-timeline', 'prove-forgery', 'verify-access', 'match-fabric', 'link-voice'],
     },
     endingIds: ['case-closed', 'case-closed-heard', 'case-closed-formal', 'wrong-accusation'],
@@ -458,10 +459,10 @@ const pack = {
     {
       id: 'case-closed',
       text: [
-        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
-        '\n\nThe station’s missing payments supplied the producer’s motive, while Elias’s recorded warning explained what he planned to expose. After hours of reading forms nobody had enjoyed the first time, the investigator found that the paperwork agreed on the important point: the money had moved.',
-        '\n\nThe signed service route, the torn fibre and the matching coat record put Nia Bell on the walk while the broadcast gave her cover. The investigator’s notebook, several cups of tea and one very patient biscuit carried the case through the remaining doubts.',
-        '\n\nThe complete record proves that Nia Bell killed Elias, then used the station itself to create the false live alibi. The Chronicle reports that the culprit was finally cornered by facts, timings and excellent stationery.',
+        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
+        '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
+        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
       ],
       conditions: {
         stepsDone: ['present-complete-case'],
@@ -488,10 +489,10 @@ const pack = {
     {
       id: 'case-closed-heard',
       text: [
-        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
-        '\n\nThe station’s missing payments supplied the producer’s motive, while Elias’s recorded warning explained what he planned to expose. After hours of reading forms nobody had enjoyed the first time, the investigator found that the paperwork agreed on the important point: the money had moved.',
-        '\n\nThe signed service route, the torn fibre and the matching coat record put Nia Bell on the walk while the broadcast gave her cover. The investigator’s notebook, several cups of tea and one very patient biscuit carried the case through the remaining doubts.',
-        '\n\nThe complete record proves that Nia Bell killed Elias, then used the station itself to create the false live alibi. The Chronicle reports that the culprit was finally cornered by facts, timings and excellent stationery.',
+        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
+        '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
+        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
         '\n\n Nia hears the complete account and is given a clear chance to answer it before the case closes.',
       ],
       conditions: {
@@ -509,10 +510,10 @@ const pack = {
     {
       id: 'case-closed-formal',
       text: [
-        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
-        '\n\nThe station’s missing payments supplied the producer’s motive, while Elias’s recorded warning explained what he planned to expose. After hours of reading forms nobody had enjoyed the first time, the investigator found that the paperwork agreed on the important point: the money had moved.',
-        '\n\nThe signed service route, the torn fibre and the matching coat record put Nia Bell on the walk while the broadcast gave her cover. The investigator’s notebook, several cups of tea and one very patient biscuit carried the case through the remaining doubts.',
-        '\n\nThe complete record proves that Nia Bell killed Elias, then used the station itself to create the false live alibi. The Chronicle reports that the culprit was finally cornered by facts, timings and excellent stationery.',
+        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
+        '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
+        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
         '\n\n Nia receives the complete account in writing, and the formal record closes the case without a public performance.',
       ],
       conditions: {
@@ -535,7 +536,7 @@ const pack = {
       { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet'], cluesRevealed: ['original-approval-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }] },
       { id: 'verify-access', placeId: 'staff-room', conditions: { itemsHeld: ['service-key-tag'], cluesRevealed: ['duty-log-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'route-evidence' }], useTarget: { kind: 'clue', id: 'duty-log-record' } },
       { id: 'match-fabric', placeId: 'staff-room', conditions: { itemsHeld: ['green-thread'], cluesRevealed: ['issued-coat-record', 'coat-label-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'fabric-link' }] },
-      { id: 'link-voice', placeId: 'tape-archive', conditions: { itemsHeld: ['voice-note'], stepsDone: ['prove-forgery'] }, effects: [{ kind: 'reveal-clue', clueId: 'voice-print' }], useTarget: { kind: 'object', id: 'listening-machine' } },
+      { id: 'link-voice', placeId: 'tape-archive', conditions: { itemsHeld: ['voice-note'] }, effects: [{ kind: 'reveal-clue', clueId: 'voice-print' }], useTarget: { kind: 'object', id: 'listening-machine' } },
       { id: 'present-complete-case', placeId: 'interview-room', conditions: { oneOfStepsDone: [
         ['check-playback', 'confirm-console'],
         ['confirm-timeline', 'confirm-clock'],

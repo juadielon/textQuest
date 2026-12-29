@@ -52,7 +52,9 @@ culprit or explaining why the assumptions failed. The failure creates a
 recovery point, and Restore returns to the final choice without changing the
 established evidence. The normal complete-case action remains the winning path
 and now produces a full, lightly humorous newspaper article praising the
-evidence-led investigation.
+evidence-led investigation. The article is split into a publication line,
+headline, byline and short paragraphs so the result is easier to scan rather
+than appearing as one dense block.
 
 Wrong and incomplete conclusions remain recoverable under the existing
 Adventure contract. Undo and recovery remain available for deterministic

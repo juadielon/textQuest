@@ -29,6 +29,7 @@ export function worldNamesFrom(
   const named = (kind: 'place' | 'item' | 'clue', entries: readonly {
     readonly id: string;
     readonly name: string;
+    readonly aliases?: readonly string[];
     readonly description?: Prose;
     readonly reading?: Prose;
     readonly text?: Prose;
@@ -47,7 +48,9 @@ export function worldNamesFrom(
         ? entry.text
         : entry.reading;
       return {
-        id, name: entry.name, aliases: aliasesFor(entry.name),
+        id,
+        name: entry.name,
+        aliases: [...new Set([...aliasesFor(entry.name), ...(entry.aliases ?? [])])],
         ...(description ? { description } : {}),
         ...(reading ? { reading } : {}),
         ...(entry.carryable === false ? { carryable: false as const } : {}),

@@ -37,6 +37,12 @@ describe('parseCommand', () => {
     ['use lamp', { kind: 'use', itemId: 'lamp' }],
     ['use brass key on the lock', { kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object' }],
     ['use lamp on keeper', { kind: 'use', itemId: 'lamp', targetId: 'keeper', targetKind: 'person' }],
+    ['place oil lamp into door lock', { kind: 'use', itemId: 'lamp', targetId: 'lock', targetKind: 'object' }],
+    ['insert brass key into the door lock', { kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object' }],
+    ['use brass key in the door lock', { kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object' }],
+    ['play oil lamp on door lock', { kind: 'use', itemId: 'lamp', targetId: 'lock', targetKind: 'object' }],
+    ['load brass key into door lock', { kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object' }],
+    ['listen to oil lamp', { kind: 'use', itemId: 'lamp' }],
     ['talk gate keeper', { kind: 'talk', targetId: 'keeper', targetKind: 'person' }],
     ['talk to the keeper', { kind: 'talk', targetId: 'keeper', targetKind: 'person' }],
     ['talk to the keeper about the locked door', {
@@ -256,6 +262,80 @@ describe('parseCommand', () => {
     });
   });
 
+  it('prefers one local target for compound item actions', () => {
+    const found: readonly CommandTarget[] = [
+      { id: 'thread', name: 'Green thread', kind: 'item' },
+      { id: 'locker-photo', name: 'Locker photograph', aliases: ['photograph'], kind: 'clue' },
+      {
+        id: 'clock-photo',
+        name: 'Mast clock photograph',
+        aliases: ['photograph'],
+        kind: 'clue',
+        local: true,
+      },
+    ];
+
+    expect(parseCommand('compare green thread with photograph', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'compare',
+        firstId: 'thread',
+        firstKind: 'item',
+        secondId: 'clock-photo',
+        secondKind: 'clue',
+      },
+    });
+    expect(parseCommand('use green thread with photograph', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'use',
+        itemId: 'thread',
+        targetId: 'clock-photo',
+        targetKind: 'clue',
+      },
+    });
+    expect(parseCommand('place green thread on photograph', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'use',
+        itemId: 'thread',
+        targetId: 'clock-photo',
+        targetKind: 'clue',
+      },
+    });
+  });
+
+  it('filters by kind before applying local target precedence', () => {
+    const found: readonly CommandTarget[] = [
+      { id: 'remote-lamp', name: 'Reading lamp', aliases: ['lamp'], kind: 'item' },
+      { id: 'local-lamp', name: 'Lamp photograph', aliases: ['lamp'], kind: 'clue', local: true },
+      { id: 'thread', name: 'Green thread', kind: 'item' },
+    ];
+
+    expect(parseCommand('take lamp', found)).toEqual({
+      ok: true,
+      action: { kind: 'take', targetId: 'remote-lamp', targetKind: 'item' },
+    });
+    expect(parseCommand('use lamp', found)).toEqual({
+      ok: true,
+      action: { kind: 'use', itemId: 'remote-lamp' },
+    });
+    expect(parseCommand('compare green thread with lamp', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'compare',
+        firstId: 'thread',
+        firstKind: 'item',
+        secondId: 'local-lamp',
+        secondKind: 'clue',
+      },
+    });
+    expect(parseCommand('place lamp on stand', found)).toEqual({
+      ok: true,
+      action: { kind: 'use', itemId: 'remote-lamp' },
+    });
+  });
+
   it('corrects a deleted letter in a four-character discovered name', () => {
     const door: readonly CommandTarget[] = [{ id: 'door', name: 'Door', kind: 'object' }];
 
@@ -389,7 +469,7 @@ describe('parseCommand', () => {
   it('offers nearby discovered names after an unknown target', () => {
     const result = parseCommand('take oil l', targets);
     expect(result).toMatchObject({ ok: false, problem: 'unknown-target' });
-    if (!result.ok) expect(result.message).toContain('Oil Lamp');
+    if (!result.ok) expect(result.message).toContain('Try: look at Oil Lamp.');
   });
 
   it('suggests a Character full name for a mistyped first name', () => {
@@ -681,7 +761,7 @@ describe('parseCommand', () => {
   it('keeps help about grammar rather than puzzles or undiscovered names', () => {
     for (const verb of [
       'go', 'look', 'examine', 'inventory', 'take', 'use', 'show', 'return to', 'talk',
-      'choose', 'hint', 'undo', 'restore', 'help',
+      'choose', 'hint', 'undo', 'restore', 'insert', 'play', 'load', 'listen', 'help',
     ]) {
       expect(commandHelp).toContain(verb);
     }

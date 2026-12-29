@@ -5,6 +5,8 @@ export interface CommandTarget {
   readonly id: string;
   readonly name: string;
   readonly kind: 'place' | 'exit' | 'item' | 'person' | 'clue' | 'object' | 'choice';
+  /** True when the target is physically available at the player's current Place. */
+  readonly local?: true;
   readonly aliases?: readonly string[];
   /** Authored inspect summary to render for an item or Clue. */
   readonly description?: Prose | string;
@@ -79,7 +81,8 @@ export const commandHelp =
   'Try go/move/walk/travel <place or exit>, look (l), examine/inspect/check/read <name> (x), inventory (i), '
   + 'take/get/grab or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
   + 'show/present <item or clue> to <person>, return to <place> or go back to <place>, '
-  + 'return/place/put <item> [to or on <name>], ring <item>, '
+  + 'play/load/insert <item> [on, in or into <name>], return/place/put <item> '
+  + '[to, on, in or into <name>], listen to <item>, ring <item>, '
   + 'ask, talk or speak [to <person>] [about <topic>], choose <option>, '
   + 'hint (h), undo (u), restore or help (?). Use names you have discovered.';
 
@@ -104,8 +107,9 @@ export const commandKeywords = [
   'look', 'l', 'around', 'at', 'examine', 'inspect', 'check', 'read', 'x',
   'go', 'move', 'walk', 'travel', 'to', 'back', 'take', 'get', 'grab', 'pick', 'up',
   'talk', 'speak', 't', 'ask', 'about', 'choose', 'c', 'restore',
-  'use', 'show', 'present', 'compare', 'return', 'ring', 'place', 'put',
-  'with', 'against', 'on', 'by',
+  'use', 'show', 'present', 'compare', 'return', 'ring', 'place', 'put', 'insert',
+  'play', 'load', 'listen',
+  'with', 'against', 'on', 'by', 'at', 'into', 'in',
 ] as const;
 
 function normalise(input: string): string {
@@ -159,6 +163,13 @@ function matchingTargets(input: string, targets: readonly CommandTarget[], forgi
   ) : [];
 }
 
+function preferredTargets(matches: readonly CommandTarget[]): CommandTarget[] {
+  const localMatches = matches.filter(({ local }) => local);
+  return matches.length > 1 && localMatches.length === 1
+    ? localMatches
+    : [...matches];
+}
+
 function editDistance(left: string, right: string): number {
   let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
   for (let row = 1; row <= left.length; row++) {
@@ -175,10 +186,10 @@ function editDistance(left: string, right: string): number {
   return previous[right.length];
 }
 
-function nearbyNames(input: string, targets: readonly CommandTarget[]): string[] {
+function nearbyTargets(input: string, targets: readonly CommandTarget[]): CommandTarget[] {
   const name = normaliseName(input);
   const ranked = targets.map((target) => ({
-    label: target.name,
+    target,
     distance: Math.min(...[
       target.name,
       ...target.aliases ?? [],
@@ -189,15 +200,21 @@ function nearbyNames(input: string, targets: readonly CommandTarget[]): string[]
   return ranked
     .sort((left, right) => left.distance - right.distance)
     .filter(({ distance }) => distance <= 3)
-    .slice(0, 3)
-    .map(({ label }) => label);
+    .slice(0, 1)
+    .map(({ target }) => target);
 }
 
 function unknownTargetMessage(input: string, targets: readonly CommandTarget[]): string {
-  const nearby = nearbyNames(input, targets);
-  return nearby.length
-    ? `That name is not one you have discovered. Try ${nearby.join(', ')}.`
-    : 'That name is not one you have discovered.';
+  const [nearby] = nearbyTargets(input, targets);
+  if (!nearby) return 'That name is not one you have discovered.';
+  const command = nearby.kind === 'place' || nearby.kind === 'exit'
+    ? `go ${nearby.name}`
+    : nearby.kind === 'person'
+      ? `talk to ${nearby.name}`
+      : nearby.kind === 'choice'
+        ? `choose ${nearby.name}`
+        : `look at ${nearby.name}`;
+  return `That name is not one you have discovered. Try: ${command}.`;
 }
 
 function targetLabels(targets: readonly CommandTarget[]): string[] {
@@ -250,7 +267,9 @@ function findTarget(
     const available = kinds ? targets.filter(({ kind }) => kinds.includes(kind)) : targets;
     return { found: false, error: error('unknown-target', unknownTargetMessage(input, available)) };
   }
-  const options = kinds ? matches.filter((target) => kinds.includes(target.kind)) : matches;
+  const options = preferredTargets(
+    kinds ? matches.filter((target) => kinds.includes(target.kind)) : matches,
+  );
   if (!options.length) {
     if (kinds?.includes('item')) {
       const target = matches[0];
@@ -268,12 +287,18 @@ function findTarget(
       error: error('invalid', 'That kind of thing does not fit this command. Type help for commands.'),
     };
   }
-  if (kinds?.length === 1 && kinds[0] === 'item' && options[0].carryable === false) {
+  if (options.length === 1
+    && kinds?.length === 1
+    && kinds[0] === 'item'
+    && options[0].carryable === false) {
     return {
       found: false,
       error: error('invalid', options[0].nonCarryReason
         ?? `You cannot carry ${options[0].name}, but you can read it here.`),
     };
+  }
+  if (options.length === 1) {
+    return { found: true, target: options[0] };
   }
   if (options.length > 1) {
     return {
@@ -342,6 +367,15 @@ export function parseCommand(
     case 'examine': case 'inspect': case 'check': case 'read': case 'x':
       kind = 'examine';
       break;
+    case 'listen':
+      if (words[0] !== 'to') {
+        return error('incomplete', 'Try listen to <item>.');
+      }
+      name = words.slice(1).join(' ');
+      const listened = find(name, ['item']);
+      return listened.found
+        ? action({ kind: 'use', itemId: listened.target.id })
+        : listened.error;
     case 'go': case 'move': case 'walk': case 'travel': {
       name = rest.replace(/^to(?: |$)/, '');
       if (forgiving) name = name.replace(/^back(?:\s+to)?\s+/, '');
@@ -461,7 +495,8 @@ export function parseCommand(
       const person = find(words.slice(index + 1).join(' '), ['person']);
       return !person.found ? person.error : showAction(evidence.target, person.target);
     }
-    case 'use': case 'compare': case 'return': case 'ring': case 'place': case 'put': {
+    case 'use': case 'compare': case 'return': case 'ring': case 'place': case 'put':
+    case 'insert': case 'play': case 'load': {
       if (verb === 'compare' && forgiving) {
         for (const index of words.flatMap((word, position) =>
           ['with', 'against'].includes(word) ? [position] : [])) {
@@ -500,18 +535,25 @@ export function parseCommand(
         return error('incomplete', 'Try compare <item> with <name>.');
       }
       const separatorWords = verb === 'use' || verb === 'place' || verb === 'put'
-        ? ['on', 'with', 'by', 'at']
+        || verb === 'insert' || verb === 'play' || verb === 'load'
+        ? ['on', 'with', 'by', 'at', 'into', 'in']
         : verb === 'compare' ? ['with', 'against'] : ['to'];
       const separators = words.flatMap((word, index) =>
         separatorWords.includes(word) ? [index] : []);
       const candidates = new Map<string, { item: CommandTarget; target?: CommandTarget }>();
-      for (const item of matchingTargets(rest, targets, forgiving).filter((target) => target.kind === 'item')) {
+      for (const item of preferredTargets(
+        matchingTargets(rest, targets, forgiving).filter((target) => target.kind === 'item'),
+      )) {
         candidates.set(JSON.stringify([item.kind, item.id]), { item });
       }
       for (const index of separators) {
-        const items = matchingTargets(words.slice(0, index).join(' '), targets, forgiving)
-          .filter((target) => target.kind === 'item');
-        const matches = matchingTargets(words.slice(index + 1).join(' '), targets, forgiving);
+        const items = preferredTargets(
+          matchingTargets(words.slice(0, index).join(' '), targets, forgiving)
+            .filter((target) => target.kind === 'item'),
+        );
+        const matches = preferredTargets(
+          matchingTargets(words.slice(index + 1).join(' '), targets, forgiving),
+        );
         for (const item of items) {
           for (const target of matches) {
             candidates.set(JSON.stringify([item.kind, item.id, target.kind, target.id]), { item, target });

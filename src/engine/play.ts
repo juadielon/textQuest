@@ -428,12 +428,22 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
   const names = namedTargets(world);
   const target = (kind: Target['kind']) => (id: string): CommandTarget => {
     const found = names.find((entry) => entry.kind === kind && entry.id === id);
-    if (found) return found;
+    const local = kind === 'item' && itemsHere(world, progress).includes(id)
+      || kind === 'person' && peopleHere(world, progress).includes(id)
+      || kind === 'clue' && world.clues.some((clue) =>
+        clue.id === id && clue.placeId === progress.placeId);
+    if (found) {
+      if (!local) return found;
+      return Object.defineProperty({ ...found }, 'local', {
+        value: true,
+        enumerable: false,
+      }) as CommandTarget;
+    }
     const authored = kind === 'clue'
       ? world.names?.clues.find((entry) => entry.id === id)
       : undefined;
     if (!authored) throw new RangeError(`The world has no ${kind} name for "${id}".`);
-    return {
+    const authoredTarget = {
       id, kind, name: authored.name,
       ...authored.aliases?.length ? { aliases: authored.aliases } : {},
       ...authored.description ? { description: authored.description } : {},
@@ -450,6 +460,12 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
         })()
         : {}),
     };
+    return local
+      ? Object.defineProperty(authoredTarget, 'local', {
+        value: true,
+        enumerable: false,
+      }) as CommandTarget
+      : authoredTarget;
   };
   const conversationChoices = conversationChoiceStepIds(world);
   const choices = choicesHere(world, progress)
@@ -508,8 +524,21 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
     }
     return true;
   });
-  return world.names || choices.length
+  const resolved = world.names || choices.length
     ? disambiguateExitTargets(targets, true) : targets;
+  return resolved.map((entry) => {
+    const local = entry.kind === 'item' && itemsHere(world, progress).includes(entry.id)
+      || entry.kind === 'person' && peopleHere(world, progress).includes(entry.id)
+      || entry.kind === 'clue' && world.clues.some((clue) =>
+        clue.id === entry.id && clue.placeId === progress.placeId)
+      || entry.kind === 'object';
+    return local
+      ? Object.defineProperty(entry, 'local', {
+        value: true,
+        enumerable: false,
+      }) as CommandTarget
+      : entry;
+  });
 }
 
 function stateNameOf(
@@ -892,9 +921,18 @@ function examine(
     : stateThe(world, progress, kind, id, targets);
   switch (kind) {
     case 'place':
-      return progress.placesVisited.has(id)
-        ? `You remember ${name}. Go there to look around.`
-        : `${capitalise(name)} is nearby. Go there to look around.`;
+      {
+        const next = nextPlaceTowards(world, progress, id);
+        if (next) {
+          const nextName = stateThe(world, progress, 'place', next, targets);
+          return progress.placesVisited.has(id)
+            ? `You remember ${name}. Try going to ${nextName}.`
+            : `${capitalise(name)} is nearby. Try going to ${nextName}.`;
+        }
+        return progress.placesVisited.has(id)
+          ? `You remember ${name}.`
+          : `${capitalise(name)} is not reachable from here yet.`;
+      }
     case 'exit': {
       const exit = exitsFrom(world, progress.placeId).find((entry) => entry.id === id);
       if (!exit) return 'That is not here.';
@@ -935,8 +973,8 @@ function examine(
         const canReadHere = world.items.find((entry) => entry.id === id)?.carryable === false;
         if (!canReadHere) {
           return item?.description
-            ? `${textOf(item.description, '')} You could take it.`
-            : `${capitalise(name)} is here. You could take it.`;
+            ? `${textOf(item.description, '')} You could take ${name}.`
+            : `${capitalise(name)} is here. You could take ${name}.`;
         }
         if (item?.reading && !item.revealClueIds?.length) {
           return `${capitalise(name)}\n${textOf(item.reading, '')}`;
@@ -945,8 +983,8 @@ function examine(
           return textOf(item.reading, '');
         }
         return item?.description
-          ? `${textOf(item.description, '')} You could take it.`
-          : `${capitalise(name)} is here. You could take it.`;
+          ? `${textOf(item.description, '')} You could take ${name}.`
+          : `${capitalise(name)} is here. You could take ${name}.`;
       }
       return 'That is not here.';
     case 'clue':
@@ -969,7 +1007,7 @@ function examine(
     }
     case 'choice':
       return choicesHere(world, progress).some((choice) => choice.id === id)
-        ? `You could choose ${name} here.`
+        ? `Try choosing ${name}.`
         : 'That choice is not here.';
     default:
       return 'You see nothing special.';
@@ -1067,7 +1105,9 @@ function talk(
   const topics = conversations.map(({ label }) => label);
   if (!conversation) {
     return reply(`${capitalise(personName.replace(/^The\s/, 'the '))} does not know about that. ${
-      topics.length ? `Try asking about ${listOf(topics)}.` : 'Try another question or type help.'
+      topics.length
+        ? `Try asking ${personName.replace(/^The\s/, 'the ')} about ${listOf(topics)}.`
+        : 'Try another question or type help.'
     }`);
   }
   const nextConversation = {
@@ -1218,7 +1258,22 @@ function use(
   // Prefer a step that opens the exit the player named, but never block progress on the target.
   const step = (target?.kind === 'exit' ? options.byExit.get(target.id)?.get(id) : undefined)
     ?? options.byItem.get(id);
-  if (!step) return { done: false, message: 'Nothing happens.' };
+  if (!step) {
+    const requiredTargetStep = actionsReadyHere(world, progress).find((entry) =>
+      entry.useTarget && entry.conditions.itemsHeld?.includes(id));
+    if (requiredTargetStep?.useTarget) {
+      const requiredTarget = stateNameOf(
+        world, progress, requiredTargetStep.useTarget.kind, requiredTargetStep.useTarget.id,
+      );
+      return {
+        done: false,
+        message: `Use ${stateThe(world, progress, 'item', id)} on ${
+          withThe(requiredTarget, Boolean(world.names))
+        }.`,
+      };
+    }
+    return { done: false, message: 'Nothing happens.' };
+  }
   const targets = stateTargets(world, progress);
   const onTarget = !target ? ''
     : target.kind === 'person'
@@ -1976,7 +2031,55 @@ export function playCommand(
   input: string,
   responseWorld: PlayWorld = world,
 ): PlayTurn {
-  const result = parseCommand(input, discoveredTargets(world, state));
+  const progress = progressFrom(state);
+  let result = parseCommand(input, discoveredTargets(world, state));
+  if (result.ok && result.action.kind === 'use' && !('targetId' in result.action)) {
+    const action = result.action;
+    const requiredTargets = actionsReadyHere(world, progress)
+      .filter((step) =>
+        step.conditions.itemsHeld?.includes(action.itemId)
+        && step.useTarget !== undefined);
+    const uniqueTargets = [...new Map(requiredTargets.flatMap((step) =>
+      step.useTarget
+        ? [[JSON.stringify([step.useTarget.kind, step.useTarget.id]), step.useTarget] as const]
+        : [])).values()];
+    if (uniqueTargets.length === 1) {
+      const [target] = uniqueTargets;
+      result = {
+        ok: true,
+        action: {
+          ...action,
+          targetId: target.id,
+          targetKind: target.kind,
+        },
+      };
+    }
+  }
+  const useObject = /^\s*use\s+(.+?)\s*[.!?]?\s*$/i.exec(input)?.[1];
+  if (!result.ok && useObject) {
+    const target = discoveredTargets(world, state).find((entry) =>
+      entry.kind === 'object'
+        && normaliseName(entry.name.replace(/[\s.!?]+$/, '')) === normaliseName(useObject));
+    const step = target
+      ? actionsReadyHere(world, progress).find((entry) =>
+        entry.useTarget?.kind === target.kind
+          && entry.useTarget.id === target.id
+          && (entry.conditions.itemsHeld ?? []).some((id) => progress.itemsHeld.has(id)))
+      : undefined;
+    const itemId = step?.conditions.itemsHeld?.find((id) => progress.itemsHeld.has(id));
+    if (itemId && target) {
+      const item = discoveredTargets(responseWorld, state).find((entry) =>
+        entry.kind === 'item' && entry.id === itemId);
+      if (item) {
+        return {
+          state,
+          message: `Use ${withThe(item.name, Boolean(world.names))} on ${
+            withThe(target.name, Boolean(world.names))
+          }.`,
+        };
+      }
+    }
+  }
   if (result.ok && result.action.kind === 'examine' && result.action.targetKind === 'item') {
     const targetId = result.action.targetId;
     const fixed = responseWorld.items.find(({ id }) => id === targetId)?.carryable === false;

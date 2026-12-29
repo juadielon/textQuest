@@ -105,6 +105,12 @@ for the player.
   recovery controls usable at narrow widths. The manual Ending and recovery
   visual gate is complete and recorded for wide and narrow viewports. A real
   screen-reader pass was unavailable and is not a blocker for issue #174.
+- The private story Ending reads as a newspaper article. Its publication line,
+  headline, byline and short body paragraphs use a clear reading order in the
+  same visual system as the rest of play.
+- Every page has a quiet release footer showing the current build's short Git
+  commit ID and commit date. The values are read from `HEAD` when the app
+  starts or is built.
 - Old catalogue and development saves need no compatibility or versioning
   path.
 

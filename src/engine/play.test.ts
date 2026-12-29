@@ -813,7 +813,7 @@ describe('playing choices', () => {
     expect(start.stepsDone).toEqual([]);
     expect(choiceIds(world, start)).toEqual(['choice-1', 'choice-2']);
     expect(playCommand(world, start, 'look').message).toContain('You can choose head left and head right.');
-    expect(playCommand(world, start, 'examine head left').message).toBe('You could choose head left here.');
+    expect(playCommand(world, start, 'examine head left').message).toBe('Try choosing head left.');
     expect(playCommand(world, start, 'choose left turn').state.stepsDone).toEqual(['head-left']);
   });
 
@@ -861,7 +861,7 @@ describe('playing choices', () => {
     expect(playCommand(world, start, 'look').message).toContain(item.name);
     expect(playCommand(world, start, `take ${item.name}`).state.itemsHeld).toContain('fork');
     for (const [index, choice] of choices.entries()) {
-      expect(playCommand(world, start, `examine ${choice.name}`).message).toContain('You could choose');
+      expect(playCommand(world, start, `examine ${choice.name}`).message).toContain('Try choosing');
       expect(playCommand(world, start, `choose ${choice.name}`).state.stepsDone)
         .toEqual([original.solution.steps[index].id]);
     }
@@ -1750,9 +1750,9 @@ describe('runAction responses', () => {
     expect(runAction(world, start, { kind: 'examine', targetId: 'to-study', targetKind: 'exit' }).message)
       .toBe('The exit 4 leads to the study.');
     expect(runAction(world, start, { kind: 'examine', targetId: 'pebble', targetKind: 'item' }).message)
-      .toBe('The pebble is here. You could take it.');
+      .toBe('The pebble is here. You could take the pebble.');
     expect(runAction(world, start, { kind: 'examine', targetId: 'study', targetKind: 'place' }).message)
-      .toBe('The study is nearby. Go there to look around.');
+      .toBe('The study is nearby. Try going to the study.');
     expect(runAction(world, start, { kind: 'inventory' }).message).toBe('You are not carrying anything.');
     const later = replayCommands(world, ['take pebble', 'go study', 'take token']);
     expect(runAction(world, later, { kind: 'inventory' }).message)
@@ -2325,7 +2325,7 @@ describe('play with content-pack names', () => {
       conversationOpening: 'The old guard greets you.',
     });
     expect(playCommand(world, start, 'talk to guard about sandwiches').message)
-      .toBe('The old guard does not know about that. Try asking about The locked door.');
+      .toBe('The old guard does not know about that. Try asking the old guard about The locked door.');
   });
 
   it('records, advances and restores a free Conversation without revealing evidence', () => {

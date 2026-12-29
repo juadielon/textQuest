@@ -1,9 +1,16 @@
-FROM node:22-alpine AS build
+FROM node:22-alpine AS development
 
+RUN apk add --no-cache git \
+  && git config --global --add safe.directory /app
 WORKDIR /app
+
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY index.html tsconfig.json ./
+
+FROM development AS build
+
+COPY .git ./.git
+COPY index.html tsconfig.json vite.config.js ./
 COPY src ./src
 RUN npm run build
 

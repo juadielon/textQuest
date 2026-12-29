@@ -227,7 +227,7 @@ export function renderPlayScreen(
   knownPlacesByState.set(state, currentPlaceTargets(state));
 
   const endingText = element('p');
-  const authoredEnding = element('p', 'play-authored-ending');
+  const authoredEnding = element('div', 'play-authored-ending');
   const ending = element('section', 'play-ending',
     element('h2', undefined, 'Ending'), endingText, authoredEnding);
   ending.setAttribute('aria-label', 'Ending');
@@ -393,8 +393,11 @@ export function renderPlayScreen(
       : state;
     const selectedEnding = view.ended || view.failed
       ? matchingEnding(pack, plot, endingState) : undefined;
-    authoredEnding.textContent = selectedEnding
-      ? renderProse(selectedEnding.text, pack, world, state, targets, knownPlaces) : '';
+    authoredEnding.replaceChildren(...selectedEnding
+      ? endingParagraphs(renderProse(
+        selectedEnding.text, pack, world, state, targets, knownPlaces,
+      ))
+      : []);
     authoredEnding.hidden = !selectedEnding;
   };
 
@@ -978,6 +981,23 @@ function sceneParagraphs(text: string): string[] {
   const exitStart = exits.at(-1)?.index ?? -1;
   if (exitStart <= 0 || !text.endsWith('.')) return [text];
   return [text.slice(0, exitStart).trim(), text.slice(exitStart).trim()];
+}
+
+function endingParagraphs(text: string): HTMLElement[] {
+  return text.split('\n').map((paragraph) => paragraph.trim()).filter(Boolean)
+    .map((paragraph, index) => {
+      const isSubhead = /^(What happened|Motive and warning|The route and trace|The finding|What the original investigation established|Reconsidered claims|Professional consequences)$/i
+        .test(paragraph);
+      const tag = index === 1 ? 'h3' : isSubhead ? 'h4' : 'p';
+      return element(
+        tag,
+        index === 0 ? 'play-ending-publication'
+          : index === 1 ? 'play-ending-headline'
+            : /^By /i.test(paragraph) ? 'play-ending-byline'
+              : isSubhead ? 'play-ending-subhead' : 'play-ending-copy',
+        paragraph,
+      );
+    });
 }
 
 function proseText(prose: Prose): string {
