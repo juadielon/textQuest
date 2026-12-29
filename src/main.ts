@@ -10,6 +10,7 @@ import {
 import { createSaveStore, type StorageLike } from './saves';
 import { solutionModeEnabled } from './solution';
 import { storyCatalogue, type PrivateStory } from './story-catalogue';
+import { renderReleaseFooter } from './release';
 
 const app = document.querySelector<HTMLElement>('#app');
 
@@ -24,6 +25,7 @@ const browserStorage: StorageLike = {
 };
 
 if (app) {
+  renderReleaseFooter(document.body);
   const store = createSaveStore(browserStorage);
   let refreshSaves: (() => void) | undefined;
   const trackingStatus = document.createElement('p');

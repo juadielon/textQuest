@@ -44,9 +44,27 @@ body::before {
 
 main {
   width: min(100%, 82rem);
-  min-height: 100vh;
+  min-height: calc(100vh - 4.5rem);
   margin: 0 auto;
   padding: clamp(2.75rem, 7vw, 6.5rem) clamp(1rem, 4vw, 3.5rem) 4rem;
+}
+
+.release-footer {
+  display: flex;
+  gap: 0.6rem;
+  width: min(100%, 82rem);
+  margin: 0 auto;
+  padding: 1rem clamp(1rem, 4vw, 3.5rem);
+  border-top: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-family: Aptos, "Segoe UI", sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+
+.release-commit {
+  font-family: inherit;
+  font-weight: 700;
 }
 
 h1,
@@ -1074,6 +1092,43 @@ input[aria-invalid='true'] {
 
 .play-ending h2 {
   color: var(--success);
+}
+
+.play-authored-ending {
+  max-width: 48rem;
+}
+
+.play-authored-ending p {
+  margin: 0.75rem 0 0;
+}
+
+.play-authored-ending .play-ending-publication {
+  margin-top: 1rem;
+  color: var(--ink-soft);
+  font-family: Aptos, "Segoe UI", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.play-authored-ending .play-ending-headline {
+  margin-top: 0.35rem;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.play-authored-ending .play-ending-byline {
+  color: var(--ink-soft);
+  font-family: Aptos, "Segoe UI", sans-serif;
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+.play-authored-ending .play-ending-subhead {
+  margin-top: 1.25rem;
+  font-weight: 700;
 }
 
 .solution-panel {

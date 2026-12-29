@@ -73,6 +73,9 @@ it('mounts the private story catalogue and focuses its heading', () => {
     .not.toMatch(/Nia Bell|service key|diverted/i);
   expect(get('[data-start-story]').textContent).toBe('Start story');
   expect(get('#open-saves')).not.toBeNull();
+  expect(document.querySelector('.release-footer')?.textContent).toBe(
+    'Releasedevelopmentdate not recorded',
+  );
   expect(document.activeElement).toBe(get('h1'));
   expect([...get('.start-screen').children].map(
     (element) => element.className,

@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
-/** Runs Vitest serially so Docker checks are stable under shared load. */
+/** Runs Vitest with four workers while keeping Docker checks within a fixed limit. */
 export default defineConfig({
   test: {
-    maxWorkers: 1,
+    maxWorkers: 4,
   },
 });

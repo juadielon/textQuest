@@ -104,7 +104,9 @@ Conversation text stays in the
 response log and does not add found clues. Successful puzzle
 completions and the authored Ending also appear in that log. The current
 location, history and command box form one play workspace, with the Ending in
-a labelled section. Unknown commands and names suggest nearby visible actions
+a labelled section. The private story's Ending is styled as a readable
+newspaper article with a publication line, headline, byline and short
+paragraphs. Unknown commands and names suggest nearby visible actions
 or discovered names. Failed commands remain in the input so they can be
 corrected; they do not enter the saved history. Accepted commands are saved
 automatically in this browser. An irreversible authored choice creates a
@@ -296,6 +298,13 @@ docker compose run --rm app npm run lint
 docker compose run --rm app npm run build
 ```
 
+Vitest runs with `maxWorkers: 4` by default. If a constrained Docker host
+requires an exception, override it for one run:
+
+```sh
+docker compose run --rm app npm test -- --maxWorkers=1
+```
+
 The linter checks all TypeScript in `src/`, including tests. It uses
 TypeScript 6 because its rules do not yet support TypeScript 7; the build
 uses TypeScript 7.
@@ -330,8 +339,13 @@ docker compose run --rm app npm run build
 ```
 
 The build checks the code and writes the site to `dist/`, replacing that
-folder each time. Upload everything inside `dist/` to a static web host,
-keeping `assets/` beside `index.html`. The game runs in the browser and
+folder each time. A footer at the bottom of the page shows the build's Git
+commit and commit date. Vite reads the current `HEAD` and its date whenever the
+development server starts or a production build runs, so the footer updates
+with the release. The development and production containers include Git for
+this metadata. Restart the development server or rebuild after committing
+new work. A non-Docker build needs Git installed. Upload everything inside `dist/` to a static web host, keeping
+`assets/` beside `index.html`. The game runs in the browser and
 needs no game server, database, account or API key. Use HTTPS for the full
 save experience when hosting it online.
 

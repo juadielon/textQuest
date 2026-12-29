@@ -159,7 +159,13 @@ The same visual system covers:
 - optional Hints in the ordinary response history;
 - automatic save status, validation, conflicts and storage errors;
 - recovery history and the explicit restore control;
-- Ending prose and a distinct success rule.
+- Ending prose with a distinct success rule;
+- a newspaper-style hierarchy for the private story Ending, with a publication
+  line, headline, byline, section labels and short body paragraphs.
+
+The page footer is deliberately quiet. It shows the current release commit and
+commit date below the main content without competing with story text or play
+controls.
 
 Failed identical comparisons stay in that ordinary failure treatment and do
 not change the narration state. The mobile arrangement keeps story, command,

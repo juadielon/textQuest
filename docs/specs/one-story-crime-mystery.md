@@ -594,6 +594,8 @@ The one-story release is complete only when:
 - wrong or incomplete conclusions do not strand the player; a wrong final
   accusation must provide a working recovery point;
 - the Ending explains the established truth using no new final evidence;
+- the Ending uses a readable newspaper hierarchy of publication line,
+  headline, byline, section labels and short paragraphs;
 - automated proof, replay, save, accessibility and UI checks pass in Docker;
 - tests for retired product behaviour and dead compatibility code are removed;
 - no active code path exists only for old catalogue, sharing or save support;

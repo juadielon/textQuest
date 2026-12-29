@@ -97,6 +97,13 @@ docker compose run --rm app npm test
 docker compose run --rm app npm run build
 ```
 
+Vitest uses four workers by default. Use one worker only as an exception when
+the Docker host is constrained:
+
+```sh
+docker compose run --rm app npm test -- --maxWorkers=1
+```
+
 ESLint checks all TypeScript in `src/`, including tests. See the README for
 the development server and the linter's TypeScript version requirements.
 Report the exact commands and results in the pull request.

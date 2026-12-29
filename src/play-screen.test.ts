@@ -762,6 +762,12 @@ describe('the private story play screen', () => {
       .toContain('the torn fibre and the matching coat record');
     expect(target.querySelector('.play-authored-ending')?.textContent)
       .not.toContain('torn some evidence');
+    const article = target.querySelector('.play-authored-ending')!;
+    expect(article.querySelectorAll('p').length).toBeGreaterThan(5);
+    expect(article.querySelector('.play-ending-publication')?.textContent)
+      .toBe('THE NORTH COAST CHRONICLE');
+    expect(article.querySelector('.play-ending-headline')?.textContent)
+      .toBe('DETECTIVE BREAKS LAST BROADCAST CASE');
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('Ending: THE NORTH COAST CHRONICLE');
 
@@ -811,6 +817,9 @@ describe('the private story play screen', () => {
       .toContain('STATION FILE REOPENED');
     expect(target.querySelector('.play-authored-ending')?.textContent)
       .not.toContain('Nia Bell');
+    const article = target.querySelector('.play-authored-ending')!;
+    expect(article.querySelectorAll('p').length).toBeGreaterThan(5);
+    expect(article.querySelectorAll('.play-ending-subhead')).toHaveLength(3);
     expect(target.querySelector('.play-restore-recovery')).not.toBeNull();
   }, 20_000);
 
