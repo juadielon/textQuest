@@ -78,6 +78,23 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
       .filter(({ id }) => worldEvidenceIds.clue.has(id))
       .map(({ id }) => id)),
   };
+  const useTargetIds = {
+    place: new Set(adventure.world.places.map(({ id }) => id)),
+    exit: new Set(adventure.world.exits.map(({ id }) => id)),
+    item: evidenceIds.item,
+    clue: evidenceIds.clue,
+    object: new Set(adventure.pack.places.flatMap(({ details = [] }) => details.map(
+      ({ id }) => id,
+    ))),
+    person: new Set(adventure.pack.characters.map(({ id }) => id)),
+  };
+  for (const step of adventure.world.solution.steps) {
+    if (step.useTarget && !useTargetIds[step.useTarget.kind].has(step.useTarget.id)) {
+      throw new RangeError(
+        `The use target for "${step.id}" needs known authored text and a player-facing target.`,
+      );
+    }
+  }
   const conversationChoiceSteps = new Set<string>();
   for (const character of adventure.pack.characters) {
     for (const response of character.evidenceResponses ?? []) {
@@ -308,6 +325,10 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
     if (endingProof.parts.length !== ending.text.length) {
       throw new RangeError('The displayed Ending is not backed by a linked proof claim.');
     }
+    const isFailureEnding = adventure.world.solution.endings
+      ?.some((candidate) =>
+        candidate.id === endingProof.endingId && candidate.outcome === 'failure');
+    if (isFailureEnding) continue;
     for (const fact of adventure.proof.facts) {
       if (!endingLinkedFactIds.has(fact.id)) {
         throw new RangeError(`The Ending must require the Story fact "${fact.id}".`);

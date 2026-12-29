@@ -88,6 +88,11 @@ export interface PuzzleStep {
   readonly conditions: Conditions;
   /** What happens when the step is done. */
   readonly effects: readonly Effect[];
+  /** The exact target required when a carried item performs this step. */
+  readonly useTarget?: {
+    readonly kind: 'place' | 'exit' | 'item' | 'clue' | 'object' | 'person';
+    readonly id: string;
+  };
   /**
    * Steps that share a choice ID are mutually
    * exclusive: once one is done, the others can never be done. Each choice
