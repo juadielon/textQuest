@@ -60,7 +60,7 @@ const pack = {
         id: 'listening-machine',
         name: 'Listening machine',
         aliases: ['machine'],
-        description: 'The listening machine has an empty cassette slot. Place a carried recorded note here to hear it.',
+        description: 'The listening machine has an empty cassette slot. Use the carried Recorded voice note on the Listening machine to hear it.',
       }],
     },
     {
@@ -351,8 +351,9 @@ const pack = {
     },
     {
       id: 'voice-note', placeId: 'tape-archive', name: 'Recorded voice note',
+      aliases: ['cassette', 'tape', 'Elias cassette'],
       description: ['A small cassette labelled “Elias — solicitor copy”.'],
-      reading: ['The cassette label says “Elias — solicitor copy”. Use it with the listening machine to hear the recording.'],
+      reading: ['The cassette label says “Elias — solicitor copy”. Use the Recorded voice note on the Listening machine to hear the recording.'],
     },
     {
       id: 'royalty-sheet', placeId: 'station-office', name: 'Royalty sheet',
@@ -449,7 +450,7 @@ const pack = {
       'prove-forgery': [],
       'verify-access': [],
       'match-fabric': [],
-      'link-voice': ['prove-forgery'],
+      'link-voice': [],
       'present-complete-case': ['confirm-timeline', 'prove-forgery', 'verify-access', 'match-fabric', 'link-voice'],
     },
     endingIds: ['case-closed', 'case-closed-heard', 'case-closed-formal', 'wrong-accusation'],
@@ -535,7 +536,7 @@ const pack = {
       { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet'], cluesRevealed: ['original-approval-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }] },
       { id: 'verify-access', placeId: 'staff-room', conditions: { itemsHeld: ['service-key-tag'], cluesRevealed: ['duty-log-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'route-evidence' }], useTarget: { kind: 'clue', id: 'duty-log-record' } },
       { id: 'match-fabric', placeId: 'staff-room', conditions: { itemsHeld: ['green-thread'], cluesRevealed: ['issued-coat-record', 'coat-label-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'fabric-link' }] },
-      { id: 'link-voice', placeId: 'tape-archive', conditions: { itemsHeld: ['voice-note'], stepsDone: ['prove-forgery'] }, effects: [{ kind: 'reveal-clue', clueId: 'voice-print' }], useTarget: { kind: 'object', id: 'listening-machine' } },
+      { id: 'link-voice', placeId: 'tape-archive', conditions: { itemsHeld: ['voice-note'] }, effects: [{ kind: 'reveal-clue', clueId: 'voice-print' }], useTarget: { kind: 'object', id: 'listening-machine' } },
       { id: 'present-complete-case', placeId: 'interview-room', conditions: { oneOfStepsDone: [
         ['check-playback', 'confirm-console'],
         ['confirm-timeline', 'confirm-clock'],

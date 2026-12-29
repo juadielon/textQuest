@@ -80,6 +80,8 @@ export interface ContentCharacter {
 /** An item, either placed initially or awarded by a step. */
 export interface ContentItem extends Item {
   readonly name: string;
+  /** Other player-visible names accepted for this physical item. */
+  readonly aliases?: readonly string[];
   readonly description: Prose;
   /** Full text read when taken and available while carried. */
   readonly reading?: Prose;

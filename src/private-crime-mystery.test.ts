@@ -281,11 +281,15 @@ describe('the private crime mystery', () => {
     const read = playCommand(world, taken, 'read Recorded voice note');
 
     expect(look.message).not.toContain('Recorded voice note');
-    expect(machine.message).toContain('Place a carried recorded note here');
+    expect(machine.message).toContain(
+      'Use the carried Recorded voice note on the Listening machine',
+    );
     expect(takeAgain.state).toBe(taken);
     expect(takeAgain.message).toBe('You already have the recorded voice note.');
     expect(read.state.cluesRevealed).not.toContain('voice-print');
-    expect(read.message).toContain('Use it with the listening machine');
+    expect(read.message).toContain(
+      'Use the Recorded voice note on the Listening machine',
+    );
   });
 
   it('requires the recorded voice note to be played on the listening machine', () => {
@@ -295,12 +299,6 @@ describe('the private crime mystery', () => {
       storyFacts: privateCrimeMystery.proof.facts,
     };
     const prepared = replayCommands(world, [
-      'take Evidence notebook',
-      'go Station office',
-      'read Original approval copy',
-      'take Royalty sheet',
-      'use Royalty sheet',
-      'go Receiving room',
       'go Tape archive',
       'take Recorded voice note',
     ]);
@@ -313,8 +311,82 @@ describe('the private crime mystery', () => {
 
     expect(read.state.stepsDone).not.toContain('link-voice');
     expect(unplaced.state).toBe(read.state);
+    expect(unplaced.message).toBe(
+      'Use the recorded voice note on the listening machine.',
+    );
+    expect(playCommand(
+      world, read.state, 'use Listening machine',
+    ).message).toBe(
+      'Use the recorded voice note on the listening machine.',
+    );
     expect(wrongTarget.state).toBe(read.state);
+    expect(wrongTarget.message).toBe(
+      'Use the recorded voice note on the listening machine.',
+    );
     expect(played.state.stepsDone).toContain('link-voice');
+  });
+
+  it('accepts the cassette name used in the voice-note description', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const atArchive = replayCommands(world, ['go Tape archive']);
+    const inspected = playCommand(world, atArchive, 'look at Recorded voice note');
+    const taken = playCommand(world, atArchive, 'take cassette');
+
+    expect(inspected.message).toContain('You could take the recorded voice note');
+    expect(taken.state.itemsHeld).toContain('voice-note');
+    const withCassette = playCommand(
+      world,
+      taken.state,
+      'place cassette on Listening machine',
+    );
+    expect(withCassette.state.stepsDone).toContain('link-voice');
+  });
+
+  it('accepts all natural note and cassette playback forms', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    for (const command of [
+      'use note on machine',
+      'use cassette on Listening machine',
+      'place note on listening machine',
+    ]) {
+      const state = replayCommands(world, [
+        'go Tape archive',
+        'take cassette',
+      ]);
+      expect(playCommand(world, state, command).state.stepsDone)
+        .toContain('link-voice');
+    }
+  });
+
+  it('makes every visible take suggestion executable', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    for (const placeId of ['tape-archive', 'station-office', 'staff-room', 'transmitter-walk']) {
+      const route = placeId === 'tape-archive' || placeId === 'station-office'
+        ? [`go ${world.names!.places.find(({ id }) => id === placeId)!.name}`]
+        : placeId === 'staff-room'
+          ? ['go Control room', 'go Staff room']
+          : ['go Control room', 'go Staff room', 'go Transmitter walk'];
+      const state = replayCommands(world, route);
+      for (const item of world.items.filter((entry) =>
+        entry.placeId === placeId && entry.carryable !== false)) {
+        const name = world.names!.items.find(({ id }) => id === item.id)!.name;
+        const examined = playCommand(world, state, `look at ${name}`);
+        const suggestion = /You could take (.+)\.$/.exec(examined.message)?.[1];
+
+        expect(suggestion).toBeDefined();
+        expect(playCommand(world, state, `take ${suggestion}`).state.itemsHeld)
+          .toContain(item.id);
+      }
+    }
   });
 
   it('names the person behind Mara’s recording account', () => {
