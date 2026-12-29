@@ -59,7 +59,7 @@ const pack = {
       details: [{
         id: 'listening-machine',
         name: 'Listening machine',
-        aliases: ['machine'],
+        aliases: ['machine', 'listening device', 'device', 'player', 'cassette player'],
         description: 'The listening machine has an empty cassette slot. Use the carried Recorded voice note on the Listening machine to hear it.',
       }],
     },

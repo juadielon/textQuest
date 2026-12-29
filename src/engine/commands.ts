@@ -79,7 +79,7 @@ export const commandHelp =
   'Try go/move/walk/travel <place or exit>, look (l), examine/inspect/check/read <name> (x), inventory (i), '
   + 'take/get/grab or pick up <item>, compare <item> with <name>, use <item> [on or with <name>], '
   + 'show/present <item or clue> to <person>, return to <place> or go back to <place>, '
-  + 'return/place/put <item> [to or on <name>], ring <item>, '
+  + 'return/place/put/insert <item> [to, on, in or into <name>], ring <item>, '
   + 'ask, talk or speak [to <person>] [about <topic>], choose <option>, '
   + 'hint (h), undo (u), restore or help (?). Use names you have discovered.';
 
@@ -104,8 +104,8 @@ export const commandKeywords = [
   'look', 'l', 'around', 'at', 'examine', 'inspect', 'check', 'read', 'x',
   'go', 'move', 'walk', 'travel', 'to', 'back', 'take', 'get', 'grab', 'pick', 'up',
   'talk', 'speak', 't', 'ask', 'about', 'choose', 'c', 'restore',
-  'use', 'show', 'present', 'compare', 'return', 'ring', 'place', 'put',
-  'with', 'against', 'on', 'by',
+  'use', 'show', 'present', 'compare', 'return', 'ring', 'place', 'put', 'insert',
+  'with', 'against', 'on', 'by', 'at', 'into', 'in',
 ] as const;
 
 function normalise(input: string): string {
@@ -175,10 +175,10 @@ function editDistance(left: string, right: string): number {
   return previous[right.length];
 }
 
-function nearbyNames(input: string, targets: readonly CommandTarget[]): string[] {
+function nearbyTargets(input: string, targets: readonly CommandTarget[]): CommandTarget[] {
   const name = normaliseName(input);
   const ranked = targets.map((target) => ({
-    label: target.name,
+    target,
     distance: Math.min(...[
       target.name,
       ...target.aliases ?? [],
@@ -189,15 +189,21 @@ function nearbyNames(input: string, targets: readonly CommandTarget[]): string[]
   return ranked
     .sort((left, right) => left.distance - right.distance)
     .filter(({ distance }) => distance <= 3)
-    .slice(0, 3)
-    .map(({ label }) => label);
+    .slice(0, 1)
+    .map(({ target }) => target);
 }
 
 function unknownTargetMessage(input: string, targets: readonly CommandTarget[]): string {
-  const nearby = nearbyNames(input, targets);
-  return nearby.length
-    ? `That name is not one you have discovered. Try ${nearby.join(', ')}.`
-    : 'That name is not one you have discovered.';
+  const [nearby] = nearbyTargets(input, targets);
+  if (!nearby) return 'That name is not one you have discovered.';
+  const command = nearby.kind === 'place' || nearby.kind === 'exit'
+    ? `go ${nearby.name}`
+    : nearby.kind === 'person'
+      ? `talk to ${nearby.name}`
+      : nearby.kind === 'choice'
+        ? `choose ${nearby.name}`
+        : `look at ${nearby.name}`;
+  return `That name is not one you have discovered. Try: ${command}.`;
 }
 
 function targetLabels(targets: readonly CommandTarget[]): string[] {
@@ -461,7 +467,8 @@ export function parseCommand(
       const person = find(words.slice(index + 1).join(' '), ['person']);
       return !person.found ? person.error : showAction(evidence.target, person.target);
     }
-    case 'use': case 'compare': case 'return': case 'ring': case 'place': case 'put': {
+    case 'use': case 'compare': case 'return': case 'ring': case 'place': case 'put':
+    case 'insert': {
       if (verb === 'compare' && forgiving) {
         for (const index of words.flatMap((word, position) =>
           ['with', 'against'].includes(word) ? [position] : [])) {
@@ -500,7 +507,8 @@ export function parseCommand(
         return error('incomplete', 'Try compare <item> with <name>.');
       }
       const separatorWords = verb === 'use' || verb === 'place' || verb === 'put'
-        ? ['on', 'with', 'by', 'at']
+        || verb === 'insert'
+        ? ['on', 'with', 'by', 'at', 'into', 'in']
         : verb === 'compare' ? ['with', 'against'] : ['to'];
       const separators = words.flatMap((word, index) =>
         separatorWords.includes(word) ? [index] : []);

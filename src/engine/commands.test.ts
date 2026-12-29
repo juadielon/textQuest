@@ -37,6 +37,9 @@ describe('parseCommand', () => {
     ['use lamp', { kind: 'use', itemId: 'lamp' }],
     ['use brass key on the lock', { kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object' }],
     ['use lamp on keeper', { kind: 'use', itemId: 'lamp', targetId: 'keeper', targetKind: 'person' }],
+    ['place oil lamp into door lock', { kind: 'use', itemId: 'lamp', targetId: 'lock', targetKind: 'object' }],
+    ['insert brass key into the door lock', { kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object' }],
+    ['use brass key in the door lock', { kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object' }],
     ['talk gate keeper', { kind: 'talk', targetId: 'keeper', targetKind: 'person' }],
     ['talk to the keeper', { kind: 'talk', targetId: 'keeper', targetKind: 'person' }],
     ['talk to the keeper about the locked door', {
@@ -389,7 +392,7 @@ describe('parseCommand', () => {
   it('offers nearby discovered names after an unknown target', () => {
     const result = parseCommand('take oil l', targets);
     expect(result).toMatchObject({ ok: false, problem: 'unknown-target' });
-    if (!result.ok) expect(result.message).toContain('Oil Lamp');
+    if (!result.ok) expect(result.message).toContain('Try: look at Oil Lamp.');
   });
 
   it('suggests a Character full name for a mistyped first name', () => {
@@ -681,7 +684,7 @@ describe('parseCommand', () => {
   it('keeps help about grammar rather than puzzles or undiscovered names', () => {
     for (const verb of [
       'go', 'look', 'examine', 'inventory', 'take', 'use', 'show', 'return to', 'talk',
-      'choose', 'hint', 'undo', 'restore', 'help',
+      'choose', 'hint', 'undo', 'restore', 'insert', 'help',
     ]) {
       expect(commandHelp).toContain(verb);
     }

@@ -354,6 +354,10 @@ describe('the private crime mystery', () => {
       'use note on machine',
       'use cassette on Listening machine',
       'place note on listening machine',
+      'place cassette into listening machine',
+      'place cassette in listening device',
+      'use cassette into listening device',
+      'insert cassette into listening device',
     ]) {
       const state = replayCommands(world, [
         'go Tape archive',
