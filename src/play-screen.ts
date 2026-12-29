@@ -984,13 +984,13 @@ function sceneParagraphs(text: string): string[] {
 }
 
 function endingParagraphs(text: string): HTMLParagraphElement[] {
-  return text.split(/\n+/).map((paragraph) => paragraph.trim()).filter(Boolean)
+  return text.split('\n').map((paragraph) => paragraph.trim()).filter(Boolean)
     .map((paragraph, index) => element(
       'p',
       index === 0 ? 'play-ending-publication'
         : index === 1 ? 'play-ending-headline'
           : /^By /i.test(paragraph) ? 'play-ending-byline'
-            : /^(What the original investigation established|Reconsidered claims|Professional consequences)$/i
+            : /^(What happened|Motive and warning|The route and trace|The finding|What the original investigation established|Reconsidered claims|Professional consequences)$/i
               .test(paragraph) ? 'play-ending-subhead' : 'play-ending-copy',
       paragraph,
     ));

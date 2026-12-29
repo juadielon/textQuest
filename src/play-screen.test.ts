@@ -768,6 +768,14 @@ describe('the private story play screen', () => {
       .toBe('THE NORTH COAST CHRONICLE');
     expect(article.querySelector('.play-ending-headline')?.textContent)
       .toBe('DETECTIVE BREAKS LAST BROADCAST CASE');
+    expect([...article.querySelectorAll('.play-ending-subhead')].map(
+      (subhead) => subhead.textContent,
+    )).toEqual([
+      'What happened',
+      'Motive and warning',
+      'The route and trace',
+      'The finding',
+    ]);
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('Ending: THE NORTH COAST CHRONICLE');
 

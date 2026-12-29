@@ -4,10 +4,11 @@ RUN apk add --no-cache git \
   && git config --global --add safe.directory /app
 WORKDIR /app
 
-FROM development AS build
-
 COPY package.json package-lock.json ./
 RUN npm ci
+
+FROM development AS build
+
 COPY .git ./.git
 COPY index.html tsconfig.json vite.config.js ./
 COPY src ./src

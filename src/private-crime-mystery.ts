@@ -459,10 +459,10 @@ const pack = {
     {
       id: 'case-closed',
       text: [
-        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
-        '\n\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
-        '\n\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
-        '\n\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
+        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
+        '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
+        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
       ],
       conditions: {
         stepsDone: ['present-complete-case'],
@@ -489,10 +489,10 @@ const pack = {
     {
       id: 'case-closed-heard',
       text: [
-        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
-        '\n\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
-        '\n\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
-        '\n\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
+        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
+        '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
+        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
         '\n\n Nia hears the complete account and is given a clear chance to answer it before the case closes.',
       ],
       conditions: {
@@ -510,10 +510,10 @@ const pack = {
     {
       id: 'case-closed-formal',
       text: [
-        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
-        '\n\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
-        '\n\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
-        '\n\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
+        'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
+        '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
+        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
         '\n\n Nia receives the complete account in writing, and the formal record closes the case without a public performance.',
       ],
       conditions: {
