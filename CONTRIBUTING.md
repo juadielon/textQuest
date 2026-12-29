@@ -97,8 +97,13 @@ docker compose run --rm app npm test
 docker compose run --rm app npm run build
 ```
 
-Vitest uses four workers by default. Use one worker only as an exception when
-the Docker host is constrained:
+Vitest uses four workers by default and parallelises test files, not individual
+tests. Keep independent slow checks in separate files so one long file does not
+leave the other workers idle. Reuse stable fixtures instead of repeating an
+expensive search, and scale mocked limits in the test where the exact
+production-size fixture adds runtime without adding coverage.
+
+Use one worker only as an exception when the Docker host is constrained:
 
 ```sh
 docker compose run --rm app npm test -- --maxWorkers=1

@@ -298,8 +298,13 @@ docker compose run --rm app npm run lint
 docker compose run --rm app npm run build
 ```
 
-Vitest runs with `maxWorkers: 4` by default. If a constrained Docker host
-requires an exception, override it for one run:
+Vitest runs with `maxWorkers: 4` by default and runs test files in parallel.
+Tests inside one file stay serial, so a slow file can still leave the other
+workers idle. Keep unusually expensive checks in separate test files and reuse
+stable fixtures rather than repeating the same search.
+
+If a constrained Docker host requires an exception, override the worker limit
+for one run:
 
 ```sh
 docker compose run --rm app npm test -- --maxWorkers=1
