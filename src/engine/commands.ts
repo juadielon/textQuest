@@ -5,6 +5,8 @@ export interface CommandTarget {
   readonly id: string;
   readonly name: string;
   readonly kind: 'place' | 'exit' | 'item' | 'person' | 'clue' | 'object' | 'choice';
+  /** True when the target is physically available at the player's current Place. */
+  readonly local?: true;
   readonly aliases?: readonly string[];
   /** Authored inspect summary to render for an item or Clue. */
   readonly description?: Prose | string;
@@ -282,6 +284,10 @@ function findTarget(
       error: error('invalid', options[0].nonCarryReason
         ?? `You cannot carry ${options[0].name}, but you can read it here.`),
     };
+  }
+  const localOptions = options.filter(({ local }) => local);
+  if (options.length > 1 && localOptions.length === 1) {
+    return { found: true, target: localOptions[0] };
   }
   if (options.length > 1) {
     return {

@@ -393,6 +393,27 @@ describe('the private crime mystery', () => {
     }
   });
 
+  it('prefers the local photograph over a discovered remote photograph', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const atWalk = replayCommands(world, [
+      'go Control room',
+      'go Staff room',
+      'read Locker photograph',
+      'go Transmitter walk',
+    ]);
+
+    const turn = playCommand(world, atWalk, 'look at photograph');
+
+    expect(turn.message).toContain('Mast clock photograph');
+    expect(turn.message).not.toContain('Locker photograph');
+    expect(turn.state.cluesRevealed).toEqual(
+      expect.arrayContaining(['locker-photo-record', 'clock-photo-record']),
+    );
+  });
+
   it('names the person behind Mara’s recording account', () => {
     const response = privateCrimeMystery.pack.characters
       .find(({ id }) => id === 'mara-fen')!

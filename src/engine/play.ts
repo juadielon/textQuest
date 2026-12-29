@@ -428,12 +428,22 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
   const names = namedTargets(world);
   const target = (kind: Target['kind']) => (id: string): CommandTarget => {
     const found = names.find((entry) => entry.kind === kind && entry.id === id);
-    if (found) return found;
+    const local = kind === 'item' && itemsHere(world, progress).includes(id)
+      || kind === 'person' && peopleHere(world, progress).includes(id)
+      || kind === 'clue' && world.clues.some((clue) =>
+        clue.id === id && clue.placeId === progress.placeId);
+    if (found) {
+      if (!local) return found;
+      return Object.defineProperty({ ...found }, 'local', {
+        value: true,
+        enumerable: false,
+      }) as CommandTarget;
+    }
     const authored = kind === 'clue'
       ? world.names?.clues.find((entry) => entry.id === id)
       : undefined;
     if (!authored) throw new RangeError(`The world has no ${kind} name for "${id}".`);
-    return {
+    const authoredTarget = {
       id, kind, name: authored.name,
       ...authored.aliases?.length ? { aliases: authored.aliases } : {},
       ...authored.description ? { description: authored.description } : {},
@@ -450,6 +460,12 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
         })()
         : {}),
     };
+    return local
+      ? Object.defineProperty(authoredTarget, 'local', {
+        value: true,
+        enumerable: false,
+      }) as CommandTarget
+      : authoredTarget;
   };
   const conversationChoices = conversationChoiceStepIds(world);
   const choices = choicesHere(world, progress)
@@ -508,8 +524,21 @@ function stateTargets(world: PlayWorld, progress: Progress): CommandTarget[] {
     }
     return true;
   });
-  return world.names || choices.length
+  const resolved = world.names || choices.length
     ? disambiguateExitTargets(targets, true) : targets;
+  return resolved.map((entry) => {
+    const local = entry.kind === 'item' && itemsHere(world, progress).includes(entry.id)
+      || entry.kind === 'person' && peopleHere(world, progress).includes(entry.id)
+      || entry.kind === 'clue' && world.clues.some((clue) =>
+        clue.id === entry.id && clue.placeId === progress.placeId)
+      || entry.kind === 'object';
+    return local
+      ? Object.defineProperty(entry, 'local', {
+        value: true,
+        enumerable: false,
+      }) as CommandTarget
+      : entry;
+  });
 }
 
 function stateNameOf(
