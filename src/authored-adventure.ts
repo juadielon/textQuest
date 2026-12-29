@@ -308,6 +308,10 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
     if (endingProof.parts.length !== ending.text.length) {
       throw new RangeError('The displayed Ending is not backed by a linked proof claim.');
     }
+    const isFailureEnding = adventure.world.solution.endings
+      ?.some((candidate) =>
+        candidate.id === endingProof.endingId && candidate.outcome === 'failure');
+    if (isFailureEnding) continue;
     for (const fact of adventure.proof.facts) {
       if (!endingLinkedFactIds.has(fact.id)) {
         throw new RangeError(`The Ending must require the Story fact "${fact.id}".`);

@@ -32,7 +32,9 @@ game, while the player still has to interpret what those facts mean.
   comparison and travel.
 - Reactive prose and Conversations driven by knowledge and completed actions.
 - One objective, fair Adventure proof and complete Ending explanation.
-- Recoverable wrong or incomplete accusations.
+- Recoverable wrong accusations and incomplete conclusions. A deliberate
+  wrong accusation may end the current path when the player can Restore to a
+  recovery point.
 - Deterministic autosaves identified by a private stable story ID, with compact
   Autosave on/off control during play. The browser preference persists;
   switching off keeps progress in memory, while switching on saves it.
@@ -254,9 +256,10 @@ The player completes the mystery by forming an explicit explanation from
 supported game concepts, rather than by the engine declaring victory after a
 checklist of unrelated actions.
 
-An accusation can be incomplete or wrong without ending the run. The game must
-say which part of the argument is unsupported or contradicted in spoiler-safe
-terms, then leave the player free to continue investigating.
+An incomplete accusation remains playable. The deliberate final accusation of
+Mara Fen ends the current path with a clear in-world consequence and a
+recovery point. The game must explain the failure without revealing a new
+hidden fact, then Restore must return to the state before the accusation.
 
 The final explanation must cover the accepted Outcome condition and provide
 the player with a coherent account of the crime using facts already
@@ -468,7 +471,7 @@ release additionally requires:
 - proof validation for every valid Ending;
 - at least one winning route;
 - tests for every critical deduction's alternate evidence path;
-- wrong and incomplete accusation recovery;
+- wrong-accusation failure/recovery and incomplete-accusation recovery;
 - parser synonym and typo recovery;
 - knowledge-gated Conversations and scene changes;
 - undo before and after consequential choices;
@@ -588,7 +591,8 @@ The one-story release is complete only when:
 - typing is sufficient to investigate and finish the case without exact
   phrase guessing;
 - every required conclusion is discoverable and redundantly supported;
-- wrong or incomplete conclusions do not strand the player;
+- wrong or incomplete conclusions do not strand the player; a wrong final
+  accusation must provide a working recovery point;
 - the Ending explains the established truth using no new final evidence;
 - automated proof, replay, save, accessibility and UI checks pass in Docker;
 - tests for retired product behaviour and dead compatibility code are removed;

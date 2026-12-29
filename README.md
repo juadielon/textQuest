@@ -55,7 +55,9 @@ questions, hidden claims or action hints. A newly found Clue is
 announced in the response with its source when one was inspected. Repeated
 visits and finding it again after undo do not announce it as new. Taking a
 readable item keeps its contents closed. Type `read` or `look at` to read a
-carried item, a present fixed document or a discovered record. The notebook
+carried item, a present fixed document or a discovered record. A Recorded voice
+note is a cassette: carry it, place or use it on the listening machine, then
+listen to the authored warning. The notebook
 has no per-record read buttons. Use `use` to apply an item, not to read it.
 Successful comparisons show their concrete authored result in the response
 before it is announced. The winnability checker models real `read`, `use` and
@@ -121,11 +123,16 @@ case from rendered, player-visible evidence and recorded a Revise result for
 visible topic selection and ending-prose friction. Its
 [spoiler-free record](docs/playtests/independent-first-player-2026-12-28.md)
 documents the simulation and follow-up fixes. This does not replace the
-independent human acceptance playtest. Release acceptance still needs that
+independent human acceptance playtest. A later
+[maintainer feedback record](docs/playtests/maintainer-feedback-2026-12-29.md)
+covers discovery, dialogue and interaction friction found during deployed
+browser play. Release acceptance still needs that
 human playtest and the required check with a real screen reader.
 The private crime-mystery source uses the same deterministic choice state for
 an investigation approach and the final treatment of its responsible
-Character. The approach and wrong or incomplete conclusions remain undoable,
+Character. The approach and incomplete conclusions remain undoable. Accusing
+Mara Fen ends the current path in a recoverable failure, requiring Undo or
+Restore before the case can continue. Other conclusions remain undoable,
 while either final treatment choice creates a recovery point before changing
 the story. Its complete case still leads to the same required proof and every
 treatment Ending is linked to that proof. Failure endings also create a

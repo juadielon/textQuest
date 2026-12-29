@@ -102,8 +102,9 @@ refused until checkpoint recovery
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
 The private crime mystery now uses deterministic Conversation choices to
 change later testimony, scene prose and Ending treatment without changing its
-required proof. Wrong and incomplete conclusions remain ordinary, replayable
-progress rather than endings, so the player can keep investigating. The
+required proof. Incomplete conclusions remain ordinary, replayable progress.
+The deliberate accusation of Mara Fen is a recoverable failure Ending with a
+clear consequence; Restore returns the player to the choice. The
 catalogue and proof validation keep every required Story fact reachable and
 every displayed Ending claim linked to supporting facts. Historical generated
 packs and the former multi-length scenario bundles are retired from product
@@ -288,7 +289,10 @@ the case from rendered, player-visible evidence. It recorded a Revise result
 for typed topic selection and ending prose; the
 [spoiler-free record](docs/playtests/independent-first-player-2026-12-28.md)
 includes the follow-up fixes. This simulation does not replace the independent
-human blind playtest. Release acceptance still needs that human playtest and
+human blind playtest. The later
+[maintainer feedback record](docs/playtests/maintainer-feedback-2026-12-29.md)
+captures discovery, dialogue and interaction problems found in deployed
+browser play and their follow-up. Release acceptance still needs that human playtest and
 the real screen-reader check required by the one-story specification.
 
 ## Out of scope for launch

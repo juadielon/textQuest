@@ -126,12 +126,11 @@ describe('the private story play screen', () => {
 
     expect(sceneText.match(/Receiving room/g)).toHaveLength(1);
     expect(sceneText).not.toContain('prove the timeline, method, access and motive');
-    expect(sceneText).toContain('Elias Rook is dead by the radio mast');
-    expect(sceneText).toContain('nine-minute');
+    expect(sceneText).toContain('Elias Rook is dead beside the radio mast');
+    expect(sceneText).toContain('do not agree');
     expect(sceneText).toContain('audit');
-    expect(sceneText).toContain('Rain');
     expect(sceneText).toContain('ON AIR');
-    expect(sceneText).toContain('watched corridor');
+    expect(sceneText).toContain('corridor to the Control room');
     expect(sceneText).toContain('Duty log');
     expect(sceneText).toContain('Control room');
     expect(sceneText).toContain('Tape archive');
@@ -292,6 +291,26 @@ describe('the private story play screen', () => {
       .toContain('You are carrying the recorded voice note.');
   });
 
+  it('plays the recorded voice note on the listening machine', () => {
+    const target = render({
+      commands: [
+        'take Evidence notebook',
+        'go Station office',
+        'read Original approval copy',
+        'take Royalty sheet',
+        'use Royalty sheet',
+        'go Receiving room',
+        'go Tape archive',
+        'take Recorded voice note',
+      ],
+    });
+
+    type(target, 'use Recorded voice note on Listening machine');
+
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('I found the altered rights account');
+  });
+
   it('reads the Duty log directly without repeating its discovery summary', () => {
     const target = render();
 
@@ -318,7 +337,7 @@ describe('the private story play screen', () => {
     expect(response.match(/Laundry sack 3, coat B12/g)).toHaveLength(1);
   });
 
-  it('renders a directly read record without hiding its text', () => {
+  it('renders the discovered clock record without hiding part of its text', () => {
     const target = render({
       commands: ['go Control room'],
     });
@@ -326,7 +345,8 @@ describe('the private story play screen', () => {
     type(target, 'read Console clock');
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
 
-    expect(response.match(/Console some evidence/g)).toHaveLength(1);
+    expect(response).toContain('Stopped console clock: 21:11:36');
+    expect(response).not.toContain('Console some evidence');
   });
 
   it('shows only confirmed case facts in the Evidence notebook', () => {
@@ -628,17 +648,17 @@ describe('the private story play screen', () => {
   it('removes an answered one-shot Conversation topic and repeats it safely', () => {
     const target = render({ commands: ['go Control room', 'talk to Nia Bell'] });
 
-    type(target, "talk to Nia Bell about Tonight's handover");
+    type(target, "talk to Nia Bell about What happened at tonight's handover?");
     const topicButtons = [...target.querySelectorAll<HTMLButtonElement>(
       '.play-conversation-topic',
     )];
     expect(topicButtons.map(({ textContent }) => textContent))
-      .not.toContain('Tonight’s handover');
+      .not.toContain('What happened at tonight’s handover?');
 
     type(target, 'talk to Nia Bell about Tonight’s handover');
 
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('You and Nia Bell have already discussed Tonight’s handover.');
+      .toContain('You and Nia Bell have already discussed What happened at tonight’s handover.');
     expect(target.querySelector('.play-entry:first-child')?.textContent)
       .not.toContain('does not know');
     expect(target.querySelectorAll<HTMLButtonElement>('.play-conversation-topic'))
@@ -664,13 +684,13 @@ describe('the private story play screen', () => {
       commands: ['go Control room', 'talk to Nia Bell'],
     });
 
-    type(target, "choose Tonight's handover");
+    type(target, 'choose What happened at tonight’s handover?');
 
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('“We were live,” Nia says.');
+      .toContain('“I arrived at 20:05 and stayed at the console,” Nia says.');
     expect([...target.querySelectorAll('.play-conversation-topic')].map(
       ({ textContent }) => textContent,
-    )).not.toContain('Tonight’s handover');
+    )).not.toContain('What happened at tonight’s handover?');
   });
 
   it('logs a clicked Conversation topic as a grammatical choose command', () => {
@@ -684,7 +704,7 @@ describe('the private story play screen', () => {
       .toMatch(/^> choose /);
   });
 
-  it('offers world choices as buttons and accepts their bare labels', () => {
+  it('offers Interview-room choices as buttons and accepts their bare labels', () => {
     const target = render({
       commands: findWinningCommands(world()).slice(0, -1),
     });
@@ -743,7 +763,7 @@ describe('the private story play screen', () => {
     expect(target.querySelector('.play-authored-ending')?.textContent)
       .not.toContain('torn some evidence');
     expect(target.querySelector('.play-log')?.textContent)
-      .toContain('Ending: Elias Rook died');
+      .toContain('Ending: THE NORTH COAST CHRONICLE');
 
     type(target, 'undo');
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden)
@@ -774,6 +794,24 @@ describe('the private story play screen', () => {
     expect(onCommand).toHaveBeenCalledWith(
       [...route, 'restore'],
     );
+  }, 20_000);
+
+  it('shows a recoverable failure Ending after accusing Mara Fen', () => {
+    const route = findWinningCommands(world());
+    const target = render({
+      commands: route.slice(0, -1),
+    });
+
+    type(target, 'Accuse Mara Fen, the journalist');
+
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+    expect(target.querySelector('.play-ending')?.textContent)
+      .toContain('This choice ended the current path');
+    expect(target.querySelector('.play-authored-ending')?.textContent)
+      .toContain('STATION FILE REOPENED');
+    expect(target.querySelector('.play-authored-ending')?.textContent)
+      .not.toContain('Nia Bell');
+    expect(target.querySelector('.play-restore-recovery')).not.toBeNull();
   }, 20_000);
 
   it('keeps undiscovered character and item names out of the screen and corrections', () => {
