@@ -96,6 +96,12 @@ export interface NamedPerson extends NamedThing {
   readonly placeId: string;
   /** Authored conversation topics offered when this person is present. */
   readonly conversations?: readonly NamedConversationTopic[];
+  /** Authored replies when the player shows relevant evidence. */
+  readonly evidenceResponses?: readonly {
+    readonly evidenceKind: 'item' | 'clue';
+    readonly evidenceId: string;
+    readonly response: string;
+  }[];
 }
 
 /** A visible scene detail with an authored, location-safe response. */
@@ -838,7 +844,17 @@ function describePlace(
     placeId === progress.placeId && (!revealClueId
       || !progress.cluesRevealed.has(revealClueId)))
     .map(({ name }) => name);
-  if (details.length) parts.push(`Nearby details include ${listOf(details)}.`);
+  const records = world.clues.filter(({ id, placeId }) =>
+    placeId === progress.placeId
+      && !progress.cluesRevealed.has(id)
+      && !world.items.some(({ revealClueIds }) => revealClueIds?.includes(id))
+      && !(world.names?.details ?? []).some((detail) =>
+        detail.placeId === progress.placeId && detail.revealClueId === id))
+    .map(({ id }) => stateNameOf(world, progress, 'clue', id, targets));
+  const visibleDetails = [...details, ...records];
+  if (visibleDetails.length) {
+    parts.push(`Nearby details include ${listOf(visibleDetails)}.`);
+  }
   if (newClues.length) {
     parts.push(describeNewClues(world, progress, newClues, targets));
   }
@@ -899,7 +915,14 @@ function examine(
               ? [`${clue.name}\n${textOf(clue.reading, '')}`]
               : [];
           }) : [];
-          return records.length ? records.reverse().join('\n\n')
+          const facts = world.names?.renderProse
+            ? (world.storyFacts ?? [])
+              .filter((fact) => storyFactProved(fact, new Set(progress.stepsDone)))
+              .map(({ claim }) => world.names!.renderProse!(claim, state))
+            : [];
+          const sections = records.reverse();
+          if (facts.length) sections.push(`Confirmed case facts\n${facts.join('\n')}`);
+          return sections.length ? sections.join('\n\n')
             : 'The evidence notebook’s pages are blank.';
         }
         return textOf(
@@ -994,6 +1017,11 @@ export function availableConversationTopics(
   return availableTopicsFor(world, state, progressFrom(state), personId);
 }
 
+/** Matches a displayed topic while ignoring its optional sentence punctuation. */
+function normaliseTopicName(topic: string): string {
+  return normaliseName(topic.replace(/[\s.!?,;:]+$/, ''));
+}
+
 function talk(
   world: PlayWorld,
   state: PlayState,
@@ -1027,15 +1055,14 @@ function talk(
   const conversations = availableTopicsFor(world, state, progress, id);
   const conversation = conversations.find((entry) =>
     [entry.label, ...(entry.aliases ?? [])].some((label) =>
-      normaliseName(label) === normaliseName(topic)));
+      normaliseTopicName(label) === normaliseTopicName(topic)));
   const discussed = allConversations.find((entry) =>
     topicIdsUsed.includes(entry.id)
     && [entry.label, ...(entry.aliases ?? [])].some((label) =>
-      normaliseName(label) === normaliseName(topic)));
+      normaliseTopicName(label) === normaliseTopicName(topic)));
   if (discussed) {
-    return reply(`You and ${personName.replace(/^The\s/, 'the ')} have already discussed ${
-      discussed.label
-    }.`);
+    const label = discussed.label.replace(/[.!?]+$/, '');
+    return reply(`You and ${personName.replace(/^The\s/, 'the ')} have already discussed ${label}.`);
   }
   const topics = conversations.map(({ label }) => label);
   if (!conversation) {
@@ -1206,8 +1233,7 @@ function use(
 }
 
 function showEvidence(
-  world: PlayWorld,
-  progress: Progress,
+  world: PlayWorld, state: PlayState, progress: Progress,
   action: CommandAction & { kind: 'show' },
 ): string {
   const evidence: Target = { kind: action.evidenceKind, id: action.evidenceId };
@@ -1217,8 +1243,18 @@ function showEvidence(
   if (!isPresent(world, progress, { kind: 'person', id: action.personId })) {
     return 'That Character is not here.';
   }
+  const person = world.names?.people.find(({ id }) => id === action.personId);
+  const response = person?.evidenceResponses?.find((entry) =>
+    entry.evidenceKind === action.evidenceKind && entry.evidenceId === action.evidenceId);
+  const text = response
+    ? world.names?.renderProse
+      ? world.names.renderProse(response.response, state)
+      : response.response
+    : '';
   return `You show ${stateThe(world, progress, evidence.kind, evidence.id)} `
-    + `to ${stateThe(world, progress, 'person', action.personId)}.`;
+    + `to ${stateNameOf(world, progress, 'person', action.personId)
+      .replace(/^The\s/, 'the ')}.`
+    + (text ? ` ${text}` : '');
 }
 
 function choose(world: PlayWorld, progress: Progress, { kind, id }: Target): Change {
@@ -1303,6 +1339,27 @@ function nextPlaceToGoal(
       if (seen.size >= 10_000) return searchLimitReached;
       seen.add(key);
       queue.push({ progress: next, firstPlaceId: placeId });
+    }
+  }
+  return null;
+}
+
+/** Finds the first open route step towards a discovered Place. */
+function nextPlaceTowards(
+  world: PlayWorld,
+  start: Progress,
+  targetPlaceId: string,
+): string | null {
+  const queue = [{ placeId: start.placeId, firstPlaceId: null as string | null }];
+  const seen = new Set([start.placeId]);
+  for (let index = 0; index < queue.length; index++) {
+    const { placeId, firstPlaceId } = queue[index];
+    for (const exit of exitsFrom(world, placeId)) {
+      if (!isOpen(start, exit) || seen.has(exit.toPlaceId)) continue;
+      const first = firstPlaceId ?? exit.toPlaceId;
+      if (exit.toPlaceId === targetPlaceId) return first;
+      seen.add(exit.toPlaceId);
+      queue.push({ placeId: exit.toPlaceId, firstPlaceId: first });
     }
   }
   return null;
@@ -1397,6 +1454,11 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
   if (roomRecord) {
     return `Try reading ${stateThe(world, progress, 'clue', roomRecord.id)}.`;
   }
+  const evidencePlaceId = hintEvidencePlace(world, progress, nextStep);
+  if (evidencePlaceId) {
+    const next = nextPlaceTowards(world, progress, evidencePlaceId);
+    if (next) return `Try going to ${stateThe(world, progress, 'place', next)}.`;
+  }
   const neededItems = new Set(nextStep?.conditions.itemsHeld ?? []);
   const itemHere = itemsHere(world, progress).find((id) => neededItems.has(id));
   if (itemHere) {
@@ -1405,10 +1467,19 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
   }
   const ready = actionsReadyHere(world, progress);
   if (ready.length) {
-    const itemId = ready.flatMap((step) => step.conditions.itemsHeld ?? [])
+    const readyStep = ready.find((step) =>
+      (step.conditions.itemsHeld ?? []).some((id) => progress.itemsHeld.has(id)));
+    const itemId = (readyStep?.conditions.itemsHeld ?? [])
       .find((id) => progress.itemsHeld.has(id));
     if (itemId) {
       const name = stateNameOf(world, progress, 'item', itemId);
+      const clueId = (readyStep?.conditions.cluesRevealed ?? [])
+        .find((id) => progress.cluesRevealed.has(id));
+      if (clueId) {
+        const clue = stateNameOf(world, progress, 'clue', clueId);
+        return `Try comparing ${withThe(name, Boolean(world.names))} `
+          + `with ${withThe(clue, Boolean(world.names))}.`;
+      }
       return `Try using ${withThe(name, Boolean(world.names))} here.`;
     }
   }
@@ -1513,6 +1584,27 @@ function hintState(world: PlayWorld, progress: Progress): string {
       : `${subject} is ready to establish at this Place.`;
 }
 
+/** Finds a missing record or required item in a Place the player has already visited. */
+function hintEvidencePlace(
+  world: PlayWorld,
+  progress: Progress,
+  step: Pick<PuzzleStep, 'conditions'> | undefined,
+): string | undefined {
+  const missingClues = new Set((step?.conditions.cluesRevealed ?? [])
+    .filter((id) => !progress.cluesRevealed.has(id)));
+  const missingItems = new Set((step?.conditions.itemsHeld ?? [])
+    .filter((id) => !progress.itemsHeld.has(id)));
+  const clue = world.clues.find(({ id, placeId }) =>
+    missingClues.has(id) && placeId !== undefined
+      && progress.placesVisited.has(placeId));
+  if (clue?.placeId) return clue.placeId;
+  const item = world.items.find(({ id, placeId, revealClueIds }) =>
+    placeId !== undefined && progress.placesVisited.has(placeId)
+      && (missingItems.has(id)
+        || revealClueIds?.some((clueId) => missingClues.has(clueId))));
+  return item?.placeId;
+}
+
 // Stage 2 names only targets that the player's current state has already discovered.
 function hintTarget(world: PlayWorld, progress: Progress): string {
   const step = nextHintStep(world, progress);
@@ -1538,6 +1630,11 @@ function hintTarget(world: PlayWorld, progress: Progress): string {
       ?.some((clueId) => missingClues.has(clueId)));
   if (itemHere) {
     return `${capitalise(stateThe(world, progress, 'item', itemHere))} is nearby; it may help establish ${subject}.`;
+  }
+  const evidencePlaceId = hintEvidencePlace(world, progress, step);
+  if (evidencePlaceId && evidencePlaceId !== progress.placeId) {
+    return `${capitalise(stateThe(world, progress, 'place', evidencePlaceId))} `
+      + `is a useful Place to check for ${subject}.`;
   }
   const carriedItem = [...progress.itemsHeld].find((id) => missingItems.has(id)
     || (step?.conditions.itemsHeld ?? []).includes(id));
@@ -1565,8 +1662,15 @@ function hintStageMessage(world: PlayWorld, progress: Progress, state: PlayState
   const facts = world.storyFacts ?? [];
   const proved = facts.filter((fact) => storyFactProved(fact, progress.stepsDone)).length;
   if (facts.length && stage === 1) {
+    const provedFacts = world.names?.renderProse
+      ? facts.filter((fact) => storyFactProved(fact, progress.stepsDone))
+        .map(({ claim }) => world.names!.renderProse!(claim, state))
+      : [];
+    const confirmed = provedFacts.length
+      ? ` Confirmed so far: ${provedFacts.join(' ')}`
+      : '';
     return `Case progress: ${proved} of ${facts.length} facts proved. `
-      + capitalise(hintState(world, progress));
+      + capitalise(hintState(world, progress)) + confirmed;
   }
   if (facts.length && stage === 2) {
     return `Case progress: ${proved} of ${facts.length} facts proved. `
@@ -1749,7 +1853,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
         ? `You are carrying ${stateListNames(world, progress, 'item', state.itemsHeld)}.`
         : 'You are not carrying anything.');
     case 'show':
-      return reply(showEvidence(world, progress, action));
+      return reply(showEvidence(world, state, progress, action));
     case 'compare': break;
     case 'hint':
       if (state.goalReached) {

@@ -223,7 +223,9 @@ Puzzle completions and the authored Ending are appended to the response log.
 The current location, history and command form share one workspace, with a
 separately labelled Ending. The sidebar has no People involved or pending
 Story-fact panel. One **Carried items** drawer lists physical items and nests
-**Evidence recorded** under a carried notebook item. Evidence records are not
+**Evidence recorded** under a carried notebook item. A **Confirmed case facts**
+subsection lists only facts already proved by completed evidence, while
+pending questions and next actions remain hidden. Evidence records are not
 shown as carried objects and remain hidden without that notebook.
 Newly found Clues
 are announced in the command response with their authored names, including

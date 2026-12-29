@@ -47,13 +47,14 @@ for the player.
   Place rather than turn number. A first arrival has full atmosphere; later
   `look` actions give a shorter recap of visible targets, people and exits.
 - Arrival and `look` do not read documents or record physical evidence.
-  Explicit inspect or read actions do. There are no Things, People or Story
-  fact panels when authored narration and notebook records can carry it.
+  Explicit inspect or read actions do. Visible physical sources are named in
+  the concise room recap so the player does not need a Hint to discover them.
 - Physical carried items and notebook evidence records are distinct. One
   compact **Carried items** panel lists physical items. The Evidence notebook
   is one such item. Its **Evidence recorded** subsection appears only while
-  that item is carried and holds discovered records, never a Story, People,
-  open-question or next-action checklist.
+  that item is carried and holds discovered records. A separate **Confirmed case
+  facts** section lists only claims proved by completed evidence; it never
+  lists pending questions or the next action.
 - A fixed room document is read in place and cannot be taken. Attached records
   are notebook evidence, not loose carried objects. The player must inspect
   their physical source before the record itself becomes a read target. A

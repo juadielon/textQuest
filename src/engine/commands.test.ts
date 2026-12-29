@@ -685,6 +685,7 @@ describe('parseCommand', () => {
     ]) {
       expect(commandHelp).toContain(verb);
     }
+    expect(commandHelp).not.toMatch(/\bnorth\b/i);
     expect(commandHelp).not.toContain('Brass Key');
     expect(commandHelp).not.toContain('hidden');
   });

@@ -66,8 +66,20 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
   }
 
   const stepsById = new Map(adventure.world.solution.steps.map((step) => [step.id, step]));
+  const evidenceIds = {
+    item: new Set(adventure.pack.items.map(({ id }) => id)),
+    clue: new Set(adventure.pack.clues.map(({ id }) => id)),
+  };
   const conversationChoiceSteps = new Set<string>();
   for (const character of adventure.pack.characters) {
+    for (const response of character.evidenceResponses ?? []) {
+      if (!evidenceIds[response.evidenceKind].has(response.evidenceId)
+        || response.response.trim() === '') {
+        throw new RangeError(
+          `The evidence response for "${character.id}" needs known evidence and player-facing text.`,
+        );
+      }
+    }
     for (const topic of character.conversations ?? []) {
       if (topic.choiceStepId === undefined) continue;
       const step = stepsById.get(topic.choiceStepId);

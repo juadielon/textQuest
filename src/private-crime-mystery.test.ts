@@ -635,6 +635,27 @@ describe('the private crime mystery', () => {
     expect(() => validateAuthoredAdventure(privateCrimeMystery)).not.toThrow();
   }, 20_000);
 
+  it('rejects evidence responses without known evidence and player-facing text', () => {
+    const [character, ...rest] = privateCrimeMystery.pack.characters;
+    const invalid = {
+      ...privateCrimeMystery,
+      pack: {
+        ...privateCrimeMystery.pack,
+        characters: [{
+          ...character,
+          evidenceResponses: [{
+            evidenceKind: 'clue' as const,
+            evidenceId: 'missing-evidence',
+            response: 'A useful reply.',
+          }],
+        }, ...rest],
+      },
+    };
+
+    expect(() => validateAuthoredAdventure(invalid))
+      .toThrow(/needs known evidence and player-facing text/);
+  }, 20_000);
+
   it('gives every critical deduction a reachable corroborating evidence route', () => {
     const endingConditions = privateCrimeMystery.plot.endingIds.flatMap((endingId) => {
       const ending = privateCrimeMystery.pack.endings.find(({ id }) => id === endingId);
