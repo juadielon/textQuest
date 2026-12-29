@@ -1211,7 +1211,10 @@ function use(
   if (target && !isPresent(world, progress, target)) {
     return { done: false, message: 'That is not here.' };
   }
-  const options = useStepOptions(actionsReadyHere(world, progress));
+  const options = useStepOptions(actionsReadyHere(world, progress).filter((step) =>
+    step.useTarget
+      ? Boolean(target && step.useTarget.kind === target.kind && step.useTarget.id === target.id)
+      : true));
   // Prefer a step that opens the exit the player named, but never block progress on the target.
   const step = (target?.kind === 'exit' ? options.byExit.get(target.id)?.get(id) : undefined)
     ?? options.byItem.get(id);
@@ -1479,6 +1482,13 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
         const clue = stateNameOf(world, progress, 'clue', clueId);
         return `Try comparing ${withThe(name, Boolean(world.names))} `
           + `with ${withThe(clue, Boolean(world.names))}.`;
+      }
+      if (readyStep?.useTarget) {
+        const target = stateNameOf(
+          world, progress, readyStep.useTarget.kind, readyStep.useTarget.id,
+        );
+        return `Try using ${withThe(name, Boolean(world.names))} `
+          + `on ${withThe(target, Boolean(world.names))}.`;
       }
       return `Try using ${withThe(name, Boolean(world.names))} here.`;
     }

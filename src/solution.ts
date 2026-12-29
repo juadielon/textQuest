@@ -148,6 +148,15 @@ function candidateCommands(world: PlayWorld, state: PlayState): readonly string[
       }
       else {
         items.push(`use ${target.name}`);
+        for (const step of world.solution.steps) {
+          if (!(step.conditions.itemsHeld ?? []).includes(target.id) || !step.useTarget) continue;
+          const useTarget = discoveredTargets(world, state).find(({ kind, id }) =>
+            kind === step.useTarget!.kind && id === step.useTarget!.id);
+          if (!useTarget) continue;
+          items.push(useTarget.kind === 'clue'
+            ? `compare ${target.name} with ${useTarget.name}`
+            : `use ${target.name} on ${useTarget.name}`);
+        }
       }
     }
     if (target.kind === 'choice') choices.push(`choose ${target.name}`);

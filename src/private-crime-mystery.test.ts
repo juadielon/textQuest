@@ -305,9 +305,15 @@ describe('the private crime mystery', () => {
       'take Recorded voice note',
     ]);
     const read = playCommand(world, prepared, 'read Recorded voice note');
+    const unplaced = playCommand(world, read.state, 'use Recorded voice note');
+    const wrongTarget = playCommand(
+      world, read.state, 'use Recorded voice note on Mara Fen',
+    );
     const played = playCommand(world, read.state, 'use Recorded voice note on Listening machine');
 
     expect(read.state.stepsDone).not.toContain('link-voice');
+    expect(unplaced.state).toBe(read.state);
+    expect(wrongTarget.state).toBe(read.state);
     expect(played.state.stepsDone).toContain('link-voice');
   });
 
@@ -438,7 +444,7 @@ describe('the private crime mystery', () => {
       'examine Green work coat',
       'read Coat label',
       'take Service key tag',
-      'use Service key tag',
+      'compare Service key tag with Duty log',
       'go Transmitter walk',
       'read Broken watch',
       'take Green thread',
@@ -484,7 +490,7 @@ describe('the private crime mystery', () => {
       'examine Green work coat',
       'read Coat label',
       'take Service key tag',
-      'use Service key tag',
+      'compare Service key tag with Duty log',
       'go Transmitter walk',
       'take Green thread',
       'go Staff room',
@@ -571,6 +577,16 @@ describe('the private crime mystery', () => {
     expect(final.message).toBe(
       'Try comparing the service key tag with the duty log.',
     );
+    const wrongComparison = replayCommands(world, [
+      'read Duty log',
+      'go Control room',
+      'go Staff room',
+      'examine Green work coat',
+      'take Service key tag',
+    ]);
+    expect(playCommand(
+      world, wrongComparison, 'compare Service key tag with Green work coat',
+    ).state).toBe(wrongComparison);
     expect(playCommand(world, state, 'compare Service key tag with Duty log')
       .state.stepsDone).toContain('verify-access');
   });

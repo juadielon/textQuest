@@ -533,9 +533,9 @@ const pack = {
       { id: 'check-playback', placeId: 'control-room', conditions: { cluesRevealed: ['console-printout-record', 'rebroadcast-slip-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'playback-marker' }] },
       { id: 'confirm-timeline', placeId: 'control-room', conditions: { cluesRevealed: ['broken-watch-record', 'console-printout-record'], stepsDone: ['check-playback'] }, effects: [{ kind: 'reveal-clue', clueId: 'time-before-broadcast' }] },
       { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet'], cluesRevealed: ['original-approval-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }] },
-      { id: 'verify-access', placeId: 'staff-room', conditions: { itemsHeld: ['service-key-tag'], cluesRevealed: ['duty-log-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'route-evidence' }] },
+      { id: 'verify-access', placeId: 'staff-room', conditions: { itemsHeld: ['service-key-tag'], cluesRevealed: ['duty-log-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'route-evidence' }], useTarget: { kind: 'clue', id: 'duty-log-record' } },
       { id: 'match-fabric', placeId: 'staff-room', conditions: { itemsHeld: ['green-thread'], cluesRevealed: ['issued-coat-record', 'coat-label-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'fabric-link' }] },
-      { id: 'link-voice', placeId: 'tape-archive', conditions: { itemsHeld: ['voice-note'], stepsDone: ['prove-forgery'] }, effects: [{ kind: 'reveal-clue', clueId: 'voice-print' }] },
+      { id: 'link-voice', placeId: 'tape-archive', conditions: { itemsHeld: ['voice-note'], stepsDone: ['prove-forgery'] }, effects: [{ kind: 'reveal-clue', clueId: 'voice-print' }], useTarget: { kind: 'object', id: 'listening-machine' } },
       { id: 'present-complete-case', placeId: 'interview-room', conditions: { oneOfStepsDone: [
         ['check-playback', 'confirm-console'],
         ['confirm-timeline', 'confirm-clock'],

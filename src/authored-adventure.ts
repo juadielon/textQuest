@@ -78,6 +78,23 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
       .filter(({ id }) => worldEvidenceIds.clue.has(id))
       .map(({ id }) => id)),
   };
+  const useTargetIds = {
+    place: new Set(adventure.world.places.map(({ id }) => id)),
+    exit: new Set(adventure.world.exits.map(({ id }) => id)),
+    item: evidenceIds.item,
+    clue: evidenceIds.clue,
+    object: new Set(adventure.pack.places.flatMap(({ details = [] }) => details.map(
+      ({ id }) => id,
+    ))),
+    person: new Set(adventure.pack.characters.map(({ id }) => id)),
+  };
+  for (const step of adventure.world.solution.steps) {
+    if (step.useTarget && !useTargetIds[step.useTarget.kind].has(step.useTarget.id)) {
+      throw new RangeError(
+        `The use target for "${step.id}" needs known authored text and a player-facing target.`,
+      );
+    }
+  }
   const conversationChoiceSteps = new Set<string>();
   for (const character of adventure.pack.characters) {
     for (const response of character.evidenceResponses ?? []) {
