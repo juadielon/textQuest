@@ -154,17 +154,20 @@ function showAction(evidence: CommandTarget, person: CommandTarget): CommandResu
 
 function matchingTargets(input: string, targets: readonly CommandTarget[], forgiving = false): CommandTarget[] {
   const name = normaliseName(input);
-  const matches = name ? targets.filter((target) =>
+  return name ? targets.filter((target) =>
     [target.name, ...(target.aliases ?? [])].some((label) =>
       // Typed input loses its trailing punctuation, so names must too.
       normaliseName(label.replace(forgiving ? /[\s.!?,;:]+$/ : /[\s.!?]+$/, '')) === name)
     || (target.kind === 'person'
       && normaliseName(target.name).split(' ')[0] === name),
   ) : [];
+}
+
+function preferredTargets(matches: readonly CommandTarget[]): CommandTarget[] {
   const localMatches = matches.filter(({ local }) => local);
   return matches.length > 1 && localMatches.length === 1
     ? localMatches
-    : matches;
+    : [...matches];
 }
 
 function editDistance(left: string, right: string): number {
@@ -264,7 +267,9 @@ function findTarget(
     const available = kinds ? targets.filter(({ kind }) => kinds.includes(kind)) : targets;
     return { found: false, error: error('unknown-target', unknownTargetMessage(input, available)) };
   }
-  const options = kinds ? matches.filter((target) => kinds.includes(target.kind)) : matches;
+  const options = preferredTargets(
+    kinds ? matches.filter((target) => kinds.includes(target.kind)) : matches,
+  );
   if (!options.length) {
     if (kinds?.includes('item')) {
       const target = matches[0];
@@ -282,16 +287,18 @@ function findTarget(
       error: error('invalid', 'That kind of thing does not fit this command. Type help for commands.'),
     };
   }
-  if (kinds?.length === 1 && kinds[0] === 'item' && options[0].carryable === false) {
+  if (options.length === 1
+    && kinds?.length === 1
+    && kinds[0] === 'item'
+    && options[0].carryable === false) {
     return {
       found: false,
       error: error('invalid', options[0].nonCarryReason
         ?? `You cannot carry ${options[0].name}, but you can read it here.`),
     };
   }
-  const localOptions = options.filter(({ local }) => local);
-  if (options.length > 1 && localOptions.length === 1) {
-    return { found: true, target: localOptions[0] };
+  if (options.length === 1) {
+    return { found: true, target: options[0] };
   }
   if (options.length > 1) {
     return {
@@ -534,13 +541,19 @@ export function parseCommand(
       const separators = words.flatMap((word, index) =>
         separatorWords.includes(word) ? [index] : []);
       const candidates = new Map<string, { item: CommandTarget; target?: CommandTarget }>();
-      for (const item of matchingTargets(rest, targets, forgiving).filter((target) => target.kind === 'item')) {
+      for (const item of preferredTargets(
+        matchingTargets(rest, targets, forgiving).filter((target) => target.kind === 'item'),
+      )) {
         candidates.set(JSON.stringify([item.kind, item.id]), { item });
       }
       for (const index of separators) {
-        const items = matchingTargets(words.slice(0, index).join(' '), targets, forgiving)
-          .filter((target) => target.kind === 'item');
-        const matches = matchingTargets(words.slice(index + 1).join(' '), targets, forgiving);
+        const items = preferredTargets(
+          matchingTargets(words.slice(0, index).join(' '), targets, forgiving)
+            .filter((target) => target.kind === 'item'),
+        );
+        const matches = preferredTargets(
+          matchingTargets(words.slice(index + 1).join(' '), targets, forgiving),
+        );
         for (const item of items) {
           for (const target of matches) {
             candidates.set(JSON.stringify([item.kind, item.id, target.kind, target.id]), { item, target });

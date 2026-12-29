@@ -305,6 +305,37 @@ describe('parseCommand', () => {
     });
   });
 
+  it('filters by kind before applying local target precedence', () => {
+    const found: readonly CommandTarget[] = [
+      { id: 'remote-lamp', name: 'Reading lamp', aliases: ['lamp'], kind: 'item' },
+      { id: 'local-lamp', name: 'Lamp photograph', aliases: ['lamp'], kind: 'clue', local: true },
+      { id: 'thread', name: 'Green thread', kind: 'item' },
+    ];
+
+    expect(parseCommand('take lamp', found)).toEqual({
+      ok: true,
+      action: { kind: 'take', targetId: 'remote-lamp', targetKind: 'item' },
+    });
+    expect(parseCommand('use lamp', found)).toEqual({
+      ok: true,
+      action: { kind: 'use', itemId: 'remote-lamp' },
+    });
+    expect(parseCommand('compare green thread with lamp', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'compare',
+        firstId: 'thread',
+        firstKind: 'item',
+        secondId: 'local-lamp',
+        secondKind: 'clue',
+      },
+    });
+    expect(parseCommand('place lamp on stand', found)).toEqual({
+      ok: true,
+      action: { kind: 'use', itemId: 'remote-lamp' },
+    });
+  });
+
   it('corrects a deleted letter in a four-character discovered name', () => {
     const door: readonly CommandTarget[] = [{ id: 'door', name: 'Door', kind: 'object' }];
 
