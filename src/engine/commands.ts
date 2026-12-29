@@ -154,13 +154,17 @@ function showAction(evidence: CommandTarget, person: CommandTarget): CommandResu
 
 function matchingTargets(input: string, targets: readonly CommandTarget[], forgiving = false): CommandTarget[] {
   const name = normaliseName(input);
-  return name ? targets.filter((target) =>
+  const matches = name ? targets.filter((target) =>
     [target.name, ...(target.aliases ?? [])].some((label) =>
       // Typed input loses its trailing punctuation, so names must too.
       normaliseName(label.replace(forgiving ? /[\s.!?,;:]+$/ : /[\s.!?]+$/, '')) === name)
     || (target.kind === 'person'
       && normaliseName(target.name).split(' ')[0] === name),
   ) : [];
+  const localMatches = matches.filter(({ local }) => local);
+  return matches.length > 1 && localMatches.length === 1
+    ? localMatches
+    : matches;
 }
 
 function editDistance(left: string, right: string): number {

@@ -1098,7 +1098,9 @@ input[aria-invalid='true'] {
   max-width: 48rem;
 }
 
-.play-authored-ending p {
+.play-authored-ending p,
+.play-authored-ending h3,
+.play-authored-ending h4 {
   margin: 0.75rem 0 0;
 }
 

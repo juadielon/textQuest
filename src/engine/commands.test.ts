@@ -262,6 +262,49 @@ describe('parseCommand', () => {
     });
   });
 
+  it('prefers one local target for compound item actions', () => {
+    const found: readonly CommandTarget[] = [
+      { id: 'thread', name: 'Green thread', kind: 'item' },
+      { id: 'locker-photo', name: 'Locker photograph', aliases: ['photograph'], kind: 'clue' },
+      {
+        id: 'clock-photo',
+        name: 'Mast clock photograph',
+        aliases: ['photograph'],
+        kind: 'clue',
+        local: true,
+      },
+    ];
+
+    expect(parseCommand('compare green thread with photograph', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'compare',
+        firstId: 'thread',
+        firstKind: 'item',
+        secondId: 'clock-photo',
+        secondKind: 'clue',
+      },
+    });
+    expect(parseCommand('use green thread with photograph', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'use',
+        itemId: 'thread',
+        targetId: 'clock-photo',
+        targetKind: 'clue',
+      },
+    });
+    expect(parseCommand('place green thread on photograph', found)).toEqual({
+      ok: true,
+      action: {
+        kind: 'use',
+        itemId: 'thread',
+        targetId: 'clock-photo',
+        targetKind: 'clue',
+      },
+    });
+  });
+
   it('corrects a deleted letter in a four-character discovered name', () => {
     const door: readonly CommandTarget[] = [{ id: 'door', name: 'Door', kind: 'object' }];
 

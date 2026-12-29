@@ -983,17 +983,21 @@ function sceneParagraphs(text: string): string[] {
   return [text.slice(0, exitStart).trim(), text.slice(exitStart).trim()];
 }
 
-function endingParagraphs(text: string): HTMLParagraphElement[] {
+function endingParagraphs(text: string): HTMLElement[] {
   return text.split('\n').map((paragraph) => paragraph.trim()).filter(Boolean)
-    .map((paragraph, index) => element(
-      'p',
-      index === 0 ? 'play-ending-publication'
-        : index === 1 ? 'play-ending-headline'
-          : /^By /i.test(paragraph) ? 'play-ending-byline'
-            : /^(What happened|Motive and warning|The route and trace|The finding|What the original investigation established|Reconsidered claims|Professional consequences)$/i
-              .test(paragraph) ? 'play-ending-subhead' : 'play-ending-copy',
-      paragraph,
-    ));
+    .map((paragraph, index) => {
+      const isSubhead = /^(What happened|Motive and warning|The route and trace|The finding|What the original investigation established|Reconsidered claims|Professional consequences)$/i
+        .test(paragraph);
+      const tag = index === 1 ? 'h3' : isSubhead ? 'h4' : 'p';
+      return element(
+        tag,
+        index === 0 ? 'play-ending-publication'
+          : index === 1 ? 'play-ending-headline'
+            : /^By /i.test(paragraph) ? 'play-ending-byline'
+              : isSubhead ? 'play-ending-subhead' : 'play-ending-copy',
+        paragraph,
+      );
+    });
 }
 
 function proseText(prose: Prose): string {
