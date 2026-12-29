@@ -635,17 +635,21 @@ describe('the private crime mystery', () => {
     expect(() => validateAuthoredAdventure(privateCrimeMystery)).not.toThrow();
   }, 20_000);
 
-  it('rejects evidence responses without known evidence and player-facing text', () => {
+  it('rejects evidence responses for pack-only evidence the player cannot present', () => {
     const [character, ...rest] = privateCrimeMystery.pack.characters;
     const invalid = {
       ...privateCrimeMystery,
       pack: {
         ...privateCrimeMystery.pack,
+        items: [
+          ...privateCrimeMystery.pack.items,
+          { id: 'pack-only-ledger', name: 'Pack-only ledger', description: [] },
+        ],
         characters: [{
           ...character,
           evidenceResponses: [{
-            evidenceKind: 'clue' as const,
-            evidenceId: 'missing-evidence',
+            evidenceKind: 'item' as const,
+            evidenceId: 'pack-only-ledger',
             response: 'A useful reply.',
           }],
         }, ...rest],

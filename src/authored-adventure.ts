@@ -66,9 +66,17 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
   }
 
   const stepsById = new Map(adventure.world.solution.steps.map((step) => [step.id, step]));
+  const worldEvidenceIds = {
+    item: new Set(adventure.world.items.map(({ id }) => id)),
+    clue: new Set(adventure.world.clues.map(({ id }) => id)),
+  };
   const evidenceIds = {
-    item: new Set(adventure.pack.items.map(({ id }) => id)),
-    clue: new Set(adventure.pack.clues.map(({ id }) => id)),
+    item: new Set(adventure.pack.items
+      .filter(({ id }) => worldEvidenceIds.item.has(id))
+      .map(({ id }) => id)),
+    clue: new Set(adventure.pack.clues
+      .filter(({ id }) => worldEvidenceIds.clue.has(id))
+      .map(({ id }) => id)),
   };
   const conversationChoiceSteps = new Set<string>();
   for (const character of adventure.pack.characters) {
