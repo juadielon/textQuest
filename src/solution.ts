@@ -51,7 +51,6 @@ function deriveCommands(
   const queue: SearchNode[] = [{ state: start, parent: null, command: '' }];
   const seen = new Set([stateKey(start, canonicalStepIds)]);
   const requiredSteps = requiredStepIds(world);
-  const requiredItems = requiredItemIds(world, requiredSteps);
   for (let searched = 0; queue.length && seen.size <= SOLUTION_SEARCH_LIMIT; searched += 1) {
     const current = popBest(queue, world, requiredSteps, prioritiseChoices);
     if (searched >= SOLUTION_SEARCH_LIMIT) break;
@@ -64,9 +63,7 @@ function deriveCommands(
       }
       return commands.reverse();
     }
-    for (const command of candidateCommands(
-      world, current.state, requiredSteps, requiredItems,
-    )) {
+    for (const command of candidateCommands(world, current.state)) {
       const turn = playCommand(world, current.state, command);
       if (turn.state === current.state) continue;
       const key = stateKey(turn.state, canonicalStepIds);
@@ -96,17 +93,6 @@ function requiredStepIds(world: PlayWorld): ReadonlySet<string> {
     for (const id of (step.conditions.oneOfStepsDone ?? []).flat()) requiredSteps.add(id);
   }
   return requiredSteps;
-}
-
-function requiredItemIds(
-  world: PlayWorld,
-  requiredSteps: ReadonlySet<string>,
-): ReadonlySet<string> {
-  return new Set([
-    ...world.solution.goal.conditions.itemsHeld ?? [],
-    ...world.solution.steps.filter(({ id }) => requiredSteps.has(id))
-      .flatMap(({ conditions }) => conditions.itemsHeld ?? []),
-  ]);
 }
 
 function stateScore(
@@ -172,12 +158,7 @@ function popBest(
   return first;
 }
 
-function candidateCommands(
-  world: PlayWorld,
-  state: PlayState,
-  requiredSteps: ReadonlySet<string>,
-  requiredItems: ReadonlySet<string>,
-): readonly string[] {
+function candidateCommands(world: PlayWorld, state: PlayState): readonly string[] {
   const moves: string[] = [];
   const items: string[] = [];
   const choices: string[] = [];
@@ -190,7 +171,7 @@ function candidateCommands(
       items.push(`read ${target.name}`);
     }
     if (target.kind === 'place' && target.id !== state.placeId) moves.push(`go to ${target.name}`);
-    if (target.kind === 'item' && requiredItems.has(target.id)) {
+    if (target.kind === 'item') {
       if (target.revealClueIds?.length) items.push(`read ${target.name}`);
       if (!state.itemsHeld.includes(target.id) && target.carryable !== false) {
         items.push(`take ${target.name}`);
@@ -198,8 +179,7 @@ function candidateCommands(
       else {
         items.push(`use ${target.name}`);
         for (const step of world.solution.steps) {
-          if (!requiredSteps.has(step.id)
-            || !itemsForUse(step).includes(target.id)
+          if (!itemsForUse(step).includes(target.id)
             || !step.useTarget) continue;
           const useTarget = discoveredTargets(world, state).find(({ kind, id }) =>
             kind === step.useTarget!.kind && id === step.useTarget!.id);

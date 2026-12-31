@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AdventureWorld } from './adventure-world';
+import { replayCommands } from './engine/play';
+import { findWinningCommands } from './solution';
 import {
   canonicalPresentationChoiceIds,
   checkWinnability,
@@ -36,6 +38,54 @@ describe('checkWinnability', () => {
       exits: [{ id: 'path', fromPlaceId: 'gate', toPlaceId: 'goal', locked: true }],
     });
     expect(checkWinnability(blocked)).toMatchObject({ winnable: false });
+  });
+
+  it('finds a route through an item step that is not named by the goal', () => {
+    const checked = world({
+      exits: [{ id: 'path', fromPlaceId: 'gate', toPlaceId: 'goal', locked: true }],
+      items: [{ id: 'fuse', placeId: 'gate' }],
+      solution: {
+        steps: [{
+          id: 'fit-fuse',
+          placeId: 'gate',
+          conditions: { itemsHeld: ['fuse'] },
+          effects: [{ kind: 'unlock-exit', exitId: 'path' }],
+        }],
+        goal: { placeId: 'goal', conditions: {} },
+      },
+    });
+
+    const route = findWinningCommands(checked);
+    expect(route).not.toEqual([]);
+    expect(replayCommands(checked, route).goalReached).toBe(true);
+  });
+
+  it('does not treat an unavailable no-effect item preparation as reachable', () => {
+    const checked = world({
+      places: [{ id: 'gate' }, { id: 'goal' }, { id: 'sealed' }],
+      items: [
+        { id: 'tool', placeId: 'gate' },
+        { id: 'remote-part', placeId: 'sealed' },
+      ],
+      solution: {
+        steps: [{
+          id: 'prepare-tool',
+          placeId: 'gate',
+          conditions: { itemsHeld: ['tool'] },
+          effects: [],
+          useItemId: 'tool',
+          useTarget: { kind: 'item', id: 'remote-part' },
+        }],
+        goal: { placeId: 'goal', conditions: {} },
+      },
+    });
+
+    const result = checkWinnability(checked);
+    expect(result).toMatchObject({ winnable: true });
+    expect(result).not.toHaveProperty('tooLarge');
+    if (!('tooLarge' in result)) {
+      expect(result.unreachableStepIds).toContain('prepare-tool');
+    }
   });
 
   it('rejects an unwinnable world with apparently sourced evidence', () => {

@@ -175,9 +175,28 @@ function canTakeStep(
   const oneOfCompleted = (world.solution.goal.conditions.oneOfStepsDone ?? [])
     .some((group) => group.includes(step.id)
       && group.some((id) => id !== step.id && state.stepsDone.has(id)));
+  const targetPresent = step.useTarget === undefined
+    || step.useTarget.kind === 'item'
+      && (
+        state.itemsHeld.has(step.useTarget.id)
+        || world.items.some(({ id, placeId }) =>
+          id === step.useTarget!.id
+          && placeId === state.placeId
+          && !state.itemsHeld.has(id))
+      )
+    || step.useTarget.kind === 'exit'
+      && world.exits.some(({ id, fromPlaceId }) =>
+        id === step.useTarget!.id && fromPlaceId === state.placeId)
+    || step.useTarget.kind === 'place'
+      && step.useTarget.id === state.placeId
+    || step.useTarget.kind === 'clue'
+      && state.cluesRevealed.has(step.useTarget.id)
+    || step.useTarget.kind === 'object'
+    || step.useTarget.kind === 'person';
   return !state.stepsDone.has(step.id) && meetsConditions(world, state, step.conditions)
     && (step.choiceId === undefined || !closedChoices.has(step.choiceId))
-    && !oneOfCompleted;
+    && !oneOfCompleted
+    && targetPresent;
 }
 
 // Returns the ending the step leads to, if any.
@@ -524,9 +543,15 @@ export function checkWinnability(
     !isChoice.has(step) && (step.conditions.itemsHeld ?? []).length > 0);
   const localOptionalUses = itemUses.filter((step) =>
     !searchStepIds.has(step.id)
+    && step.effects.length > 0
     && step.effects.every((effect) =>
       effect.kind === 'reveal-clue' && !relevantClueIds.has(effect.clueId)));
-  const searchItemUses = itemUses.filter((step) => !localOptionalUses.includes(step));
+  // Model explicit no-effect use actions in the clone, so their targets and
+  // dependent optional Steps remain part of reachability without multiplying goal states.
+  const explicitOptionalUses = itemUses.filter((step) =>
+    !searchStepIds.has(step.id) && step.effects.length === 0);
+  const localOptionalActions = [...explicitOptionalUses, ...localOptionalUses];
+  const searchItemUses = itemUses.filter((step) => !localOptionalActions.includes(step));
   const automatic = automaticStepsByPlace(world);
   const arrivalClues = new Map<string, string[]>();
   const directClues = new Map<string, string[]>();
@@ -619,9 +644,9 @@ export function checkWinnability(
       if (!enqueue(read, key)) return tooLarge;
     }
     const optionalProgress = copyState(state, state.placeId);
-    for (let step = localOptionalUses.find((entry) =>
+    for (let step = localOptionalActions.find((entry) =>
       canTakeStep(world, optionalProgress, entry)
-      && entry.placeId === optionalProgress.placeId); step; step = localOptionalUses.find((entry) =>
+      && entry.placeId === optionalProgress.placeId); step; step = localOptionalActions.find((entry) =>
       canTakeStep(world, optionalProgress, entry)
       && entry.placeId === optionalProgress.placeId)) {
       completeStep(optionalProgress, step);
