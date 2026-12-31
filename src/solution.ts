@@ -2,6 +2,7 @@ import {
   availableConversationTopics, discoveredTargets, playCommand, startPlay,
   type PlayState, type PlayWorld,
 } from './engine/play';
+import { itemsForUse } from './use-rules';
 import { canonicalPresentationChoiceIds } from './winnability';
 
 /** The largest number of states the solution runner will search. */
@@ -26,22 +27,33 @@ export function solutionModeEnabled(): boolean {
  * Finds a deterministic command route to the goal in a playable world.
  *
  * @param world - The fixed world to solve.
+ * @param from - An existing state to continue from. Choice presentation is
+ * prioritised until the player has completed a Conversation.
  * @returns Oldest-first commands that reach the goal, or an empty list if no route is found.
  * @remarks
  * This is a development route finder. It uses the real parser and play module,
  * never changes the world, and does not write commands into saves.
  */
 export function findWinningCommands(world: PlayWorld, from?: PlayState): readonly string[] {
-  return deriveCommands(world, from ?? startPlay(world));
+  const state = from ?? startPlay(world);
+  const completedConversation = Object.values(state.completedTopicIdsByPerson)
+    .some((topics) => topics.length > 0)
+    || (state.conversation?.topicIdsUsed.length ?? 0) > 0;
+  return deriveCommands(world, state, !completedConversation);
 }
 
-function deriveCommands(world: PlayWorld, start: PlayState): readonly string[] {
+function deriveCommands(
+  world: PlayWorld,
+  start: PlayState,
+  prioritiseChoices: boolean,
+): readonly string[] {
   const canonicalStepIds = canonicalPresentationChoiceIds(world);
   const queue: SearchNode[] = [{ state: start, parent: null, command: '' }];
   const seen = new Set([stateKey(start, canonicalStepIds)]);
   const requiredSteps = requiredStepIds(world);
+  const requiredItems = requiredItemIds(world, requiredSteps);
   for (let searched = 0; queue.length && seen.size <= SOLUTION_SEARCH_LIMIT; searched += 1) {
-    const current = popBest(queue, world, requiredSteps);
+    const current = popBest(queue, world, requiredSteps, prioritiseChoices);
     if (searched >= SOLUTION_SEARCH_LIMIT) break;
     if (current.state.goalReached) {
       const commands: string[] = [];
@@ -52,13 +64,21 @@ function deriveCommands(world: PlayWorld, start: PlayState): readonly string[] {
       }
       return commands.reverse();
     }
-    for (const command of candidateCommands(world, current.state)) {
+    for (const command of candidateCommands(
+      world, current.state, requiredSteps, requiredItems,
+    )) {
       const turn = playCommand(world, current.state, command);
       if (turn.state === current.state) continue;
       const key = stateKey(turn.state, canonicalStepIds);
       if (seen.has(key)) continue;
       seen.add(key);
-      pushHeap(queue, { state: turn.state, parent: current, command }, world, requiredSteps);
+      pushHeap(
+        queue,
+        { state: turn.state, parent: current, command },
+        world,
+        requiredSteps,
+        prioritiseChoices,
+      );
     }
   }
   return [];
@@ -69,17 +89,37 @@ function requiredStepIds(world: PlayWorld): ReadonlySet<string> {
     ...(world.solution.goal.conditions.stepsDone ?? []),
     ...(world.solution.goal.conditions.oneOfStepsDone ?? []).flat(),
   ]);
-  for (const step of world.solution.steps) {
+  for (const id of requiredSteps) {
+    const step = world.solution.steps.find((entry) => entry.id === id);
+    if (!step) continue;
     for (const id of step.conditions.stepsDone ?? []) requiredSteps.add(id);
     for (const id of (step.conditions.oneOfStepsDone ?? []).flat()) requiredSteps.add(id);
   }
   return requiredSteps;
 }
 
-function stateScore(world: PlayWorld, state: PlayState, requiredSteps: ReadonlySet<string>): number {
+function requiredItemIds(
+  world: PlayWorld,
+  requiredSteps: ReadonlySet<string>,
+): ReadonlySet<string> {
+  return new Set([
+    ...world.solution.goal.conditions.itemsHeld ?? [],
+    ...world.solution.steps.filter(({ id }) => requiredSteps.has(id))
+      .flatMap(({ conditions }) => conditions.itemsHeld ?? []),
+  ]);
+}
+
+function stateScore(
+  world: PlayWorld,
+  state: PlayState,
+  requiredSteps: ReadonlySet<string>,
+  prioritiseChoices: boolean,
+): number {
   const progress = state.stepsDone.filter((id) => requiredSteps.has(id)).length;
-  const choiceProgress = state.stepsDone.filter((id) =>
-    world.solution.steps.find((step) => step.id === id)?.choiceId !== undefined).length;
+  const choiceProgress = prioritiseChoices
+    ? state.stepsDone.filter((id) =>
+      world.solution.steps.find((step) => step.id === id)?.choiceId !== undefined).length
+    : 0;
   const goalDistance = state.placeId === world.solution.goal.placeId ? 100 : 0;
   return progress * 1000 + choiceProgress * 100 + state.itemsHeld.length * 100
     + state.cluesRevealed.length * 10 + goalDistance;
@@ -90,13 +130,14 @@ function pushHeap(
   node: SearchNode,
   world: PlayWorld,
   requiredSteps: ReadonlySet<string>,
+  prioritiseChoices: boolean,
 ): void {
   heap.push(node);
   let index = heap.length - 1;
   while (index > 0) {
     const parent = Math.floor((index - 1) / 2);
-    if (stateScore(world, heap[parent].state, requiredSteps)
-      >= stateScore(world, heap[index].state, requiredSteps)) break;
+    if (stateScore(world, heap[parent].state, requiredSteps, prioritiseChoices)
+      >= stateScore(world, heap[index].state, requiredSteps, prioritiseChoices)) break;
     [heap[parent], heap[index]] = [heap[index], heap[parent]];
     index = parent;
   }
@@ -106,6 +147,7 @@ function popBest(
   heap: SearchNode[],
   world: PlayWorld,
   requiredSteps: ReadonlySet<string>,
+  prioritiseChoices: boolean,
 ): SearchNode {
   const first = heap[0];
   const last = heap.pop();
@@ -116,10 +158,12 @@ function popBest(
       const left = index * 2 + 1;
       const right = left + 1;
       let best = index;
-      if (left < heap.length && stateScore(world, heap[left].state, requiredSteps)
-        > stateScore(world, heap[best].state, requiredSteps)) best = left;
-      if (right < heap.length && stateScore(world, heap[right].state, requiredSteps)
-        > stateScore(world, heap[best].state, requiredSteps)) best = right;
+      if (left < heap.length
+        && stateScore(world, heap[left].state, requiredSteps, prioritiseChoices)
+        > stateScore(world, heap[best].state, requiredSteps, prioritiseChoices)) best = left;
+      if (right < heap.length
+        && stateScore(world, heap[right].state, requiredSteps, prioritiseChoices)
+        > stateScore(world, heap[best].state, requiredSteps, prioritiseChoices)) best = right;
       if (best === index) break;
       [heap[index], heap[best]] = [heap[best], heap[index]];
       index = best;
@@ -128,7 +172,12 @@ function popBest(
   return first;
 }
 
-function candidateCommands(world: PlayWorld, state: PlayState): readonly string[] {
+function candidateCommands(
+  world: PlayWorld,
+  state: PlayState,
+  requiredSteps: ReadonlySet<string>,
+  requiredItems: ReadonlySet<string>,
+): readonly string[] {
   const moves: string[] = [];
   const items: string[] = [];
   const choices: string[] = [];
@@ -141,7 +190,7 @@ function candidateCommands(world: PlayWorld, state: PlayState): readonly string[
       items.push(`read ${target.name}`);
     }
     if (target.kind === 'place' && target.id !== state.placeId) moves.push(`go to ${target.name}`);
-    if (target.kind === 'item') {
+    if (target.kind === 'item' && requiredItems.has(target.id)) {
       if (target.revealClueIds?.length) items.push(`read ${target.name}`);
       if (!state.itemsHeld.includes(target.id) && target.carryable !== false) {
         items.push(`take ${target.name}`);
@@ -149,7 +198,9 @@ function candidateCommands(world: PlayWorld, state: PlayState): readonly string[
       else {
         items.push(`use ${target.name}`);
         for (const step of world.solution.steps) {
-          if (!(step.conditions.itemsHeld ?? []).includes(target.id) || !step.useTarget) continue;
+          if (!requiredSteps.has(step.id)
+            || !itemsForUse(step).includes(target.id)
+            || !step.useTarget) continue;
           const useTarget = discoveredTargets(world, state).find(({ kind, id }) =>
             kind === step.useTarget!.kind && id === step.useTarget!.id);
           if (!useTarget) continue;

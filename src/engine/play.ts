@@ -1,6 +1,6 @@
 import type { AdventureWorld, Conditions, Effect, Exit, PuzzleStep } from '../adventure-world';
 import type { Prose } from '../content/format';
-import { useStepOptions } from '../use-rules';
+import { itemsForUse, useStepOptions } from '../use-rules';
 import { validateWorld } from '../winnability';
 import { commandHelp, normaliseName, parseCommand } from './commands';
 import type { CommandAction, CommandTarget, Direction } from './commands';
@@ -1259,20 +1259,79 @@ function use(
   const step = (target?.kind === 'exit' ? options.byExit.get(target.id)?.get(id) : undefined)
     ?? options.byItem.get(id);
   if (!step) {
-    const requiredTargetStep = actionsReadyHere(world, progress).find((entry) =>
-      entry.useTarget && entry.conditions.itemsHeld?.includes(id));
-    if (requiredTargetStep?.useTarget) {
-      const requiredTarget = stateNameOf(
-        world, progress, requiredTargetStep.useTarget.kind, requiredTargetStep.useTarget.id,
-      );
-      return {
-        done: false,
-        message: `Use ${stateThe(world, progress, 'item', id)} on ${
-          withThe(requiredTarget, Boolean(world.names))
-        }.`,
-      };
+    const possible = world.solution.steps.filter((entry) =>
+      entry.placeId === progress.placeId
+      && !progress.stepsDone.has(entry.id)
+      && !isDecision(entry)
+      && (itemsForUse(entry).includes(id)
+        || (target?.kind === 'item' && entry.conditions.itemsHeld?.includes(target.id))
+        || (target && entry.useTarget?.kind === target.kind
+          && entry.useTarget.id === target.id)));
+    const targetItemId = target?.kind === 'item' ? target.id : undefined;
+    const incomplete = possible.find((entry) =>
+      (target === undefined
+        ? itemsForUse(entry).includes(id)
+        : entry.useTarget?.kind === target.kind
+          && entry.useTarget.id === target.id)
+      && (entry.conditions.itemsHeld ?? []).some((itemId) =>
+        !progress.itemsHeld.has(itemId)))
+      ?? possible.find((entry) => targetItemId
+        && entry.conditions.itemsHeld?.includes(id)
+        && entry.conditions.itemsHeld?.includes(targetItemId))
+      ?? possible.find((entry) => itemsForUse(entry).includes(id))
+      ?? possible[0];
+    if (incomplete) {
+      const missingItem = incomplete.conditions.itemsHeld
+        ?.find((itemId) => !progress.itemsHeld.has(itemId));
+      if (missingItem) {
+        const itemPlaceId = world.items.find(({ id }) => id === missingItem)?.placeId;
+        if (itemPlaceId === undefined || !progress.placesVisited.has(itemPlaceId)) {
+          return {
+            done: false,
+            message: 'That is not ready to use yet. Look for what it needs first.',
+          };
+        }
+        return {
+          done: false,
+          message: `Take ${stateThe(world, progress, 'item', missingItem)} first.`,
+        };
+      }
+      const missingStep = incomplete.conditions.stepsDone
+        ?.find((stepId) => !progress.stepsDone.has(stepId));
+      if (missingStep) {
+        const itemId = itemsForUse(incomplete)[0] ?? id;
+        return {
+          done: false,
+          message: `${capitalise(stateThe(world, progress, 'item', itemId))
+          } is not ready to use yet. Finish preparing it first.`,
+        };
+      }
+      if (incomplete.useTarget) {
+        const itemId = itemsForUse(incomplete)[0] ?? id;
+        const itemPlaceId = world.items.find(({ id }) => id === itemId)?.placeId;
+        if (!progress.itemsHeld.has(itemId)
+          && itemPlaceId !== undefined
+          && !progress.placesVisited.has(itemPlaceId)) {
+          return {
+            done: false,
+            message: 'Those items do not fit together.',
+          };
+        }
+        const requiredTarget = stateNameOf(
+          world, progress, incomplete.useTarget.kind, incomplete.useTarget.id,
+        );
+        return {
+          done: false,
+          message: `Use ${stateThe(world, progress, 'item', itemId)} on ${
+            withThe(requiredTarget, Boolean(world.names))
+          }.`,
+        };
+      }
     }
-    return { done: false, message: 'Nothing happens.' };
+    return {
+      done: false,
+      message: target?.kind === 'item' ? 'Those items do not fit together.' : 'Nothing happens.',
+    };
   }
   const targets = stateTargets(world, progress);
   const onTarget = !target ? ''
@@ -1464,6 +1523,29 @@ function choiceHasWinningContinuation(
 }
 
 function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): string {
+  const nextItemStep = nextHintStep(world, progress);
+  const readyItemStep = nextItemStep
+    ? actionsReadyHere(world, progress).find(({ id }) => id === nextItemStep.id)
+    : undefined;
+  const readyItemId = readyItemStep
+    ? itemsForUse(readyItemStep).find((id) => progress.itemsHeld.has(id))
+    : undefined;
+  if (readyItemStep?.useTarget && readyItemId) {
+    const target = stateNameOf(
+      world, progress, readyItemStep.useTarget.kind, readyItemStep.useTarget.id,
+    );
+    return `Try using ${stateThe(world, progress, 'item', readyItemId)} `
+      + `on ${withThe(target, Boolean(world.names))}.`;
+  }
+  if (nextItemStep?.useItemId
+    && (nextItemStep.conditions.itemsHeld ?? []).some((id) =>
+      !progress.itemsHeld.has(id))) {
+    const evidencePlaceId = hintEvidencePlace(world, progress, nextItemStep);
+    if (evidencePlaceId) {
+      const next = nextPlaceTowards(world, progress, evidencePlaceId);
+      if (next) return `Try going to ${stateThe(world, progress, 'place', next)}.`;
+    }
+  }
   const choices = choicesHere(world, progress);
   if (choices.length) {
     const winningChoice = choices.find((choice) =>
@@ -1489,7 +1571,7 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
       return `Look around and think about what you could do next.${canUndo ? ' You can also try undo.' : ''}`;
     }
   }
-  const nextStep = nextHintStep(world, progress);
+  const nextStep = nextItemStep;
   const neededClues = new Set((nextStep?.conditions.cluesRevealed ?? [])
     .filter((id) => !progress.cluesRevealed.has(id)));
   const readableItem = inWorldOrder(world.items, new Set([
@@ -1527,8 +1609,9 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
   if (ready.length) {
     const readyStep = ready.find((step) =>
       (step.conditions.itemsHeld ?? []).some((id) => progress.itemsHeld.has(id)));
-    const itemId = (readyStep?.conditions.itemsHeld ?? [])
-      .find((id) => progress.itemsHeld.has(id));
+    const itemId = readyStep
+      ? itemsForUse(readyStep).find((id) => progress.itemsHeld.has(id))
+      : undefined;
     if (itemId) {
       const name = stateNameOf(world, progress, 'item', itemId);
       const clueId = (readyStep?.conditions.cluesRevealed ?? [])
@@ -1584,14 +1667,40 @@ function storyFactProved(
 // Case facts are ordered, while ordinary worlds may list dependent steps out of order.
 function nextHintStep(
   world: PlayWorld, progress: Progress,
-): Pick<PuzzleStep, 'conditions' | 'placeId'> | undefined {
+): Pick<PuzzleStep, 'conditions' | 'id' | 'placeId' | 'useItemId'> | undefined {
+  const engagedItemStep = world.solution.steps.find((step) =>
+    step.useItemId !== undefined
+    && !progress.stepsDone.has(step.id)
+    && progress.itemsHeld.has(step.useItemId)
+    && (
+      !step.conditions.stepsDone?.length
+      || (step.conditions.itemsHeld ?? []).every((id) => progress.itemsHeld.has(id))
+    ));
+  if (engagedItemStep) {
+    const dependency = engagedItemStep.conditions.stepsDone
+      ?.map((id) => world.solution.steps.find((step) => step.id === id))
+      .find((step) => step && !progress.stepsDone.has(step.id));
+    return dependency ?? engagedItemStep;
+  }
   const fact = world.storyFacts?.find((entry) =>
     !storyFactProved(entry, progress.stepsDone));
   if (fact) {
     const proofSteps = world.solution.steps.filter(({ id }) =>
       [fact.sourceStepId, ...fact.alternateStepIds ?? []].includes(id));
     const ready = proofSteps.find((step) => meets(world, progress, step.conditions));
-    if (ready) return ready;
+    const engaged = proofSteps.find((step) =>
+      step.id !== fact.sourceStepId
+      && (
+        (step.useItemId !== undefined && progress.itemsHeld.has(step.useItemId))
+        || step.conditions.stepsDone?.some((id) => progress.stepsDone.has(id))
+      ));
+    const selected = engaged ?? ready;
+    if (selected) {
+      const dependency = selected.conditions.stepsDone
+        ?.map((id) => world.solution.steps.find((step) => step.id === id))
+        .find((step) => step && !progress.stepsDone.has(step.id));
+      return dependency ?? selected;
+    }
     const primary = proofSteps.find(({ id }) => id === fact.sourceStepId);
     if (primary) return primary;
   }
@@ -1703,8 +1812,11 @@ function hintTarget(world: PlayWorld, progress: Progress): string {
   }
   const carriedItem = [...progress.itemsHeld].find((id) => missingItems.has(id)
     || (step?.conditions.itemsHeld ?? []).includes(id));
-  if (carriedItem) {
-    return `${capitalise(stateThe(world, progress, 'item', carriedItem))} is already in your inventory; it may help establish ${subject}.`;
+  const usefulCarriedItem = step && itemsForUse(step)[0] && progress.itemsHeld.has(itemsForUse(step)[0])
+    ? itemsForUse(step)[0]
+    : carriedItem;
+  if (usefulCarriedItem) {
+    return `${capitalise(stateThe(world, progress, 'item', usefulCarriedItem))} is already in your inventory; it may help establish ${subject}.`;
   }
   const usefulClue = [...progress.cluesRevealed].find((id) =>
     (step?.conditions.cluesRevealed ?? []).includes(id));
@@ -2037,7 +2149,7 @@ export function playCommand(
     const action = result.action;
     const requiredTargets = actionsReadyHere(world, progress)
       .filter((step) =>
-        step.conditions.itemsHeld?.includes(action.itemId)
+        itemsForUse(step).includes(action.itemId)
         && step.useTarget !== undefined);
     const uniqueTargets = [...new Map(requiredTargets.flatMap((step) =>
       step.useTarget
@@ -2064,9 +2176,11 @@ export function playCommand(
       ? actionsReadyHere(world, progress).find((entry) =>
         entry.useTarget?.kind === target.kind
           && entry.useTarget.id === target.id
-          && (entry.conditions.itemsHeld ?? []).some((id) => progress.itemsHeld.has(id)))
+          && itemsForUse(entry).some((id) => progress.itemsHeld.has(id)))
       : undefined;
-    const itemId = step?.conditions.itemsHeld?.find((id) => progress.itemsHeld.has(id));
+    const itemId = step
+      ? itemsForUse(step).find((id) => progress.itemsHeld.has(id))
+      : undefined;
     if (itemId && target) {
       const item = discoveredTargets(responseWorld, state).find((entry) =>
         entry.kind === 'item' && entry.id === itemId);

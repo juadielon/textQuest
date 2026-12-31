@@ -22,9 +22,11 @@ authored and deterministic.
    `ask Mabel about the teapot`, `compare X with Y`, `return X to a stand`,
    `ring X`, `show or present X to a Character`, and `use X with Y` use the same
    deterministic game rules. Use `return to X` or `go back to X` to revisit a
-   discovered Place. Discovered Characters accept a unique first name, their
-   full name or an authored alias. `check`, `grab`, `speak` and `travel` are
-   also accepted. A single-character
+   discovered Place. Carried equipment can be prepared by naming the two
+   discovered items in a natural command such as `load X into Y`. The prepared
+   item can then be used on its intended target. Discovered Characters accept
+   a unique first name, their full name or an authored alias. `check`, `grab`,
+   `speak` and `travel` are also accepted. A single-character
    typo in a name of at least four letters, digits or spaces can match one
    discovered target; if several match, the game asks which one you mean.
    Type `talk` to speak to the only Character present, or `talk to` followed by

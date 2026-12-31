@@ -311,6 +311,49 @@ describe('the private story play screen', () => {
       .toContain('I found the altered rights account');
   });
 
+  it('renders and autosaves the carried-item preparation chain', () => {
+    const onCommand = vi.fn();
+    const commands = [
+      'take Evidence notebook',
+      'go Control room',
+      'go Staff room',
+      'take Carbon paper',
+      'go Control room',
+    ];
+    const target = render({ commands, onCommand });
+
+    type(target, 'load Evidence notebook into Carbon paper');
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('Use the carbon paper on the evidence notebook');
+    expect(target.querySelector<HTMLInputElement>('#play-command')?.value)
+      .toBe('load Evidence notebook into Carbon paper');
+    expect(onCommand).not.toHaveBeenCalled();
+
+    type(target, 'load Carbon paper into Evidence notebook');
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('The notebook is ready to make a rubbing');
+
+    type(target, 'use Evidence notebook on Embossed source plate');
+    const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
+    expect(response).toContain('reel 7 as PLAYBACK for 21:20');
+    expect(response).toContain('The final speech was a recording');
+    expect(onCommand).toHaveBeenLastCalledWith([
+      ...commands,
+      'load Carbon paper into Evidence notebook',
+      'use Evidence notebook on Embossed source plate',
+    ]);
+
+    const replayed = render({
+      commands: [
+        ...commands,
+        'load Carbon paper into Evidence notebook',
+        'use Evidence notebook on Embossed source plate',
+      ],
+    });
+    expect(replayed.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('Maintenance source tag');
+  });
+
   it('reads the Duty log directly without repeating its discovery summary', () => {
     const target = render();
 
