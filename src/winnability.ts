@@ -119,6 +119,12 @@ export function validateWorld(world: AdventureWorld): void {
   for (const step of world.solution.steps) {
     requireId(places, step.placeId, 'place');
     checkConditions(step.conditions);
+    if (step.useItemId !== undefined
+      && !step.conditions.itemsHeld?.includes(step.useItemId)) {
+      throw new RangeError(
+        `The use item for "${step.id}" must be one of the carried item conditions.`,
+      );
+    }
     if (step.irreversible !== undefined && step.irreversible !== true) {
       throw new RangeError(`The step "${step.id}" has an invalid irreversible flag.`);
     }
@@ -169,9 +175,28 @@ function canTakeStep(
   const oneOfCompleted = (world.solution.goal.conditions.oneOfStepsDone ?? [])
     .some((group) => group.includes(step.id)
       && group.some((id) => id !== step.id && state.stepsDone.has(id)));
+  const targetPresent = step.useTarget === undefined
+    || step.useTarget.kind === 'item'
+      && (
+        state.itemsHeld.has(step.useTarget.id)
+        || world.items.some(({ id, placeId }) =>
+          id === step.useTarget!.id
+          && placeId === state.placeId
+          && !state.itemsHeld.has(id))
+      )
+    || step.useTarget.kind === 'exit'
+      && world.exits.some(({ id, fromPlaceId }) =>
+        id === step.useTarget!.id && fromPlaceId === state.placeId)
+    || step.useTarget.kind === 'place'
+      && step.useTarget.id === state.placeId
+    || step.useTarget.kind === 'clue'
+      && state.cluesRevealed.has(step.useTarget.id)
+    || step.useTarget.kind === 'object'
+    || step.useTarget.kind === 'person';
   return !state.stepsDone.has(step.id) && meetsConditions(world, state, step.conditions)
     && (step.choiceId === undefined || !closedChoices.has(step.choiceId))
-    && !oneOfCompleted;
+    && !oneOfCompleted
+    && targetPresent;
 }
 
 // Returns the ending the step leads to, if any.
@@ -330,7 +355,7 @@ function stateKey(
   relevantClueIds: ReadonlySet<string>,
   relevantItemIds: ReadonlySet<string>,
   relevantPlaceIds: ReadonlySet<string>,
-  canonicalProofStepIds: ReadonlyMap<string, string>,
+  searchStepIds: ReadonlySet<string>,
   presentationChoiceIds: ReadonlyMap<string, string>,
   requiredPresentationChoiceIds: ReadonlySet<string>,
 ): string {
@@ -340,12 +365,13 @@ function stateKey(
     [...state.placesVisited].filter((id) => relevantPlaceIds.has(id)).sort(),
     [...state.stepsDone]
       .flatMap((id) => {
+        if (!searchStepIds.has(id)) return [];
         const presentationId = presentationChoiceIds.get(id);
         if (presentationId) {
           return requiredPresentationChoiceIds.has(presentationId)
             ? [presentationId] : [];
         }
-        return [canonicalProofStepIds.get(id) ?? id];
+        return [id];
       }).sort(),
     [...state.cluesRevealed].filter((id) => relevantClueIds.has(id)).sort(),
     [...state.unlockedExits].sort(),
@@ -474,7 +500,28 @@ export function checkWinnability(
     ...world.solution.steps.flatMap(({ conditions }) => conditions.placesVisited ?? []),
     ...additionalConditions.flatMap((conditions) => conditions.placesVisited ?? []),
   ]);
-  const searchStepIds = new Map<string, string>();
+  const referencedStepIds = new Set([
+    ...(world.solution.goal.conditions.stepsDone ?? []),
+    ...(world.solution.goal.conditions.oneOfStepsDone ?? []).flat(),
+    ...world.solution.steps.filter(({ choiceId }) =>
+      choiceId !== undefined).map(({ id }) => id),
+    ...additionalConditions.flatMap((conditions) => [
+      ...conditions.stepsDone ?? [],
+      ...conditions.oneOfStepsDone?.flat() ?? [],
+    ]),
+  ]);
+  for (const id of referencedStepIds) {
+    const step = world.solution.steps.find((entry) => entry.id === id);
+    for (const dependency of [
+      ...step?.conditions.stepsDone ?? [],
+      ...step?.conditions.oneOfStepsDone?.flat() ?? [],
+    ]) {
+      referencedStepIds.add(dependency);
+    }
+  }
+  const searchStepIds = new Set(
+    [...referencedStepIds],
+  );
   queued.add(stateKey(
     world.startPlaceId,
     queue[0],
@@ -494,6 +541,17 @@ export function checkWinnability(
   // Item uses are never decisions, so they have no choice to close.
   const itemUses = world.solution.steps.filter((step) =>
     !isChoice.has(step) && (step.conditions.itemsHeld ?? []).length > 0);
+  const localOptionalUses = itemUses.filter((step) =>
+    !searchStepIds.has(step.id)
+    && step.effects.length > 0
+    && step.effects.every((effect) =>
+      effect.kind === 'reveal-clue' && !relevantClueIds.has(effect.clueId)));
+  // Model explicit no-effect use actions in the clone, so their targets and
+  // dependent optional Steps remain part of reachability without multiplying goal states.
+  const explicitOptionalUses = itemUses.filter((step) =>
+    !searchStepIds.has(step.id) && step.effects.length === 0);
+  const localOptionalActions = [...explicitOptionalUses, ...localOptionalUses];
+  const searchItemUses = itemUses.filter((step) => !localOptionalActions.includes(step));
   const automatic = automaticStepsByPlace(world);
   const arrivalClues = new Map<string, string[]>();
   const directClues = new Map<string, string[]>();
@@ -585,6 +643,15 @@ export function checkWinnability(
       for (const id of directRecords) read.cluesRevealed.add(id);
       if (!enqueue(read, key)) return tooLarge;
     }
+    const optionalProgress = copyState(state, state.placeId);
+    for (let step = localOptionalActions.find((entry) =>
+      canTakeStep(world, optionalProgress, entry)
+      && entry.placeId === optionalProgress.placeId); step; step = localOptionalActions.find((entry) =>
+      canTakeStep(world, optionalProgress, entry)
+      && entry.placeId === optionalProgress.placeId)) {
+      completeStep(optionalProgress, step);
+      reachableSteps.add(step.id);
+    }
     for (const item of readableItems) {
       if (item.carryable !== false && !state.itemsHeld.has(item.id)) continue;
       if (item.carryable === false && item.placeId !== state.placeId) continue;
@@ -602,14 +669,14 @@ export function checkWinnability(
       if (choiceId !== undefined) closedChoices.add(choiceId);
     }
     let candidates = decisions;
-    const readyUses = itemUses.filter((step) => step.placeId === state.placeId
+    const readyUses = searchItemUses.filter((step) => step.placeId === state.placeId
       && canTakeStep(world, state, step));
     const uses = useStepOptions(readyUses);
     const selected = new Set(uses.byItem.values());
     for (const exit of links.outgoing.get(state.placeId)!) {
       for (const step of uses.byExit.get(exit.id)?.values() ?? []) selected.add(step);
     }
-    candidates = [...decisions, ...itemUses.filter((step) => selected.has(step))];
+    candidates = [...decisions, ...searchItemUses.filter((step) => selected.has(step))];
     for (const step of candidates) {
       if (!inArea.has(step.placeId) || !canTakeStep(world, state, step, closedChoices)) continue;
       if (statesCreated >= stateLimit) {

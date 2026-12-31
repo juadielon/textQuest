@@ -382,6 +382,140 @@ describe('the private crime mystery', () => {
     }
   });
 
+  it('prepares a carried notebook, uses it for a source clue and replays the chain', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+      storyFacts: privateCrimeMystery.proof.facts,
+    };
+    const commands = [
+      'take Evidence notebook',
+      'go Control room',
+      'go Staff room',
+      'take Carbon paper',
+      'go Control room',
+    ];
+    const carrying = replayCommands(world, commands);
+    const missingNotebookState = replayCommands(world, [
+      'go Control room',
+      'go Staff room',
+      'take Carbon paper',
+      'go Control room',
+    ]);
+    const incomplete = playCommand(world, missingNotebookState, 'use Carbon paper');
+    const wrongPreparationTarget = playCommand(
+      world,
+      carrying,
+      'load Evidence notebook into Carbon paper',
+    );
+
+    expect(incomplete.state).toBe(missingNotebookState);
+    expect(incomplete.message).toContain('Take the evidence notebook');
+    expect(wrongPreparationTarget.state).toBe(carrying);
+    expect(wrongPreparationTarget.message)
+      .toContain('Use the carbon paper on the evidence notebook');
+
+    const onlyNotebook = replayCommands(world, [
+      'take Evidence notebook',
+      'go Control room',
+    ]);
+    const missingPreparationItem = playCommand(
+      world,
+      onlyNotebook,
+      'use Evidence notebook on Embossed source plate',
+    );
+    expect(missingPreparationItem.state).toBe(onlyNotebook);
+    expect(missingPreparationItem.message).not.toContain('Carbon paper');
+    expect(missingPreparationItem.message).toBe(
+      'That is not ready to use yet. Look for what it needs first.',
+    );
+
+    const unprepared = playCommand(
+      world,
+      carrying,
+      'use Evidence notebook on Embossed source plate',
+    );
+    expect(unprepared.state).toBe(carrying);
+    expect(unprepared.message).toContain('Finish preparing it first');
+
+    const prepared = playCommand(
+      world,
+      carrying,
+      'load Carbon paper into Evidence notebook',
+    );
+    expect(prepared.state.stepsDone).toContain('prepare-source-rubbing');
+    expect(prepared.state.turns).toBe(carrying.turns + 1);
+
+    const wrongFinalItem = playCommand(
+      world,
+      prepared.state,
+      'use Carbon paper on Embossed source plate',
+    );
+    expect(wrongFinalItem.state).toBe(prepared.state);
+    expect(wrongFinalItem.message)
+      .toContain('Use the evidence notebook on the embossed source plate');
+
+    const revealed = playCommand(
+      world,
+      prepared.state,
+      'use Evidence notebook on Embossed source plate',
+    );
+    expect(revealed.state.stepsDone).toContain('trace-playback-source');
+    expect(revealed.state.cluesRevealed).toContain('maintenance-source-record');
+    expect(revealed.message).toContain('Maintenance source tag');
+
+    const replayed = replayCommands(world, [
+      ...commands,
+      'load Carbon paper into Evidence notebook',
+      'use Evidence notebook on Embossed source plate',
+    ]);
+    expect(replayed).toEqual(revealed.state);
+    expect(replayCommands(world, [
+      ...commands,
+      'load Carbon paper into Evidence notebook',
+      'use Evidence notebook on Embossed source plate',
+      'undo',
+    ])).toEqual(prepared.state);
+  });
+
+  it('hints at the missing notebook preparation without changing progress', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+      storyFacts: privateCrimeMystery.proof.facts,
+    };
+    const carrying = replayCommands(world, [
+      'take Evidence notebook',
+      'go Control room',
+      'go Staff room',
+      'take Carbon paper',
+      'go Control room',
+    ]);
+    const first = playCommand(world, carrying, 'hint');
+    const second = playCommand(world, first.state, 'hint');
+    const final = playCommand(world, second.state, 'hint');
+
+    expect(first.state.turns).toBe(carrying.turns);
+    expect(second.message).toContain('carbon paper');
+    expect(final.message).toBe(
+      'Try using the carbon paper on the evidence notebook.',
+    );
+    expect(final.state.stepsDone).toEqual(carrying.stepsDone);
+
+    const missingNotebook = replayCommands(world, [
+      'go Control room',
+      'go Staff room',
+      'take Carbon paper',
+      'go Control room',
+    ]);
+    const missingFirst = playCommand(world, missingNotebook, 'hint');
+    const missingSecond = playCommand(world, missingFirst.state, 'hint');
+    const missingFinal = playCommand(world, missingSecond.state, 'hint');
+    expect(missingFirst.message).toContain('a useful item to carry');
+    expect(missingSecond.message).toMatch(/receiving room/i);
+    expect(missingFinal.message).toBe('Try going to the receiving room.');
+  });
+
   it('makes every visible take suggestion executable', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
@@ -984,6 +1118,13 @@ describe('the private crime mystery', () => {
 
   it('has a complete, reachable and causally proved Adventure', () => {
     expect(() => validateAuthoredAdventure(privateCrimeMystery)).not.toThrow();
+    const result = checkWinnability(privateCrimeMystery.world);
+    expect(result).toMatchObject({ winnable: true });
+    expect(result).not.toHaveProperty('tooLarge');
+    if (!('tooLarge' in result)) {
+      expect(result.unreachableStepIds).not.toContain('prepare-source-rubbing');
+      expect(result.unreachableStepIds).not.toContain('trace-playback-source');
+    }
   }, 20_000);
 
   it('gives every critical deduction a reachable corroborating evidence route', () => {

@@ -68,4 +68,31 @@ describe('the private story boundary', () => {
       storyId: 'story-unsupported',
     })).toThrow(/private story ID|damaged/);
   });
+
+  it('replays a same-version carried-item chain from a save', () => {
+    const commands = [
+      'take Evidence notebook',
+      'go Control room',
+      'go Staff room',
+      'take Carbon paper',
+      'go Control room',
+      'load Carbon paper into Evidence notebook',
+      'use Evidence notebook on Embossed source plate',
+    ];
+    const save = createSave(
+      'Source rubbing',
+      privateCrimeMystery.id,
+      commands,
+      new Date('2026-12-31T00:00:00.000Z'),
+    );
+    const restored = importSaveFile(exportSaveFile(save));
+    const target = document.createElement('main');
+    document.body.append(target);
+
+    expect(renderPlayScreen(target, privateCrimeMystery, {
+      commands: restored.commands,
+    })).toBe(true);
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('Maintenance source tag');
+  });
 });

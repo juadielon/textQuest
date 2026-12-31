@@ -35,7 +35,7 @@ const pack = {
     {
       id: 'control-room',
       name: 'Control room',
-      description: ['The silent console is lit by one amber lamp. A fixed Transmission log rests under the source meter, and a magnetic tape turns with no one behind the microphone. Nia Bell stands beside the console. Open doors lead to the Receiving room and Staff room.'],
+      description: ['The silent console is lit by one amber lamp. A fixed Transmission log rests under the source meter, while a magnetic tape turns with no one behind the microphone. An Embossed source plate is fixed behind the wiring. Nia Bell stands beside the console. Open doors lead to the Receiving room and Staff room.'],
       descriptionVariants: [{
         conditions: { cluesRevealed: ['playback-marker'] },
         text: ['The console is now still, but the source meter shows that the final message was played from a recording.'],
@@ -46,6 +46,11 @@ const pack = {
         aliases: ['clock'],
         description: 'The clock above the meters stopped at 21:11. The transmission log continued for another nine minutes.',
         revealClueId: 'console-clock-record',
+      }, {
+        id: 'embossed-source-plate',
+        name: 'Embossed source plate',
+        aliases: ['source plate', 'console plate'],
+        description: 'The raised letters on the plate are almost invisible in the dust behind the wiring.',
       }],
     },
     {
@@ -81,7 +86,7 @@ const pack = {
     {
       id: 'staff-room',
       name: 'Staff room',
-      description: ['Cold mugs and a half-packed bag occupy the table. A green work coat hangs beside the door, with its coat label turned towards the light. ', 'A service-key hook is empty, but its numbered issue tag remains clipped nearby. ', 'A locker photograph and small laundry fibre envelope sit on the table. Edie Moss dries her work shoes beside the heater. Doors lead to the Control room and Transmitter walk.'],
+      description: ['Cold mugs and a half-packed bag occupy the table. A sheet of Carbon paper sits beside the maintenance supplies. A green work coat hangs beside the door, with its coat label turned towards the light. ', 'A service-key hook is empty, but its numbered issue tag remains clipped nearby. ', 'A locker photograph and small laundry fibre envelope sit on the table. Edie Moss dries her work shoes beside the heater. Doors lead to the Control room and Transmitter walk.'],
       details: [{
         id: 'green-coat',
         name: 'Green work coat',
@@ -342,6 +347,12 @@ const pack = {
   ],
   items: [
     {
+      id: 'carbon-paper', placeId: 'staff-room', name: 'Carbon paper',
+      aliases: ['carbon', 'carbon sheet'],
+      description: ['A clean sheet kept with the station’s repair and inspection supplies.'],
+      reading: ['The paper could lift a copy from a dusty embossed plate when held in a notebook.'],
+    },
+    {
       id: 'transmission-log', placeId: 'control-room', name: 'Transmission log',
       description: ['A fixed transmission ledger with a console printout and rebroadcast slip attached behind the latest page.'],
       reading: ['21:20:00 — Final bulletin. Source: reel 7. Mode: playback. Operator: Nia Bell.'],
@@ -378,6 +389,12 @@ const pack = {
     },
   ],
   clues: [
+    {
+      id: 'maintenance-source-record',
+      name: 'Maintenance source tag',
+      text: ['The rubbed console tag shows reel 7 was routed as playback at 21:20.'],
+      discoveryText: ['The carbon rubbing marks reel 7 as PLAYBACK for 21:20. The final speech was a recording, not a live broadcast.'],
+    },
     { id: 'playback-marker', name: 'Playback source', text: ['The “live” final speech came from an earlier recording.'], discoveryText: ['The console log marks the final speech as playback, not live.'] },
     { id: 'time-before-broadcast', name: 'The lost minutes', text: ['Elias was gone before the final speech went to air.'], discoveryText: ['His watch stopped nine minutes before the broadcast record claims he was speaking live.'] },
     { id: 'forged-payments', name: 'The altered accounts', text: ['The station’s payment trail had been changed to hide diverted rights money.'], discoveryText: ['The amended sheet and the original show where the money was redirected.'] },
@@ -412,6 +429,8 @@ const pack = {
     { id: 'solicitor-letter-record', placeId: 'tape-archive', name: 'Solicitor’s letter', text: ['A. Vale, solicitor, 18 November: “Elias Rook will attend at 22:00 with form RP-18 and tape 7. He intends to name Nia Bell and describe the $4,200 diversion.”'] },
   ],
   puzzles: [
+    { id: 'prepare-source-rubbing', placeId: 'control-room', family: 'use-item', prompt: ['Place the carbon paper in the Evidence notebook.'], completion: ['The notebook is ready to make a rubbing from the source plate.'] },
+    { id: 'trace-playback-source', placeId: 'control-room', family: 'use-item', prompt: ['Use the prepared notebook on the embossed source plate.'], completion: ['The notebook lifts a maintenance source tag from behind the wiring.'] },
     { id: 'check-playback', placeId: 'control-room', family: 'read-clue', prompt: ['Check the transmission log.'], completion: ['The source column tells a different story from the voice on air.'] },
     { id: 'confirm-timeline', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the stopped watch with the transmission record.'], completion: ['The two records leave a gap no live explanation can fill.'], comparison: ['The watch stopped at 21:11:36; the final playback is logged at 21:20:00. The eight-minute 24-second difference contradicts a live 21:20 voice.'] },
     { id: 'prove-forgery', placeId: 'station-office', family: 'compare-clues', prompt: ['Compare the amended accounts with the original.'], completion: ['The copied approval does not match the payment that changed.'], comparison: ['The original approval names Station Broadcast Trust and account TBT-8841, while the amended sheet replaces the payee with account 4B-17. Both records refer to $4,200. The pasted approval hides a changed destination.'] },
@@ -445,6 +464,8 @@ const pack = {
       'You came to audit missing station funds. Now you must find out what happened and why the evidence does not fit.',
     ],
     dependencies: {
+      'prepare-source-rubbing': [],
+      'trace-playback-source': ['prepare-source-rubbing'],
       'check-playback': [],
       'confirm-timeline': ['check-playback'],
       'prove-forgery': [],
@@ -531,6 +552,25 @@ const pack = {
   ],
   solution: {
     steps: [
+      {
+        id: 'prepare-source-rubbing',
+        placeId: 'control-room',
+        conditions: { itemsHeld: ['carbon-paper', 'evidence-notebook'] },
+        effects: [],
+        useItemId: 'carbon-paper',
+        useTarget: { kind: 'item', id: 'evidence-notebook' },
+      },
+      {
+        id: 'trace-playback-source',
+        placeId: 'control-room',
+        conditions: {
+          itemsHeld: ['carbon-paper', 'evidence-notebook'],
+          stepsDone: ['prepare-source-rubbing'],
+        },
+        effects: [{ kind: 'reveal-clue', clueId: 'maintenance-source-record' }],
+        useItemId: 'evidence-notebook',
+        useTarget: { kind: 'object', id: 'embossed-source-plate' },
+      },
       { id: 'check-playback', placeId: 'control-room', conditions: { cluesRevealed: ['console-printout-record', 'rebroadcast-slip-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'playback-marker' }] },
       { id: 'confirm-timeline', placeId: 'control-room', conditions: { cluesRevealed: ['broken-watch-record', 'console-printout-record'], stepsDone: ['check-playback'] }, effects: [{ kind: 'reveal-clue', clueId: 'time-before-broadcast' }] },
       { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet'], cluesRevealed: ['original-approval-record'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }] },
@@ -649,7 +689,10 @@ const facts = [
     claim: 'The final speech was a recording, not a live broadcast.',
     sourceStepId: 'check-playback',
     alternateStepIds: ['confirm-console'],
-    entityRefs: [{ kind: 'item', id: 'transmission-log' }, { kind: 'clue', id: 'console-printout-record' }],
+    entityRefs: [
+      { kind: 'item', id: 'transmission-log' },
+      { kind: 'clue', id: 'console-printout-record' },
+    ],
   },
   {
     id: 'death-preceded-broadcast',
