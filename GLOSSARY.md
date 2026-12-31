@@ -66,6 +66,11 @@ _Avoid_: Side quest, optional puzzle
 A named person in an **Adventure** who can be examined or spoken to.
 _Avoid_: NPC, persona
 
+**Suspect**:
+A **Character** the player can blame for the central crime. A suspect can be
+innocent even when one **Clue** seems to point towards them.
+_Avoid_: Possible culprit
+
 **Conversation**:
 Player interaction with a **Character**, using the person's discovered name or
 an authored alias.
@@ -74,11 +79,27 @@ an authored alias.
 Evidence discovered through an action or a puzzle effect.
 _Avoid_: Hint, information
 
+**Item chain**:
+A sequence in which items are combined or used with a target to reveal a
+**Clue**, open a route or establish a **Story fact**.
+_Avoid_: Fetch quest, crafting recipe
+
 **Evidence route**:
 One in-game sequence of actions and testimony that supports a Story fact. A
 critical Story fact can have more than one **Evidence route** without making
 the fact itself optional.
 _Avoid_: Alternate solution
+
+**Required proof**:
+The complete set of **Story facts** needed for a successful conclusion. Finding
+an optional discovery does not count towards this set.
+_Avoid_: All evidence
+
+**Accusation**:
+The player's final choice of a **Suspect** after reaching the conclusion. It
+succeeds only when it selects the responsible **Character** and the player has
+the **Required proof**.
+_Avoid_: Conclusion, blame
 
 **Hint**:
 Optional player-requested help based on the player's discovered state. It must
