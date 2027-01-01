@@ -36,6 +36,12 @@ describe('the Accusation play screen', () => {
       .toBe(false);
     expect(targetScreen.querySelector('.play-ending-headline')?.textContent)
       .toBe(headline);
+    const article = targetScreen.querySelector('.play-ending-newspaper')!;
+    expect(article.tagName).toBe('ARTICLE');
+    expect(article.querySelector('.play-ending-header')).not.toBeNull();
+    expect(article.querySelector('.play-ending-byline')?.textContent).toMatch(/^By /);
+    expect(article.querySelectorAll('.play-ending-section').length)
+      .toBeGreaterThan(0);
     expect(targetScreen.querySelector('.play-restore-recovery'))
       .not.toBeNull();
     expect(targetScreen.querySelectorAll('.play-ending-subhead')).not.toHaveLength(0);
@@ -51,6 +57,10 @@ describe('the Accusation play screen', () => {
 
     expect(target.querySelector('.play-ending-headline')?.textContent)
       .toBe('PRODUCER’S CASE RETURNED FOR PROOF');
+    expect(target.querySelector('article.play-ending-newspaper')).not.toBeNull();
+    expect(target.querySelectorAll('.play-ending-section').length).toBe(3);
+    expect(target.querySelector('.play-ending-byline')?.textContent)
+      .toBe('By its court stenographer');
     expect(article).toContain('did not contain every required proof');
     for (const name of ['Ivo Hart', 'Mara Fen', 'Owen Reed', 'Edie Moss']) {
       expect(article).not.toContain(name);

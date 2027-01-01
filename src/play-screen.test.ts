@@ -844,14 +844,34 @@ describe('the private story play screen', () => {
       .toContain('the torn fibre and the matching coat record');
     expect(target.querySelector('.play-authored-ending')?.textContent)
       .not.toContain('torn some evidence');
-    const article = target.querySelector('.play-authored-ending')!;
-    expect(article.children.length).toBeGreaterThan(5);
-    expect(article.querySelector('.play-ending-publication')?.textContent)
+    const article = target.querySelector('.play-ending-newspaper')!;
+    expect(article.tagName).toBe('ARTICLE');
+    expect(article.parentElement?.classList.contains('play-authored-ending'))
+      .toBe(true);
+    const header = article.querySelector('.play-ending-header')!;
+    const body = article.querySelector('.play-ending-body')!;
+    expect(header.tagName).toBe('HEADER');
+    expect(header.querySelector('.play-ending-masthead')?.textContent)
       .toBe('THE NORTH COAST CHRONICLE');
-    expect(article.querySelector('.play-ending-headline')?.textContent)
+    expect(header.querySelector('.play-ending-publication')?.textContent)
+      .toBe('THE NORTH COAST CHRONICLE');
+    expect(header.querySelector('.play-ending-headline')?.textContent)
       .toBe('DETECTIVE BREAKS LAST BROADCAST CASE');
-    expect(article.querySelector('.play-ending-headline')?.tagName).toBe('H3');
-    expect([...article.querySelectorAll('.play-ending-subhead')].map(
+    expect(header.querySelector('.play-ending-headline')?.tagName).toBe('H3');
+    expect(header.querySelector('.play-ending-byline')?.textContent)
+      .toBe('By its crime correspondent');
+    expect([...body.querySelectorAll<HTMLElement>('.play-ending-section')].map(
+      (section) => section.querySelector('.play-ending-subhead')?.textContent,
+    )).toEqual([
+      'What happened',
+      'Motive and warning',
+      'The route and trace',
+      'The finding',
+    ]);
+    expect([...body.querySelectorAll('.play-ending-section')].every((section) =>
+      section.querySelector(':scope > h4')
+      && section.querySelector(':scope > p.play-ending-copy'))).toBe(true);
+    expect([...body.querySelectorAll('.play-ending-subhead')].map(
       (subhead) => subhead.textContent,
     )).toEqual([
       'What happened',
@@ -862,6 +882,16 @@ describe('the private story play screen', () => {
     expect([...article.querySelectorAll('.play-ending-subhead')].every(
       (subhead) => subhead.tagName === 'H4',
     )).toBe(true);
+    expect(article.querySelector('h5, h6, [aria-hidden="true"]')).toBeNull();
+    expect(style).toMatch(
+      /\.play-ending-body\s*\{[^}]*display:\s*grid;[^}]*gap:/s,
+    );
+    expect(style).toMatch(
+      /\.play-ending-copy\s*\{[^}]*font-size:\s*1rem;[^}]*line-height:\s*1\.7;[^}]*overflow-wrap:\s*anywhere;/s,
+    );
+    expect(style).toMatch(
+      /@media \(min-width: 48rem\)[\s\S]*?\.play-ending-body\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/s,
+    );
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('Ending: THE NORTH COAST CHRONICLE');
 
@@ -916,8 +946,7 @@ describe('the private story play screen', () => {
       .toContain('STATION FILE REOPENED');
     expect(target.querySelector('.play-authored-ending')?.textContent)
       .not.toContain('Nia Bell');
-    const article = target.querySelector('.play-authored-ending')!;
-    expect(article.children.length).toBeGreaterThan(5);
+    const article = target.querySelector('.play-ending-newspaper')!;
     expect(article.querySelectorAll('.play-ending-subhead')).toHaveLength(3);
     expect([...article.querySelectorAll('.play-ending-subhead')].every(
       (subhead) => subhead.tagName === 'H4',
