@@ -81,7 +81,10 @@ changed part so you can judge whether the change actually works.
 
 **Focused scope**
 
-- The pull request should do one logical thing and link its issue.
+- The pull request should follow
+  `docs/agents/pull-request-policy.md`: use a focused stack by default, or
+  match the tracking issue's up-front integration outcome, acceptance seam and
+  release boundary.
 - About 200–400 changed hand-written lines is a warning sign, not a hard
   limit. Point out unrelated changes or parts that should be a separate pull
   request.

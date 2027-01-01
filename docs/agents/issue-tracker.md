@@ -25,7 +25,7 @@ The agent still has to follow GitHub account, permission and repository rules.
 - **Apply or remove labels**: Use the issue's label control or an available GitHub tool.
 - **Close an issue**: Add the explanation as a comment, then close the issue.
 
-Use `.github/ISSUE_TEMPLATE/task.md`, `.github/ISSUE_TEMPLATE/feature_request.md` and `.github/ISSUE_TEMPLATE/bug_report.md` as the issue formats. Follow `CONTRIBUTING.md` for issue-first work, Docker-only checks and focused pull requests.
+Use `.github/ISSUE_TEMPLATE/task.md`, `.github/ISSUE_TEMPLATE/feature_request.md` and `.github/ISSUE_TEMPLATE/bug_report.md` as the issue formats. Follow `CONTRIBUTING.md` for issue-first work and Docker-only checks. Follow `docs/agents/pull-request-policy.md` for focused PR stacks and intentionally designed integration PRs.
 
 ## Pull requests as a triage surface
 

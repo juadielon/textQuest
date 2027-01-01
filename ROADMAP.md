@@ -330,6 +330,7 @@ and pull requests when they exist. Update a milestone when its scope or
 verified progress changes. Do not mark it complete until its outcome has been
 checked.
 
-Open a focused pull request after each completed logical step, rather than
-one pull request for the whole milestone or game. Keep implemented steps
-distinct from work that has been merged.
+Follow the
+[pull request policy](docs/agents/pull-request-policy.md) when splitting
+logical steps or using an intentionally designed integration pull request.
+Keep implemented steps distinct from work that has been merged.

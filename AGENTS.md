@@ -7,3 +7,8 @@ Issues live in GitHub Issues for `juadielon/textQuest`. See `docs/agents/issue-t
 ### Domain docs
 
 README.md is the project entry point. Use the single-context domain layout described in `docs/agents/domain.md`.
+
+### Pull requests
+
+Use `docs/agents/pull-request-policy.md` to choose and review focused PR stacks
+and deliberately designed integration PRs.

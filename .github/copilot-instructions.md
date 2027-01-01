@@ -49,10 +49,9 @@
   confirm the title, body and issue reference before pushing.
 - Do not amend or rewrite commits that have already been shared. Add a follow-up
   commit instead.
-- Push and open a separate pull request after each completed logical step
-  passes its checks. Do not accumulate later features into an existing pull
-  request or merge without approval. Make dependencies clear and keep dependent
-  diffs focused.
+- Follow `docs/agents/pull-request-policy.md` when splitting dependent work or
+  using an intentionally designed integration pull request. Do not merge
+  without approval. Make dependencies clear and keep dependent diffs focused.
 - Before opening a pull request, or when asked to review one, follow the
   `code-review` skill in `.github/skills/code-review/SKILL.md`. Reviews report
   findings only and never change code.

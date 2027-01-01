@@ -8,7 +8,9 @@ Link the issue this pull request works on. Use `Closes #123` only if it
 completes the issue. For documentation-only follow-ups without a tracking
 issue, state `Documentation-only follow-up` instead.
 
-If this depends on another pull request, link it and explain the order.
+Follow the [pull request policy](../docs/agents/pull-request-policy.md). Link
+dependent pull requests and explain their order, or point to the tracking
+issue's agreed integration design.
 For a documentation-only follow-up with no related issue, state that explicitly.
 
 ## Type of change
