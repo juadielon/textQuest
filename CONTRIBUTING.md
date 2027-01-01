@@ -41,6 +41,14 @@ private save/play boundary coverage in `private-story-boundary.test.ts`, and
 replay coverage in `play-screen.test.ts` and `saves.test.ts` do not replace that
 evidence.
 
+## Branch workflow
+
+Before editing, check the current branch and verify the worktree is clean. If
+the checkout is on `main`, create or switch to a dedicated feature or
+integration branch. Make edits, commits and pushes on that branch, never
+directly on `main`. If the branch name or worktree state is unclear, stop and
+report the conflict.
+
 ## Commit messages
 
 Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
