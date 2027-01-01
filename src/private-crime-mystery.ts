@@ -671,9 +671,9 @@ const pack = {
       },
       { id: 'check-playback', placeId: 'control-room', conditions: { cluesRevealed: ['console-printout-record', 'rebroadcast-slip-record', 'maintenance-source-record'], stepsDone: ['trace-playback-source'] }, effects: [{ kind: 'reveal-clue', clueId: 'playback-marker' }] },
       { id: 'confirm-timeline', placeId: 'control-room', conditions: { cluesRevealed: ['broken-watch-record', 'console-printout-record', 'maintenance-source-record'], stepsDone: ['check-playback'] }, effects: [{ kind: 'reveal-clue', clueId: 'time-before-broadcast' }] },
-      { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet'], cluesRevealed: ['original-approval-record', 'approval-overlay'], stepsDone: ['overlay-account-forms'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }] },
+      { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet'], cluesRevealed: ['original-approval-record', 'approval-overlay'], stepsDone: ['overlay-account-forms'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }], useItemId: 'royalty-sheet', useTarget: { kind: 'clue', id: 'original-approval-record' }, useVerb: 'compare' },
       { id: 'verify-access', placeId: 'staff-room', conditions: { itemsHeld: ['service-key-tag'], cluesRevealed: ['duty-log-record', 'indexed-service-key'], stepsDone: ['index-service-key'] }, effects: [{ kind: 'reveal-clue', clueId: 'route-evidence' }], useTarget: { kind: 'clue', id: 'indexed-service-key' } },
-      { id: 'match-fabric', placeId: 'staff-room', conditions: { itemsHeld: ['green-thread'], cluesRevealed: ['issued-coat-record', 'coat-label-record', 'sealed-rail-fibre'], stepsDone: ['seal-rail-fibre'] }, effects: [{ kind: 'reveal-clue', clueId: 'fabric-link' }] },
+      { id: 'match-fabric', placeId: 'staff-room', conditions: { itemsHeld: ['green-thread'], cluesRevealed: ['issued-coat-record', 'coat-label-record', 'sealed-rail-fibre'], stepsDone: ['seal-rail-fibre'] }, effects: [{ kind: 'reveal-clue', clueId: 'fabric-link' }], useItemId: 'green-thread', useTarget: { kind: 'clue', id: 'issued-coat-record' }, useVerb: 'compare' },
       { id: 'present-complete-case', placeId: 'interview-room', conditions: { oneOfStepsDone: [
         ['check-playback', 'confirm-console'],
         ['confirm-timeline', 'confirm-clock'],

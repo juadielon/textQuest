@@ -2121,7 +2121,9 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           && (
             step.useTarget?.kind === action.secondKind
               && step.useTarget.id === action.secondId
-            || (action.secondKind === 'clue'
+            || (!world.solution.steps.some(({ itemChain }) => itemChain)
+              && step.useTarget === undefined
+              && action.secondKind === 'clue'
               && step.conditions.cluesRevealed?.includes(action.secondId))
           ))) {
         change = use(world, progress, {

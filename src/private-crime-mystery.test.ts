@@ -637,6 +637,29 @@ describe('the private crime mystery', () => {
     );
   });
 
+  it('rejects a wrong explicit target on an Item proof follow-up', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const state = replayCommands(world, [
+      ...throughFibreChainCommands,
+      'examine Green work coat',
+      'read Coat label',
+    ]);
+    const repeated = playCommand(
+      world,
+      state,
+      'use Green thread on Laundry fibre envelope',
+    );
+
+    expect(repeated.state).toBe(state);
+    expect(repeated.state.stepsDone).not.toContain('match-fabric');
+    expect(repeated.message).toBe(
+      'Use the green thread on the green work coat.',
+    );
+  });
+
   it('makes every visible take suggestion executable', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
@@ -738,6 +761,13 @@ describe('the private crime mystery', () => {
     expect(compared.message).toContain('20:17');
     expect(compared.message).toContain('21:11:36');
     expect(compared.state.stepsDone).toContain('confirm-console');
+    const wrongItemComparison = playCommand(
+      world, state, 'compare Evidence notebook with Console clock record',
+    );
+    expect(wrongItemComparison.state).toBe(state);
+    expect(wrongItemComparison.message).toBe(
+      'These records do not offer a clear comparison.',
+    );
     const unsupported = playCommand(
       world, compared.state, 'compare Duty log with Console clock record',
     );
@@ -1208,6 +1238,10 @@ describe('the private crime mystery', () => {
     ));
 
     expect(chainStepIds.filter((id) => dependencies[id] !== undefined))
+      .toEqual(chainStepIds);
+    expect(privateCrimeMystery.world.solution.steps
+      .filter(({ itemChain }) => itemChain)
+      .map(({ id }) => id))
       .toEqual(chainStepIds);
     expect(chainStepIds.map((id) => dependencies[id])).toEqual([
       ['prepare-source-rubbing'],
