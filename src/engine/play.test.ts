@@ -618,6 +618,58 @@ describe('startPlay', () => {
     expect(restored.state.stepsDone).toEqual([]);
     expect(restored.state.recoveryPoints).toHaveLength(1);
   });
+
+  it('selects a proof-gated Accusation ending from the same choice', () => {
+    const world: AdventureWorld = {
+      startPlaceId: 'room',
+      places: [{ id: 'room' }],
+      exits: [],
+      items: [{
+        id: 'case-record', placeId: 'room', carryable: false,
+        revealClueIds: ['complete-proof'],
+      }],
+      clues: [{ id: 'complete-proof' }],
+      solution: {
+        steps: [{
+          id: 'accuse-responsible-person',
+          placeId: 'room',
+          conditions: {},
+          effects: [{
+            kind: 'end-adventure',
+            endingId: 'proved',
+            conditions: { cluesRevealed: ['complete-proof'] },
+            otherwiseEndingId: 'unsupported',
+          }],
+          irreversible: true,
+        }],
+        goal: {
+          placeId: 'room',
+          conditions: {
+            stepsDone: ['accuse-responsible-person'],
+            cluesRevealed: ['complete-proof'],
+          },
+        },
+        endings: [
+          { id: 'proved', outcome: 'win' },
+          { id: 'unsupported', outcome: 'failure' },
+        ],
+      },
+    };
+
+    const unsupported = playCommand(
+      world,
+      startPlay(world),
+      'choose choice 1',
+    );
+    expect(unsupported.state.failureReached).toBe(true);
+    expect(unsupported.state.goalReached).toBe(false);
+
+    const restored = playCommand(world, unsupported.state, 'restore').state;
+    const proved = playCommand(world, restored, 'read case record').state;
+    const won = playCommand(world, proved, 'choose choice 1');
+    expect(won.state.goalReached).toBe(true);
+    expect(won.state.failureReached).toBe(false);
+  });
 });
 
 // An example: one choice opens one of two paths. The right
@@ -978,6 +1030,57 @@ describe('playing choices', () => {
       'undo',
       'restore',
     ])).toStrictEqual(restored.state);
+  });
+
+  it('keeps an ordinary checkpoint choice undoable', () => {
+    const original = choiceWorld();
+    const world: PlayWorld = {
+      ...original,
+      solution: {
+        ...original.solution,
+        steps: original.solution.steps.map((step) =>
+          step.id === 'head-left' ? { ...step, recoveryPoint: true } : step),
+      },
+    };
+    const start = startPlay(world);
+    const chosen = playCommand(world, start, 'choose head left');
+
+    expect(chosen.state.recoveryPoints).toHaveLength(1);
+    expect(chosen.state.previous).toBe(start);
+    expect(playCommand(world, chosen.state, 'undo').state).toEqual({
+      ...start,
+      recoveryPoints: chosen.state.recoveryPoints,
+    });
+  });
+
+  it('replays a retired command without offering it as a current choice', () => {
+    const world: PlayWorld = {
+      startPlaceId: 'room',
+      places: [{ id: 'room' }],
+      exits: [],
+      items: [],
+      clues: [{ id: 'legacy-record' }],
+      solution: {
+        steps: [{
+          id: 'record-legacy-choice',
+          placeId: 'room',
+          conditions: {},
+          effects: [{ kind: 'reveal-clue', clueId: 'legacy-record' }],
+          legacyCommand: 'choose the old form',
+        }],
+        goal: {
+          placeId: 'room',
+          conditions: { stepsDone: ['record-legacy-choice'] },
+        },
+      },
+    };
+    const start = startPlay(world);
+
+    expect(discoveredTargets(world, start)
+      .some(({ kind }) => kind === 'choice')).toBe(false);
+    const replayed = playCommand(world, start, 'choose the old form');
+    expect(replayed.state.stepsDone).toContain('record-legacy-choice');
+    expect(replayed.state.cluesRevealed).toContain('legacy-record');
   });
 
   it('reaches the goal along the chosen route', () => {

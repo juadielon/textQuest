@@ -64,6 +64,8 @@ export interface ContentCharacter {
   /** Other safe names the player can use once this Character is present. */
   readonly aliases?: readonly string[];
   readonly placeId: string;
+  /** Other Places where this Character also appears. */
+  readonly additionalPlaceIds?: readonly string[];
   readonly description: Prose;
   readonly motive: Prose;
   readonly conversations?: readonly ConversationTopic[];

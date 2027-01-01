@@ -94,6 +94,8 @@ export interface NamedChoice extends NamedThing {
 export interface NamedPerson extends NamedThing {
   /** Where the person stays. */
   readonly placeId: string;
+  /** Other Places where the person is also present. */
+  readonly additionalPlaceIds?: readonly string[];
   /** Authored conversation topics offered when this person is present. */
   readonly conversations?: readonly NamedConversationTopic[];
   /** Authored replies when the player shows relevant evidence. */
@@ -360,7 +362,9 @@ const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 const peopleHere = (world: PlayWorld, progress: Progress) => world.names
   ? namedTargets(world).filter(({ kind, id }) => kind === 'person'
-    && world.names!.people.some((person) => person.id === id && person.placeId === progress.placeId))
+    && world.names!.people.some((person) => person.id === id
+      && (person.placeId === progress.placeId
+        || person.additionalPlaceIds?.includes(progress.placeId))))
     .map(({ id }) => id)
   : [];
 
@@ -610,6 +614,16 @@ function meets(world: PlayWorld, progress: Progress, conditions: Conditions): bo
     && (conditions.choicesMade ?? []).every((id) => choicesMade?.has(id));
 }
 
+function endingIdFor(
+  world: PlayWorld,
+  progress: Progress,
+  effect: Extract<Effect, { readonly kind: 'end-adventure' }>,
+): string {
+  return effect.conditions && !meets(world, progress, effect.conditions)
+    ? effect.otherwiseEndingId!
+    : effect.endingId;
+}
+
 const needsItems = (step: PuzzleStep) => (step.conditions.itemsHeld ?? []).length > 0;
 
 function progressFrom(state: PlayState): Progress {
@@ -714,6 +728,7 @@ function completeStep(
 // Decisions: choices and steps that end the adventure. The player
 // makes them with choose, so they never happen by themselves or through use.
 const isDecision = (step: PuzzleStep) => step.choiceId !== undefined
+  || step.legacyCommand !== undefined
   || step.effects.some(({ kind }) => kind === 'end-adventure');
 
 function stepsReadyHere(world: PlayWorld, progress: Progress): PuzzleStep[] {
@@ -741,20 +756,23 @@ function winningEndingReached(world: PlayWorld, progress: Progress): boolean {
   const wins = new Set((world.solution.endings ?? [])
     .filter(({ outcome }) => outcome === 'win').map(({ id }) => id));
   return world.solution.steps.some((step) => progress.stepsDone.has(step.id)
-    && step.effects.some((effect) => effect.kind === 'end-adventure' && wins.has(effect.endingId)));
+    && step.effects.some((effect) => effect.kind === 'end-adventure'
+      && wins.has(endingIdFor(world, progress, effect))));
 }
 
 function failureEndingReached(world: PlayWorld, progress: Progress): boolean {
   const failures = new Set((world.solution.endings ?? [])
     .filter(({ outcome }) => outcome === 'failure').map(({ id }) => id));
   return world.solution.steps.some((step) => progress.stepsDone.has(step.id)
-    && step.effects.some((effect) => effect.kind === 'end-adventure' && failures.has(effect.endingId)));
+    && step.effects.some((effect) => effect.kind === 'end-adventure'
+      && failures.has(endingIdFor(world, progress, effect))));
 }
 
 function choicesHere(world: PlayWorld, progress: Progress): { id: string; step: PuzzleStep }[] {
   if (goalMet(world, progress) || winningEndingReached(world, progress)) return [];
   const ready = new Set(stepsReadyHere(world, progress));
-  return world.solution.steps.filter(isDecision).flatMap((step, index) =>
+  return world.solution.steps.filter((step) =>
+    isDecision(step) && step.legacyCommand === undefined).flatMap((step, index) =>
     ready.has(step) ? [{ id: `choice-${index + 1}`, step }] : []);
 }
 
@@ -1180,6 +1198,7 @@ interface Change {
   readonly message: string;
   readonly arrivalClues?: readonly string[];
   readonly irreversible?: boolean;
+  readonly recoveryPoint?: boolean;
   readonly recoveryLabel?: string;
   readonly messageSeparator?: string;
 }
@@ -1388,6 +1407,7 @@ function choose(world: PlayWorld, progress: Progress, { kind, id }: Target): Cha
   return {
     done: true,
     irreversible: choice.step.irreversible,
+    recoveryPoint: choice.step.recoveryPoint,
     recoveryLabel: name,
     message: [
       `You choose ${name}.`,
@@ -1932,13 +1952,14 @@ function finishChange(
   else if (goalReached) messages.push('You have reached your goal. Well done!');
   const recoveryPoints = recoveryPointsAfter(
     state,
-    change.irreversible || failed ? change.recoveryLabel ?? 'this irreversible choice' : undefined,
+    change.irreversible || change.recoveryPoint || failed
+      ? change.recoveryLabel ?? 'this irreversible choice' : undefined,
   );
   return {
     state: {
       ...stateFrom(world, progress, state), turns: state.turns + 1, goalReached,
       failureReached: failed,
-      previous: recoveryPoints.length > state.recoveryPoints.length || failed ? null : state,
+      previous: change.irreversible || failed ? null : state,
       recoveryPoints, hintStage: 0,
     },
     message: messages.join(change.messageSeparator ?? ' '),
@@ -2189,6 +2210,31 @@ export function playCommand(
   responseWorld: PlayWorld = world,
 ): PlayTurn {
   const progress = progressFrom(state);
+  const legacyStep = !state.goalReached && !state.failureReached
+    ? world.solution.steps.find((step) => step.legacyCommand !== undefined
+      && normaliseName(step.legacyCommand) === normaliseName(input)
+      && step.placeId === progress.placeId
+      && !progress.stepsDone.has(step.id)
+      && meets(world, progress, step.conditions))
+    : undefined;
+  if (legacyStep) {
+    const closedChoice = world.solution.steps.some((step) =>
+      step.choiceId !== undefined
+      && step.choiceId === legacyStep.choiceId
+      && progress.stepsDone.has(step.id));
+    if (!closedChoice) {
+      return finishChange(world, state, progress, {
+        done: true,
+        message: [
+          `You choose ${legacyStep.legacyCommand!.replace(/^choose\s+/i, '')}.`,
+          ...completeStep(world, progress, legacyStep, true, true),
+        ].join(' '),
+        irreversible: legacyStep.irreversible,
+        recoveryPoint: legacyStep.recoveryPoint,
+        recoveryLabel: legacyStep.legacyCommand,
+      });
+    }
+  }
   let result = parseCommand(input, discoveredTargets(world, state));
   if (result.ok && result.action.kind === 'use' && !('targetId' in result.action)) {
     const action = result.action;

@@ -792,7 +792,7 @@ describe('the private story play screen', () => {
     });
 
     const choice = target.querySelector<HTMLButtonElement>('.play-world-choice');
-    expect(choice?.textContent).toBe('Present the complete case');
+    expect(choice?.textContent).toBe('Accuse Nia Bell, the producer');
     type(target, choice!.textContent!);
 
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
@@ -828,7 +828,7 @@ describe('the private story play screen', () => {
   it('replays the private story route, shows its ending and undoes the last turn', () => {
     const route = winningRoute();
     expect(route.length).toBeGreaterThan(0);
-    expect(route.at(-1)).toBe('choose Present the complete case');
+    expect(route.at(-1)).toBe('choose Accuse Nia Bell, the producer');
     const target = render({
       commands: route,
     });

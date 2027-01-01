@@ -1673,7 +1673,7 @@ describe('the private crime mystery', () => {
     expect(() => validateAuthoredAdventure(incompatible)).toThrow(/interchangeable in the goal/);
   }, 40_000);
 
-  it('lets the player present an incomplete account, then finish the story', () => {
+  it('ends an under-proof responsible Accusation at a recoverable checkpoint', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
       names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
@@ -1694,30 +1694,27 @@ describe('the private crime mystery', () => {
     let state = startPlay(world);
     state = playCommand(world, state, 'go Station office').state;
     state = playCommand(world, state, 'go Interview room').state;
-    const incompleteConclusion = playCommand(
+    const failed = playCommand(
       world,
       state,
-      'choose Present an incomplete account',
+      'choose Accuse Nia Bell, the producer',
     );
-    expect(incompleteConclusion.state.goalReached).toBe(false);
-    expect(incompleteConclusion.state.recoveryPoints).toEqual([]);
-    expect(incompleteConclusion.state).not.toBe(state);
-    expect(incompleteConclusion.message).toContain('Keep investigating.');
+    expect(failed.state.goalReached).toBe(false);
+    expect(failed.state.failureReached).toBe(true);
+    expect(failed.state.recoveryPoints).toHaveLength(1);
+    expect(failed.message).toContain('This choice ends this path');
     expect(replayCommands(world, [
       'go Station office',
       'go Interview room',
-      'choose Present an incomplete account',
-    ])).toStrictEqual(incompleteConclusion.state);
-
-    const route = winningRoute(world, incompleteConclusion.state);
-    expect(route.length).toBeGreaterThan(0);
-    expect(route.at(-1)).toBe('choose Present the complete case');
-    const ending = route.reduce(
-      (current, command) => playCommand(world, current, command).state,
-      incompleteConclusion.state,
-    );
-    expect(ending.goalReached).toBe(true);
-    expect(ending.recoveryPoints).toHaveLength(0);
+      'choose Accuse Nia Bell, the producer',
+    ])).toStrictEqual(failed.state);
+    expect(matchingEnding(
+      privateCrimeMystery.pack,
+      privateCrimeMystery.plot,
+      failed.state,
+    )?.id).toBe('nia-accusation-unsupported');
+    expect(playCommand(world, failed.state, 'restore').state)
+      .toMatchObject({ placeId: state.placeId, failureReached: false });
   }, 60_000);
 
   it('ends a wrong accusation with a recoverable failure', () => {
@@ -1914,12 +1911,14 @@ describe('the private crime mystery', () => {
     state = playCommand(world, state, 'take Evidence notebook').state;
     state = playCommand(world, state, 'go Control room').state;
     state = playCommand(world, state, 'talk to Nia Bell about Hear Nia’s account first').state;
-    const route = winningRoute(world, state);
-    const proofCommands = [...route.slice(0, -1), 'go Station office'];
-    state = proofCommands.reduce(
-      (current, command) => playCommand(world, current, command).state,
-      state,
-    );
+    const proofCommands = [
+      ...privateStoryWinningCommands.slice(4, -1),
+      'go Station office',
+    ];
+    state = replayCommands(world, [
+      ...privateStoryWinningCommands.slice(0, 4),
+      ...proofCommands,
+    ]);
 
     expect(availableConversationTopics(world, state, 'owen-reed').map(({ label }) => label))
       .toEqual(expect.arrayContaining([
@@ -1960,12 +1959,7 @@ describe('the private crime mystery', () => {
     expect(playCommand(world, state, 'restore').state.stepsDone)
       .not.toContain(selectedStepId);
     const replayed = replayCommands(world, [
-      'go Station office',
-      'go Receiving room',
-      'take Evidence notebook',
-      'examine Duty log',
-      'go Control room',
-      'talk to Nia Bell about Hear Nia’s account first',
+      ...privateStoryWinningCommands.slice(0, 4),
       ...proofCommands,
       `talk to Owen Reed about ${topicLabel}`,
     ]);
@@ -2023,7 +2017,7 @@ describe('the private crime mystery', () => {
       'go Receiving room',
       'go Station office',
       'go Interview room',
-      'choose Present the complete case',
+      'choose Accuse Nia Bell, the producer',
     ];
     const final = commands.reduce(
       (state, command) => playCommand(world, state, command).state,
@@ -2088,7 +2082,7 @@ describe('the private crime mystery', () => {
       'go Receiving room',
       'go Station office',
       'go Interview room',
-      'choose Present the complete case',
+      'choose Accuse Nia Bell, the producer',
     ];
     const checkRoute = (route: readonly string[]) => {
       let state = startPlay(world);

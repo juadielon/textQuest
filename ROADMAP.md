@@ -104,13 +104,14 @@ refused until checkpoint recovery
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
 The private crime mystery now uses deterministic Conversation choices to
 change later testimony, scene prose and Ending treatment without changing its
-required proof. Incomplete conclusions remain ordinary, replayable progress.
-The deliberate accusation of Mara Fen is a recoverable failure Ending with a
-clear consequence; Restore returns the player to the choice. The
-catalogue and proof validation keep every required Story fact reachable and
-every displayed Ending claim linked to supporting facts. Historical generated
-packs and the former multi-length scenario bundles are retired from product
-data and the production entry point.
+required proof. The Interview room gathers all five Suspects. Each can be
+accused, and only the responsible Character with every part of the Required
+proof wins. Other Accusations and an under-proof responsible Accusation end in
+distinct recoverable comic newspaper failures; Restore returns the player to
+the decision. The catalogue and proof validation keep every required Story
+fact reachable and every displayed Ending claim linked to supporting facts.
+Historical generated packs and the former multi-length scenario bundles are
+retired from product data and the production entry point.
 
 ### 5. Commands and recovery
 

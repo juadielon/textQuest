@@ -123,9 +123,10 @@ export function renderPlayScreen(
       ...selectedStory.world,
       names: worldNamesFrom(pack, selectedStory.world),
       storyFacts: selectedStory.proof.facts,
-      choiceNames: selectedStory.decisionChoices.map(({ stepId, label, response }) => ({
+      choiceNames: selectedStory.decisionChoices.map(({ stepId, label, aliases, response }) => ({
         id: stepId,
         name: label,
+        ...(aliases ? { aliases } : {}),
         response,
       })),
       publicEntityIds: publicEntityIds(
@@ -986,7 +987,7 @@ function sceneParagraphs(text: string): string[] {
 function endingParagraphs(text: string): HTMLElement[] {
   return text.split('\n').map((paragraph) => paragraph.trim()).filter(Boolean)
     .map((paragraph, index) => {
-      const isSubhead = /^(What happened|Motive and warning|The route and trace|The finding|What the original investigation established|Reconsidered claims|Professional consequences)$/i
+      const isSubhead = /^(What happened|Motive and warning|The route and trace|The finding|What the original investigation established|Reconsidered claims|Professional consequences|The missing pages|The station’s position|The alibi|The review|The correction)$/i
         .test(paragraph);
       const tag = index === 1 ? 'h3' : isSubhead ? 'h4' : 'p';
       return element(
