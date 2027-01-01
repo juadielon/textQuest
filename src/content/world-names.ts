@@ -1,6 +1,6 @@
 import type { AdventureWorld } from '../adventure-world';
 import { discoveredTargets, type NamedThing, type WorldNames } from '../engine/play';
-import { aliasesFor, renderProse } from './prose';
+import { renderProse } from './prose';
 import type { ContentPack, Prose } from './format';
 
 export { aliasesFor } from './prose';
@@ -50,7 +50,7 @@ export function worldNamesFrom(
       return {
         id,
         name: entry.name,
-        aliases: [...new Set([...aliasesFor(entry.name), ...(entry.aliases ?? [])])],
+        aliases: [...new Set(entry.aliases ?? [])],
         ...(description ? { description } : {}),
         ...(reading ? { reading } : {}),
         ...(entry.carryable === false ? { carryable: false as const } : {}),
@@ -75,8 +75,8 @@ export function worldNamesFrom(
         ...(record ? {
           aliases: [...new Set([
             ...detail.aliases ?? [],
-            ...aliasesFor(record.name),
             record.name,
+            ...record.aliases ?? [],
           ])],
         } : {}),
       };
@@ -92,7 +92,7 @@ export function worldNamesFrom(
         name,
         placeId,
         ...(additionalPlaceIds?.length ? { additionalPlaceIds } : {}),
-        aliases: [...aliasesFor(name), ...aliases],
+        aliases: [...aliases],
         ...evidenceResponses?.length ? {
           evidenceResponses,
         } : {},

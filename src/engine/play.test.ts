@@ -415,6 +415,7 @@ it('requires taking a readable item before reading it while fixed documents rema
   const presentRead = playCommand(world, start, 'read Recorded voice note');
 
   expect(presentRead.state).toBe(start);
+  expect(presentRead.accepted).toBe(false);
   expect(presentRead.message).toContain('before reading it');
   expect(presentRead.state.cluesRevealed).not.toContain('message');
 
@@ -2216,6 +2217,22 @@ describe('play with content-pack names', () => {
     const study = playCommand(world, start, 'go study').state;
     expect(playCommand(world, study, 'look at cabinet').message)
       .toBe('The cabinet is locked with an old silver latch.');
+  });
+
+  it('uses authored aliases without accepting generated partial nouns', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const atWalk = replayCommands(world, [
+      'go Control room', 'go Staff room', 'go Transmitter walk',
+    ]);
+
+    expect(playCommand(world, atWalk, 'read the clock photo').accepted)
+      .not.toBe(false);
+    const generatedPartial = playCommand(world, atWalk, 'read the clock photograph');
+    expect(generatedPartial.state).toBe(atWalk);
+    expect(generatedPartial.message).toContain('clock photograph');
   });
 
   it('wins with pack names and aliases, naming the way once it opens', () => {

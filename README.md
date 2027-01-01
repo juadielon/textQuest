@@ -129,9 +129,9 @@ The private story uses connected, consequential Character Conversation
 choices. They change disclosed testimony, later prose and Ending tone while
 keeping the same responsible Character, proof and Objective. Conversation
 testimony appears only in the narration log. Older typed topic aliases still
-work, but
-the play log uses the authored spoiler-safe label while a hidden name is
-undiscovered. An automated first-player command-loop playtest completed the
+work. Successful typed wording stays exact in the visible log and accepted
+save history, with the existing spoiler-safe hiding applied before it is
+rendered. An automated first-player command-loop playtest completed the
 case from rendered, player-visible evidence and recorded a Revise result for
 visible topic selection and ending-prose friction. Its
 [spoiler-free record](docs/playtests/independent-first-player-2026-12-28.md)
@@ -240,8 +240,9 @@ Consequential Conversation topics use the same deterministic choice steps as
 other choices. Ordinary choices still use undo. Irreversible choices keep a
 recovery history through later undo, save and replay. The private story's
 connected investigation choices can change testimony, later prose and treatment
-without changing its proof. Successful topic aliases are logged with the
-canonical label, so replay cannot expose an undiscovered Character.
+without changing its proof. Successful commands retain the player's typed
+words in the accepted history, so replay follows the same deterministic
+grammar without exposing an undiscovered Character.
 Choices appear only when they are available and do not reveal
 hidden outcomes or puzzle answers. The final Hint can name a currently
 available Conversation choice only after the checker finds a winning

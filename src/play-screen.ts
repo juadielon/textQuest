@@ -99,7 +99,8 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
  * Rejected input remains in the field and shows a visible, live-announced response.
  * Topic controls appear only for an active Conversation and use the same
  * command path as typed aliases. New commands, including undo, cannot exceed
- * save count or file-size limits.
+ * save count or file-size limits. Successful typed wording stays exact in the
+ * rendered and saved history after the existing spoiler-safe hiding check.
  * File-size checks reserve room for any allowed save name.
  *
  * @param options - Saved commands and modes to replay, plus a hook for new commands.
@@ -465,7 +466,7 @@ export function renderPlayScreen(
       : undefined;
     const unknownTopic = parsed.ok && parsed.action.kind === 'talk'
       && 'topic' in parsed.action && !conversation;
-    const accepted = parsed.ok && !unknownTopic
+    const accepted = turn.accepted !== false && parsed.ok && !unknownTopic
       && (!['move', 'take', 'use', 'choose', 'undo', 'restore', 'hint']
         .includes(parsed.action.kind) || state !== previousState);
     const moved = parsed.ok && parsed.action.kind === 'move'
@@ -591,9 +592,6 @@ export function renderPlayScreen(
         ),
       ]
       : sceneParagraphs(safeResponse);
-    const loggedCommand = person && conversation && !/^choose\s+/i.test(command)
-      ? `talk to ${person.name} about ${conversation.label}`
-      : command;
     const paragraphs = responseParagraphs.flatMap((text) =>
       text.split(/(?=You also find )/).filter(Boolean).map((part) => part.trim()));
     const responsePlace = pack.places.find(({ id }) => id === state.placeId)?.name
@@ -601,7 +599,7 @@ export function renderPlayScreen(
     log.prepend(element('li', 'play-entry',
       element('p', 'play-turn-marker', responsePlace),
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
-        loggedCommand, pack, world, state, discoveredTargets(world, state), knownPlaces,
+        command, pack, world, state, discoveredTargets(world, state), knownPlaces,
       )}`), ...paragraphs.map((text) => element('p', 'play-narration', text))));
     return { message: safeResponse, accepted };
   };

@@ -100,6 +100,8 @@ export interface ContentItem extends Item {
 /** A clue, either placed initially or revealed by a step. */
 export interface ContentClue extends Clue {
   readonly name: string;
+  /** Other safe names accepted after this Clue is discovered. */
+  readonly aliases?: readonly string[];
   /** Short inspect summary when this Clue also has document text to read. */
   readonly description?: Prose;
   /** The authored evidence or document text available to read after discovery. */
