@@ -741,8 +741,9 @@ describe('the private crime mystery', () => {
       .conversations!.find(({ id }) => id === 'mara-threat')!.response;
 
     expect(resolveProse(privateCrimeMystery.pack, response)).toBe(
-      '“He gave me a recording and an old account form,” Mara says. '
-      + '“I kept the recording in the archive until it was safe to hand over.”',
+      '“I kept the only warning copy in the archive and knew exactly when Elias '
+      + 'meant to make his claim,” Mara says. “I had a story to protect, and I '
+      + 'could have hidden the warning. That does not make it mine.”',
     );
   });
 
@@ -1454,6 +1455,157 @@ describe('the private crime mystery', () => {
     ]));
     expect(afterSource.stepsDone).toContain('trace-playback-source');
   });
+
+  it('spreads plausible suspicion across all five Characters without an early sole culprit', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+      storyFacts: privateCrimeMystery.proof.facts,
+      choiceNames: privateCrimeMystery.decisionChoices.map(
+        ({ stepId, label, response }) => ({
+          id: stepId,
+          name: label,
+          response,
+        }),
+      ),
+    };
+    const run = (
+      state: ReturnType<typeof startPlay>,
+      commands: readonly string[],
+    ) => commands.reduce(
+      (current, command) => playCommand(world, current, command).state,
+      state,
+    );
+    const replyFor = (
+      state: ReturnType<typeof startPlay>,
+      characterId: string,
+      topicId: string,
+    ) => {
+      const topic = privateCrimeMystery.pack.characters
+        .find(({ id }) => id === characterId)!
+        .conversations!
+        .find(({ id }) => id === topicId)!;
+      return resolveProse(privateCrimeMystery.pack, proseForState(
+        topic.response,
+        topic.responseVariants,
+        privateCrimeMystery.pack,
+        state,
+      ));
+    };
+
+    const source = playCommand(
+      world,
+      run(startPlay(world), sourceRubbingCommands.slice(0, -1)),
+      sourceRubbingCommands.at(-1)!,
+    );
+    const nia = playCommand(
+      world,
+      source.state,
+      'talk to Nia Bell about What happened at tonight’s handover?',
+    );
+    const voice = playCommand(
+      world,
+      run(nia.state, [
+        'go Receiving room',
+        'go Tape archive',
+        'take Recorded voice note',
+      ]),
+      'use Recorded voice note on Listening machine',
+    );
+    const mara = playCommand(
+      world,
+      voice.state,
+      'talk to Mara Fen about What had Elias planned to announce?',
+    );
+    const letter = playCommand(world, mara.state, 'read Solicitor’s letter');
+    expect(letter.message).not.toContain('Nia Bell');
+    expect(letter.message).toMatch(/linked the final recording.*altered account/i);
+    expect(letter.message).not.toContain('service route');
+    const atWalk = run(mara.state, [
+      'go Receiving room',
+      'go Control room',
+      'go Staff room',
+      'take Laundry fibre envelope',
+      'take Service key tag',
+      'go Transmitter walk',
+      'take Green thread',
+    ]);
+    const ivo = playCommand(
+      world,
+      atWalk,
+      'talk to Ivo Hart about What happened to the broken railing?',
+    );
+    const fibre = playCommand(
+      world,
+      run(ivo.state, ['go Staff room']),
+      'use Green thread on Laundry fibre envelope',
+    );
+    const edie = playCommand(
+      world,
+      fibre.state,
+      'talk to Edie Moss about Who took the service key?',
+    );
+    const key = playCommand(
+      world,
+      run(edie.state, ['go Control room', 'go Receiving room', 'read Duty log']),
+      'compare Service key tag with Duty log',
+    );
+    const accountReady = run(key.state, [
+      'go Station office',
+      'take Royalty sheet',
+      'read Original approval copy',
+    ]);
+    const accounts = playCommand(
+      world,
+      accountReady,
+      'compare Royalty sheet with Original approval copy',
+    );
+    const owen = playCommand(
+      world,
+      accounts.state,
+      'talk to Owen Reed about What happened to the missing money?',
+    );
+    const chainMessages = [
+      playCommand(world, source.state, 'read Maintenance source tag').message,
+      playCommand(world, voice.state, 'read The final recording').message,
+      playCommand(world, fibre.state, 'read Preserved rail fibre').message,
+      playCommand(world, key.state, 'read Indexed service key').message,
+      playCommand(world, accounts.state, 'read Approval overlay').message,
+    ];
+
+    expect(chainMessages[0]).toMatch(/producer and the engineer/);
+    expect(chainMessages[1]).toMatch(/Mara Fen had control of the warning copy/);
+    expect(chainMessages[2]).toMatch(/wearer and the caretaker/);
+    expect(chainMessages[3]).toMatch(/Nia Bell and Edie Moss/);
+    expect(chainMessages[4]).toMatch(/Owen Reed changed the destination.*producer/);
+    for (const message of chainMessages) {
+      expect(message).not.toMatch(/killed Elias|sole culprit|proved guilt|responsible Character/i);
+    }
+    expect([
+      replyFor(nia.state, 'nia-bell', 'nia-hand-over'),
+      replyFor(mara.state, 'mara-fen', 'mara-threat'),
+      replyFor(ivo.state, 'ivo-hart', 'ivo-rail'),
+      replyFor(edie.state, 'edie-moss', 'edie-key'),
+      replyFor(owen.state, 'owen-reed', 'owen-accounts'),
+    ]).toEqual([
+      expect.stringContaining('I queued the final reel from the console'),
+      expect.stringContaining('I kept the only warning copy'),
+      expect.stringContaining('I knew how the rail bolts could be weakened'),
+      expect.stringContaining('I controlled both the key register and the laundry labels'),
+      expect.stringContaining('I changed the payment destination'),
+    ]);
+
+    const proved = replayCommands(world, privateStoryWinningCommands);
+    const article = resolveProse(
+      privateCrimeMystery.pack,
+      matchingEnding(privateCrimeMystery.pack, privateCrimeMystery.plot, proved)!.text,
+    );
+    expect(article).toContain('Nia Bell killed Elias');
+    for (const name of ['Mara Fen', 'Ivo Hart', 'Edie Moss', 'Owen Reed']) {
+      expect(article).not.toContain(name);
+    }
+    expect(replayCommands(world, privateStoryWinningCommands)).toStrictEqual(proved);
+  }, 60_000);
 
   it('gives every critical deduction a reachable corroborating evidence route', () => {
     const endingConditions = privateCrimeMystery.plot.endingIds.flatMap((endingId) => {

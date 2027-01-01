@@ -47,7 +47,9 @@ authored and deterministic.
    recording, preserve the rail fibre, compare the key tag with the Duty log,
    and compare the altered payment sheet with its clean original. Each result
    opens the next useful investigation step, while optional flavour remains
-   separate from Required proof.
+   separate from Required proof. Major Clues and testimony give different
+   Characters plausible reasons to come under suspicion, while the complete
+   proof still leaves only one explanation.
 
 Optional discoveries sit alongside the main investigation. The first arrival
 uses full scene prose; later arrival and `look` responses stay concise. They
