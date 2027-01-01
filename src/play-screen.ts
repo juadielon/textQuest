@@ -123,10 +123,9 @@ export function renderPlayScreen(
       ...selectedStory.world,
       names: worldNamesFrom(pack, selectedStory.world),
       storyFacts: selectedStory.proof.facts,
-      choiceNames: selectedStory.decisionChoices.map(({ stepId, label, aliases, response }) => ({
+      choiceNames: selectedStory.decisionChoices.map(({ stepId, label, response }) => ({
         id: stepId,
         name: label,
-        ...(aliases ? { aliases } : {}),
         response,
       })),
       publicEntityIds: publicEntityIds(

@@ -1053,36 +1053,6 @@ describe('playing choices', () => {
     });
   });
 
-  it('replays a retired command without offering it as a current choice', () => {
-    const world: PlayWorld = {
-      startPlaceId: 'room',
-      places: [{ id: 'room' }],
-      exits: [],
-      items: [],
-      clues: [{ id: 'legacy-record' }],
-      solution: {
-        steps: [{
-          id: 'record-legacy-choice',
-          placeId: 'room',
-          conditions: {},
-          effects: [{ kind: 'reveal-clue', clueId: 'legacy-record' }],
-          legacyCommand: 'choose the old form',
-        }],
-        goal: {
-          placeId: 'room',
-          conditions: { stepsDone: ['record-legacy-choice'] },
-        },
-      },
-    };
-    const start = startPlay(world);
-
-    expect(discoveredTargets(world, start)
-      .some(({ kind }) => kind === 'choice')).toBe(false);
-    const replayed = playCommand(world, start, 'choose the old form');
-    expect(replayed.state.stepsDone).toContain('record-legacy-choice');
-    expect(replayed.state.cluesRevealed).toContain('legacy-record');
-  });
-
   it('reaches the goal along the chosen route', () => {
     const world = choiceWorld();
     const state = replayCommands(world, ['choose head left', 'go left path', 'go tower']);

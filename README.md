@@ -141,17 +141,25 @@ independent human acceptance playtest. A later
 covers discovery, dialogue and interaction friction found during deployed
 browser play. Release acceptance still needs that
 human playtest and the required check with a real screen reader.
-The private crime-mystery source uses the same deterministic choice state for
-an investigation approach and the final treatment of its responsible
-Character. In the Interview room, all five existing Characters gather as
-Suspects and can be accused through spoiler-safe choices. The responsible
-Character wins only when every part of the Required proof is present. Every
-other Accusation, and an under-proof Accusation of the responsible Character,
-ends the current path with a distinct recoverable comic newspaper article.
-Each Accusation creates a recovery point; successful Accusations remain
-undoable, while failure Endings wait for an explicit Restore. Its complete case
-still uses the same Required proof and every treatment Ending is linked to
-that proof. There is no turn-based combat.
+The Interview room gathers all five Suspects. The player can click or type
+these choices:
+
+- `Accuse Nia Bell, the producer`
+- `Accuse Ivo Hart, the engineer`
+- `Accuse Mara Fen, the journalist`
+- `Accuse Owen Reed, the accountant`
+- `Accuse Edie Moss, the caretaker`
+
+Each choice shows a full name and role. It does not reveal which Character is
+responsible. The responsible Accusation wins only when every part of the
+Required proof is present. Any other Accusation ends in a distinct recoverable
+newspaper article. A responsible Accusation without the Required proof does
+the same.
+
+Every Accusation creates a recovery point. A successful Accusation can be
+undone. A failure waits for the player to choose **Restore**. Every Ending
+uses the same proven facts and the same replayable command history. There is
+no turn-based combat.
 
 The play screen's heading is a readable story title, based on the selected
 plot's authored name ([issue #81](https://github.com/juadielon/textQuest/issues/81)).

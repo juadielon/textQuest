@@ -102,14 +102,16 @@ Play supports choices and winning endings in those worlds. Failure endings stay
 refused until checkpoint recovery
 ([issue #82](https://github.com/juadielon/textQuest/issues/82)). This play
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
-The private crime mystery now uses deterministic Conversation choices to
-change later testimony, scene prose and Ending treatment without changing its
-required proof. The Interview room gathers all five Suspects. Each can be
-accused, and only the responsible Character with every part of the Required
-proof wins. Other Accusations and an under-proof responsible Accusation end in
-distinct recoverable comic newspaper failures; Restore returns the player to
-the decision. The catalogue and proof validation keep every required Story
-fact reachable and every displayed Ending claim linked to supporting facts.
+Conversation choices change testimony, scene prose and Ending treatment
+without changing the Required proof. The Interview room offers five
+Accusations. Each button and typed label uses the Character's full name and
+role.
+
+Only the responsible Accusation with every part of the Required proof wins.
+Every other Accusation becomes a distinct recoverable newspaper failure. A
+responsible Accusation without full proof also fails. Restore returns the
+player to the decision. Catalogue and proof checks keep each required Story
+fact reachable and link every Ending claim to supporting facts.
 Historical generated packs and the former multi-length scenario bundles are
 retired from product data and the production entry point.
 

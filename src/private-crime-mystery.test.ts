@@ -1288,7 +1288,7 @@ describe('the private crime mystery', () => {
     expect(article).toContain('DETECTIVE BREAKS LAST BROADCAST CASE');
     expect(article).toContain('Elias Rook died before the final speech went to air');
     expect(article).toContain('Nia Bell killed Elias');
-    expect(article).toMatch(/tea|biscuits|notebook/i);
+    expect(article).toContain('Careful checking and excellent stationery');
   }, 60_000);
 
   it('has deterministic private identity and spoiler-safe story-card metadata', () => {
@@ -1778,10 +1778,11 @@ describe('the private crime mystery', () => {
     const article = privateCrimeMystery.pack.endings
       .find(({ id }) => id === 'wrong-accusation')!
       .text.join('');
-    expect(article).toContain('The final speech was prerecorded');
-    expect(article).toContain('The victim died before it went to air');
-    expect(article).toContain('The station payment trail had been altered');
-    expect(article).toContain('reached the mast unseen');
+    expect(article).toContain('showed what Mara Fen could access, not what she did');
+    expect(article).not.toContain('The final speech was prerecorded');
+    expect(article).not.toContain('The victim died before it went to air');
+    expect(article).not.toContain('The station payment trail had been altered');
+    expect(article).not.toContain('reached the mast unseen');
     expect(article).toContain('Reconsidered claims');
     expect(article).toContain('The new review did not publish a replacement conclusion');
     expect(article).not.toContain('Nia Bell');

@@ -118,8 +118,6 @@ export interface PuzzleStep {
   readonly irreversible?: true;
   /** True when the choice creates a recovery point but remains undoable. */
   readonly recoveryPoint?: true;
-  /** Exact retired command accepted only while replaying an existing save. */
-  readonly legacyCommand?: string;
 }
 
 /**

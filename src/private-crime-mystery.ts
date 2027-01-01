@@ -431,7 +431,6 @@ const pack = {
     { id: 'key-check', name: 'The signed key route', text: ['Edie’s log independently records who could reach the walk. It confirms Nia Bell’s access and Edie Moss’s role in making the handover look routine.'] },
     { id: 'cloth-check', name: 'The issued coat match', text: ['Tonight’s coat photograph independently matches the torn fibre. That links the rail to the issued wearer and the caretaker’s B12 laundry record, not by itself to a final action.'] },
     { id: 'slate-check', name: 'The rehearsal slate', text: ['The tape was prepared before Elias went to the transmitter walk. Mara Fen controlled its copy, while the station role Elias identified still had the warning as a threat.'] },
-    { id: 'incomplete-account', name: 'An incomplete account', text: ['Knowing why the death happened is not yet proof of who caused it or how the scene was arranged. Keep investigating.'] },
     { id: 'broken-watch-record', placeId: 'transmitter-walk', name: 'Broken watch', text: ['Elias Rook’s watch: stopped 21:11:36. No water crossed the cracked crystal; the hands remain dry. Engraved initials: ER.'] },
     { id: 'original-approval-record', placeId: 'station-office', name: 'Original approval copy', text: ['Form RP-18 / 14 November. Pay $4,200 to Station Broadcast Trust, account TBT-8841. Approved 14:06 by Owen Reed. Carbon copy; no pasted amendment.'] },
     { id: 'issued-coat-record', placeId: 'staff-room', name: 'Green work coat', text: ['Station issue B12: green work coat, right cuff cut 6 mm along the outer seam. Wet stone dust remains inside the cuff.'] },
@@ -524,7 +523,7 @@ const pack = {
       text: [
         'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
         '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
-        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. Careful checking and excellent stationery brought the case home.',
         '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home. The accusation was filed against Nia Bell and the case was closed.',
       ],
       conditions: {
@@ -543,7 +542,7 @@ const pack = {
       id: 'wrong-accusation',
       text: [
         'THE NORTH COAST CHRONICLE\nMARA FEN CLEARED; STATION FILE REOPENED\n\nA replacement investigator has reopened the station case after the original investigator filed the accusation against Mara Fen. The file was withdrawn from the local court review today.',
-        '\n\nWhat the original investigation established\nThe final speech was prerecorded. The victim died before it went to air. The station payment trail had been altered. Someone reached the mast unseen, a green fibre linked the rail to an issued coat, and a recorded warning named a planned confrontation.',
+        '\n\nWhat was missing\nThe filed accusation showed what Mara Fen could access, not what she did. A recording and a planned announcement did not place her at the mast or show who changed the station evidence.',
         '\n\nReconsidered claims\nA frozen archive reel logged Mara Fen inside the Tape archive for the disputed interval. The new review rejected the assumptions that Mara Fen’s archive work, her recording and her planned announcement proved her guilt. It did not explain the rejected assumptions or identify a replacement suspect.',
         '\n\nProfessional consequences\nThe new review did not publish a replacement conclusion. The original investigator was removed from the case and lost public confidence. Mara Fen received a formal retraction and apology. This report was published before any further arrest.',
       ],
@@ -554,7 +553,7 @@ const pack = {
       text: [
         'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
         '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
-        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. Careful checking and excellent stationery brought the case home.',
         '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home. The accusation was filed against Nia Bell and the case was closed.',
         '\n\n Nia hears the complete account and is given a clear chance to answer it before the case closes.',
       ],
@@ -575,7 +574,7 @@ const pack = {
       text: [
         'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
         '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
-        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. Careful checking and excellent stationery brought the case home.',
         '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home. The accusation was filed against Nia Bell and the case was closed.',
         '\n\n Nia receives the complete account in writing, and the formal record closes the case without a public performance.',
       ],
@@ -608,14 +607,14 @@ const pack = {
     {
       id: 'wrong-accusation-owen',
       text: [
-        'THE NORTH COAST CHRONICLE\nACCOUNTANT CLEARED; NUMBERS DETAINED\n\nBy its finance correspondent\n\nThe alibi\nOwen Reed appeared on the bank’s counter camera when the rail was changed, disputing a surcharge to this newspaper.\n\nThe review\nChanging a payment destination did not prove Owen left the accounts desk for the mast. Arithmetic may be suspicious without being mobile.\n\nThe correction\nThe court returned the file without naming another suspect. Owen demanded the words “at no point” be underlined twice.',
+        'THE NORTH COAST CHRONICLE\nACCOUNTANT CLEARED; NUMBERS DETAINED\n\nBy its finance correspondent\n\nThe alibi\nOwen Reed appeared on the bank’s counter camera when the rail was changed, disputing a surcharge to this newspaper.\n\nThe review\nChanging a payment destination did not prove Owen left the accounts desk for the mast. Numbers can look guilty while staying at a desk.\n\nThe correction\nThe court returned the file without naming another suspect. Owen demanded the words “at no point” be underlined twice.',
       ],
       conditions: { stepsDone: ['accuse-owen-reed'] },
     },
     {
       id: 'wrong-accusation-edie',
       text: [
-        'THE NORTH COAST CHRONICLE\nCARETAKER CLEARED BY LAUNDRY DUTY\n\nBy its domestic-affairs correspondent\n\nThe alibi\nEdie Moss was recorded unloading six station blankets under the full supervision of a temperamental boiler.\n\nThe review\nThe coat register and key counter-sign did not put Edie on the service route. Administrative reach is not the same as foot travel.\n\nThe correction\nThe accusation was returned and the station file reopened without naming another suspect. Edie accepted the apology only after the boiler received one first.',
+        'THE NORTH COAST CHRONICLE\nCARETAKER CLEARED BY LAUNDRY DUTY\n\nBy its domestic-affairs correspondent\n\nThe alibi\nEdie Moss was recorded unloading six station blankets under the full supervision of a temperamental boiler.\n\nThe review\nThe signed coat and key records did not prove Edie went outside. Keeping the records did not put her on the service route.\n\nThe correction\nThe accusation was returned and the station file reopened without naming another suspect. Edie accepted the apology only after the boiler received one first.',
       ],
       conditions: { stepsDone: ['accuse-edie-moss'] },
     },
@@ -811,13 +810,6 @@ const pack = {
         choiceId: 'final-accusation',
         recoveryPoint: true,
       },
-      {
-        id: 'present-incomplete-account',
-        placeId: 'interview-room',
-        conditions: {},
-        effects: [{ kind: 'reveal-clue', clueId: 'incomplete-account' }],
-        legacyCommand: 'choose Present an incomplete account',
-      },
     ],
     goal: {
       placeId: 'interview-room',
@@ -958,6 +950,12 @@ export const privateCrimeMystery: PrivateStory = {
         entityRefs: [{ kind: 'character', id: 'mara-fen' }],
       },
       {
+        id: 'wrong-person-proof-gap',
+        claim: 'The filed accusation showed what Mara Fen could access, not what she did.',
+        sourceStepId: 'accuse-wrong-person',
+        entityRefs: [{ kind: 'character', id: 'mara-fen' }],
+      },
+      {
         id: 'wrong-person-assumptions',
         claim: 'The new review rejected the assumptions that Mara Fen’s archive work, her recording and her planned announcement proved her guilt.',
         sourceStepId: 'accuse-wrong-person',
@@ -1025,14 +1023,7 @@ export const privateCrimeMystery: PrivateStory = {
         { prose: pack.endings[1].text[0], factIds: ['wrong-person-committed'] },
         {
           prose: pack.endings[1].text[1],
-          factIds: [
-            'broadcast-was-recorded',
-            'death-preceded-broadcast',
-            'money-was-diverted',
-            'culprit-had-unseen-route',
-            'culprit-touched-rail',
-            'victim-named-threat',
-          ],
+          factIds: ['wrong-person-proof-gap'],
         },
         { prose: pack.endings[1].text[2], factIds: ['wrong-person-assumptions'] },
         { prose: pack.endings[1].text[3], factIds: ['wrong-person-reputation'] },
@@ -1074,7 +1065,7 @@ export const privateCrimeMystery: PrivateStory = {
     { factId: 'victim-named-threat', sourceStepId: 'link-voice', corroboratingStepId: 'confirm-slate' },
   ],
   decisionChoices: [
-    { stepId: 'accuse-nia-bell', label: 'Accuse Nia Bell, the producer', aliases: ['Present the complete case'], response: 'You file the accusation against Nia Bell and wait for the court clerk to test the case.' },
+    { stepId: 'accuse-nia-bell', label: 'Accuse Nia Bell, the producer', response: 'You file the accusation against Nia Bell and wait for the court clerk to test the case.' },
     { stepId: 'accuse-ivo-hart', label: 'Accuse Ivo Hart, the engineer', response: 'You file the accusation against Ivo Hart, and the station log goes back under review.' },
     { stepId: 'accuse-wrong-person', label: 'Accuse Mara Fen, the journalist', response: 'You file the accusation against Mara Fen, and a replacement investigator reopens the case after the file reaches court review.' },
     { stepId: 'accuse-owen-reed', label: 'Accuse Owen Reed, the accountant', response: 'You file the accusation against Owen Reed, and the finance ledger is counted again.' },

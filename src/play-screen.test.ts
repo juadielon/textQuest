@@ -817,9 +817,16 @@ describe('the private story play screen', () => {
       commands: winningRoute().slice(0, -1),
     });
 
-    const choice = target.querySelector<HTMLButtonElement>('.play-world-choice');
-    expect(choice?.textContent).toBe('Accuse Nia Bell, the producer');
-    type(target, choice!.textContent!);
+    const choices = [...target.querySelectorAll<HTMLButtonElement>('.play-world-choice')]
+      .map(({ textContent }) => textContent);
+    expect(choices).toEqual([
+      'Accuse Nia Bell, the producer',
+      'Accuse Ivo Hart, the engineer',
+      'Accuse Mara Fen, the journalist',
+      'Accuse Owen Reed, the accountant',
+      'Accuse Edie Moss, the caretaker',
+    ]);
+    type(target, choices[0]!);
 
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   }, 30_000);

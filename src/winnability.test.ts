@@ -370,6 +370,55 @@ describe('checkWinnability', () => {
     });
   });
 
+  it('keeps clue-gated routes distinct for conditional Endings', () => {
+    const checked = world({
+      places: [{ id: 'gate' }, { id: 'goal' }],
+      exits: [],
+      clues: [{ id: 'left-proof' }, { id: 'right-proof' }],
+      solution: {
+        steps: [
+          {
+            id: 'take-left-route',
+            placeId: 'gate',
+            choiceId: 'route',
+            conditions: {},
+            effects: [{ kind: 'reveal-clue', clueId: 'left-proof' }],
+          },
+          {
+            id: 'take-right-route',
+            placeId: 'gate',
+            choiceId: 'route',
+            conditions: {},
+            effects: [{ kind: 'reveal-clue', clueId: 'right-proof' }],
+          },
+          {
+            id: 'finish-route',
+            placeId: 'gate',
+            conditions: { choicesMade: ['route'] },
+            effects: [{
+              kind: 'end-adventure',
+              endingId: 'right',
+              conditions: { cluesRevealed: ['right-proof'] },
+              otherwiseEndingId: 'left',
+            }],
+          },
+        ],
+        goal: { placeId: 'goal', conditions: {} },
+        endings: [
+          { id: 'right', outcome: 'win' },
+          { id: 'left', outcome: 'failure' },
+        ],
+      },
+    });
+
+    expect(canonicalPresentationChoiceIds(checked)).toEqual(new Map());
+    expect(checkWinnability(checked)).toMatchObject({
+      winnable: true,
+      unreachableStepIds: [],
+      reachableEndingIds: ['right', 'left'],
+    });
+  });
+
   it('preserves choice steps required by authored Ending conditions', () => {
     const treatment = world({
       solution: {

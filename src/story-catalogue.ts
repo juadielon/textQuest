@@ -42,8 +42,6 @@ export interface PrivateStory extends AuthoredAdventure {
   readonly decisionChoices: readonly {
     readonly stepId: string;
     readonly label: string;
-    /** Older save commands that remain accepted without appearing as choices. */
-    readonly aliases?: readonly string[];
     readonly response: string;
   }[];
 }

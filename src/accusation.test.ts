@@ -15,10 +15,9 @@ function playWorld(): PlayWorld {
     names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
     storyFacts: privateCrimeMystery.proof.facts,
     choiceNames: privateCrimeMystery.decisionChoices.map(
-      ({ stepId, label, aliases, response }) => ({
+      ({ stepId, label, response }) => ({
         id: stepId,
         name: label,
-        ...(aliases ? { aliases } : {}),
         response,
       }),
     ),
@@ -53,6 +52,9 @@ describe('the final Accusation gathering', () => {
     expect(targets.filter(({ kind }) => kind === 'choice')
       .map(({ name }) => name).join(' '))
       .not.toMatch(/correct|culprit|responsible/i);
+    expect(targets.filter(({ kind }) => kind === 'choice')
+      .map(({ name }) => name).join(' '))
+      .not.toContain('Present');
   });
 
   it('keeps every Accusation Ending reachable and the case winnable', () => {
@@ -74,36 +76,20 @@ describe('the final Accusation gathering', () => {
     }
   }, 30_000);
 
-  it('replays the previous complete-case command as a Nia Accusation', () => {
+  it('does not accept retired presentation commands as play or replay input', () => {
     const world = playWorld();
     const firstInterview = privateStoryWinningCommands
       .findIndex((command) => command === 'go to Interview room');
-    const commands = [
-      ...privateStoryWinningCommands.slice(0, firstInterview + 1),
-      'choose Present an incomplete account',
-      ...privateStoryWinningCommands.slice(firstInterview + 1, -1),
-      'choose Present the complete case',
-    ];
-    const save = createSave(
-      'Previous ending',
-      privateCrimeMystery.id,
-      [...commands],
-      new Date('2026-12-31T00:00:00.000Z'),
-    );
-    const state = replayCommands(
-      world,
-      importSaveFile(exportSaveFile(save)).commands,
-    );
+    const commands = privateStoryWinningCommands.slice(0, firstInterview + 1);
+    const atInterview = replayCommands(world, commands);
 
-    expect(state.goalReached).toBe(true);
-    expect(state.stepsDone).toContain('accuse-nia-bell');
-    expect(state.stepsDone).toContain('present-incomplete-account');
-    expect(state.cluesRevealed).toContain('incomplete-account');
-    expect(matchingEnding(
-      privateCrimeMystery.pack,
-      privateCrimeMystery.plot,
-      state,
-    )?.id).toBe('case-closed');
+    for (const retired of [
+      'choose Present an incomplete account',
+      'choose Present the complete case',
+    ]) {
+      expect(playCommand(world, atInterview, retired).state).toBe(atInterview);
+      expect(replayCommands(world, [...commands, retired])).toEqual(atInterview);
+    }
   }, 20_000);
 
   it('links every Accusation step to the Ending selected by its conditions', () => {
@@ -124,6 +110,29 @@ describe('the final Accusation gathering', () => {
         ]),
       );
     }
+  });
+
+  it('does not claim unproved case facts after an early wrong Accusation', () => {
+    const world = playWorld();
+    const beforeAccusation = replayCommands(world, [
+      'go Station office',
+      'go Interview room',
+    ]);
+    const failed = playCommand(
+      world,
+      beforeAccusation,
+      'choose Accuse Mara Fen, the journalist',
+    );
+    const article = matchingEnding(
+      privateCrimeMystery.pack,
+      privateCrimeMystery.plot,
+      failed.state,
+    )!.text.join('');
+
+    expect(failed.state.failureReached).toBe(true);
+    expect(article).not.toContain('The final speech was prerecorded');
+    expect(article).not.toContain('The victim died before it went to air');
+    expect(article).not.toContain('The station payment trail had been altered');
   });
 
   it.each([

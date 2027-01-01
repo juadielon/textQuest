@@ -728,7 +728,6 @@ function completeStep(
 // Decisions: choices and steps that end the adventure. The player
 // makes them with choose, so they never happen by themselves or through use.
 const isDecision = (step: PuzzleStep) => step.choiceId !== undefined
-  || step.legacyCommand !== undefined
   || step.effects.some(({ kind }) => kind === 'end-adventure');
 
 function stepsReadyHere(world: PlayWorld, progress: Progress): PuzzleStep[] {
@@ -772,7 +771,7 @@ function choicesHere(world: PlayWorld, progress: Progress): { id: string; step: 
   if (goalMet(world, progress) || winningEndingReached(world, progress)) return [];
   const ready = new Set(stepsReadyHere(world, progress));
   return world.solution.steps.filter((step) =>
-    isDecision(step) && step.legacyCommand === undefined).flatMap((step, index) =>
+    isDecision(step)).flatMap((step, index) =>
     ready.has(step) ? [{ id: `choice-${index + 1}`, step }] : []);
 }
 
@@ -2210,31 +2209,6 @@ export function playCommand(
   responseWorld: PlayWorld = world,
 ): PlayTurn {
   const progress = progressFrom(state);
-  const legacyStep = !state.goalReached && !state.failureReached
-    ? world.solution.steps.find((step) => step.legacyCommand !== undefined
-      && normaliseName(step.legacyCommand) === normaliseName(input)
-      && step.placeId === progress.placeId
-      && !progress.stepsDone.has(step.id)
-      && meets(world, progress, step.conditions))
-    : undefined;
-  if (legacyStep) {
-    const closedChoice = world.solution.steps.some((step) =>
-      step.choiceId !== undefined
-      && step.choiceId === legacyStep.choiceId
-      && progress.stepsDone.has(step.id));
-    if (!closedChoice) {
-      return finishChange(world, state, progress, {
-        done: true,
-        message: [
-          `You choose ${legacyStep.legacyCommand!.replace(/^choose\s+/i, '')}.`,
-          ...completeStep(world, progress, legacyStep, true, true),
-        ].join(' '),
-        irreversible: legacyStep.irreversible,
-        recoveryPoint: legacyStep.recoveryPoint,
-        recoveryLabel: legacyStep.legacyCommand,
-      });
-    }
-  }
   let result = parseCommand(input, discoveredTargets(world, state));
   if (result.ok && result.action.kind === 'use' && !('targetId' in result.action)) {
     const action = result.action;

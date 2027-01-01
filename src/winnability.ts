@@ -143,9 +143,6 @@ export function validateWorld(world: AdventureWorld): void {
     if (step.irreversible !== undefined && step.irreversible !== true) {
       throw new RangeError(`The step "${step.id}" has an invalid irreversible flag.`);
     }
-    if (step.legacyCommand !== undefined && !step.legacyCommand.trim()) {
-      throw new RangeError(`The step "${step.id}" has an empty legacy command.`);
-    }
     if (step.recoveryPoint !== undefined && step.recoveryPoint !== true) {
       throw new RangeError(`The step "${step.id}" has an invalid recovery point flag.`);
     }
@@ -189,7 +186,6 @@ export function validateWorld(world: AdventureWorld): void {
 // separately instead of taking it automatically.
 function isDecision(step: PuzzleStep): boolean {
   return step.choiceId !== undefined
-    || step.legacyCommand !== undefined
     || step.effects.some(({ kind }) => kind === 'end-adventure');
 }
 
@@ -424,6 +420,10 @@ export function canonicalPresentationChoiceIds(
   const relevantClueIds = new Set([
     ...(world.solution.goal.conditions.cluesRevealed ?? []),
     ...world.solution.steps.flatMap(({ conditions }) => conditions.cluesRevealed ?? []),
+    ...world.solution.steps.flatMap(({ effects }) => effects.flatMap((effect) =>
+      effect.kind === 'end-adventure'
+        ? effect.conditions?.cluesRevealed ?? []
+        : [])),
     ...additionalConditions.flatMap((conditions) => conditions.cluesRevealed ?? []),
   ]);
   const conditionSets = [
@@ -590,7 +590,7 @@ export function checkWinnability(
   const winningOutcome = new Set((world.solution.endings ?? [])
     .filter(({ outcome }) => outcome === 'win').map(({ id }) => id));
   const decisions = world.solution.steps.filter((step) =>
-    isDecision(step) && step.legacyCommand === undefined);
+    isDecision(step));
   const isChoice = new Set(decisions);
   // Item uses are never decisions, so they have no choice to close.
   const itemUses = world.solution.steps.filter((step) =>
