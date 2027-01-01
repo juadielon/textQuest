@@ -135,6 +135,50 @@ describe('the final Accusation gathering', () => {
     expect(article).not.toContain('The station payment trail had been altered');
   });
 
+  it('keeps every failure article limited to its linked Story facts', () => {
+    const endings = privateCrimeMystery.world.solution.endings ?? [];
+    const failureIds = endings
+      .filter(({ outcome }) => outcome === 'failure')
+      .map(({ id }) => id);
+    const endingProofs = [
+      privateCrimeMystery.proof.ending,
+      ...(privateCrimeMystery.proof.endingVariants ?? []),
+    ];
+    const facts = new Map([
+      ...privateCrimeMystery.proof.facts,
+      ...(privateCrimeMystery.proof.consequenceFacts ?? []),
+    ].map((fact) => [fact.id, fact]));
+
+    expect(failureIds).toEqual([
+      'nia-accusation-unsupported',
+      'wrong-accusation-ivo',
+      'wrong-accusation',
+      'wrong-accusation-owen',
+      'wrong-accusation-edie',
+    ]);
+    for (const endingId of failureIds) {
+      const ending = privateCrimeMystery.pack.endings.find(({ id }) => id === endingId)!;
+      const proof = endingProofs.find((candidate) => candidate.endingId === endingId)!;
+      const article = ending.text.join('');
+
+      expect(proof.parts).toHaveLength(ending.text.length);
+      for (const [index, part] of proof.parts.entries()) {
+        expect(part.prose).toEqual(ending.text[index]);
+        expect(part.factIds.length).toBeGreaterThan(0);
+        for (const factId of part.factIds) {
+          const fact = facts.get(factId);
+          expect(fact).toBeDefined();
+          expect(article.toLocaleLowerCase())
+            .toContain(fact!.claim.toLocaleLowerCase());
+        }
+      }
+      expect(article).not.toContain('A frozen archive reel');
+      expect(article).not.toContain('The final speech was prerecorded');
+      expect(article).not.toContain('The victim died before it went to air');
+      expect(article).not.toContain('The station payment trail had been altered');
+    }
+  });
+
   it.each([
     [
       'Nia Bell, the producer',
