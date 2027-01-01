@@ -883,7 +883,7 @@ describe('the private crime mystery', () => {
 
     expect(provedCount(state)).toBe(5);
     expect(final.state.stepsDone).toEqual(state.stepsDone);
-    expect(final.message).toMatch(/^Try /);
+    expect(final.message).toBe('Try going to the receiving room.');
     const command = commandForHint(final.message);
     expect(command).toBeDefined();
     expect(playCommand(world, final.state, command!).state).not.toStrictEqual(final.state);
@@ -899,11 +899,21 @@ describe('the private crime mystery', () => {
       privateCrimeMystery.proof.facts.filter(({ sourceStepId, alternateStepIds }) =>
         [sourceStepId, ...alternateStepIds ?? []]
           .some((stepId) => state.stepsDone.includes(stepId))).length;
-    let state = startPlay(world);
-    for (const command of winningRoute(world)) {
-      if (provedCount(state) >= 3) break;
-      state = playCommand(world, state, command).state;
-    }
+    const state = replayCommands(world, [
+      ...fiveChainCommands,
+      'use Royalty sheet',
+      'go Receiving room',
+      'go Control room',
+      'read Transmission log',
+      'go Staff room',
+      'go Transmitter walk',
+      'read Broken watch',
+      'go Staff room',
+      'go Control room',
+      'compare Broken watch with Console printout',
+      'go Receiving room',
+      'go Station office',
+    ]);
     const first = playCommand(world, state, 'hint');
     const second = playCommand(world, first.state, 'hint');
     const final = playCommand(world, second.state, 'hint');
@@ -912,13 +922,31 @@ describe('the private crime mystery', () => {
     expect(first.message).toContain(
       'Confirmed so far: The final speech was a recording, not a live broadcast.',
     );
-    expect(second.message).toMatch(/useful Place|nearby|inventory|recorded evidence/);
-    expect(final.message).toMatch(/^Try /);
-    const command = commandForHint(final.message);
-    expect(command).toBeDefined();
-    expect(playCommand(world, final.state, command!).state).not.toStrictEqual(final.state);
+    expect(second.message).toContain('The tape archive is a useful Place');
+    expect(final.message).toBe('Try going to the receiving room.');
     expect([first.message, second.message, final.message].join(' '))
       .not.toContain('undo');
+    const atWalk = [
+      'go Control room',
+      'go Staff room',
+      'go Transmitter walk',
+    ].reduce((current, command) =>
+      playCommand(world, current, command).state, final.state);
+    const atWalkFirst = playCommand(world, atWalk, 'hint');
+    const atWalkSecond = playCommand(world, atWalkFirst.state, 'hint');
+    const atWalkFinal = playCommand(world, atWalkSecond.state, 'hint');
+    expect(atWalkFinal.message).toBe('Try going to the receiving room.');
+    const atStaff = [
+      'go Receiving room',
+      'go Control room',
+      'go Staff room',
+    ].reduce((current, command) =>
+      playCommand(world, current, command).state, atWalkFinal.state);
+    const atStaffFirst = playCommand(world, atStaff, 'hint');
+    const atStaffSecond = playCommand(world, atStaffFirst.state, 'hint');
+    expect(playCommand(world, atStaffSecond.state, 'hint').message).toBe(
+      'Try going to the control room.',
+    );
   });
 
   it('suggests comparing the service issue tag with the Duty log', () => {
