@@ -593,28 +593,36 @@ const pack = {
     {
       id: 'nia-accusation-unsupported',
       text: [
-        'THE NORTH COAST CHRONICLE\nPRODUCER’S CASE RETURNED FOR PROOF\n\nBy its court stenographer\n\nThe missing pages\nThe court rejected the accusation against Nia Bell because the submitted case did not contain every required proof.\n\nThe station’s position\nThe station asked the investigator to return the file rather than invent the missing pages on the courthouse steps.\n\nThe correction\nNo replacement suspect was named. The public notice reminds all investigators that confidence is not a stationery item.',
+        'THE NORTH COAST CHRONICLE\nPRODUCER’S CASE RETURNED FOR PROOF\n\nBy its court stenographer\n\nThe missing pages\nThe court rejected the accusation against Nia Bell because the submitted case did not contain every required proof.',
+        '\n\nThe station’s position\nThe station asked the investigator to return the file rather than invent the missing pages on the courthouse steps.',
+        '\n\nThe correction\nNo replacement suspect was named. The public notice reminds all investigators that confidence is not a stationery item.',
       ],
       conditions: { stepsDone: ['accuse-nia-bell'] },
     },
     {
       id: 'wrong-accusation-ivo',
       text: [
-        'THE NORTH COAST CHRONICLE\nENGINEER CLEARED BY STUBBORN MACHINE\n\nBy its maintenance correspondent\n\nThe alibi\nIvo Hart spent the disputed interval at the repair bench, where the council meter recorded his test calls.\n\nThe review\nKnowledge of the rail did not prove Ivo used it. His maintenance report was knowledge, not a journey.\n\nThe correction\nThe station file was reopened without naming another suspect. Ivo’s replacement spanner remains in custody as a witness of good character.',
+        'THE NORTH COAST CHRONICLE\nENGINEER CLEARED BY STUBBORN MACHINE\n\nBy its maintenance correspondent\n\nThe alibi\nIvo Hart spent the disputed interval at the repair bench, where the council meter recorded his test calls.',
+        '\n\nThe review\nKnowledge of the rail did not prove Ivo used it. His maintenance report was knowledge, not a journey.',
+        '\n\nThe correction\nThe station file was reopened without naming another suspect. Ivo’s replacement spanner remains in custody as a witness of good character.',
       ],
       conditions: { stepsDone: ['accuse-ivo-hart'] },
     },
     {
       id: 'wrong-accusation-owen',
       text: [
-        'THE NORTH COAST CHRONICLE\nACCOUNTANT CLEARED; NUMBERS DETAINED\n\nBy its finance correspondent\n\nThe alibi\nOwen Reed appeared on the bank’s counter camera when the rail was changed, disputing a surcharge to this newspaper.\n\nThe review\nChanging a payment destination did not prove Owen left the accounts desk for the mast. Numbers can look guilty while staying at a desk.\n\nThe correction\nThe court returned the file without naming another suspect. Owen demanded the words “at no point” be underlined twice.',
+        'THE NORTH COAST CHRONICLE\nACCOUNTANT CLEARED; NUMBERS DETAINED\n\nBy its finance correspondent\n\nThe alibi\nOwen Reed appeared on the bank’s counter camera when the rail was changed, disputing a surcharge to this newspaper.',
+        '\n\nThe review\nChanging a payment destination did not prove Owen left the accounts desk for the mast. Numbers can look guilty while staying at a desk.',
+        '\n\nThe correction\nThe court returned the file without naming another suspect. Owen demanded the words “at no point” be underlined twice.',
       ],
       conditions: { stepsDone: ['accuse-owen-reed'] },
     },
     {
       id: 'wrong-accusation-edie',
       text: [
-        'THE NORTH COAST CHRONICLE\nCARETAKER CLEARED BY LAUNDRY DUTY\n\nBy its domestic-affairs correspondent\n\nThe alibi\nEdie Moss was recorded unloading six station blankets under the full supervision of a temperamental boiler.\n\nThe review\nThe signed coat and key records did not prove Edie went outside. Keeping the records did not put her on the service route.\n\nThe correction\nThe accusation was returned and the station file reopened without naming another suspect. Edie accepted the apology only after the boiler received one first.',
+        'THE NORTH COAST CHRONICLE\nCARETAKER CLEARED BY LAUNDRY DUTY\n\nBy its domestic-affairs correspondent\n\nThe alibi\nEdie Moss was recorded unloading six station blankets under the full supervision of a temperamental boiler.',
+        '\n\nThe review\nThe signed coat and key records did not prove Edie went outside. Keeping the records did not put her on the service route.',
+        '\n\nThe correction\nThe accusation was returned and the station file reopened without naming another suspect. Edie accepted the apology only after the boiler received one first.',
       ],
       conditions: { stepsDone: ['accuse-edie-moss'] },
     },
@@ -977,6 +985,16 @@ export const privateCrimeMystery: PrivateStory = {
         entityRefs: [{ kind: 'character', id: 'nia-bell' }],
       },
       {
+        id: 'nia-station-return-request',
+        claim: 'The station asked the investigator to return the file rather than invent the missing pages on the courthouse steps.',
+        sourceStepId: 'accuse-nia-bell',
+      },
+      {
+        id: 'nia-no-replacement-suspect',
+        claim: 'No replacement suspect was named.',
+        sourceStepId: 'accuse-nia-bell',
+      },
+      {
         id: 'ivo-metre-alibi',
         claim: 'Ivo Hart spent the disputed interval at the repair bench, where the council meter recorded his test calls.',
         sourceStepId: 'accuse-ivo-hart',
@@ -984,6 +1002,17 @@ export const privateCrimeMystery: PrivateStory = {
           { kind: 'character', id: 'ivo-hart' },
           { kind: 'clue', id: 'route-evidence' },
         ],
+      },
+      {
+        id: 'ivo-knowledge-not-route',
+        claim: 'Knowledge of the rail did not prove Ivo used it.',
+        sourceStepId: 'accuse-ivo-hart',
+        entityRefs: [{ kind: 'character', id: 'ivo-hart' }],
+      },
+      {
+        id: 'ivo-file-reopened',
+        claim: 'The station file was reopened without naming another suspect.',
+        sourceStepId: 'accuse-ivo-hart',
       },
       {
         id: 'owen-bank-alibi',
@@ -995,6 +1024,17 @@ export const privateCrimeMystery: PrivateStory = {
         ],
       },
       {
+        id: 'owen-payment-not-route',
+        claim: 'Changing a payment destination did not prove Owen left the accounts desk for the mast.',
+        sourceStepId: 'accuse-owen-reed',
+        entityRefs: [{ kind: 'character', id: 'owen-reed' }],
+      },
+      {
+        id: 'owen-file-returned',
+        claim: 'The court returned the file without naming another suspect.',
+        sourceStepId: 'accuse-owen-reed',
+      },
+      {
         id: 'edie-boiler-alibi',
         claim: 'Edie Moss was recorded unloading six station blankets under the full supervision of a temperamental boiler.',
         sourceStepId: 'accuse-edie-moss',
@@ -1002,6 +1042,20 @@ export const privateCrimeMystery: PrivateStory = {
           { kind: 'character', id: 'edie-moss' },
           { kind: 'clue', id: 'route-evidence' },
         ],
+      },
+      {
+        id: 'edie-records-not-route',
+        claim: 'The signed coat and key records did not prove Edie went outside.',
+        sourceStepId: 'accuse-edie-moss',
+        entityRefs: [
+          { kind: 'character', id: 'edie-moss' },
+          { kind: 'clue', id: 'route-evidence' },
+        ],
+      },
+      {
+        id: 'edie-accusation-returned',
+        claim: 'The accusation was returned and the station file reopened without naming another suspect.',
+        sourceStepId: 'accuse-edie-moss',
       },
     ],
     storyPurpose: {
@@ -1030,15 +1084,23 @@ export const privateCrimeMystery: PrivateStory = {
       ]),
       linkEndingProof('nia-accusation-unsupported', [
         { prose: pack.endings[4].text[0], factIds: ['nia-accusation-incomplete'] },
+        { prose: pack.endings[4].text[1], factIds: ['nia-station-return-request'] },
+        { prose: pack.endings[4].text[2], factIds: ['nia-no-replacement-suspect'] },
       ]),
       linkEndingProof('wrong-accusation-ivo', [
         { prose: pack.endings[5].text[0], factIds: ['ivo-metre-alibi'] },
+        { prose: pack.endings[5].text[1], factIds: ['ivo-knowledge-not-route'] },
+        { prose: pack.endings[5].text[2], factIds: ['ivo-file-reopened'] },
       ]),
       linkEndingProof('wrong-accusation-owen', [
         { prose: pack.endings[6].text[0], factIds: ['owen-bank-alibi'] },
+        { prose: pack.endings[6].text[1], factIds: ['owen-payment-not-route'] },
+        { prose: pack.endings[6].text[2], factIds: ['owen-file-returned'] },
       ]),
       linkEndingProof('wrong-accusation-edie', [
         { prose: pack.endings[7].text[0], factIds: ['edie-boiler-alibi'] },
+        { prose: pack.endings[7].text[1], factIds: ['edie-records-not-route'] },
+        { prose: pack.endings[7].text[2], factIds: ['edie-accusation-returned'] },
       ]),
       linkEndingProof('case-closed-heard', [
         { prose: pack.endings[2].text[0], factIds: ['broadcast-was-recorded', 'death-preceded-broadcast'] },

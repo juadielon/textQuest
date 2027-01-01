@@ -165,10 +165,12 @@ describe('the final Accusation gathering', () => {
       for (const [index, part] of proof.parts.entries()) {
         expect(part.prose).toEqual(ending.text[index]);
         expect(part.factIds.length).toBeGreaterThan(0);
+        expect(typeof part.prose).toBe('string');
+        const linkedProse = part.prose as string;
         for (const factId of part.factIds) {
           const fact = facts.get(factId);
           expect(fact).toBeDefined();
-          expect(article.toLocaleLowerCase())
+          expect(linkedProse.toLocaleLowerCase())
             .toContain(fact!.claim.toLocaleLowerCase());
         }
       }
