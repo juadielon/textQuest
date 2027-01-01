@@ -56,16 +56,31 @@ test('explicit release metadata overrides Git for each build', async () => {
 });
 
 test('release metadata is unknown when no source is available', async () => {
+  const bin = join(root, 'unavailable-git-bin');
+  mkdirSync(bin);
+  const git = join(bin, 'git');
+  writeFileSync(git, '#!/bin/sh\nexit 1\n');
+  chmodSync(git, 0o755);
+  const previousPath = process.env.PATH;
+  process.env.PATH = bin;
   const { createViteConfig } = await import('../vite.config.js');
-  const config = createViteConfig({}, join(root, 'not-a-git-checkout'));
-  assert.equal(
-    config.define['import.meta.env.VITE_RELEASE_COMMIT'],
-    '"unknown"',
-  );
-  assert.equal(
-    config.define['import.meta.env.VITE_RELEASE_DATE'],
-    '"unknown"',
-  );
+  try {
+    const config = createViteConfig({}, root);
+    assert.equal(
+      config.define['import.meta.env.VITE_RELEASE_COMMIT'],
+      '"unknown"',
+    );
+    assert.equal(
+      config.define['import.meta.env.VITE_RELEASE_DATE'],
+      '"unknown"',
+    );
+  } finally {
+    if (previousPath === undefined) {
+      Reflect.deleteProperty(process.env, 'PATH');
+    } else {
+      process.env.PATH = previousPath;
+    }
+  }
 });
 
 test('release metadata falls back to the current Git commit', async () => {
