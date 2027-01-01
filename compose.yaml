@@ -13,7 +13,11 @@ services:
     command: npm run dev
 
   production:
-    build: .
+    build:
+      context: .
+      args:
+        VITE_RELEASE_COMMIT: ${VITE_RELEASE_COMMIT:-unknown}
+        VITE_RELEASE_DATE: ${VITE_RELEASE_DATE:-unknown}
     ports:
       - "8080:80"
     profiles:

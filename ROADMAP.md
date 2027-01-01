@@ -286,8 +286,11 @@ finished static app.
 
 The README explains how to build, preview and host the static app, including
 from a sub-path ([issue #49](https://github.com/juadielon/textQuest/issues/49)).
-Development starts and production builds read the current Git `HEAD` and show
-its short commit ID and commit date in a page footer.
+Development starts and non-Docker builds read the current Git `HEAD` and show
+its short commit ID and commit date in a page footer. Production Docker builds
+receive only those two values from the host or CI, without copying `.git`; when
+release metadata is unavailable, the build records deterministic `unknown`
+values.
 The private story has proof, replay, save and winnability coverage. Its
 catalogue and save boundaries reject retired IDs, sharing data and old
 settings. A real screen reader check is still needed. Generated development

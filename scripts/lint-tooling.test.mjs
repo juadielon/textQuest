@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, afterEach, test } from 'vitest';
@@ -38,14 +39,172 @@ test('Vitest uses four workers by default', async () => {
   assert.equal(config.test.maxWorkers, 4);
 });
 
-test('Vite reads release metadata from Git for each build', async () => {
-  const source = readFileSync('vite.config.js', 'utf8');
-  const { default: config } = await import('../vite.config.js');
-  const definitions = config.define;
-  assert.match(source, /execFileSync\('git', \['log', '-1'/);
-  assert.doesNotMatch(source, /[0-9a-f]{40}/);
-  assert.match(definitions['import.meta.env.VITE_RELEASE_COMMIT'], /^"[0-9a-f]{40}"$/);
-  assert.match(definitions['import.meta.env.VITE_RELEASE_DATE'], /^"\d{4}-\d{2}-\d{2}T/);
+test('explicit release metadata overrides Git for each build', async () => {
+  const { createViteConfig } = await import('../vite.config.js');
+  const config = createViteConfig({
+    VITE_RELEASE_COMMIT: '1234567890abcdef1234567890abcdef12345678',
+    VITE_RELEASE_DATE: '2026-12-30T08:09:10+10:00',
+  }, '/path/that/is/not/a/git/check-out');
+  assert.equal(
+    config.define['import.meta.env.VITE_RELEASE_COMMIT'],
+    '"1234567890abcdef1234567890abcdef12345678"',
+  );
+  assert.equal(
+    config.define['import.meta.env.VITE_RELEASE_DATE'],
+    '"2026-12-30T08:09:10+10:00"',
+  );
+});
+
+test('release metadata is unknown when no source is available', async () => {
+  const bin = join(root, 'unavailable-git-bin');
+  mkdirSync(bin);
+  const git = join(bin, 'git');
+  writeFileSync(git, '#!/bin/sh\nexit 1\n');
+  chmodSync(git, 0o755);
+  const previousPath = process.env.PATH;
+  process.env.PATH = bin;
+  const { createViteConfig } = await import('../vite.config.js');
+  try {
+    const config = createViteConfig({}, root);
+    assert.equal(
+      config.define['import.meta.env.VITE_RELEASE_COMMIT'],
+      '"unknown"',
+    );
+    assert.equal(
+      config.define['import.meta.env.VITE_RELEASE_DATE'],
+      '"unknown"',
+    );
+  } finally {
+    if (previousPath === undefined) {
+      Reflect.deleteProperty(process.env, 'PATH');
+    } else {
+      process.env.PATH = previousPath;
+    }
+  }
+});
+
+test('release metadata falls back to the current Git commit', async () => {
+  const repository = join(root, 'release-repository');
+  mkdirSync(repository);
+  execFileSync('git', ['init', '--quiet'], { cwd: repository });
+  execFileSync('git', ['config', 'user.name', 'Release Test'], { cwd: repository });
+  execFileSync('git', ['config', 'user.email', 'release@example.test'], { cwd: repository });
+  writeFileSync(join(repository, 'release.txt'), 'release\n');
+  execFileSync('git', ['add', 'release.txt'], { cwd: repository });
+  execFileSync('git', ['commit', '--quiet', '-m', 'Initial release'], {
+    cwd: repository,
+    env: {
+      ...process.env,
+      GIT_AUTHOR_DATE: '2026-12-29T07:08:09+10:00',
+      GIT_COMMITTER_DATE: '2026-12-29T07:08:09+10:00',
+    },
+  });
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: repository,
+    encoding: 'utf8',
+  }).trim();
+  const { createViteConfig } = await import('../vite.config.js');
+  const config = createViteConfig({}, repository);
+  assert.equal(
+    config.define['import.meta.env.VITE_RELEASE_COMMIT'],
+    JSON.stringify(commit),
+  );
+  assert.equal(
+    config.define['import.meta.env.VITE_RELEASE_DATE'],
+    '"2026-12-29T07:08:09+10:00"',
+  );
+});
+
+test('production Docker configuration excludes repository metadata', () => {
+  const dockerfile = readFileSync('Dockerfile', 'utf8');
+  const dockerignore = readFileSync('.dockerignore', 'utf8');
+  const compose = readFileSync('compose.yaml', 'utf8');
+  assert.doesNotMatch(dockerfile, /^\s*COPY\s+.*\.git\b/m);
+  assert.match(dockerignore, /^\.git$/m);
+  assert.match(dockerfile, /ARG VITE_RELEASE_COMMIT/);
+  assert.match(dockerfile, /ARG VITE_RELEASE_DATE/);
+  assert.match(compose, /VITE_RELEASE_COMMIT: \$\{VITE_RELEASE_COMMIT:-unknown\}/);
+  assert.match(compose, /VITE_RELEASE_DATE: \$\{VITE_RELEASE_DATE:-unknown\}/);
+});
+
+test('production Docker wrapper accepts explicit CI release metadata', () => {
+  const bin = join(root, 'explicit-bin');
+  mkdirSync(bin);
+  const docker = join(bin, 'docker');
+  writeFileSync(docker, [
+    '#!/bin/sh',
+    'printf "%s\\n%s\\n%s\\n" "$VITE_RELEASE_COMMIT" "$VITE_RELEASE_DATE" "$*"',
+  ].join('\n'));
+  chmodSync(docker, 0o755);
+
+  const output = execFileSync('/bin/sh', ['scripts/build-production.sh'], {
+    encoding: 'utf8',
+    env: {
+      PATH: bin,
+      VITE_RELEASE_COMMIT: 'fedcba9876543210fedcba9876543210fedcba98',
+      VITE_RELEASE_DATE: '2027-01-01T16:33:59+10:00',
+    },
+  });
+
+  assert.equal(
+    output,
+    'fedcba9876543210fedcba9876543210fedcba98\n'
+    + '2027-01-01T16:33:59+10:00\n'
+    + 'compose build production\n',
+  );
+});
+
+test('production Docker wrapper reads release metadata from host Git', () => {
+  const bin = join(root, 'git-bin');
+  mkdirSync(bin);
+  const git = join(bin, 'git');
+  writeFileSync(git, [
+    '#!/bin/sh',
+    'case "$*" in',
+    '"log -1 --format=%H") printf "%s\\n" abcdef0123456789abcdef0123456789abcdef01 ;;',
+    '"log -1 --format=%cI") printf "%s\\n" 2026-12-31T23:59:58+10:00 ;;',
+    '*) exit 1 ;;',
+    'esac',
+  ].join('\n'));
+  const docker = join(bin, 'docker');
+  writeFileSync(docker, [
+    '#!/bin/sh',
+    'printf "%s\\n%s\\n" "$VITE_RELEASE_COMMIT" "$VITE_RELEASE_DATE"',
+  ].join('\n'));
+  chmodSync(git, 0o755);
+  chmodSync(docker, 0o755);
+
+  const output = execFileSync('/bin/sh', ['scripts/build-production.sh'], {
+    encoding: 'utf8',
+    env: { PATH: bin },
+  });
+
+  assert.equal(
+    output,
+    'abcdef0123456789abcdef0123456789abcdef01\n'
+    + '2026-12-31T23:59:58+10:00\n',
+  );
+});
+
+test('production Docker wrapper uses unknown metadata without host Git', () => {
+  const bin = join(root, 'missing-git-bin');
+  mkdirSync(bin);
+  const git = join(bin, 'git');
+  writeFileSync(git, '#!/bin/sh\nexit 1\n');
+  const docker = join(bin, 'docker');
+  writeFileSync(docker, [
+    '#!/bin/sh',
+    'printf "%s\\n%s\\n" "$VITE_RELEASE_COMMIT" "$VITE_RELEASE_DATE"',
+  ].join('\n'));
+  chmodSync(git, 0o755);
+  chmodSync(docker, 0o755);
+
+  const output = execFileSync('/bin/sh', ['scripts/build-production.sh'], {
+    encoding: 'utf8',
+    env: { PATH: bin },
+  });
+
+  assert.equal(output, 'unknown\nunknown\n');
 });
 
 test('every locked minimatch and actual lint consumer uses the checked patch', () => {
