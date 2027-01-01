@@ -114,9 +114,10 @@ Conversation text stays in the
 response log and does not add found clues. Successful puzzle
 completions and the authored Ending also appear in that log. The current
 location, history and command box form one play workspace, with the Ending in
-a labelled section. The private story's Ending is styled as a readable
-newspaper article with a publication line, headline, byline and short
-paragraphs. Unknown commands and names suggest nearby visible actions
+a labelled section. Every successful and failed Accusation uses the same
+semantic newspaper article: a publication masthead, headline, byline and
+labelled article sections in a responsive two-column layout on wide screens
+and a single reading column on narrow screens. Unknown commands and names suggest nearby visible actions
 or discovered names. Failed commands remain in the input so they can be
 corrected; they do not enter the saved history. Accepted commands are saved
 automatically in this browser. An irreversible authored choice creates a

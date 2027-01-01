@@ -1095,42 +1095,83 @@ input[aria-invalid='true'] {
 }
 
 .play-authored-ending {
-  max-width: 48rem;
+  max-width: 52rem;
 }
 
-.play-authored-ending p,
-.play-authored-ending h3,
-.play-authored-ending h4 {
-  margin: 0.75rem 0 0;
-}
-
-.play-authored-ending .play-ending-publication {
+.play-ending-newspaper {
+  min-width: 0;
   margin-top: 1rem;
-  color: var(--ink-soft);
-  font-family: Aptos, "Segoe UI", sans-serif;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  border-bottom: 3px double var(--ink);
 }
 
-.play-authored-ending .play-ending-headline {
-  margin-top: 0.35rem;
+.play-ending-header {
+  padding-bottom: 1rem;
+  border-block: 4px double var(--ink);
+  text-align: center;
+}
+
+.play-ending-masthead {
+  margin: 0;
+  padding: 0.7rem 0 0.55rem;
+  border-bottom: 1px solid var(--ink);
   color: var(--ink);
-  font-size: clamp(1.5rem, 4vw, 2.5rem);
-  line-height: 1.08;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  font-size: clamp(1.15rem, 3vw, 1.65rem);
+  font-weight: 750;
+  letter-spacing: 0.08em;
   text-wrap: balance;
 }
 
-.play-authored-ending .play-ending-byline {
+.play-ending-headline {
+  margin: 0.8rem 0 0;
+  color: var(--ink);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  font-size: clamp(1.65rem, 4.5vw, 3rem);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.play-ending-byline {
+  margin: 0.65rem 0 0;
   color: var(--ink-soft);
   font-family: Aptos, "Segoe UI", sans-serif;
   font-size: 0.875rem;
   font-style: italic;
 }
 
-.play-authored-ending .play-ending-subhead {
-  margin-top: 1.25rem;
+.play-ending-body {
+  display: grid;
+  gap: 1.25rem 2rem;
+  padding-block: 1.25rem 1.5rem;
+}
+
+.play-ending-lead {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.play-ending-section {
+  min-width: 0;
+}
+
+.play-ending-subhead {
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ink);
+  color: var(--ink);
+  font-family: Aptos, "Segoe UI", sans-serif;
+  font-size: 0.9rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.play-ending-copy {
+  margin: 0.65rem 0 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 
 .solution-panel {
@@ -1286,6 +1327,12 @@ input[type='file'] {
   .save-actions {
     grid-column: 1 / -1;
     justify-content: flex-start;
+  }
+}
+
+@media (min-width: 48rem) {
+  .play-ending-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
