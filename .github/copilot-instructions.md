@@ -3,6 +3,10 @@
 ## Before starting
 - Read `README.md`, `ROADMAP.md` and `CONTRIBUTING.md` before making a change.
 - Check for a related GitHub issue before starting a task.
+- Verify the current branch and a clean worktree before editing. On `main`,
+  create or switch to a dedicated feature or integration branch. Commit and
+  push only through that branch. If the branch identity or worktree state is
+  unclear, stop and report it.
 
 ## Code style and game rules
 - Use simple, natural Australian English in code names, comments, game text,
