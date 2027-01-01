@@ -118,6 +118,6 @@ describe('the private story boundary', () => {
       commands: restored.commands,
     })).toBe(true);
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('Approval overlay');
+      .toContain('the approval overlay as evidence');
   });
 });

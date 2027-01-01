@@ -128,7 +128,10 @@ Hand-built worlds support mutually exclusive choices and recoverable endings.
 The private story uses connected, consequential Character Conversation
 choices. They change disclosed testimony, later prose and Ending tone while
 keeping the same responsible Character, proof and Objective. Conversation
-testimony appears only in the narration log. Older typed topic aliases still
+testimony appears only in the narration log. Showing available evidence gets
+an authored Character account even when it does not advance the case.
+Comparisons describe physical evidence as physical evidence, and the live
+scene stops describing carried objects as though they remain in place. Older typed topic aliases still
 work, but
 the play log uses the authored spoiler-safe label while a hidden name is
 undiscovered. An automated first-player command-loop playtest completed the

@@ -92,7 +92,7 @@ const pack = {
     {
       id: 'staff-room',
       name: 'Staff room',
-      description: ['Cold mugs and a half-packed bag occupy the table. A sheet of Carbon paper sits beside the maintenance supplies. A green work coat hangs beside the door, with its coat label turned towards the light. ', 'A service-key hook is empty, but its numbered issue tag remains clipped nearby. ', 'A locker photograph and small laundry fibre envelope sit on the table. Edie Moss dries her work shoes beside the heater. Doors lead to the Control room and Transmitter walk.'],
+      description: ['Cold mugs and a half-packed bag occupy the table. A sheet of Carbon paper sits beside the maintenance supplies. A green work coat hangs beside the door, with its coat label turned towards the light. ', 'A service-key hook is empty, but its numbered issue tag remains clipped nearby. ', 'A locker photograph rests on the table. A small laundry fibre envelope sits beside it. Edie Moss dries her work shoes beside the heater. Doors lead to the Control room and Transmitter walk.'],
       details: [{
         id: 'green-coat',
         name: 'Green work coat',
@@ -127,7 +127,7 @@ const pack = {
         },
         {
           conditions: { stepsDone: ['keep-nia-records-first'] },
-          text: ['The station records have been placed beside the Character accounts so every account can be tested.'],
+          text: ['The station records lie beside the five written statements, ready to check each account against the paper trail.'],
         },
         {
           conditions: { stepsDone: ['link-voice', 'verify-access', 'confirm-timeline'] },
@@ -161,6 +161,7 @@ const pack = {
       additionalPlaceIds: ['interview-room'],
       description: ['The producer stands beside the console, shoulders stiff with cold.'],
       motive: ['“Elias trusted me with the station,” Nia says. “I know how that looks tonight.”'],
+      evidenceFallback: '“Tell me where you found it,” Nia says. “I can speak to what I touched at the console, but I will not guess at the rest.”',
       evidenceResponses: [{
         evidenceKind: 'clue',
         evidenceId: 'console-printout-record',
@@ -175,10 +176,10 @@ const pack = {
           id: 'nia-hand-over',
           label: 'What happened at tonight’s handover?',
           aliases: ['handover', 'the handover', 'tonight’s handover'],
-          response: ['“I queued the final reel from the console and stayed there while everyone heard it,” Nia says. “That gives me control of the false voice, not the route to the mast.”'],
+          response: ['“I queued the final reel from the console and stayed there while everyone heard it,” Nia says. “I never went down the service corridor.”'],
           responseVariants: [{
             conditions: { cluesRevealed: ['playback-marker'] },
-            text: ['Nia studies the playback entry. “I queued a recorded bulletin,” she says. “I had control of the false live voice, but the source plate still does not say who set the route.”'],
+            text: ['Nia studies the playback entry. “I queued a recorded bulletin,” she says. “I was at the console, not at the source plate or the mast.”'],
           }],
         },
         {
@@ -221,6 +222,7 @@ const pack = {
       additionalPlaceIds: ['interview-room'],
       description: ['The station engineer studies the broken rail without touching it.'],
       motive: ['“I reported the loose bolts a week ago,” Ivo says. “I did not touch the rail after the warning.”'],
+      evidenceFallback: '“Show me exactly where that came from,” Ivo says. “I know the rail, the clocks and the station equipment. I cannot speak to papers I never saw.”',
       evidenceResponses: [{
         evidenceKind: 'item',
         evidenceId: 'service-key-tag',
@@ -235,10 +237,10 @@ const pack = {
           id: 'ivo-rail',
           label: 'What happened to the broken railing?',
           aliases: ['rail', 'railing', 'the broken railing'],
-          response: ['“That did not fail by weather,” Ivo says. “I knew how the rail bolts could be weakened, and I had reported them a week ago. Knowledge is not the same as a time at the rail.”'],
+          response: ['“That did not fail by weather,” Ivo says. “I knew the bolts were loose because I reported them a week ago. I was in the workshop after the warning.”'],
           responseVariants: [{
             conditions: { stepsDone: ['verify-access'] },
-            text: ['“The service key reaches this section,” Ivo says. “The producer had the route, and the engineer knows how the rail was changed. Neither fact is enough alone.”'],
+            text: ['“The service key reaches this section,” Ivo says. “I did not have key 3 that night, and no one asked me to open the staff corridor.”'],
           }],
         },
       ],
@@ -251,6 +253,7 @@ const pack = {
       additionalPlaceIds: ['interview-room'],
       description: ['A visiting journalist watches the conversation with a guarded expression.'],
       motive: ['“Elias asked me to keep a recording safe,” Mara says. “He said the station would try to take it.”'],
+      evidenceFallback: '“Tell me what it came with,” Mara says. “Elias handed me the warning cassette, but I cannot place a loose object from the station.”',
       evidenceResponses: [{
         evidenceKind: 'item',
         evidenceId: 'voice-note',
@@ -289,6 +292,7 @@ const pack = {
       additionalPlaceIds: ['interview-room'],
       description: ['The station accountant stands over the opened filing drawer.'],
       motive: ['“The payment went to the wrong account,” Owen says. “I thought I had fixed it before Elias looked at the forms.”'],
+      evidenceFallback: '“I can check a payment or a signature,” Owen says. “For anything outside the account papers, I can only tell you where I was.”',
       evidenceResponses: [{
         evidenceKind: 'item',
         evidenceId: 'royalty-sheet',
@@ -333,6 +337,7 @@ const pack = {
       additionalPlaceIds: ['interview-room'],
       description: ['The caretaker dries a pair of work shoes beside the heater.'],
       motive: ['“I countersigned the key register and heard the service door close,” Edie says. “I did not go outside myself.”'],
+      evidenceFallback: '“Tell me where you found it,” Edie says. “I can tell you about the key register, the coats and who passed my desk.”',
       evidenceResponses: [{
         evidenceKind: 'item',
         evidenceId: 'service-key-tag',
@@ -347,10 +352,10 @@ const pack = {
           id: 'edie-key',
           label: 'Who took the service key?',
           aliases: ['service key', 'key', 'the service key'],
-          response: ['“I controlled both the key register and the laundry labels,” Edie says. “The producer signed for key 3, but I was the person who could make that handover look ordinary.”'],
+          response: ['“I countersigned key 3 for Nia and heard the service door close,” Edie says. “I stayed at my desk until the shoes I had washed were dry.”'],
           responseVariants: [{
             conditions: { cluesRevealed: ['route-evidence'] },
-            text: ['Edie taps the register. “The key opens the staff-only service entrance,” she says. “The producer took it, but my counter-sign made the route official. We can both be shown what we had access to, not yet what we did.”'],
+            text: ['Edie taps the register. “Key 3 opens the staff-only service entrance,” she says. “I signed the handover to Nia, then heard the door close once.”'],
           }],
         },
       ],
@@ -438,7 +443,7 @@ const pack = {
     { id: 'clock-photo-record', placeId: 'transmitter-walk', name: 'Mast clock photograph', text: ['Security frame 18, captured 21:18:06. The mast clock in frame reads 21:18; the service gate is open.'] },
     { id: 'rights-docket-record', placeId: 'station-office', name: 'Rights docket', text: ['Rights docket R-112: $4,200 approved for Station Broadcast Trust, account TBT-8841, signed 14:06 by Owen Reed.'] },
     { id: 'door-sensor-record', placeId: 'transmitter-walk', name: 'Door sensor card', text: ['Gate S3 / key 3 / OPEN 21:13:42 / CLOSE 21:16:05. Reader log: no other key event before 21:25.'] },
-    { id: 'laundry-fibre-record', name: 'Laundry fibre envelope', text: ['Laundry sack 3, coat B12, 19 November: green loop fibres 4 mm recovered from cuff seam; logged by E. Moss.'] },
+    { id: 'laundry-fibre-record', name: 'Laundry fibre reference', text: ['Laundry sack 3, coat B12, 19 November: green loop fibres 4 mm recovered from cuff seam; logged by E. Moss.'] },
     { id: 'sealed-rail-fibre', name: 'Preserved rail fibre', text: ['The rail sample is sealed with the station’s B12 laundry reference. It preserves a fair question for the wearer and the caretaker, but the matched fibre alone does not place a person at the rail.'], discoveryText: ['The fresh rail fibre is preserved with the station’s B12 reference, giving the coat’s wearer and the caretaker a shared link to test.'] },
     { id: 'indexed-service-key', name: 'Indexed service key', text: ['Service key 3 is indexed against the Duty log entry that sent the producer to the mast at 20:17. It gives Nia Bell and Edie Moss a shared access story to test, but the key record alone does not show who used the route.'], discoveryText: ['The service tag and Duty log are indexed as one access record, leaving both the producer and the counter-signing caretaker open to scrutiny.'] },
     { id: 'approval-overlay', name: 'Approval overlay', text: ['The clean approval line sits over the amended royalty sheet. Owen Reed changed the destination, while the producer’s approval route could have made the new instruction look official. Neither act alone proves who arranged the death.'], discoveryText: ['The original approval aligns over the amendment and exposes Owen’s change beside the producer’s possible approval route.'] },

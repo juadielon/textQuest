@@ -1,5 +1,5 @@
 import type { AdventureWorld, Conditions, Effect, Exit, PuzzleStep } from '../adventure-world';
-import type { Prose } from '../content/format';
+import type { ConditionalProse, Prose } from '../content/format';
 import { itemsForUse, useStepOptions } from '../use-rules';
 import { validateWorld } from '../winnability';
 import { commandHelp, normaliseName, parseCommand } from './commands';
@@ -96,6 +96,10 @@ export interface NamedPerson extends NamedThing {
   readonly placeId: string;
   /** Other Places where the person is also present. */
   readonly additionalPlaceIds?: readonly string[];
+  /** Authored words the person uses when a Conversation starts. */
+  readonly opening?: Prose | string;
+  /** Authored account to use when shown other available evidence. */
+  readonly evidenceFallback?: string;
   /** Authored conversation topics offered when this person is present. */
   readonly conversations?: readonly NamedConversationTopic[];
   /** Authored replies when the player shows relevant evidence. */
@@ -120,9 +124,16 @@ export interface NamedSceneDetail extends NamedThing {
 
 /** A conversation topic and all authored words that select it. */
 export interface NamedConversationTopic {
+  /** Stable authored topic identity. */
   readonly id: string;
+  /** Player-facing topic question. */
   readonly label: string;
+  /** Other player-visible wording for the same topic. */
   readonly aliases?: readonly string[];
+  /** Authored reply to the topic. */
+  readonly response?: Prose | string;
+  /** Later topic replies selected by deterministic Story conditions. */
+  readonly responseVariants?: readonly ConditionalProse[];
   /** The mutually exclusive world step selected by this topic. */
   readonly choiceStepId?: string;
 }
@@ -289,8 +300,12 @@ function nameTargets(world: PlayWorld): CommandTarget[] {
     const target = original[index];
     let attempt = 0;
     while (true) {
-      const name = attempt === 0 ? `${target.name} (${target.kind} ${index + 1})`
-        : `${target.kind} ${index + 1}${attempt > 1 ? ` ${attempt - 1}` : ''}`;
+      const label = target.kind === 'item' ? 'physical evidence'
+        : target.kind === 'clue' ? 'record' : target.kind;
+      const firstSuffix = target.kind === 'item' || target.kind === 'clue'
+        ? label : `${label} ${index + 1}`;
+      const name = attempt === 0 ? `${target.name} (${firstSuffix})`
+        : `${label} ${index + 1}${attempt > 1 ? ` ${attempt - 1}` : ''}`;
       const named = { ...target, name, aliases: [target.name, ...target.aliases ?? []] };
       const candidate = parseCommand(`examine ${name}`, targets, false);
       const withCandidate = targets.map((entry, position) => position === index ? named : entry);
@@ -325,7 +340,7 @@ function stableUseTargets(world: PlayWorld, targets: readonly CommandTarget[]): 
     let attempt = 0;
     let fallback: string;
     do {
-      fallback = `item ${number}${attempt ? ` ${attempt}` : ''}`;
+      fallback = `physical evidence ${number}${attempt ? ` ${attempt}` : ''}`;
       attempt++;
     } while (labels.some((label) => label.includes(fallback)));
     labels.push(fallback);
@@ -342,8 +357,8 @@ function nameOf(world: PlayWorld, kind: Target['kind'], id: string): string {
 // "The river guest". Mid-sentence they read as "the river guest". Acronyms
 // and ID names keep their capitals.
 const withThe = (name: string, packName = false) => {
-  if (!packName) return `the ${name}`;
   const bare = name.replace(/^the\s+/i, '');
+  if (!packName) return `the ${bare}`;
   if (/^[\p{Lu}][\p{L}\p{N}’'-]*['’]s\b/u.test(bare)) return bare;
   if (bare.split(/\s+/).every((word) => /^[\p{Lu}][\p{L}\p{N}’'-]*$/u.test(word))) {
     return `the ${bare}`;
@@ -569,12 +584,10 @@ function stateListNames(
 
 function stateClueNames(
   world: PlayWorld, progress: Progress, ids: readonly string[],
-  targets: readonly CommandTarget[] = stateTargets(world, progress),
+  targets: readonly CommandTarget[],
 ): string {
-  return listOf(ids.map((id) => {
-    const name = stateNameOf(world, progress, 'clue', id, targets);
-    return world.names ? name : withThe(name);
-  }));
+  return listOf(ids.map((id) =>
+    withThe(stateNameOf(world, progress, 'clue', id, targets), Boolean(world.names))));
 }
 
 function describeNewClues(
@@ -584,12 +597,14 @@ function describeNewClues(
   const fresh = ids.filter((id) => !world.previouslySeenClues?.has(id));
   const repeated = ids.filter((id) => world.previouslySeenClues?.has(id));
   const messages: string[] = [];
-  if (fresh.length) messages.push(`New ${fresh.length === 1 ? 'Clue' : 'Clues'} recorded in Clues found: ${
-    stateClueNames(world, progress, fresh, targets)
-  }.`);
-  if (repeated.length) messages.push(`${stateClueNames(world, progress, repeated, targets)} ${
-    repeated.length === 1 ? 'is' : 'are'
-  } recorded in Clues found.`);
+  if (fresh.length) {
+    messages.push(`You note ${stateClueNames(world, progress, fresh, targets)} as evidence.`);
+  }
+  if (repeated.length) {
+    messages.push(`${capitalise(stateClueNames(world, progress, repeated, targets))} ${
+      repeated.length === 1 ? 'is' : 'are'
+    } already in your notes.`);
+  }
   return messages.join(' ');
 }
 
@@ -687,7 +702,9 @@ function describeEffect(
     case 'give-item':
       return [`You now have ${stateThe(world, progress, 'item', effect.itemId, targets)}.`];
     case 'reveal-clue':
-      return [describeNewClues(world, progress, [effect.clueId], targets)];
+      return [describeNewClues(
+        world, progress, [effect.clueId], targets ?? stateTargets(world, progress),
+      )];
     case 'end-adventure':
       return [];
   }
@@ -809,7 +826,7 @@ function settle(world: PlayWorld, progress: Progress, includeMessages = true): s
         }
         return describeEffect(world, progress, effect, targets);
       });
-      messages.push('Something changes here.', ...effects);
+      messages.push(...effects);
     }
   }
   return messages;
@@ -1013,7 +1030,7 @@ function examine(
         const clue = targets.find((target) => target.kind === 'clue' && target.id === id);
         return textOf(
           clue?.reading ?? clue?.description,
-          `${capitalise(name)} is already recorded in Clues found.`,
+          `Your notes already include ${name}.`,
         );
       }
     case 'person':
@@ -1077,6 +1094,27 @@ function normaliseTopicName(topic: string): string {
   return normaliseName(topic.replace(/[\s.!?,;:]+$/, ''));
 }
 
+function renderNamedProse(
+  world: PlayWorld, state: PlayState, prose: Prose | string | undefined,
+): string {
+  if (prose === undefined) return '';
+  return world.names?.renderProse
+    ? world.names.renderProse(prose, state)
+    : typeof prose === 'string'
+      ? prose
+      : prose.filter((part): part is string => typeof part === 'string').join('');
+}
+
+function renderConversationResponse(
+  world: PlayWorld, state: PlayState, conversation: NamedConversationTopic,
+): string {
+  let response = conversation.response;
+  for (const variant of conversation.responseVariants ?? []) {
+    if (meets(world, progressFrom(state), variant.conditions)) response = variant.text;
+  }
+  return renderNamedProse(world, state, response);
+}
+
 function talk(
   world: PlayWorld,
   state: PlayState,
@@ -1091,6 +1129,10 @@ function talk(
   if (!people.includes(id)) return reply('They are not here.');
   const targets = stateTargets(world, progress);
   const personName = stateNameOf(world, progress, 'person', id, targets);
+  const person = world.names?.people.find((entry) => entry.id === id);
+  const openingFor = (nextState: PlayState) =>
+    renderNamedProse(world, nextState, person?.opening)
+    || `${capitalise(personName.replace(/^The\s/, 'the '))} greets you.`;
   const activeConversation = state.conversation?.personId === id
     ? state.conversation : undefined;
   const topicIdsUsed = activeConversation?.topicIdsUsed
@@ -1102,11 +1144,10 @@ function talk(
         conversation: { personId: id, topicIdsUsed },
         previous: state,
       },
-      message: `${capitalise(personName.replace(/^The\s/, 'the '))} greets you.`,
+      message: openingFor(state),
     };
   }
-  const allConversations = world.names?.people.find((person) => person.id === id)
-    ?.conversations ?? [];
+  const allConversations = person?.conversations ?? [];
   const conversations = availableTopicsFor(world, state, progress, id);
   const conversation = conversations.find((entry) =>
     [entry.label, ...(entry.aliases ?? [])].some((label) =>
@@ -1140,8 +1181,7 @@ function talk(
         conversation.id,
       ])],
     };
-  const conversationOpening = activeConversation ? undefined
-    : `${capitalise(personName.replace(/^The\s/, 'the '))} greets you.`;
+  const conversationOpening = activeConversation ? undefined : openingFor(state);
   if (conversation.choiceStepId !== undefined) {
     const choice = choicesHere(world, progress).find(({ step }) =>
       step.id === conversation.choiceStepId);
@@ -1164,30 +1204,34 @@ function talk(
       state,
       choice.step.irreversible || failed ? conversation.label : undefined,
     );
+    const nextState: PlayState = {
+      ...stateFrom(world, progress, state),
+      turns: state.turns + 1,
+      goalReached,
+      failureReached: failed,
+      previous: recoveryPoints.length > state.recoveryPoints.length || failed ? null : state,
+      recoveryPoints,
+      hintStage: 0,
+      conversation: nextConversation,
+      completedTopicIdsByPerson,
+    };
+    const dialogue = renderConversationResponse(world, nextState, conversation);
     return {
-      state: {
-        ...stateFrom(world, progress, state),
-        turns: state.turns + 1,
-        goalReached,
-        failureReached: failed,
-        previous: recoveryPoints.length > state.recoveryPoints.length || failed ? null : state,
-        recoveryPoints,
-        hintStage: 0,
-        conversation: nextConversation,
-        completedTopicIdsByPerson,
-      },
-      message: messages.join(' '),
+      state: nextState,
+      message: [conversationOpening, dialogue, ...messages].filter(Boolean).join(' '),
       ...(conversationOpening ? { conversationOpening } : {}),
     };
   }
+  const nextState: PlayState = {
+    ...state,
+    conversation: nextConversation,
+    completedTopicIdsByPerson,
+    previous: state,
+  };
+  const dialogue = renderConversationResponse(world, nextState, conversation);
   return {
-    state: {
-      ...state,
-      conversation: nextConversation,
-      completedTopicIdsByPerson,
-      previous: state,
-    },
-    message: '',
+    state: nextState,
+    message: [conversationOpening, dialogue].filter(Boolean).join(' '),
     ...(conversationOpening ? { conversationOpening } : {}),
   };
 }
@@ -1370,6 +1414,15 @@ function use(
   };
 }
 
+function comparisonUnavailable(
+  firstKind: Extract<CommandAction, { kind: 'compare' }>['firstKind'],
+  secondKind: Extract<CommandAction, { kind: 'compare' }>['secondKind'],
+): string {
+  return firstKind === 'item' || secondKind === 'item'
+    ? 'This physical evidence does not offer a clear comparison.'
+    : 'These records do not offer a clear comparison.';
+}
+
 function showEvidence(
   world: PlayWorld, state: PlayState, progress: Progress,
   action: CommandAction & { kind: 'show' },
@@ -1384,10 +1437,11 @@ function showEvidence(
   const person = world.names?.people.find(({ id }) => id === action.personId);
   const response = person?.evidenceResponses?.find((entry) =>
     entry.evidenceKind === action.evidenceKind && entry.evidenceId === action.evidenceId);
-  const text = response
+  const authoredResponse = response?.response ?? person?.evidenceFallback;
+  const text = authoredResponse
     ? world.names?.renderProse
-      ? world.names.renderProse(response.response, state)
-      : response.response
+      ? world.names.renderProse(authoredResponse, state)
+      : authoredResponse
     : '';
   return `You show ${stateThe(world, progress, evidence.kind, evidence.id)} `
     + `to ${stateNameOf(world, progress, 'person', action.personId)
@@ -2130,7 +2184,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
     case 'use': change = use(world, progress, action); break;
     case 'compare':
       if (action.firstKind === action.secondKind && action.firstId === action.secondId) {
-        return reply('These records do not offer a clear comparison.');
+        return reply(comparisonUnavailable(action.firstKind, action.secondKind));
       }
       if (action.firstKind === 'item'
         && world.solution.steps.some((step) =>
@@ -2160,7 +2214,7 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
           && step.conditions.cluesRevealed?.includes(action.firstId)
           && step.conditions.cluesRevealed?.includes(action.secondId));
         if (!ready) {
-          return reply('These records do not offer a clear comparison.');
+          return reply(comparisonUnavailable(action.firstKind, action.secondKind));
         }
         const completed = completeStep(world, progress, ready);
         const comparedState: PlayState = {

@@ -97,6 +97,11 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
   }
   const conversationChoiceSteps = new Set<string>();
   for (const character of adventure.pack.characters) {
+    if (character.evidenceFallback.trim() === '') {
+      throw new RangeError(
+        `The Character "${character.id}" needs an authored reply for other evidence.`,
+      );
+    }
     for (const response of character.evidenceResponses ?? []) {
       if (!evidenceIds[response.evidenceKind].has(response.evidenceId)
         || response.response.trim() === '') {

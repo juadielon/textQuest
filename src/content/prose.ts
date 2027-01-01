@@ -104,7 +104,7 @@ export function hideUndiscoveredNames(
     `(^|[^\\p{L}\\p{N}_])(?:(a|an|the)\\s+)?(${pattern})(?=$|[^\\p{L}\\p{N}_])`, 'giu',
   );
   return text.replace(boundary, (
-    match, prefix: string, _article: string | undefined, name: string, offset: number,
+    match, prefix: string, article: string | undefined, name: string, offset: number,
   ) => {
     const kind = replacements.get(name.toLowerCase());
     const before = text.slice(0, offset + prefix.length);
@@ -120,7 +120,7 @@ export function hideUndiscoveredNames(
           ? '' : 'something';
         break;
       case 'clue':
-        replacement = 'some evidence';
+        replacement = article ? 'a record' : 'record';
         break;
       default:
         replacement = 'somewhere';
@@ -160,6 +160,6 @@ function entityName(
     case 'clue':
       return state.cluesRevealed.includes(reference.id)
         ? pack.clues.find(({ id }) => id === reference.id)?.name ?? 'a clue'
-        : 'a clue';
+        : 'a detail';
   }
 }
