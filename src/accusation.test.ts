@@ -167,11 +167,22 @@ describe('the final Accusation gathering', () => {
         expect(part.factIds.length).toBeGreaterThan(0);
         expect(typeof part.prose).toBe('string');
         const linkedProse = part.prose as string;
+        const linkedClaims = part.factIds.map((factId) => {
+          const fact = facts.get(factId);
+          expect(fact).toBeDefined();
+          return fact!.claim.toLocaleLowerCase().replace(/\s+/g, ' ').trim();
+        });
         for (const factId of part.factIds) {
           const fact = facts.get(factId);
           expect(fact).toBeDefined();
           expect(linkedProse.toLocaleLowerCase())
             .toContain(fact!.claim.toLocaleLowerCase());
+        }
+        const sentences = (linkedProse.match(/[^.!?\n]+[.!?]/g) ?? [])
+          .map((sentence) => sentence.toLocaleLowerCase().replace(/\s+/g, ' ').trim());
+        expect(sentences.length).toBeGreaterThan(0);
+        for (const sentence of sentences) {
+          expect(linkedClaims, sentence).toContain(sentence);
         }
       }
       expect(article).not.toContain('A frozen archive reel');

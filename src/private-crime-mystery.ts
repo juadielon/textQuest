@@ -953,15 +953,25 @@ export const privateCrimeMystery: PrivateStory = {
       },
       {
         id: 'wrong-person-committed',
-        claim: 'The original investigator filed the accusation against Mara Fen.',
+        claim: 'A replacement investigator has reopened the station case after the original investigator filed the accusation against Mara Fen.',
         sourceStepId: 'accuse-wrong-person',
         entityRefs: [{ kind: 'character', id: 'mara-fen' }],
+      },
+      {
+        id: 'wrong-person-file-withdrawn',
+        claim: 'The file was withdrawn from the local court review today.',
+        sourceStepId: 'accuse-wrong-person',
       },
       {
         id: 'wrong-person-proof-gap',
         claim: 'The filed accusation showed what Mara Fen could access, not what she did.',
         sourceStepId: 'accuse-wrong-person',
         entityRefs: [{ kind: 'character', id: 'mara-fen' }],
+      },
+      {
+        id: 'wrong-person-recording-gap',
+        claim: 'A recording and a planned announcement did not place her at the mast or show who changed the station evidence.',
+        sourceStepId: 'accuse-wrong-person',
       },
       {
         id: 'wrong-person-assumptions',
@@ -973,10 +983,31 @@ export const privateCrimeMystery: PrivateStory = {
         ],
       },
       {
+        id: 'wrong-person-review-limits',
+        claim: 'It did not explain the rejected assumptions or identify a replacement suspect.',
+        sourceStepId: 'accuse-wrong-person',
+      },
+      {
+        id: 'wrong-person-no-conclusion',
+        claim: 'The new review did not publish a replacement conclusion.',
+        sourceStepId: 'accuse-wrong-person',
+      },
+      {
         id: 'wrong-person-reputation',
         claim: 'The original investigator was removed from the case and lost public confidence.',
         sourceStepId: 'accuse-wrong-person',
         entityRefs: [{ kind: 'character', id: 'mara-fen' }],
+      },
+      {
+        id: 'wrong-person-apology',
+        claim: 'Mara Fen received a formal retraction and apology.',
+        sourceStepId: 'accuse-wrong-person',
+        entityRefs: [{ kind: 'character', id: 'mara-fen' }],
+      },
+      {
+        id: 'wrong-person-report-timing',
+        claim: 'This report was published before any further arrest.',
+        sourceStepId: 'accuse-wrong-person',
       },
       {
         id: 'nia-accusation-incomplete',
@@ -995,6 +1026,11 @@ export const privateCrimeMystery: PrivateStory = {
         sourceStepId: 'accuse-nia-bell',
       },
       {
+        id: 'nia-confidence-warning',
+        claim: 'The public notice reminds all investigators that confidence is not a stationery item.',
+        sourceStepId: 'accuse-nia-bell',
+      },
+      {
         id: 'ivo-metre-alibi',
         claim: 'Ivo Hart spent the disputed interval at the repair bench, where the council meter recorded his test calls.',
         sourceStepId: 'accuse-ivo-hart',
@@ -1010,9 +1046,20 @@ export const privateCrimeMystery: PrivateStory = {
         entityRefs: [{ kind: 'character', id: 'ivo-hart' }],
       },
       {
+        id: 'ivo-maintenance-report-gap',
+        claim: 'His maintenance report was knowledge, not a journey.',
+        sourceStepId: 'accuse-ivo-hart',
+      },
+      {
         id: 'ivo-file-reopened',
         claim: 'The station file was reopened without naming another suspect.',
         sourceStepId: 'accuse-ivo-hart',
+      },
+      {
+        id: 'ivo-spanner-custody',
+        claim: 'Ivo’s replacement spanner remains in custody as a witness of good character.',
+        sourceStepId: 'accuse-ivo-hart',
+        entityRefs: [{ kind: 'character', id: 'ivo-hart' }],
       },
       {
         id: 'owen-bank-alibi',
@@ -1030,9 +1077,20 @@ export const privateCrimeMystery: PrivateStory = {
         entityRefs: [{ kind: 'character', id: 'owen-reed' }],
       },
       {
+        id: 'owen-numbers-stayed-at-desk',
+        claim: 'Numbers can look guilty while staying at a desk.',
+        sourceStepId: 'accuse-owen-reed',
+      },
+      {
         id: 'owen-file-returned',
         claim: 'The court returned the file without naming another suspect.',
         sourceStepId: 'accuse-owen-reed',
+      },
+      {
+        id: 'owen-underlining-demand',
+        claim: 'Owen demanded the words “at no point” be underlined twice.',
+        sourceStepId: 'accuse-owen-reed',
+        entityRefs: [{ kind: 'character', id: 'owen-reed' }],
       },
       {
         id: 'edie-boiler-alibi',
@@ -1053,9 +1111,20 @@ export const privateCrimeMystery: PrivateStory = {
         ],
       },
       {
+        id: 'edie-records-not-presence',
+        claim: 'Keeping the records did not put her on the service route.',
+        sourceStepId: 'accuse-edie-moss',
+      },
+      {
         id: 'edie-accusation-returned',
         claim: 'The accusation was returned and the station file reopened without naming another suspect.',
         sourceStepId: 'accuse-edie-moss',
+      },
+      {
+        id: 'edie-boiler-apology',
+        claim: 'Edie accepted the apology only after the boiler received one first.',
+        sourceStepId: 'accuse-edie-moss',
+        entityRefs: [{ kind: 'character', id: 'edie-moss' }],
       },
     ],
     storyPurpose: {
@@ -1074,33 +1143,68 @@ export const privateCrimeMystery: PrivateStory = {
     ]),
     endingVariants: [
       linkEndingProof('wrong-accusation', [
-        { prose: pack.endings[1].text[0], factIds: ['wrong-person-committed'] },
+        {
+          prose: pack.endings[1].text[0],
+          factIds: ['wrong-person-committed', 'wrong-person-file-withdrawn'],
+        },
         {
           prose: pack.endings[1].text[1],
-          factIds: ['wrong-person-proof-gap'],
+          factIds: ['wrong-person-proof-gap', 'wrong-person-recording-gap'],
         },
-        { prose: pack.endings[1].text[2], factIds: ['wrong-person-assumptions'] },
-        { prose: pack.endings[1].text[3], factIds: ['wrong-person-reputation'] },
+        {
+          prose: pack.endings[1].text[2],
+          factIds: ['wrong-person-assumptions', 'wrong-person-review-limits'],
+        },
+        {
+          prose: pack.endings[1].text[3],
+          factIds: [
+            'wrong-person-no-conclusion',
+            'wrong-person-reputation',
+            'wrong-person-apology',
+            'wrong-person-report-timing',
+          ],
+        },
       ]),
       linkEndingProof('nia-accusation-unsupported', [
         { prose: pack.endings[4].text[0], factIds: ['nia-accusation-incomplete'] },
         { prose: pack.endings[4].text[1], factIds: ['nia-station-return-request'] },
-        { prose: pack.endings[4].text[2], factIds: ['nia-no-replacement-suspect'] },
+        {
+          prose: pack.endings[4].text[2],
+          factIds: ['nia-no-replacement-suspect', 'nia-confidence-warning'],
+        },
       ]),
       linkEndingProof('wrong-accusation-ivo', [
         { prose: pack.endings[5].text[0], factIds: ['ivo-metre-alibi'] },
-        { prose: pack.endings[5].text[1], factIds: ['ivo-knowledge-not-route'] },
-        { prose: pack.endings[5].text[2], factIds: ['ivo-file-reopened'] },
+        {
+          prose: pack.endings[5].text[1],
+          factIds: ['ivo-knowledge-not-route', 'ivo-maintenance-report-gap'],
+        },
+        {
+          prose: pack.endings[5].text[2],
+          factIds: ['ivo-file-reopened', 'ivo-spanner-custody'],
+        },
       ]),
       linkEndingProof('wrong-accusation-owen', [
         { prose: pack.endings[6].text[0], factIds: ['owen-bank-alibi'] },
-        { prose: pack.endings[6].text[1], factIds: ['owen-payment-not-route'] },
-        { prose: pack.endings[6].text[2], factIds: ['owen-file-returned'] },
+        {
+          prose: pack.endings[6].text[1],
+          factIds: ['owen-payment-not-route', 'owen-numbers-stayed-at-desk'],
+        },
+        {
+          prose: pack.endings[6].text[2],
+          factIds: ['owen-file-returned', 'owen-underlining-demand'],
+        },
       ]),
       linkEndingProof('wrong-accusation-edie', [
         { prose: pack.endings[7].text[0], factIds: ['edie-boiler-alibi'] },
-        { prose: pack.endings[7].text[1], factIds: ['edie-records-not-route'] },
-        { prose: pack.endings[7].text[2], factIds: ['edie-accusation-returned'] },
+        {
+          prose: pack.endings[7].text[1],
+          factIds: ['edie-records-not-route', 'edie-records-not-presence'],
+        },
+        {
+          prose: pack.endings[7].text[2],
+          factIds: ['edie-accusation-returned', 'edie-boiler-apology'],
+        },
       ]),
       linkEndingProof('case-closed-heard', [
         { prose: pack.endings[2].text[0], factIds: ['broadcast-was-recorded', 'death-preceded-broadcast'] },
