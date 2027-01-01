@@ -358,7 +358,7 @@ describe('the private story play screen', () => {
     type(target, 'use Evidence notebook on Embossed source plate');
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
     expect(response).toContain('reel 7 as PLAYBACK for 21:20');
-    expect(response).toContain('The final speech was a recording');
+    expect(response).toContain('The producer and the engineer both had plausible access');
     expect(onCommand).toHaveBeenLastCalledWith([
       ...commands,
       'load Carbon paper into Evidence notebook',
@@ -767,7 +767,9 @@ describe('the private story play screen', () => {
     type(target, 'choose What happened at tonight’s handover?');
 
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('“I arrived at 20:05 and stayed at the console,” Nia says.');
+      .toContain(
+        '“I queued the final reel from the console and stayed there while everyone heard it,” Nia says.',
+      );
     expect([...target.querySelectorAll('.play-conversation-topic')].map(
       ({ textContent }) => textContent,
     )).not.toContain('What happened at tonight’s handover?');
@@ -820,7 +822,7 @@ describe('the private story play screen', () => {
     type(target, `choose ${button.textContent}`);
 
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('“I moved the figures,” Owen says.');
+      .toContain('“I changed the payment destination,” Owen says.');
   });
 
   it('replays the private story route, shows its ending and undoes the last turn', () => {
