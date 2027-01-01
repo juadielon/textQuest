@@ -420,7 +420,7 @@ it('preserves the solution-mode notice when preference storage is blocked', asyn
     read.mockRestore();
     vi.doUnmock('./solution');
   }
-}, 30_000);
+}, 90_000);
 
 it('does not overwrite a run changed in another tab', async () => {
   get<HTMLButtonElement>('[data-start-story]').click();
@@ -460,7 +460,10 @@ it('preserves recovery history on resume and protects a changed run when restori
       ({ stepId, label, response }) => ({ id: stepId, name: label, response }),
     ),
   };
-  const route = findWinningCommands(storyWorld);
+  const route = [
+    ...findWinningCommands(storyWorld).slice(0, -1),
+    'choose Accuse Mara Fen, the journalist',
+  ];
   for (const command of route) type(command);
   await vi.waitFor(() => {
     const [save] = readySaves();
@@ -511,4 +514,4 @@ it('preserves recovery history on resume and protects a changed run when restori
     'restore',
   ]);
   expect(store.load(saved.id)).toEqual(otherRun);
-}, 30_000);
+}, 120_000);

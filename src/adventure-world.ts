@@ -95,6 +95,12 @@ export interface PuzzleStep {
     readonly kind: 'place' | 'exit' | 'item' | 'clue' | 'object' | 'person';
     readonly id: string;
   };
+  /** The natural player verb a Hint should suggest for this carried-item action. */
+  readonly useVerb?: 'compare' | 'use';
+  /** True when this Step completes a required Item chain and leads Hint progress. */
+  readonly itemChain?: true;
+  /** Clear in-world feedback when an earlier Step blocks this action. */
+  readonly blockedUseMessage?: string;
   /**
    * Steps that share a choice ID are mutually
    * exclusive: once one is done, the others can never be done. Each choice

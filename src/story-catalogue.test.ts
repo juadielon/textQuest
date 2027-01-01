@@ -19,7 +19,9 @@ describe('story catalogue', () => {
     const selected = catalogue.select(privateCrimeMystery.metadata.title);
 
     expect(selected).toEqual(privateCrimeMystery);
-    expect(selected.id).toBe('story-the-last-broadcast');
+    expect(selected.id).toBe('story-the-last-broadcast-five-chain');
+    expect(() => storyCatalogue.selectById('story-the-last-broadcast'))
+      .toThrow('Choose a story from the catalogue.');
     expect(selected.pack).toBeDefined();
     expect(selected.world).toBeDefined();
     expect(selected.plot).toBeDefined();

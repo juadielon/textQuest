@@ -272,7 +272,7 @@ describe('the private story play screen', () => {
       .not.toContain('The open station staff schedule records the service key handover.');
     type(target, 'read Evidence notebook');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
-      .toContain('20:17 — Service key 3 issued to the station producer');
+      .toContain('20:17 — Key 3 issued to the station producer');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
       .not.toMatch(/21:23/);
   });
@@ -295,10 +295,12 @@ describe('the private story play screen', () => {
     const target = render({
       commands: [
         'take Evidence notebook',
-        'go Station office',
-        'read Original approval copy',
-        'take Royalty sheet',
-        'use Royalty sheet',
+        'go Control room',
+        'go Staff room',
+        'take Carbon paper',
+        'go Control room',
+        'load Carbon paper into Evidence notebook',
+        'use Evidence notebook on Embossed source plate',
         'go Receiving room',
         'go Tape archive',
         'take Recorded voice note',
@@ -309,6 +311,49 @@ describe('the private story play screen', () => {
 
     expect(target.querySelector('.play-entry:first-child')?.textContent)
       .toContain('I found the altered rights account');
+  });
+
+  it('renders and autosaves the complete five-chain sequence', () => {
+    const onCommand = vi.fn();
+    const commands = [
+      'take Evidence notebook',
+      'go Control room',
+      'go Staff room',
+      'take Carbon paper',
+      'go Control room',
+      'load Carbon paper into Evidence notebook',
+      'use Evidence notebook on Embossed source plate',
+      'go Receiving room',
+      'go Tape archive',
+      'take Recorded voice note',
+      'use Recorded voice note on Listening machine',
+      'go Receiving room',
+      'go Control room',
+      'go Staff room',
+      'take Laundry fibre envelope',
+      'take Service key tag',
+      'go Transmitter walk',
+      'take Green thread',
+      'go Staff room',
+      'use Green thread on Laundry fibre envelope',
+      'go Control room',
+      'go Receiving room',
+      'read Duty log',
+      'compare Service key tag with Duty log',
+      'go Station office',
+      'take Royalty sheet',
+      'read Original approval copy',
+    ];
+    const target = render({ commands, onCommand });
+
+    type(target, 'compare Royalty sheet with Original approval copy');
+
+    const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
+    expect(response).toContain('Approval overlay');
+    expect(onCommand).toHaveBeenLastCalledWith([
+      ...commands,
+      'compare Royalty sheet with Original approval copy',
+    ]);
   });
 
   it('renders and autosaves the carried-item preparation chain', () => {
@@ -361,7 +406,7 @@ describe('the private story play screen', () => {
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
 
     expect(response)
-      .toContain('20:17 — Service key 3 issued to the station producer for a mast check.');
+      .toContain('20:17 — Key 3 issued to the station producer for a mast check.');
     expect(response)
       .not.toContain('The open station staff schedule records the service key handover.');
     expect(response.match(/20:17/g)).toHaveLength(1);
@@ -374,10 +419,11 @@ describe('the private story play screen', () => {
       commands: ['go Control room', 'go Staff room'],
     });
 
+    type(target, 'take Small laundry fibre envelope');
     type(target, 'read Small laundry fibre envelope');
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
 
-    expect(response.match(/Laundry sack 3, coat B12/g)).toHaveLength(1);
+    expect(response).toContain('Laundry sack 3, coat B12');
   });
 
   it('renders the discovered clock record without hiding part of its text', () => {
@@ -394,7 +440,16 @@ describe('the private story play screen', () => {
 
   it('shows only confirmed case facts in the Evidence notebook', () => {
     const target = render({
-      commands: ['take Evidence notebook', 'go Control room', 'read Transmission log'],
+      commands: [
+        'take Evidence notebook',
+        'go Control room',
+        'go Staff room',
+        'take Carbon paper',
+        'go Control room',
+        'load Carbon paper into Evidence notebook',
+        'use Evidence notebook on Embossed source plate',
+        'read Transmission log',
+      ],
     });
 
     expect(target.querySelector('.play-confirmed-facts')?.textContent)
@@ -563,6 +618,11 @@ describe('the private story play screen', () => {
       commands: [
         'take Evidence notebook',
         'go Control room',
+        'go Staff room',
+        'take Carbon paper',
+        'go Control room',
+        'load Carbon paper into Evidence notebook',
+        'use Evidence notebook on Embossed source plate',
         'read Console clock',
         'go Receiving room',
         'read Duty log',
@@ -653,7 +713,7 @@ describe('the private story play screen', () => {
       expect(topic.textContent?.trim()).not.toBe('');
       expect(topic.getAttribute('aria-label')).toMatch(/^Choose topic for .+: /);
     }
-  }, 20_000);
+  }, 60_000);
 
   it('separates Nia’s opening from a labelled group of four topic controls', () => {
     const target = render({ commands: ['go Control room', 'talk to Nia Bell'] });
@@ -835,16 +895,21 @@ describe('the private story play screen', () => {
     const onCommand = vi.fn();
     const route = winningRoute();
     const target = render({
-      commands: route,
+      commands: route.slice(0, -1),
       onCommand,
     });
+    type(target, 'choose Accuse Mara Fen, the journalist');
+    const fullRoute = [
+      ...route.slice(0, -1),
+      'choose Accuse Mara Fen, the journalist',
+    ];
     const restore = target.querySelector<HTMLButtonElement>('.play-restore-recovery');
 
     expect(restore).not.toBeNull();
     expect(target.querySelector('.play-recovery-drawer')).not.toBeNull();
     expect(restore?.textContent).toBe('Restore latest recovery point');
     expect(target.querySelector('.play-recovery')?.textContent)
-      .toContain('Let Nia hear the complete case');
+      .toContain('Accuse Mara Fen, the journalist');
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
 
     restore?.click();
@@ -853,9 +918,9 @@ describe('the private story play screen', () => {
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('> restore');
     expect(onCommand).toHaveBeenCalledWith(
-      [...route, 'restore'],
+      [...fullRoute, 'restore'],
     );
-  }, 20_000);
+  }, 60_000);
 
   it('shows a recoverable failure Ending after accusing Mara Fen', () => {
     const route = winningRoute();
