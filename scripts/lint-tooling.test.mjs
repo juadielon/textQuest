@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, afterEach, test } from 'vitest';
@@ -28,6 +35,169 @@ writeFileSync(join(root, 'tsconfig.json'), JSON.stringify({
 
 afterEach(() => clearCaches());
 afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+function runPackageScript(script, args = []) {
+  const fixture = mkdtempSync(join(root, 'package-script-'));
+  const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+  const bin = join(fixture, 'node_modules', '.bin');
+  const typescript = join(fixture, 'node_modules', 'typescript-native', 'bin');
+  const log = join(fixture, 'commands.jsonl');
+  mkdirSync(bin, { recursive: true });
+  mkdirSync(typescript, { recursive: true });
+  writeFileSync(join(fixture, 'package.json'), JSON.stringify({
+    private: true,
+    type: 'module',
+    scripts,
+  }));
+  const recorder = [
+    '#!/usr/bin/env node',
+    "import { appendFileSync } from 'node:fs';",
+    "appendFileSync(process.env.TOOLING_COMMAND_LOG, JSON.stringify({",
+    "  command: process.argv[1].split('/').at(-1),",
+    '  args: process.argv.slice(2),',
+    "}) + '\\n');",
+  ].join('\n');
+  writeFileSync(join(bin, 'vite'), recorder);
+  chmodSync(join(bin, 'vite'), 0o755);
+  writeFileSync(join(typescript, 'tsc'), recorder);
+
+  execFileSync('npm', ['run', script, '--', ...args], {
+    cwd: fixture,
+    env: {
+      ...process.env,
+      TOOLING_COMMAND_LOG: log,
+    },
+    stdio: 'ignore',
+  });
+
+  return readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+}
+
+function runDockerWrapper(wrapper) {
+  const fixture = mkdtempSync(join(root, 'docker-wrapper-'));
+  const bin = join(fixture, 'bin');
+  const log = join(fixture, 'commands.log');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'docker'), [
+    '#!/bin/sh',
+    'printf "docker:%s\\n" "$*" >> "$TOOLING_COMMAND_LOG"',
+    'if [ "$1" = compose ] && [ "$2" = version ]; then exit 0; fi',
+    'while [ "$#" -gt 0 ] && [ "$1" != app ]; do shift; done',
+    'if [ "$#" -eq 0 ]; then exit 2; fi',
+    'shift',
+    'exec "$@"',
+  ].join('\n'));
+  writeFileSync(join(bin, 'npm'), [
+    '#!/bin/sh',
+    'printf "npm:%s\\n" "$*" >> "$TOOLING_COMMAND_LOG"',
+  ].join('\n'));
+  chmodSync(join(bin, 'docker'), 0o755);
+  chmodSync(join(bin, 'npm'), 0o755);
+
+  execFileSync('/bin/sh', [`scripts/${wrapper}`], {
+    env: {
+      PATH: `${bin}:/usr/bin:/bin`,
+      TOOLING_COMMAND_LOG: log,
+    },
+    stdio: 'ignore',
+  });
+
+  return readFileSync(log, 'utf8').trim().split('\n');
+}
+
+test('host npm runs four unambiguous app outcomes', () => {
+  const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+  assert.deepEqual(
+    Object.keys(scripts).filter(script => /^(?:dev|build)(?::|$)/.test(script)).sort(),
+    ['build', 'build:solution', 'dev', 'dev:solution'],
+  );
+
+  assert.deepEqual(runPackageScript('dev'), [{
+    command: 'vite',
+    args: ['--host', '0.0.0.0', '--port', '5173', '--strictPort'],
+  }]);
+  assert.deepEqual(runPackageScript('dev:solution'), [{
+    command: 'vite',
+    args: ['--host', '0.0.0.0', '--port', '5173', '--strictPort', '--mode', 'solution'],
+  }]);
+
+  const build = runPackageScript('build', ['--base=/textQuest/']);
+  assert.deepEqual(build.map(command => command.command), ['tsc', 'vite']);
+  assert.equal(
+    build[1].args.filter(argument => argument.startsWith('--base=')).length,
+    1,
+  );
+  assert.ok(build[1].args.includes('--base=/textQuest/'));
+
+  const solutionBuild = runPackageScript('build:solution', ['--base=/textQuest/']);
+  assert.deepEqual(solutionBuild.map(command => command.command), ['tsc', 'vite']);
+  assert.equal(
+    solutionBuild[1].args.filter(argument => argument.startsWith('--base=')).length,
+    1,
+  );
+  assert.ok(solutionBuild[1].args.includes('--base=/textQuest/'));
+  assert.ok(solutionBuild[1].args.includes('--mode'));
+  assert.ok(solutionBuild[1].args.includes('solution'));
+});
+
+test('Docker live-run wrappers install once and start the requested mode', () => {
+  const compose = readFileSync('compose.yaml', 'utf8');
+  assert.match(compose, /node-modules:\/app\/node_modules/);
+  assert.match(compose, /npm-cache:\/root\/\.npm/);
+  assert.match(compose, /^  node-modules:/m);
+  assert.match(compose, /^  npm-cache:/m);
+
+  for (const [wrapper, script] of [
+    ['dev-docker.sh', 'dev'],
+    ['dev-solution-docker.sh', 'dev:solution'],
+  ]) {
+    const commands = runDockerWrapper(wrapper);
+    assert.match(commands[0], /^docker:compose version$/);
+    assert.match(
+      commands[1],
+      /^docker:compose run --rm --service-ports app /,
+      wrapper,
+    );
+    assert.deepEqual(commands.slice(2), [
+      'npm:ci',
+      `npm:run ${script}`,
+    ]);
+  }
+});
+
+test('Docker live-run wrappers fail clearly when Docker is unavailable', () => {
+  for (const wrapper of ['dev-docker.sh', 'dev-solution-docker.sh']) {
+    assert.throws(
+      () => execFileSync('/bin/sh', [`scripts/${wrapper}`], {
+        env: { PATH: '' },
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }),
+      error => {
+        assert.match(error.stderr, /Docker is required/);
+        return true;
+      },
+    );
+  }
+});
+
+test('Vite enables solution mode only for the explicit solution mode', async () => {
+  const { createViteConfig } = await import('../vite.config.js');
+  const normal = createViteConfig({
+    VITE_SOLUTION_MODE: '1',
+  }, root, 'production');
+  const solution = createViteConfig({}, root, 'solution');
+
+  assert.equal(normal.base, './');
+  assert.equal(
+    normal.define['import.meta.env.VITE_SOLUTION_MODE'],
+    '""',
+  );
+  assert.equal(
+    solution.define['import.meta.env.VITE_SOLUTION_MODE'],
+    '"1"',
+  );
+});
 
 test('npm test stays a plain Vitest run so selectors and flags reach Vitest', () => {
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));

@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173 --strictPort",
-    "build": "node node_modules/typescript-native/bin/tsc --noEmit && vite build --base=./",
+    "dev:solution": "npm run dev -- --mode solution",
+    "build": "node node_modules/typescript-native/bin/tsc --noEmit && vite build",
+    "build:solution": "npm run build -- --mode solution",
     "lint": "eslint src",
     "test": "vitest run"
   },
