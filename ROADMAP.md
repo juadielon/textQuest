@@ -129,8 +129,10 @@ names supplied by its caller. It handles the planned verbs and common short
 forms without changing state. It also accepts natural pickup, conversation,
 evidence presentation, comparison, Place return, item return, ring, place and
 `use ... with ...` forms. The private story also includes one deterministic
-two-item preparation chain, with clear blocked-item feedback, useful Hints,
-Undo and save replay through the same Step state. Discovered
+five-chain investigation sequence, with clear blocked-item feedback, useful
+Hints, Undo and save replay through the same Step state. Every Item chain is a
+required part of the case, and the sequence mixes carried-item combinations
+with use of carried items on fixed station targets. Discovered
 Characters accept unique first names, full names and authored aliases, while
 meaningful visible room details can use `look at`, `examine` or `inspect`.
 Unknown names and unsupported commands offer recovery using the current

@@ -1299,6 +1299,9 @@ function use(
       const missingStep = incomplete.conditions.stepsDone
         ?.find((stepId) => !progress.stepsDone.has(stepId));
       if (missingStep) {
+        if (incomplete.blockedUseMessage) {
+          return { done: false, message: incomplete.blockedUseMessage };
+        }
         const itemId = itemsForUse(incomplete)[0] ?? id;
         return {
           done: false,
@@ -1534,8 +1537,11 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
     const target = stateNameOf(
       world, progress, readyItemStep.useTarget.kind, readyItemStep.useTarget.id,
     );
-    return `Try using ${stateThe(world, progress, 'item', readyItemId)} `
-      + `on ${withThe(target, Boolean(world.names))}.`;
+    return readyItemStep.useVerb === 'compare'
+      ? `Try comparing ${stateThe(world, progress, 'item', readyItemId)} `
+        + `with ${withThe(target, Boolean(world.names))}.`
+      : `Try using ${stateThe(world, progress, 'item', readyItemId)} `
+        + `on ${withThe(target, Boolean(world.names))}.`;
   }
   if (nextItemStep?.useItemId
     && (nextItemStep.conditions.itemsHeld ?? []).some((id) =>
@@ -1564,7 +1570,8 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
     }
     return 'Look for a choice that could help you reach the goal.';
   }
-  if (world.solution.steps.some(isDecision)) {
+  if (!world.solution.steps.some(({ itemChain }) => itemChain)
+    && world.solution.steps.some(isDecision)) {
     const changedLogicalRoute = [...progress.stepsDone].some((id) =>
       choiceChangesLogicalRoute(world, id));
     if (changedLogicalRoute) {
@@ -1614,19 +1621,22 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
       : undefined;
     if (itemId) {
       const name = stateNameOf(world, progress, 'item', itemId);
+      if (readyStep?.useTarget) {
+        const target = stateNameOf(
+          world, progress, readyStep.useTarget.kind, readyStep.useTarget.id,
+        );
+        return readyStep.useVerb === 'compare'
+          ? `Try comparing ${withThe(name, Boolean(world.names))} `
+            + `with ${withThe(target, Boolean(world.names))}.`
+          : `Try using ${withThe(name, Boolean(world.names))} `
+            + `on ${withThe(target, Boolean(world.names))}.`;
+      }
       const clueId = (readyStep?.conditions.cluesRevealed ?? [])
         .find((id) => progress.cluesRevealed.has(id));
       if (clueId) {
         const clue = stateNameOf(world, progress, 'clue', clueId);
         return `Try comparing ${withThe(name, Boolean(world.names))} `
           + `with ${withThe(clue, Boolean(world.names))}.`;
-      }
-      if (readyStep?.useTarget) {
-        const target = stateNameOf(
-          world, progress, readyStep.useTarget.kind, readyStep.useTarget.id,
-        );
-        return `Try using ${withThe(name, Boolean(world.names))} `
-          + `on ${withThe(target, Boolean(world.names))}.`;
       }
       return `Try using ${withThe(name, Boolean(world.names))} here.`;
     }
@@ -1667,7 +1677,33 @@ function storyFactProved(
 // Case facts are ordered, while ordinary worlds may list dependent steps out of order.
 function nextHintStep(
   world: PlayWorld, progress: Progress,
-): Pick<PuzzleStep, 'conditions' | 'id' | 'placeId' | 'useItemId'> | undefined {
+): Pick<
+  PuzzleStep,
+  'blockedUseMessage' | 'conditions' | 'id' | 'placeId' | 'useItemId'
+> | undefined {
+  const firstMissingDependency = (
+    step: PuzzleStep,
+    seen: ReadonlySet<string> = new Set(),
+  ): PuzzleStep => {
+    if (seen.has(step.id)) return step;
+    const dependency = step.conditions.stepsDone
+      ?.map((id) => world.solution.steps.find((entry) => entry.id === id))
+      .find((entry) => entry && !progress.stepsDone.has(entry.id));
+    return dependency
+      ? firstMissingDependency(dependency, new Set([...seen, step.id]))
+      : step;
+  };
+  const missingDependency = (step: PuzzleStep): PuzzleStep => {
+    const dependency = step.conditions.stepsDone
+      ?.map((id) => world.solution.steps.find((entry) => entry.id === id))
+      .find((entry) => entry && !progress.stepsDone.has(entry.id));
+    return dependency ?? step;
+  };
+  const chainStep = world.solution.steps.find((step) =>
+    step.itemChain
+    && !progress.stepsDone.has(step.id)
+    && (step.conditions.stepsDone ?? []).every((id) => progress.stepsDone.has(id)));
+  if (chainStep) return chainStep;
   const engagedItemStep = world.solution.steps.find((step) =>
     step.useItemId !== undefined
     && !progress.stepsDone.has(step.id)
@@ -1676,12 +1712,7 @@ function nextHintStep(
       !step.conditions.stepsDone?.length
       || (step.conditions.itemsHeld ?? []).every((id) => progress.itemsHeld.has(id))
     ));
-  if (engagedItemStep) {
-    const dependency = engagedItemStep.conditions.stepsDone
-      ?.map((id) => world.solution.steps.find((step) => step.id === id))
-      .find((step) => step && !progress.stepsDone.has(step.id));
-    return dependency ?? engagedItemStep;
-  }
+  if (engagedItemStep) return missingDependency(engagedItemStep);
   const fact = world.storyFacts?.find((entry) =>
     !storyFactProved(entry, progress.stepsDone));
   if (fact) {
@@ -1695,14 +1726,16 @@ function nextHintStep(
         || step.conditions.stepsDone?.some((id) => progress.stepsDone.has(id))
       ));
     const selected = engaged ?? ready;
-    if (selected) {
-      const dependency = selected.conditions.stepsDone
-        ?.map((id) => world.solution.steps.find((step) => step.id === id))
-        .find((step) => step && !progress.stepsDone.has(step.id));
-      return dependency ?? selected;
-    }
+    if (selected) return selected;
     const primary = proofSteps.find(({ id }) => id === fact.sourceStepId);
-    if (primary) return primary;
+    if (primary) {
+      if (hintEvidencePlace(world, progress, primary) === progress.placeId) {
+        return primary;
+      }
+      return world.solution.steps.some(({ itemChain }) => itemChain)
+        ? firstMissingDependency(primary)
+        : primary;
+    }
   }
   const remaining = world.solution.steps.filter(({ id }) => !progress.stepsDone.has(id));
   return remaining.find(({ conditions }) =>
@@ -2080,7 +2113,19 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
         return reply('These records do not offer a clear comparison.');
       }
       if (action.firstKind === 'item'
-        && useStepOptions(actionsReadyHere(world, progress)).byItem.has(action.firstId)) {
+        && world.solution.steps.some((step) =>
+          step.placeId === progress.placeId
+          && !progress.stepsDone.has(step.id)
+          && !isDecision(step)
+          && itemsForUse(step).includes(action.firstId)
+          && (
+            step.useTarget?.kind === action.secondKind
+              && step.useTarget.id === action.secondId
+            || (!world.solution.steps.some(({ itemChain }) => itemChain)
+              && step.useTarget === undefined
+              && action.secondKind === 'clue'
+              && step.conditions.cluesRevealed?.includes(action.secondId))
+          ))) {
         change = use(world, progress, {
           kind: 'use',
           itemId: action.firstId,

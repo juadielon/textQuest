@@ -2062,7 +2062,8 @@ describe('agreement with the winnability checker', () => {
     ['a long gated chain', chain(9)],
   ])('wins %s by following hints', (_, world) => {
     expect(checkWinnability(world).winnable).toBe(true);
-    expect(playByHints(world).goalReached).toBe(true);
+    const commands: string[] = [];
+    expect(playByHints(world, commands).goalReached, commands.join(' | ')).toBe(true);
   });
 
   it('cannot win a world the checker calls unwinnable', () => {

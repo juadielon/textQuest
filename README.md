@@ -41,7 +41,13 @@ authored and deterministic.
    Visible room details described by the Adventure can be examined by `look at`,
    `examine` or `inspect`. Use the names shown in the game.
 3. Type `help` for more commands, `hint` for one of three optional hint stages,
-   `inventory` to see what you are carrying, or `undo` to go back a turn.
+   `inventory` to see what you are carrying, or `undo` to go back a turn. The
+   Last Broadcast has five required Item chains
+   in one fixed sequence: prepare a source rubbing, play the recovered
+   recording, preserve the rail fibre, compare the key tag with the Duty log,
+   and compare the altered payment sheet with its clean original. Each result
+   opens the next useful investigation step, while optional flavour remains
+   separate from Required proof.
 
 Optional discoveries sit alongside the main investigation. The first arrival
 uses full scene prose; later arrival and `look` responses stay concise. They
@@ -209,6 +215,10 @@ starting details and the commands you entered. When you resume, the game
 recreates the adventure and replays those commands to restore your progress.
 Each saved command is replayed with the current named-world parser, including
 its authored aliases and safe spelling recovery.
+
+The five-chain revision has a new private story ID because old same-title
+saves cannot reproduce the new required investigation. Those old saves are
+rejected rather than replayed into a different run.
 
 The world rules support mutually exclusive choices and early endings.
 The play engine supports these choices, winning endings and recoverable

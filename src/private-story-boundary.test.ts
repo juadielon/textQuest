@@ -67,9 +67,13 @@ describe('the private story boundary', () => {
       ...save,
       storyId: 'story-unsupported',
     })).toThrow(/private story ID|damaged/);
+    expect(() => validateSave({
+      ...save,
+      storyId: 'story-the-last-broadcast',
+    })).toThrow(/private story ID|damaged/);
   });
 
-  it('replays a same-version carried-item chain from a save', () => {
+  it('replays the same-version five-chain sequence from a save', () => {
     const commands = [
       'take Evidence notebook',
       'go Control room',
@@ -78,6 +82,27 @@ describe('the private story boundary', () => {
       'go Control room',
       'load Carbon paper into Evidence notebook',
       'use Evidence notebook on Embossed source plate',
+      'go Receiving room',
+      'go Tape archive',
+      'take Recorded voice note',
+      'use Recorded voice note on Listening machine',
+      'go Receiving room',
+      'go Control room',
+      'go Staff room',
+      'take Laundry fibre envelope',
+      'take Service key tag',
+      'go Transmitter walk',
+      'take Green thread',
+      'go Staff room',
+      'use Green thread on Laundry fibre envelope',
+      'go Control room',
+      'go Receiving room',
+      'read Duty log',
+      'compare Service key tag with Duty log',
+      'go Station office',
+      'take Royalty sheet',
+      'read Original approval copy',
+      'compare Royalty sheet with Original approval copy',
     ];
     const save = createSave(
       'Source rubbing',
@@ -93,6 +118,6 @@ describe('the private story boundary', () => {
       commands: restored.commands,
     })).toBe(true);
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('Maintenance source tag');
+      .toContain('Approval overlay');
   });
 });
