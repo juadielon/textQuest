@@ -76,7 +76,14 @@ export type Effect =
   | { readonly kind: 'unlock-exit'; readonly exitId: string }
   | { readonly kind: 'give-item'; readonly itemId: string }
   | { readonly kind: 'reveal-clue'; readonly clueId: string }
-  | { readonly kind: 'end-adventure'; readonly endingId: string };
+  | {
+    readonly kind: 'end-adventure';
+    readonly endingId: string;
+    /** Conditions that select this Ending; otherwise the fallback is used. */
+    readonly conditions?: Conditions;
+    /** Failure or alternate Ending used when the conditions do not hold. */
+    readonly otherwiseEndingId?: string;
+  };
 
 /** An action the player can complete once its conditions are met. */
 export interface PuzzleStep {
@@ -109,6 +116,10 @@ export interface PuzzleStep {
   readonly choiceId?: string;
   /** True when the choice cannot be undone and needs a recovery point first. */
   readonly irreversible?: true;
+  /** True when the choice creates a recovery point but remains undoable. */
+  readonly recoveryPoint?: true;
+  /** Exact retired command accepted only while replaying an existing save. */
+  readonly legacyCommand?: string;
 }
 
 /**

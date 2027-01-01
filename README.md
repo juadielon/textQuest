@@ -142,13 +142,15 @@ browser play. Release acceptance still needs that
 human playtest and the required check with a real screen reader.
 The private crime-mystery source uses the same deterministic choice state for
 an investigation approach and the final treatment of its responsible
-Character. The approach and incomplete conclusions remain undoable. Accusing
-Mara Fen ends the current path in a recoverable failure, requiring Undo or
-Restore before the case can continue. Other conclusions remain undoable,
-while either final treatment choice creates a recovery point before changing
-the story. Its complete case still leads to the same required proof and every
-treatment Ending is linked to that proof. Failure endings also create a
-recovery point and wait for an explicit restore. There is no turn-based combat.
+Character. In the Interview room, all five existing Characters gather as
+Suspects and can be accused through spoiler-safe choices. The responsible
+Character wins only when every part of the Required proof is present. Every
+other Accusation, and an under-proof Accusation of the responsible Character,
+ends the current path with a distinct recoverable comic newspaper article.
+Each Accusation creates a recovery point; successful Accusations remain
+undoable, while failure Endings wait for an explicit Restore. Its complete case
+still uses the same Required proof and every treatment Ending is linked to
+that proof. There is no turn-based combat.
 
 The play screen's heading is a readable story title, based on the selected
 plot's authored name ([issue #81](https://github.com/juadielon/textQuest/issues/81)).

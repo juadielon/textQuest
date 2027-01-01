@@ -65,7 +65,7 @@ function deriveCommands(
     }
     for (const command of candidateCommands(world, current.state)) {
       const turn = playCommand(world, current.state, command);
-      if (turn.state === current.state) continue;
+      if (turn.state === current.state || turn.state.failureReached) continue;
       const key = stateKey(turn.state, canonicalStepIds);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -85,6 +85,13 @@ function requiredStepIds(world: PlayWorld): ReadonlySet<string> {
   const requiredSteps = new Set([
     ...(world.solution.goal.conditions.stepsDone ?? []),
     ...(world.solution.goal.conditions.oneOfStepsDone ?? []).flat(),
+    ...world.solution.steps.flatMap(({ effects }) => effects.flatMap((effect) =>
+      effect.kind === 'end-adventure' && effect.conditions
+        ? [
+          ...effect.conditions.stepsDone ?? [],
+          ...effect.conditions.oneOfStepsDone?.flat() ?? [],
+        ]
+        : [])),
   ]);
   for (const id of requiredSteps) {
     const step = world.solution.steps.find((entry) => entry.id === id);
