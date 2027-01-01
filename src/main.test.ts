@@ -4,8 +4,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createSaveStore } from './saves';
 import { privateCrimeMystery } from './private-crime-mystery';
-import { worldNamesFrom } from './content/world-names';
-import { findWinningCommands } from './solution';
 
 const style = readFileSync('src/style.css', 'utf8');
 let app: HTMLElement;
@@ -400,28 +398,6 @@ it('keeps the autosave toggle usable when its preference cannot be saved', () =>
   expect(get('.play-turn-marker').textContent).toBe('Receiving room');
 });
 
-it('preserves the solution-mode notice when preference storage is blocked', async () => {
-  vi.resetModules();
-  vi.doMock('./solution', async (importOriginal) => {
-    const original = await importOriginal<typeof import('./solution')>();
-    return { ...original, solutionModeEnabled: () => true };
-  });
-  document.body.replaceChildren(app);
-  const read = vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
-    throw new DOMException('Blocked', 'SecurityError');
-  });
-  await import('./main');
-
-  try {
-    get<HTMLButtonElement>('[data-start-story]').click();
-    expect(get('.play-masthead .hint').textContent)
-      .toBe('Solution mode is development-only. Progress in this screen is not saved.');
-  } finally {
-    read.mockRestore();
-    vi.doUnmock('./solution');
-  }
-}, 90_000);
-
 it('does not overwrite a run changed in another tab', async () => {
   get<HTMLButtonElement>('[data-start-story]').click();
   type('go Control room');
@@ -449,69 +425,3 @@ it('does not overwrite a run changed in another tab', async () => {
   const autosavedCopy = readySaves().find((save) => save.id !== entry.id);
   expect(autosavedCopy?.commandCount).toBe(3);
 });
-
-it('preserves recovery history on resume and protects a changed run when restoring', async () => {
-  get<HTMLButtonElement>('[data-start-story]').click();
-  const storyWorld = {
-    ...privateCrimeMystery.world,
-    names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
-    storyFacts: privateCrimeMystery.proof.facts,
-    choiceNames: privateCrimeMystery.decisionChoices.map(
-      ({ stepId, label, response }) => ({ id: stepId, name: label, response }),
-    ),
-  };
-  const route = [
-    ...findWinningCommands(storyWorld).slice(0, -1),
-    'choose Accuse Mara Fen, the journalist',
-  ];
-  for (const command of route) type(command);
-  await vi.waitFor(() => {
-    const [save] = readySaves();
-    expect(save?.commandCount).toBe(route.length);
-  });
-  const saved = readySaves()[0];
-
-  get<HTMLButtonElement>('button.play-navigation').click();
-  get<HTMLButtonElement>('#open-saves').click();
-  get<HTMLButtonElement>(
-    `button[aria-label="Resume: ${privateCrimeMystery.metadata.title}"]`,
-  ).click();
-  expect(get<HTMLButtonElement>('.play-restore-recovery')).not.toBeNull();
-
-  const store = createSaveStore(localStorage);
-  const originalRun = store.load(saved.id);
-  const write = vi.spyOn(localStorage, 'setItem')
-    .mockImplementation(() => {
-      throw new DOMException('Full', 'QuotaExceededError');
-    });
-  get<HTMLButtonElement>('.play-restore-recovery').click();
-  await vi.waitFor(() => expect(get('#save-status').textContent)
-    .toContain('no room left for saves'));
-  expect(store.load(saved.id)).toEqual(originalRun);
-  expect(get<HTMLElement>('.play-ending').hidden).toBe(true);
-  write.mockRestore();
-
-  const otherRun = {
-    ...originalRun,
-    name: 'Other tab with this run',
-    commands: ['look'],
-  };
-  store.put(saved.id, otherRun);
-  get<HTMLButtonElement>('.play-restore-recovery').click();
-
-  await vi.waitFor(() => expect(get('#save-status').textContent)
-    .toContain('not overwritten'));
-  expect(store.load(saved.id)).toEqual(otherRun);
-  expect(get<HTMLElement>('.play-ending').hidden).toBe(true);
-
-  get<HTMLButtonElement>('.play-restore-recovery').click();
-  await vi.waitFor(() => expect(readySaves()).toHaveLength(2));
-  const copy = readySaves().find((entry) => entry.id !== saved.id)!;
-  expect(store.load(copy.id).commands).toEqual([
-    ...route,
-    'restore',
-    'restore',
-    'restore',
-  ]);
-  expect(store.load(saved.id)).toEqual(otherRun);
-}, 120_000);

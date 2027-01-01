@@ -2,38 +2,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error Vitest runs in Node, but browser source intentionally omits Node types.
 import { readFileSync } from 'node:fs';
-import { worldNamesFrom } from './content/world-names';
-import type { PlayWorld } from './engine/play';
 import { privateCrimeMystery } from './private-crime-mystery';
+import { privateStoryWinningCommands } from './private-story-route.fixture';
 import { renderPlayScreen } from './play-screen';
-import { findWinningCommands } from './solution';
 
 const style = readFileSync('src/style.css', 'utf8');
 
-function world(): PlayWorld {
-  return {
-    ...privateCrimeMystery.world,
-    names: worldNamesFrom(
-      privateCrimeMystery.pack,
-      privateCrimeMystery.world,
-    ),
-    storyFacts: privateCrimeMystery.proof.facts,
-    choiceNames: privateCrimeMystery.decisionChoices.map(
-      ({ stepId, label, response }) => ({
-        id: stepId,
-        name: label,
-        response,
-      }),
-    ),
-  };
-}
-
-let cachedWinningRoute: readonly string[] | undefined;
-
 // The authored route is stable, so repeated search work adds no test coverage.
 function winningRoute(): readonly string[] {
-  cachedWinningRoute ??= findWinningCommands(world());
-  return cachedWinningRoute;
+  return privateStoryWinningCommands;
 }
 
 function render(options: Parameters<typeof renderPlayScreen>[2] = {}): HTMLElement {

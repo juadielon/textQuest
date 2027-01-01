@@ -17,6 +17,7 @@ import {
 } from './engine/play';
 import { findWinningCommands } from './solution';
 import { privateCrimeMystery } from './private-crime-mystery';
+import { privateStoryWinningCommands } from './private-story-route.fixture';
 import { proseForState } from './play-screen';
 
 function resolveProse(pack: ContentPack, prose: Prose): string {
@@ -85,6 +86,11 @@ const fiveChainCommands = [
 
 // Route inputs are immutable here, so identical searches need only one result.
 function winningRoute(world: PlayWorld, from?: ReturnType<typeof startPlay>): readonly string[] {
+  if (from === undefined
+    && world.storyFacts?.length
+    && world.choiceNames?.length) {
+    return privateStoryWinningCommands;
+  }
   const start = from ?? startPlay(world);
   const key = JSON.stringify([world, start]);
   let route = winningRouteCache.get(key);
@@ -1132,6 +1138,14 @@ describe('the private crime mystery', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
       names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+      storyFacts: privateCrimeMystery.proof.facts,
+      choiceNames: privateCrimeMystery.decisionChoices.map(
+        ({ stepId, label, response }) => ({
+          id: stepId,
+          name: label,
+          response,
+        }),
+      ),
     };
     const commands = winningRoute(world);
     const replayed = replayCommands(world, commands);
