@@ -262,42 +262,48 @@ git clone https://github.com/juadielon/textQuest.git
 cd textQuest
 ```
 
-From the project folder, install dependencies in Docker and start the
-development server:
+From the project folder, install or refresh dependencies and start the normal
+development server in one command:
 
 ```sh
-docker compose run --rm app npm ci
-docker compose up app
+./scripts/dev-docker.sh
 ```
 
 Open <http://localhost:5173>. Stop the server with `Ctrl+C`. Run `npm ci`
-again in Docker if the dependency files change. You do not need to install
-Node.js, npm or the project dependencies on your computer.
+through the wrapper whenever you start; the named npm cache and
+`node_modules` volumes are retained between removable one-off containers. You
+do not need to install Node.js, npm or the project dependencies on your
+computer.
 
 ### Run in solution mode
 
 Solution mode enables Reset, Next and Run controls for the fixed Adventure's
-winning route. It is opt-in for builds made with `VITE_SOLUTION_MODE=1`
-and remains disabled in normal development and production builds.
-If dependencies are not installed yet, install them in Docker:
+winning route. It remains disabled in normal development and production builds.
+Install or refresh dependencies and start solution mode with:
 
 ```sh
-docker compose run --rm app npm ci
-```
-
-Then start it in Docker with:
-
-```sh
-docker compose run --rm --service-ports -e VITE_SOLUTION_MODE=1 app npm run dev
+./scripts/dev-solution-docker.sh
 ```
 
 Open <http://localhost:5173>. Solution mode does not save progress or expose an
 automatic save status.
 
-To build solution mode for a static host:
+### Run npm commands directly
+
+In a Node.js environment where the project dependencies are already installed,
+the public npm interface has four outcomes:
+
+| Outcome | Command |
+| --- | --- |
+| Normal development | `npm run dev` |
+| Solution development | `npm run dev:solution` |
+| Normal static build | `npm run build` |
+| Solution static build | `npm run build:solution` |
+
+Append a deployment base path once to either build command. For example:
 
 ```sh
-docker compose run --rm -e VITE_SOLUTION_MODE=1 app npm run build
+npm run build -- --base=/textQuest/
 ```
 
 ### Checks
@@ -350,10 +356,10 @@ a supported upstream chain includes the patch.
 
 ## Build and host
 
-After installing dependencies as described above, build the site with:
+For a direct npm build, run the normal or solution static-build outcome:
 
 ```sh
-docker compose run --rm app npm run build
+npm run build
 ```
 
 The build checks the code and writes the site to `dist/`, replacing that
@@ -373,14 +379,14 @@ The wrapper reads only the commit and commit date on the host, including from a
 linked worktree, and passes them into Docker. CI can provide the same two
 environment values directly. The production Docker context and build stages do
 not contain `.git`; Docker does not use Git to build the release assets. This
-command does not install dependencies. Run `npm ci` separately in Docker only
-when the dependency files change.
+command builds the production image rather than the host's `dist/` folder.
 
-Restart the development server or rebuild after committing new work. Upload
-everything inside `dist/` to a static web host, keeping
-`assets/` beside `index.html`. The game runs in the browser and
-needs no game server, database, account or API key. Use HTTPS for the full
-save experience when hosting it online.
+Restart the development server or rebuild after committing new work. Build and
+deployment are two separate steps: create `dist/` first, then run the existing
+command for your static host. Upload everything inside `dist/`, keeping
+`assets/` beside `index.html`. The game runs in the browser and needs no game
+server, database, account or API key. Use HTTPS for the full save experience
+when hosting it online.
 
 By default, the same build can be hosted at the root of a site or in a folder
 such as `https://example.com/textQuest/`. Serve `index.html` at that address
@@ -391,38 +397,11 @@ To build specifically for a folder, pass its path with a leading and
 trailing slash:
 
 ```sh
-docker compose run --rm app npm run build -- --base=/textQuest/
+npm run build -- --base=/textQuest/
 ```
 
 Upload `dist/` to that folder on the host. This build loads its assets from
 `/textQuest/assets/`.
-
-### Preview the build
-
-To build a fresh production image with release metadata and serve it, run:
-
-```sh
-./scripts/build-production.sh
-docker compose --profile production up --no-build production
-```
-
-Open <http://localhost:8080> and stop it with `Ctrl+C`. This builds a fresh
-copy inside the image rather than using your `dist/`, and serves it from the
-site root.
-
-To preview the `dist/` you built at a sub-path, run:
-
-```sh
-docker compose run --rm --service-ports app npx vite preview --host 0.0.0.0 --port 5173 --strictPort --base=/textQuest/
-```
-
-Open <http://localhost:5173/textQuest/>. If you built for a particular folder,
-use that same folder in the preview command. For a default build, leave out
-`--base=/textQuest/` to preview at <http://localhost:5173/> instead.
-
-Stop the preview with `Ctrl+C`. Stop the development server first if it is
-already using port 5173. If the preview container keeps running, find its
-name with `docker ps` and stop it with `docker stop <container-name>`.
 
 ## More information
 
