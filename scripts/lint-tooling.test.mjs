@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
-  appendFileSync,
   chmodSync,
   mkdtempSync,
   mkdirSync,
@@ -180,6 +179,24 @@ test('Docker live-run wrappers fail clearly when Docker is unavailable', () => {
       },
     );
   }
+});
+
+test('Vite enables solution mode only for the explicit solution mode', async () => {
+  const { createViteConfig } = await import('../vite.config.js');
+  const normal = createViteConfig({
+    VITE_SOLUTION_MODE: '1',
+  }, root, 'production');
+  const solution = createViteConfig({}, root, 'solution');
+
+  assert.equal(normal.base, './');
+  assert.equal(
+    normal.define['import.meta.env.VITE_SOLUTION_MODE'],
+    '""',
+  );
+  assert.equal(
+    solution.define['import.meta.env.VITE_SOLUTION_MODE'],
+    '"1"',
+  );
 });
 
 test('npm test stays a plain Vitest run so selectors and flags reach Vitest', () => {

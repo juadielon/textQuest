@@ -34,7 +34,7 @@ export function createViteConfig(
         || 'unknown',
       ),
       'import.meta.env.VITE_SOLUTION_MODE': JSON.stringify(
-        mode === 'solution' ? '1' : environment.VITE_SOLUTION_MODE?.trim() || '',
+        mode === 'solution' ? '1' : '',
       ),
     },
   });
