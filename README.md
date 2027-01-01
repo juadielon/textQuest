@@ -399,10 +399,11 @@ Upload `dist/` to that folder on the host. This build loads its assets from
 
 ### Preview the build
 
-To build and serve a fresh production image, run:
+To build a fresh production image with release metadata and serve it, run:
 
 ```sh
-docker compose --profile production up --build production
+./scripts/build-production.sh
+docker compose --profile production up --no-build production
 ```
 
 Open <http://localhost:8080> and stop it with `Ctrl+C`. This builds a fresh
