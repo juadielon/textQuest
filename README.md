@@ -326,12 +326,13 @@ The linter checks all TypeScript in `src/`, including tests. It uses
 TypeScript 6 because its rules do not yet support TypeScript 7; the build
 uses TypeScript 7.
 
-For [issue #72](https://github.com/juadielon/textQuest/issues/72), minimatch
-11.0.10 is pinned through overrides scoped to the checked versions of ESLint,
-`@eslint/config-array` and `@typescript-eslint/typescript-estree`. The latest
-supported upstream releases checked on 12 December 2026 still require
-vulnerable minimatch 10. There is no global override: a new or older consumer
-must be assessed separately. ESLint is pinned to match its scoped override.
+For [issue #72](https://github.com/juadielon/textQuest/issues/72) and
+[issue #202](https://github.com/juadielon/textQuest/issues/202), minimatch
+11.0.25 is pinned through overrides scoped to the checked versions of ESLint,
+`@eslint/config-array` and `@typescript-eslint/typescript-estree`. Those pinned
+upstream releases still declare minimatch 10. There is no global override: a
+new or older consumer must be assessed separately. ESLint is pinned to match
+its scoped override.
 `npm test` also runs the Vitest checks in
 `scripts/lint-tooling.test.mjs`, checking every locked minimatch copy and
 each actual consumer's installed version, file selection, negated ignores,
