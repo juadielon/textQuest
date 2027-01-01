@@ -84,6 +84,29 @@ const fiveChainCommands = [
   'compare Royalty sheet with Original approval copy',
 ] as const;
 
+it('records every private Story route command as a state-changing action', () => {
+  const world: PlayWorld = {
+    ...privateCrimeMystery.world,
+    names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    storyFacts: privateCrimeMystery.proof.facts,
+    choiceNames: privateCrimeMystery.decisionChoices.map(
+      ({ stepId, label, response }) => ({
+        id: stepId,
+        name: label,
+        response,
+      }),
+    ),
+  };
+  const recorded: string[] = [];
+  let state = startPlay(world);
+  for (const command of privateStoryWinningCommands) {
+    const turn = playCommand(world, state, command);
+    if (turn.state !== state) recorded.push(command);
+    state = turn.state;
+  }
+  expect(recorded).toEqual(privateStoryWinningCommands);
+});
+
 // Route inputs are immutable here, so identical searches need only one result.
 function winningRoute(world: PlayWorld, from?: ReturnType<typeof startPlay>): readonly string[] {
   if (from === undefined
@@ -937,6 +960,38 @@ describe('the private crime mystery', () => {
     ).state).toBe(wrongComparison);
     expect(playCommand(world, state, 'compare Service key tag with Duty log')
       .state.stepsDone).toContain('index-service-key');
+  });
+
+  it('suggests comparing the indexed service key to prove access', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+      storyFacts: privateCrimeMystery.proof.facts,
+    };
+    const atStaff = replayCommands(world, [
+      ...fiveChainCommands,
+      'go Receiving room',
+      'go Control room',
+      'go Staff room',
+    ]);
+    const state = {
+      ...atStaff,
+      stepsDone: [
+        ...atStaff.stepsDone,
+        'check-playback',
+        'confirm-timeline',
+        'prove-forgery',
+        'match-fabric',
+        'link-voice',
+      ],
+    };
+    const first = playCommand(world, state, 'hint');
+    const second = playCommand(world, first.state, 'hint');
+    const final = playCommand(world, second.state, 'hint');
+
+    expect(final.message).toBe(
+      'Try comparing the service key tag with the indexed service key.',
+    );
   });
 
   it('starts with an empty inventory and only gains the notebook after taking it', () => {
