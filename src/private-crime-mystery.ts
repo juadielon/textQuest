@@ -543,7 +543,7 @@ const pack = {
       text: [
         'THE NORTH COAST CHRONICLE\nMARA FEN CLEARED; STATION FILE REOPENED\n\nA replacement investigator has reopened the station case after the original investigator filed the accusation against Mara Fen. The file was withdrawn from the local court review today.',
         '\n\nWhat was missing\nThe filed accusation showed what Mara Fen could access, not what she did. A recording and a planned announcement did not place her at the mast or show who changed the station evidence.',
-        '\n\nReconsidered claims\nA frozen archive reel logged Mara Fen inside the Tape archive for the disputed interval. The new review rejected the assumptions that Mara Fen’s archive work, her recording and her planned announcement proved her guilt. It did not explain the rejected assumptions or identify a replacement suspect.',
+        '\n\nReconsidered claims\nThe new review rejected the assumptions that Mara Fen’s archive work, her recording and her planned announcement proved her guilt. It did not explain the rejected assumptions or identify a replacement suspect.',
         '\n\nProfessional consequences\nThe new review did not publish a replacement conclusion. The original investigator was removed from the case and lost public confidence. Mara Fen received a formal retraction and apology. This report was published before any further arrest.',
       ],
       conditions: { stepsDone: ['accuse-wrong-person'] },
