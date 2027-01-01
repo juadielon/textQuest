@@ -83,6 +83,36 @@ const fiveChainCommands = [
   'read Original approval copy',
   'compare Royalty sheet with Original approval copy',
 ] as const;
+const corroboratingRouteCommands = [
+  ...fiveChainCommands,
+  'read Rights docket',
+  'read Bank advice',
+  'use Evidence notebook',
+  'go Receiving room',
+  'go Control room',
+  'read Console clock',
+  'compare Duty log with Console clock record',
+  'go Staff room',
+  'read Locker photograph',
+  'read Small laundry fibre envelope',
+  'go Transmitter walk',
+  'read Broken watch',
+  'read Mast clock photograph',
+  'read Door sensor card',
+  'go Staff room',
+  'use Evidence notebook',
+  'use Evidence notebook',
+  'go Control room',
+  'use Evidence notebook',
+  'go Receiving room',
+  'go Tape archive',
+  'read Solicitor’s letter',
+  'use Evidence notebook',
+  'go Receiving room',
+  'go Station office',
+  'go Interview room',
+  'choose Accuse Nia Bell, the producer',
+] as const;
 
 it('records every private Story route command as a state-changing action', () => {
   const world: PlayWorld = {
@@ -741,8 +771,9 @@ describe('the private crime mystery', () => {
       .conversations!.find(({ id }) => id === 'mara-threat')!.response;
 
     expect(resolveProse(privateCrimeMystery.pack, response)).toBe(
-      '“He gave me a recording and an old account form,” Mara says. '
-      + '“I kept the recording in the archive until it was safe to hand over.”',
+      '“I kept the only warning copy in the archive and knew exactly when Elias '
+      + 'meant to make his claim,” Mara says. “I had a story to protect, and I '
+      + 'could have hidden the warning. That does not make it mine.”',
     );
   });
 
@@ -1257,7 +1288,7 @@ describe('the private crime mystery', () => {
     expect(article).toContain('DETECTIVE BREAKS LAST BROADCAST CASE');
     expect(article).toContain('Elias Rook died before the final speech went to air');
     expect(article).toContain('Nia Bell killed Elias');
-    expect(article).toMatch(/tea|biscuits|notebook/i);
+    expect(article).toContain('Careful checking and excellent stationery');
   }, 60_000);
 
   it('has deterministic private identity and spoiler-safe story-card metadata', () => {
@@ -1455,6 +1486,157 @@ describe('the private crime mystery', () => {
     expect(afterSource.stepsDone).toContain('trace-playback-source');
   });
 
+  it('spreads plausible suspicion across all five Characters without an early sole culprit', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+      storyFacts: privateCrimeMystery.proof.facts,
+      choiceNames: privateCrimeMystery.decisionChoices.map(
+        ({ stepId, label, response }) => ({
+          id: stepId,
+          name: label,
+          response,
+        }),
+      ),
+    };
+    const run = (
+      state: ReturnType<typeof startPlay>,
+      commands: readonly string[],
+    ) => commands.reduce(
+      (current, command) => playCommand(world, current, command).state,
+      state,
+    );
+    const replyFor = (
+      state: ReturnType<typeof startPlay>,
+      characterId: string,
+      topicId: string,
+    ) => {
+      const topic = privateCrimeMystery.pack.characters
+        .find(({ id }) => id === characterId)!
+        .conversations!
+        .find(({ id }) => id === topicId)!;
+      return resolveProse(privateCrimeMystery.pack, proseForState(
+        topic.response,
+        topic.responseVariants,
+        privateCrimeMystery.pack,
+        state,
+      ));
+    };
+
+    const source = playCommand(
+      world,
+      run(startPlay(world), sourceRubbingCommands.slice(0, -1)),
+      sourceRubbingCommands.at(-1)!,
+    );
+    const nia = playCommand(
+      world,
+      source.state,
+      'talk to Nia Bell about What happened at tonight’s handover?',
+    );
+    const voice = playCommand(
+      world,
+      run(nia.state, [
+        'go Receiving room',
+        'go Tape archive',
+        'take Recorded voice note',
+      ]),
+      'use Recorded voice note on Listening machine',
+    );
+    const mara = playCommand(
+      world,
+      voice.state,
+      'talk to Mara Fen about What had Elias planned to announce?',
+    );
+    const letter = playCommand(world, mara.state, 'read Solicitor’s letter');
+    expect(letter.message).not.toContain('Nia Bell');
+    expect(letter.message).toMatch(/linked the final recording.*altered account/i);
+    expect(letter.message).not.toContain('service route');
+    const atWalk = run(mara.state, [
+      'go Receiving room',
+      'go Control room',
+      'go Staff room',
+      'take Laundry fibre envelope',
+      'take Service key tag',
+      'go Transmitter walk',
+      'take Green thread',
+    ]);
+    const ivo = playCommand(
+      world,
+      atWalk,
+      'talk to Ivo Hart about What happened to the broken railing?',
+    );
+    const fibre = playCommand(
+      world,
+      run(ivo.state, ['go Staff room']),
+      'use Green thread on Laundry fibre envelope',
+    );
+    const edie = playCommand(
+      world,
+      fibre.state,
+      'talk to Edie Moss about Who took the service key?',
+    );
+    const key = playCommand(
+      world,
+      run(edie.state, ['go Control room', 'go Receiving room', 'read Duty log']),
+      'compare Service key tag with Duty log',
+    );
+    const accountReady = run(key.state, [
+      'go Station office',
+      'take Royalty sheet',
+      'read Original approval copy',
+    ]);
+    const accounts = playCommand(
+      world,
+      accountReady,
+      'compare Royalty sheet with Original approval copy',
+    );
+    const owen = playCommand(
+      world,
+      accounts.state,
+      'talk to Owen Reed about What happened to the missing money?',
+    );
+    const chainMessages = [
+      playCommand(world, source.state, 'read Maintenance source tag').message,
+      playCommand(world, voice.state, 'read The final recording').message,
+      playCommand(world, fibre.state, 'read Preserved rail fibre').message,
+      playCommand(world, key.state, 'read Indexed service key').message,
+      playCommand(world, accounts.state, 'read Approval overlay').message,
+    ];
+
+    expect(chainMessages[0]).toMatch(/producer and the engineer/);
+    expect(chainMessages[1]).toMatch(/Mara Fen had control of the warning copy/);
+    expect(chainMessages[2]).toMatch(/wearer and the caretaker/);
+    expect(chainMessages[3]).toMatch(/Nia Bell and Edie Moss/);
+    expect(chainMessages[4]).toMatch(/Owen Reed changed the destination.*producer/);
+    for (const message of chainMessages) {
+      expect(message).not.toMatch(/killed Elias|sole culprit|proved guilt|responsible Character/i);
+    }
+    expect([
+      replyFor(nia.state, 'nia-bell', 'nia-hand-over'),
+      replyFor(mara.state, 'mara-fen', 'mara-threat'),
+      replyFor(ivo.state, 'ivo-hart', 'ivo-rail'),
+      replyFor(edie.state, 'edie-moss', 'edie-key'),
+      replyFor(owen.state, 'owen-reed', 'owen-accounts'),
+    ]).toEqual([
+      expect.stringContaining('I queued the final reel from the console'),
+      expect.stringContaining('I kept the only warning copy'),
+      expect.stringContaining('I knew how the rail bolts could be weakened'),
+      expect.stringContaining('I controlled both the key register and the laundry labels'),
+      expect.stringContaining('I changed the payment destination'),
+    ]);
+
+    const proved = replayCommands(world, privateStoryWinningCommands);
+    const article = resolveProse(
+      privateCrimeMystery.pack,
+      matchingEnding(privateCrimeMystery.pack, privateCrimeMystery.plot, proved)!.text,
+    );
+    expect(article).toContain('Nia Bell killed Elias');
+    for (const name of ['Mara Fen', 'Ivo Hart', 'Edie Moss', 'Owen Reed']) {
+      expect(article).not.toContain(name);
+    }
+    expect(replayCommands(world, privateStoryWinningCommands)).toStrictEqual(proved);
+  }, 60_000);
+
   it('gives every critical deduction a reachable corroborating evidence route', () => {
     const endingConditions = privateCrimeMystery.plot.endingIds.flatMap((endingId) => {
       const ending = privateCrimeMystery.pack.endings.find(({ id }) => id === endingId);
@@ -1521,7 +1703,7 @@ describe('the private crime mystery', () => {
     expect(() => validateAuthoredAdventure(incompatible)).toThrow(/interchangeable in the goal/);
   }, 40_000);
 
-  it('lets the player present an incomplete account, then finish the story', () => {
+  it('ends an under-proof responsible Accusation at a recoverable checkpoint', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
       names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
@@ -1542,30 +1724,27 @@ describe('the private crime mystery', () => {
     let state = startPlay(world);
     state = playCommand(world, state, 'go Station office').state;
     state = playCommand(world, state, 'go Interview room').state;
-    const incompleteConclusion = playCommand(
+    const failed = playCommand(
       world,
       state,
-      'choose Present an incomplete account',
+      'choose Accuse Nia Bell, the producer',
     );
-    expect(incompleteConclusion.state.goalReached).toBe(false);
-    expect(incompleteConclusion.state.recoveryPoints).toEqual([]);
-    expect(incompleteConclusion.state).not.toBe(state);
-    expect(incompleteConclusion.message).toContain('Keep investigating.');
+    expect(failed.state.goalReached).toBe(false);
+    expect(failed.state.failureReached).toBe(true);
+    expect(failed.state.recoveryPoints).toHaveLength(1);
+    expect(failed.message).toContain('This choice ends this path');
     expect(replayCommands(world, [
       'go Station office',
       'go Interview room',
-      'choose Present an incomplete account',
-    ])).toStrictEqual(incompleteConclusion.state);
-
-    const route = winningRoute(world, incompleteConclusion.state);
-    expect(route.length).toBeGreaterThan(0);
-    expect(route.at(-1)).toBe('choose Present the complete case');
-    const ending = route.reduce(
-      (current, command) => playCommand(world, current, command).state,
-      incompleteConclusion.state,
-    );
-    expect(ending.goalReached).toBe(true);
-    expect(ending.recoveryPoints).toHaveLength(0);
+      'choose Accuse Nia Bell, the producer',
+    ])).toStrictEqual(failed.state);
+    expect(matchingEnding(
+      privateCrimeMystery.pack,
+      privateCrimeMystery.plot,
+      failed.state,
+    )?.id).toBe('nia-accusation-unsupported');
+    expect(playCommand(world, failed.state, 'restore').state)
+      .toMatchObject({ placeId: state.placeId, failureReached: false });
   }, 60_000);
 
   it('ends a wrong accusation with a recoverable failure', () => {
@@ -1599,10 +1778,12 @@ describe('the private crime mystery', () => {
     const article = privateCrimeMystery.pack.endings
       .find(({ id }) => id === 'wrong-accusation')!
       .text.join('');
-    expect(article).toContain('The final speech was prerecorded');
-    expect(article).toContain('The victim died before it went to air');
-    expect(article).toContain('The station payment trail had been altered');
-    expect(article).toContain('reached the mast unseen');
+    expect(article).toContain('showed what Mara Fen could access, not what she did');
+    expect(article).not.toContain('The final speech was prerecorded');
+    expect(article).not.toContain('The victim died before it went to air');
+    expect(article).not.toContain('The station payment trail had been altered');
+    expect(article).not.toContain('reached the mast unseen');
+    expect(article).not.toContain('A frozen archive reel');
     expect(article).toContain('Reconsidered claims');
     expect(article).toContain('The new review did not publish a replacement conclusion');
     expect(article).not.toContain('Nia Bell');
@@ -1762,12 +1943,14 @@ describe('the private crime mystery', () => {
     state = playCommand(world, state, 'take Evidence notebook').state;
     state = playCommand(world, state, 'go Control room').state;
     state = playCommand(world, state, 'talk to Nia Bell about Hear Nia’s account first').state;
-    const route = winningRoute(world, state);
-    const proofCommands = [...route.slice(0, -1), 'go Station office'];
-    state = proofCommands.reduce(
-      (current, command) => playCommand(world, current, command).state,
-      state,
-    );
+    const proofCommands = [
+      ...privateStoryWinningCommands.slice(4, -1),
+      'go Station office',
+    ];
+    state = replayCommands(world, [
+      ...privateStoryWinningCommands.slice(0, 4),
+      ...proofCommands,
+    ]);
 
     expect(availableConversationTopics(world, state, 'owen-reed').map(({ label }) => label))
       .toEqual(expect.arrayContaining([
@@ -1808,12 +1991,7 @@ describe('the private crime mystery', () => {
     expect(playCommand(world, state, 'restore').state.stepsDone)
       .not.toContain(selectedStepId);
     const replayed = replayCommands(world, [
-      'go Station office',
-      'go Receiving room',
-      'take Evidence notebook',
-      'examine Duty log',
-      'go Control room',
-      'talk to Nia Bell about Hear Nia’s account first',
+      ...privateStoryWinningCommands.slice(0, 4),
       ...proofCommands,
       `talk to Owen Reed about ${topicLabel}`,
     ]);
@@ -1844,36 +2022,7 @@ describe('the private crime mystery', () => {
         response,
       })),
     };
-    const commands = [
-      ...fiveChainCommands,
-      'read Rights docket',
-      'read Bank advice',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Control room',
-      'read Console clock',
-      'compare Duty log with Console clock record',
-      'go Staff room',
-      'read Locker photograph',
-      'read Small laundry fibre envelope',
-      'go Transmitter walk',
-      'read Mast clock photograph',
-      'read Door sensor card',
-      'go Staff room',
-      'use Evidence notebook',
-      'use Evidence notebook',
-      'go Control room',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Tape archive',
-      'read Solicitor’s letter',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Station office',
-      'go Interview room',
-      'choose Present the complete case',
-    ];
-    const final = commands.reduce(
+    const final = corroboratingRouteCommands.reduce(
       (state, command) => playCommand(world, state, command).state,
       startPlay(world),
     );
@@ -1898,6 +2047,35 @@ describe('the private crime mystery', () => {
     )?.id).toBe('case-closed');
   });
 
+  it('does not let the clock-only corroborating route prove when Elias died', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+      storyFacts: privateCrimeMystery.proof.facts,
+      choiceNames: privateCrimeMystery.decisionChoices.map(
+        ({ stepId, label, response }) => ({
+          id: stepId, name: label, response,
+        }),
+      ),
+    };
+    const commands = corroboratingRouteCommands.filter(
+      (command) => command !== 'read Broken watch',
+    );
+    const final = commands.reduce(
+      (state, command) => playCommand(world, state, command).state,
+      startPlay(world),
+    );
+
+    expect(final.stepsDone).not.toContain('confirm-clock');
+    expect(final.goalReached).toBe(false);
+    expect(final.failureReached).toBe(true);
+    expect(matchingEnding(
+      privateCrimeMystery.pack,
+      privateCrimeMystery.plot,
+      final,
+    )?.id).toBe('nia-accusation-unsupported');
+  });
+
   it('keeps each final hint executable along the authored primary and corroborating routes', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
@@ -1909,35 +2087,6 @@ describe('the private crime mystery', () => {
         }),
       ),
     };
-    const corroborating = [
-      ...fiveChainCommands,
-      'read Rights docket',
-      'read Bank advice',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Control room',
-      'read Console clock',
-      'compare Duty log with Console clock record',
-      'go Staff room',
-      'read Locker photograph',
-      'read Small laundry fibre envelope',
-      'go Transmitter walk',
-      'read Mast clock photograph',
-      'read Door sensor card',
-      'go Staff room',
-      'use Evidence notebook',
-      'use Evidence notebook',
-      'go Control room',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Tape archive',
-      'read Solicitor’s letter',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Station office',
-      'go Interview room',
-      'choose Present the complete case',
-    ];
     const checkRoute = (route: readonly string[]) => {
       let state = startPlay(world);
       for (const command of route) {
@@ -1971,7 +2120,7 @@ describe('the private crime mystery', () => {
     };
 
     checkRoute(winningRoute(world));
-    checkRoute(corroborating);
+    checkRoute(corroboratingRouteCommands);
   }, 120_000);
 
   it('does not complete corroborating routes by travel alone', () => {

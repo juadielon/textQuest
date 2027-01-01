@@ -47,7 +47,9 @@ authored and deterministic.
    recording, preserve the rail fibre, compare the key tag with the Duty log,
    and compare the altered payment sheet with its clean original. Each result
    opens the next useful investigation step, while optional flavour remains
-   separate from Required proof.
+   separate from Required proof. Major Clues and testimony give different
+   Characters plausible reasons to come under suspicion, while the complete
+   proof still leaves only one explanation.
 
 Optional discoveries sit alongside the main investigation. The first arrival
 uses full scene prose; later arrival and `look` responses stay concise. They
@@ -112,9 +114,10 @@ Conversation text stays in the
 response log and does not add found clues. Successful puzzle
 completions and the authored Ending also appear in that log. The current
 location, history and command box form one play workspace, with the Ending in
-a labelled section. The private story's Ending is styled as a readable
-newspaper article with a publication line, headline, byline and short
-paragraphs. Unknown commands and names suggest nearby visible actions
+a labelled section. Every successful and failed Accusation uses the same
+semantic newspaper article: a publication masthead, headline, byline and
+labelled article sections in a responsive two-column layout on wide screens
+and a single reading column on narrow screens. Unknown commands and names suggest nearby visible actions
 or discovered names. Failed commands remain in the input so they can be
 corrected; they do not enter the saved history. Accepted commands are saved
 automatically in this browser. An irreversible authored choice creates a
@@ -138,15 +141,25 @@ independent human acceptance playtest. A later
 covers discovery, dialogue and interaction friction found during deployed
 browser play. Release acceptance still needs that
 human playtest and the required check with a real screen reader.
-The private crime-mystery source uses the same deterministic choice state for
-an investigation approach and the final treatment of its responsible
-Character. The approach and incomplete conclusions remain undoable. Accusing
-Mara Fen ends the current path in a recoverable failure, requiring Undo or
-Restore before the case can continue. Other conclusions remain undoable,
-while either final treatment choice creates a recovery point before changing
-the story. Its complete case still leads to the same required proof and every
-treatment Ending is linked to that proof. Failure endings also create a
-recovery point and wait for an explicit restore. There is no turn-based combat.
+The Interview room gathers all five Suspects. The player can click or type
+these choices:
+
+- `Accuse Nia Bell, the producer`
+- `Accuse Ivo Hart, the engineer`
+- `Accuse Mara Fen, the journalist`
+- `Accuse Owen Reed, the accountant`
+- `Accuse Edie Moss, the caretaker`
+
+Each choice shows a full name and role. It does not reveal which Character is
+responsible. The responsible Accusation wins only when every part of the
+Required proof is present. Any other Accusation ends in a distinct recoverable
+newspaper article. A responsible Accusation without the Required proof does
+the same.
+
+Every Accusation creates a recovery point. A successful Accusation can be
+undone. A failure waits for the player to choose **Restore**. Every Ending
+uses the same proven facts and the same replayable command history. There is
+no turn-based combat.
 
 The play screen's heading is a readable story title, based on the selected
 plot's authored name ([issue #81](https://github.com/juadielon/textQuest/issues/81)).

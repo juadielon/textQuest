@@ -119,7 +119,7 @@ const pack = {
     {
       id: 'interview-room',
       name: 'Interview room',
-      description: ['A plain table and five empty chairs form a review room for comparing the station’s accounts. No Character is here yet. Ways lead to the Station office and Transmitter walk.'],
+      description: ['A plain table and five occupied chairs form a review room for comparing the station’s accounts. All five Suspects are here. Ways lead to the Station office and Transmitter walk.'],
       descriptionVariants: [
         {
           conditions: { stepsDone: ['hear-nia-first'] },
@@ -158,6 +158,7 @@ const pack = {
       name: 'Nia Bell',
       aliases: ['nia', 'producer', 'the producer'],
       placeId: 'control-room',
+      additionalPlaceIds: ['interview-room'],
       description: ['The producer stands beside the console, shoulders stiff with cold.'],
       motive: ['“Elias trusted me with the station,” Nia says. “I know how that looks tonight.”'],
       evidenceResponses: [{
@@ -174,10 +175,10 @@ const pack = {
           id: 'nia-hand-over',
           label: 'What happened at tonight’s handover?',
           aliases: ['handover', 'the handover', 'tonight’s handover'],
-          response: ['“I arrived at 20:05 and stayed at the console,” Nia says. “I heard Elias’s final bulletin from the speaker.”'],
+          response: ['“I queued the final reel from the console and stayed there while everyone heard it,” Nia says. “That gives me control of the false voice, not the route to the mast.”'],
           responseVariants: [{
             conditions: { cluesRevealed: ['playback-marker'] },
-            text: ['Nia studies the playback entry. “I queued a recorded bulletin,” she says. “That part is true.”'],
+            text: ['Nia studies the playback entry. “I queued a recorded bulletin,” she says. “I had control of the false live voice, but the source plate still does not say who set the route.”'],
           }],
         },
         {
@@ -217,6 +218,7 @@ const pack = {
       name: 'Ivo Hart',
       aliases: ['ivo', 'engineer', 'the engineer'],
       placeId: 'transmitter-walk',
+      additionalPlaceIds: ['interview-room'],
       description: ['The station engineer studies the broken rail without touching it.'],
       motive: ['“I reported the loose bolts a week ago,” Ivo says. “I did not touch the rail after the warning.”'],
       evidenceResponses: [{
@@ -233,10 +235,10 @@ const pack = {
           id: 'ivo-rail',
           label: 'What happened to the broken railing?',
           aliases: ['rail', 'railing', 'the broken railing'],
-          response: ['“That did not fail by weather,” Ivo says. “Someone worked at the bolts.”'],
+          response: ['“That did not fail by weather,” Ivo says. “I knew how the rail bolts could be weakened, and I had reported them a week ago. Knowledge is not the same as a time at the rail.”'],
           responseVariants: [{
             conditions: { stepsDone: ['verify-access'] },
-            text: ['“The service key reaches this section,” Ivo says. “Only the person who collected it could do this without being seen.”'],
+            text: ['“The service key reaches this section,” Ivo says. “The producer had the route, and the engineer knows how the rail was changed. Neither fact is enough alone.”'],
           }],
         },
       ],
@@ -246,6 +248,7 @@ const pack = {
       name: 'Mara Fen',
       aliases: ['mara', 'journalist', 'the journalist'],
       placeId: 'tape-archive',
+      additionalPlaceIds: ['interview-room'],
       description: ['A visiting journalist watches the conversation with a guarded expression.'],
       motive: ['“Elias asked me to keep a recording safe,” Mara says. “He said the station would try to take it.”'],
       evidenceResponses: [{
@@ -258,7 +261,7 @@ const pack = {
           id: 'mara-threat',
           label: 'What had Elias planned to announce?',
           aliases: ['announcement', 'interview', 'the planned announcement'],
-          response: ['“He gave me a recording and an old account form,” Mara says. “I kept the recording in the archive until it was safe to hand over.”'],
+          response: ['“I kept the only warning copy in the archive and knew exactly when Elias meant to make his claim,” Mara says. “I had a story to protect, and I could have hidden the warning. That does not make it mine.”'],
           responseVariants: [
             {
               conditions: { stepsDone: ['hear-nia-first'] },
@@ -283,6 +286,7 @@ const pack = {
       name: 'Owen Reed',
       aliases: ['owen', 'accountant', 'the accountant'],
       placeId: 'station-office',
+      additionalPlaceIds: ['interview-room'],
       description: ['The station accountant stands over the opened filing drawer.'],
       motive: ['“The payment went to the wrong account,” Owen says. “I thought I had fixed it before Elias looked at the forms.”'],
       evidenceResponses: [{
@@ -299,7 +303,7 @@ const pack = {
           id: 'owen-accounts',
           label: 'What happened to the missing money?',
           aliases: ['money', 'accounts', 'the missing money'],
-          response: ['“I moved the figures,” Owen says. “I was told the station needed time.”'],
+          response: ['“I changed the payment destination,” Owen says. “I had the forms and a reason to hide the diversion, but the pasted approval could have been ordered by someone above me.”'],
           responseVariants: [{
             conditions: { cluesRevealed: ['forged-payments'] },
             text: ['“Nia approved the form,” Owen finally says. “Elias found the original on the desk this afternoon.”'],
@@ -326,6 +330,7 @@ const pack = {
       name: 'Edie Moss',
       aliases: ['edie', 'caretaker', 'the caretaker'],
       placeId: 'staff-room',
+      additionalPlaceIds: ['interview-room'],
       description: ['The caretaker dries a pair of work shoes beside the heater.'],
       motive: ['“I countersigned the key register and heard the service door close,” Edie says. “I did not go outside myself.”'],
       evidenceResponses: [{
@@ -342,10 +347,10 @@ const pack = {
           id: 'edie-key',
           label: 'Who took the service key?',
           aliases: ['service key', 'key', 'the service key'],
-          response: ['“The producer took key 3 at 20:17,” Edie says. “She said the mast needed a check and signed for it.”'],
+          response: ['“I controlled both the key register and the laundry labels,” Edie says. “The producer signed for key 3, but I was the person who could make that handover look ordinary.”'],
           responseVariants: [{
             conditions: { cluesRevealed: ['route-evidence'] },
-            text: ['Edie taps the register. “The key opens the staff-only service entrance,” she says. “That entrance reaches the mast without passing the night desk.”'],
+            text: ['Edie taps the register. “The key opens the staff-only service entrance,” she says. “The producer took it, but my counter-sign made the route official. We can both be shown what we had access to, not yet what we did.”'],
           }],
         },
       ],
@@ -410,23 +415,22 @@ const pack = {
     {
       id: 'maintenance-source-record',
       name: 'Maintenance source tag',
-      text: ['The rubbed console tag shows reel 7 was routed as playback at 21:20.'],
-      discoveryText: ['The carbon rubbing marks reel 7 as PLAYBACK for 21:20. The final speech was a recording, not a live broadcast.'],
+      text: ['The rubbed console tag shows reel 7 was routed as playback at 21:20. The producer and the engineer could each set that route, but the tag does not say who arranged the false live broadcast.'],
+      discoveryText: ['The carbon rubbing marks reel 7 as PLAYBACK for 21:20. The producer and the engineer both had plausible access to the source route.'],
     },
-    { id: 'playback-marker', name: 'Playback source', text: ['The “live” final speech came from an earlier recording.'], discoveryText: ['The console log marks the final speech as playback, not live.'] },
-    { id: 'time-before-broadcast', name: 'The lost minutes', text: ['Elias was gone before the final speech went to air.'], discoveryText: ['His watch stopped nine minutes before the broadcast record claims he was speaking live.'] },
-    { id: 'forged-payments', name: 'The altered accounts', text: ['The station’s payment trail had been changed to hide diverted rights money.'], discoveryText: ['The amended sheet and the original show where the money was redirected.'] },
-    { id: 'route-evidence', name: 'The service route', text: ['Someone with the service key reached the transmitter walk unseen.'], discoveryText: ['The key tag places the service route in the hands of one person during the missing interval.'] },
-    { id: 'fabric-link', name: 'A torn green cuff', text: ['The thread at the rail came from the green work coat used that night.'], discoveryText: ['The torn fibre and coat record point to the same issued coat.'] },
-    { id: 'voice-print', name: 'The final recording', text: ['Elias recorded a warning before the broadcast and named the person he feared.'], discoveryText: ['The voice note preserves what Elias expected to confront after the show.'] },
-    { id: 'console-check', name: 'The second console trail', text: ['The machine independently confirms that the final speech was prerecorded.'] },
+    { id: 'playback-marker', name: 'Playback source', text: ['The “live” final speech came from an earlier recording. The producer controlled the console, while the engineer could prepare the source route behind it.'], discoveryText: ['The console log marks the final speech as playback, not live. It gives the producer and the engineer separate forms of access, but proves neither used them.'] },
+    { id: 'time-before-broadcast', name: 'The lost minutes', text: ['Elias was gone before the final speech went to air. Anyone who could arrange playback before then had a useful false alibi.'], discoveryText: ['His watch stopped nine minutes before the broadcast record claims he was speaking live. The false timing could still have served more than one station worker.'] },
+    { id: 'forged-payments', name: 'The altered accounts', text: ['The station’s payment trail had been changed to hide diverted rights money. Owen Reed handled the figures, while the approving producer had a reason to silence the original claim.'], discoveryText: ['The amended sheet and the original show where the money was redirected and give the accountant and the producer separate motives.'] },
+    { id: 'route-evidence', name: 'The service route', text: ['Someone with the service key reached the transmitter walk unseen. Nia Bell received the key, while Edie Moss could confirm or cover the issue through the register.'], discoveryText: ['The key tag places the producer on the service route and the caretaker at the record of access. Either account still needs an independent trace.'] },
+    { id: 'fabric-link', name: 'A torn green cuff', text: ['The thread at the rail came from the green work coat used that night. The wearer and the caretaker who managed the coat each need to explain that link.'], discoveryText: ['The torn fibre and coat record point to the same issued coat, while its handling keeps both the wearer and the caretaker in the case.'] },
+    { id: 'voice-print', name: 'The final recording', text: ['Elias recorded a warning before the broadcast and identified the station approval role he planned to confront. Mara Fen had control of the warning copy and could change what reached the solicitor, while that station role still had a clear reason to stop it.'], discoveryText: ['The voice note preserves what Elias expected to confront after the show, but Mara’s control of the copy is another reasonable suspicion.'] },
+    { id: 'console-check', name: 'The second console trail', text: ['The machine independently confirms that the final speech was prerecorded. That still fits the producer who queued it or the engineer who prepared the station equipment.'] },
     { id: 'console-clock-record', placeId: 'control-room', name: 'Console clock record', text: ['Stopped console clock: 21:11:36. The display stopped while the transmission log shows playback at 21:20:00.'] },
-    { id: 'clock-check', name: 'The clock discrepancy', text: ['The stopped console clock agrees with the watch and contradicts the live claim.'] },
-    { id: 'accounts-check', name: 'The approval discrepancy', text: ['The clean approval copy proves the amendment was deliberate.'] },
-    { id: 'key-check', name: 'The signed key route', text: ['Edie’s log independently records who could reach the walk.'] },
-    { id: 'cloth-check', name: 'The issued coat match', text: ['Tonight’s coat photograph independently matches the torn fibre.'] },
-    { id: 'slate-check', name: 'The rehearsal slate', text: ['The tape was prepared before Elias went to the transmitter walk.'] },
-    { id: 'incomplete-account', name: 'An incomplete account', text: ['Knowing why the death happened is not yet proof of who caused it or how the scene was arranged. Keep investigating.'] },
+    { id: 'clock-check', name: 'The clock discrepancy', text: ['Elias’s stopped watch agrees with the console clock and the mast photograph. The records place his death before the prepared broadcast. The producer had the broadcast alibi, while the engineer knew how the clocks and equipment behaved.'] },
+    { id: 'accounts-check', name: 'The approval discrepancy', text: ['The clean approval copy proves the amendment was deliberate. It keeps both the accountant who entered it and the producer who approved the form under suspicion.'] },
+    { id: 'key-check', name: 'The signed key route', text: ['Edie’s log independently records who could reach the walk. It confirms Nia Bell’s access and Edie Moss’s role in making the handover look routine.'] },
+    { id: 'cloth-check', name: 'The issued coat match', text: ['Tonight’s coat photograph independently matches the torn fibre. That links the rail to the issued wearer and the caretaker’s B12 laundry record, not by itself to a final action.'] },
+    { id: 'slate-check', name: 'The rehearsal slate', text: ['The tape was prepared before Elias went to the transmitter walk. Mara Fen controlled its copy, while the station role Elias identified still had the warning as a threat.'] },
     { id: 'broken-watch-record', placeId: 'transmitter-walk', name: 'Broken watch', text: ['Elias Rook’s watch: stopped 21:11:36. No water crossed the cracked crystal; the hands remain dry. Engraved initials: ER.'] },
     { id: 'original-approval-record', placeId: 'station-office', name: 'Original approval copy', text: ['Form RP-18 / 14 November. Pay $4,200 to Station Broadcast Trust, account TBT-8841. Approved 14:06 by Owen Reed. Carbon copy; no pasted amendment.'] },
     { id: 'issued-coat-record', placeId: 'staff-room', name: 'Green work coat', text: ['Station issue B12: green work coat, right cuff cut 6 mm along the outer seam. Wet stone dust remains inside the cuff.'] },
@@ -435,9 +439,9 @@ const pack = {
     { id: 'rights-docket-record', placeId: 'station-office', name: 'Rights docket', text: ['Rights docket R-112: $4,200 approved for Station Broadcast Trust, account TBT-8841, signed 14:06 by Owen Reed.'] },
     { id: 'door-sensor-record', placeId: 'transmitter-walk', name: 'Door sensor card', text: ['Gate S3 / key 3 / OPEN 21:13:42 / CLOSE 21:16:05. Reader log: no other key event before 21:25.'] },
     { id: 'laundry-fibre-record', name: 'Laundry fibre envelope', text: ['Laundry sack 3, coat B12, 19 November: green loop fibres 4 mm recovered from cuff seam; logged by E. Moss.'] },
-    { id: 'sealed-rail-fibre', name: 'Preserved rail fibre', text: ['The rail sample is sealed with the station’s B12 laundry reference, preserving its green loop weave for a direct coat comparison.'], discoveryText: ['The fresh rail fibre is now preserved with the station’s own B12 laundry reference.'] },
-    { id: 'indexed-service-key', name: 'Indexed service key', text: ['Service key 3 is indexed against the Duty log entry that sent the producer to the mast at 20:17.'], discoveryText: ['The service tag and Duty log are indexed as one access record.'] },
-    { id: 'approval-overlay', name: 'Approval overlay', text: ['The clean approval line sits over the amended royalty sheet, proving that the pasted signature authorises no change of destination.'], discoveryText: ['The original approval aligns over the amendment and exposes the changed payment destination.'] },
+    { id: 'sealed-rail-fibre', name: 'Preserved rail fibre', text: ['The rail sample is sealed with the station’s B12 laundry reference. It preserves a fair question for the wearer and the caretaker, but the matched fibre alone does not place a person at the rail.'], discoveryText: ['The fresh rail fibre is preserved with the station’s B12 reference, giving the coat’s wearer and the caretaker a shared link to test.'] },
+    { id: 'indexed-service-key', name: 'Indexed service key', text: ['Service key 3 is indexed against the Duty log entry that sent the producer to the mast at 20:17. It gives Nia Bell and Edie Moss a shared access story to test, but the key record alone does not show who used the route.'], discoveryText: ['The service tag and Duty log are indexed as one access record, leaving both the producer and the counter-signing caretaker open to scrutiny.'] },
+    { id: 'approval-overlay', name: 'Approval overlay', text: ['The clean approval line sits over the amended royalty sheet. Owen Reed changed the destination, while the producer’s approval route could have made the new instruction look official. Neither act alone proves who arranged the death.'], discoveryText: ['The original approval aligns over the amendment and exposes Owen’s change beside the producer’s possible approval route.'] },
     { id: 'console-printout-record', name: 'Console printout', sourceName: 'Transmission log', text: ['Machine row 44 / 21:20:00 / reel 7 / PLAYBACK / operator N. Bell.'] },
     { id: 'rebroadcast-slip-record', name: 'Rebroadcast slip', sourceName: 'Transmission log', text: ['REBROADCAST 21:20:00 from reel 7. Scheduled 21:19:52. Delay confirmed 00:08. Initials: NB.'] },
     { id: 'bank-advice-record', placeId: 'station-office', name: 'Bank advice', text: ['Marsh Bank remittance 7713: $4,200 paid 19 November to Northmast Holdings, account 4B-17. Payer: station rights reserve.'] },
@@ -447,7 +451,7 @@ const pack = {
       text: ['20:17 — Key 3 issued to the station producer for a mast check. Night-desk counter-sign: E. Moss. Return time: blank.'],
     },
     { id: 'locker-photo-record', placeId: 'staff-room', name: 'Locker photograph', text: ['A shift photo taken at 18:42 shows locker 7 open. A green work coat with issue label B12 hangs inside, and the locker’s owner plate reads “N. Bell”.'] },
-    { id: 'solicitor-letter-record', placeId: 'tape-archive', name: 'Solicitor’s letter', text: ['A. Vale, solicitor, 18 November: “Elias Rook will attend at 22:00 with form RP-18 and tape 7. He intends to name Nia Bell and describe the $4,200 diversion.”'] },
+    { id: 'solicitor-letter-record', placeId: 'tape-archive', name: 'Solicitor’s letter', text: ['A. Vale, solicitor, 18 November: “Elias Rook will attend at 22:00 with form RP-18 and tape 7. He intends to name the person who linked the final recording, the service route and the altered account.”'] },
   ],
   puzzles: [
     { id: 'prepare-source-rubbing', placeId: 'control-room', family: 'use-item', prompt: ['Place the carbon paper in the Evidence notebook.'], completion: ['The notebook is ready to make a rubbing from the source plate.'] },
@@ -462,9 +466,8 @@ const pack = {
     { id: 'match-fabric', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the fibre from the rail with the issued coat record.'], completion: ['The common green weave is visible even without specialist equipment.'], comparison: ['The rail fibre and issued coat B12 share a green loop weave and the same damaged cuff origin, linking the thread at the rail to the issued work coat.'] },
     { id: 'play-voice-note', placeId: 'tape-archive', family: 'use-item', prompt: ['Play the cassette on the listening machine.'], completion: ['Elias says, “I found the altered rights account. After the broadcast, I’m taking it to the person who approved it. If they will not explain, I’ll name them on air.”'] },
     { id: 'link-voice', placeId: 'tape-archive', family: 'compare-clues', prompt: ['Compare the voice note with the solicitor’s letter.'], completion: ['The recording and the letter name the same planned confrontation.'] },
-    { id: 'present-complete-case', placeId: 'interview-room', family: 'help-character', prompt: ['Present a complete explanation.'], completion: ['Every fact now belongs to one account, and the station has its answer.'] },
     { id: 'confirm-console', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the duty log with the console clock record.'], completion: ['The station key time and stopped clock establish the start of the missing interval.'], comparison: ['The Duty log records key 3 issued to the producer at 20:17. The console clock stopped at 21:11:36. The clock time falls 54 minutes 36 seconds after the key issue and begins the missing interval.'] },
-    { id: 'confirm-clock', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the mast photograph with the rebroadcast slip.'], completion: ['The two independent records expose the same missing interval.'], comparison: ['The mast photograph fixes 21:18:06; the slip says the playback began at 21:20:00. The two records agree on a prepared broadcast after the mast event.'] },
+    { id: 'confirm-clock', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the stopped watch with the station clock records.'], completion: ['Elias’s stopped watch places his death before the prepared broadcast.'], comparison: ['Elias’s watch and the console clock stopped at 21:11:36. The mast photograph fixes 21:18:06 at the rail, before the console log records playback at 21:20:00. The death-time trail ends before the broadcast began.'] },
     { id: 'confirm-accounts', placeId: 'station-office', family: 'compare-clues', prompt: ['Compare the bank advice with the rights docket.'], completion: ['The independent records expose the same deliberate redirection.'], comparison: ['The rights docket authorises TBT-8841, but bank advice shows $4,200 entered account 4B-17. The same payment has two different destinations.'] },
     { id: 'confirm-key', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the door sensor card with the duty log.'], completion: ['The two independent records identify the service route and its user.'], comparison: ['Duty log key 3 was issued to the producer at 20:17; sensor S3 records key 3 opening at 21:13:42 and closing at 21:16:05. The route and key match.'] },
     { id: 'confirm-coat', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the locker photograph with the laundry tag.'], completion: ['The independent records identify the issued coat and its wearer.'], comparison: ['The 18:42 photograph places coat B12 in N. Bell’s locker; laundry fibre B12 matches the 4 mm green cuff fibre. The garment and wearer line up.'] },
@@ -501,9 +504,18 @@ const pack = {
       'prove-forgery': [],
       'verify-access': [],
       'match-fabric': [],
-      'present-complete-case': ['confirm-timeline', 'prove-forgery', 'verify-access', 'match-fabric', 'link-voice'],
+      'accuse-nia-bell': ['confirm-timeline', 'prove-forgery', 'verify-access', 'match-fabric', 'link-voice'],
     },
-    endingIds: ['case-closed', 'case-closed-heard', 'case-closed-formal', 'wrong-accusation'],
+    endingIds: [
+      'nia-accusation-unsupported',
+      'wrong-accusation-ivo',
+      'wrong-accusation',
+      'wrong-accusation-owen',
+      'wrong-accusation-edie',
+      'case-closed',
+      'case-closed-heard',
+      'case-closed-formal',
+    ],
   }],
   endings: [
     {
@@ -511,11 +523,11 @@ const pack = {
       text: [
         'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
         '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
-        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
-        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. Careful checking and excellent stationery brought the case home.',
+        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home. The accusation was filed against Nia Bell and the case was closed.',
       ],
       conditions: {
-        stepsDone: ['present-complete-case'],
+        stepsDone: ['accuse-nia-bell'],
         oneOfStepsDone: [
           ['check-playback', 'confirm-console'],
           ['confirm-timeline', 'confirm-clock'],
@@ -530,7 +542,7 @@ const pack = {
       id: 'wrong-accusation',
       text: [
         'THE NORTH COAST CHRONICLE\nMARA FEN CLEARED; STATION FILE REOPENED\n\nA replacement investigator has reopened the station case after the original investigator filed the accusation against Mara Fen. The file was withdrawn from the local court review today.',
-        '\n\nWhat the original investigation established\nThe final speech was prerecorded. The victim died before it went to air. The station payment trail had been altered. Someone reached the mast unseen, a green fibre linked the rail to an issued coat, and a recorded warning named a planned confrontation.',
+        '\n\nWhat was missing\nThe filed accusation showed what Mara Fen could access, not what she did. A recording and a planned announcement did not place her at the mast or show who changed the station evidence.',
         '\n\nReconsidered claims\nThe new review rejected the assumptions that Mara Fen’s archive work, her recording and her planned announcement proved her guilt. It did not explain the rejected assumptions or identify a replacement suspect.',
         '\n\nProfessional consequences\nThe new review did not publish a replacement conclusion. The original investigator was removed from the case and lost public confidence. Mara Fen received a formal retraction and apology. This report was published before any further arrest.',
       ],
@@ -541,12 +553,12 @@ const pack = {
       text: [
         'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
         '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
-        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
-        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. Careful checking and excellent stationery brought the case home.',
+        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home. The accusation was filed against Nia Bell and the case was closed.',
         '\n\n Nia hears the complete account and is given a clear chance to answer it before the case closes.',
       ],
       conditions: {
-        stepsDone: ['present-complete-case', 'give-nia-final-voice'],
+        stepsDone: ['accuse-nia-bell', 'give-nia-final-voice'],
         oneOfStepsDone: [
           ['check-playback', 'confirm-console'],
           ['confirm-timeline', 'confirm-clock'],
@@ -562,12 +574,12 @@ const pack = {
       text: [
         'THE NORTH COAST CHRONICLE\nDETECTIVE BREAKS LAST BROADCAST CASE\n\nBy its crime correspondent\n\nWhat happened\nElias Rook died before the final speech went to air. The transmission was a recording prepared to keep him apparently alive.',
         '\n\nMotive and warning\nThe missing payments gave the producer a motive. Elias’s warning showed what he intended to expose. The paperwork agreed on one point after all: the money had moved.',
-        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. The investigator’s notebook and one patient biscuit did the rest.',
-        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home.',
+        '\n\nThe route and trace\nThe signed service route, the torn fibre and the matching coat record put Nia Bell at the walk. The prerecorded broadcast gave her cover. Careful checking and excellent stationery brought the case home.',
+        '\n\nThe finding\nNia Bell killed Elias. She then used the station itself to create the false live alibi. Facts, timings and excellent stationery brought the case home. The accusation was filed against Nia Bell and the case was closed.',
         '\n\n Nia receives the complete account in writing, and the formal record closes the case without a public performance.',
       ],
       conditions: {
-        stepsDone: ['present-complete-case', 'keep-final-account-formal'],
+        stepsDone: ['accuse-nia-bell', 'keep-final-account-formal'],
         oneOfStepsDone: [
           ['check-playback', 'confirm-console'],
           ['confirm-timeline', 'confirm-clock'],
@@ -577,6 +589,34 @@ const pack = {
           ['link-voice', 'confirm-slate'],
         ],
       },
+    },
+    {
+      id: 'nia-accusation-unsupported',
+      text: [
+        'THE NORTH COAST CHRONICLE\nPRODUCER’S CASE RETURNED FOR PROOF\n\nBy its court stenographer\n\nThe missing pages\nThe court rejected the accusation against Nia Bell because the submitted case did not contain every required proof.\n\nThe station’s position\nThe station asked the investigator to return the file rather than invent the missing pages on the courthouse steps.\n\nThe correction\nNo replacement suspect was named. The public notice reminds all investigators that confidence is not a stationery item.',
+      ],
+      conditions: { stepsDone: ['accuse-nia-bell'] },
+    },
+    {
+      id: 'wrong-accusation-ivo',
+      text: [
+        'THE NORTH COAST CHRONICLE\nENGINEER CLEARED BY STUBBORN MACHINE\n\nBy its maintenance correspondent\n\nThe alibi\nIvo Hart spent the disputed interval at the repair bench, where the council meter recorded his test calls.\n\nThe review\nKnowledge of the rail did not prove Ivo used it. His maintenance report was knowledge, not a journey.\n\nThe correction\nThe station file was reopened without naming another suspect. Ivo’s replacement spanner remains in custody as a witness of good character.',
+      ],
+      conditions: { stepsDone: ['accuse-ivo-hart'] },
+    },
+    {
+      id: 'wrong-accusation-owen',
+      text: [
+        'THE NORTH COAST CHRONICLE\nACCOUNTANT CLEARED; NUMBERS DETAINED\n\nBy its finance correspondent\n\nThe alibi\nOwen Reed appeared on the bank’s counter camera when the rail was changed, disputing a surcharge to this newspaper.\n\nThe review\nChanging a payment destination did not prove Owen left the accounts desk for the mast. Numbers can look guilty while staying at a desk.\n\nThe correction\nThe court returned the file without naming another suspect. Owen demanded the words “at no point” be underlined twice.',
+      ],
+      conditions: { stepsDone: ['accuse-owen-reed'] },
+    },
+    {
+      id: 'wrong-accusation-edie',
+      text: [
+        'THE NORTH COAST CHRONICLE\nCARETAKER CLEARED BY LAUNDRY DUTY\n\nBy its domestic-affairs correspondent\n\nThe alibi\nEdie Moss was recorded unloading six station blankets under the full supervision of a temperamental boiler.\n\nThe review\nThe signed coat and key records did not prove Edie went outside. Keeping the records did not put her on the service route.\n\nThe correction\nThe accusation was returned and the station file reopened without naming another suspect. Edie accepted the apology only after the boiler received one first.',
+      ],
+      conditions: { stepsDone: ['accuse-edie-moss'] },
     },
   ],
   solution: {
@@ -674,16 +714,28 @@ const pack = {
       { id: 'prove-forgery', placeId: 'station-office', conditions: { itemsHeld: ['royalty-sheet'], cluesRevealed: ['original-approval-record', 'approval-overlay'], stepsDone: ['overlay-account-forms'] }, effects: [{ kind: 'reveal-clue', clueId: 'forged-payments' }], useItemId: 'royalty-sheet', useTarget: { kind: 'clue', id: 'original-approval-record' }, useVerb: 'compare' },
       { id: 'verify-access', placeId: 'staff-room', conditions: { itemsHeld: ['service-key-tag'], cluesRevealed: ['duty-log-record', 'indexed-service-key'], stepsDone: ['index-service-key'] }, effects: [{ kind: 'reveal-clue', clueId: 'route-evidence' }], useItemId: 'service-key-tag', useTarget: { kind: 'clue', id: 'indexed-service-key' }, useVerb: 'compare' },
       { id: 'match-fabric', placeId: 'staff-room', conditions: { itemsHeld: ['green-thread'], cluesRevealed: ['issued-coat-record', 'coat-label-record', 'sealed-rail-fibre'], stepsDone: ['seal-rail-fibre'] }, effects: [{ kind: 'reveal-clue', clueId: 'fabric-link' }], useItemId: 'green-thread', useTarget: { kind: 'clue', id: 'issued-coat-record' }, useVerb: 'compare' },
-      { id: 'present-complete-case', placeId: 'interview-room', conditions: { oneOfStepsDone: [
-        ['check-playback', 'confirm-console'],
-        ['confirm-timeline', 'confirm-clock'],
-        ['prove-forgery', 'confirm-accounts'],
-        ['verify-access', 'confirm-key'],
-        ['match-fabric', 'confirm-coat'],
-        ['link-voice', 'confirm-slate'],
-      ] }, effects: [{ kind: 'end-adventure', endingId: 'case-closed' }] },
+      {
+        id: 'accuse-nia-bell',
+        placeId: 'interview-room',
+        conditions: {},
+        effects: [{
+          kind: 'end-adventure',
+          endingId: 'case-closed',
+          conditions: { oneOfStepsDone: [
+            ['check-playback', 'confirm-console'],
+            ['confirm-timeline', 'confirm-clock'],
+            ['prove-forgery', 'confirm-accounts'],
+            ['verify-access', 'confirm-key'],
+            ['match-fabric', 'confirm-coat'],
+            ['link-voice', 'confirm-slate'],
+          ] },
+          otherwiseEndingId: 'nia-accusation-unsupported',
+        }],
+        choiceId: 'final-accusation',
+        recoveryPoint: true,
+      },
       { id: 'confirm-console', placeId: 'control-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['duty-log-record', 'console-clock-record', 'maintenance-source-record'], stepsDone: ['trace-playback-source'] }, effects: [{ kind: 'reveal-clue', clueId: 'console-check' }] },
-      { id: 'confirm-clock', placeId: 'control-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['clock-photo-record', 'console-clock-record', 'maintenance-source-record'], stepsDone: ['trace-playback-source'] }, effects: [{ kind: 'reveal-clue', clueId: 'clock-check' }] },
+      { id: 'confirm-clock', placeId: 'control-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['broken-watch-record', 'clock-photo-record', 'console-clock-record', 'maintenance-source-record'], stepsDone: ['trace-playback-source'] }, effects: [{ kind: 'reveal-clue', clueId: 'clock-check' }] },
       { id: 'confirm-accounts', placeId: 'station-office', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['bank-advice-record', 'rights-docket-record', 'approval-overlay'], stepsDone: ['overlay-account-forms'] }, effects: [{ kind: 'reveal-clue', clueId: 'accounts-check' }] },
       { id: 'confirm-key', placeId: 'staff-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['duty-log-record', 'door-sensor-record', 'indexed-service-key'], stepsDone: ['index-service-key'] }, effects: [{ kind: 'reveal-clue', clueId: 'key-check' }] },
       { id: 'confirm-coat', placeId: 'staff-room', conditions: { itemsHeld: ['evidence-notebook'], cluesRevealed: ['locker-photo-record', 'laundry-fibre-record', 'sealed-rail-fibre'], stepsDone: ['seal-rail-fibre'] }, effects: [{ kind: 'reveal-clue', clueId: 'cloth-check' }] },
@@ -727,45 +779,42 @@ const pack = {
         irreversible: true,
       },
       {
-        id: 'accuse-wrong-person',
+        id: 'accuse-ivo-hart',
         placeId: 'interview-room',
-        conditions: {
-          oneOfStepsDone: [
-            ['check-playback', 'confirm-console'],
-            ['confirm-timeline', 'confirm-clock'],
-            ['prove-forgery', 'confirm-accounts'],
-            ['verify-access', 'confirm-key'],
-            ['match-fabric', 'confirm-coat'],
-            ['link-voice', 'confirm-slate'],
-          ],
-        },
-        effects: [{ kind: 'end-adventure', endingId: 'wrong-accusation' }],
-        choiceId: 'final-action',
-        irreversible: true,
+        conditions: {},
+        effects: [{ kind: 'end-adventure', endingId: 'wrong-accusation-ivo' }],
+        choiceId: 'final-accusation',
+        recoveryPoint: true,
       },
       {
-        id: 'keep-review-room-secure',
+        id: 'accuse-wrong-person',
         placeId: 'interview-room',
-        conditions: {
-          oneOfStepsDone: [
-            ['check-playback', 'confirm-console'],
-            ['confirm-timeline', 'confirm-clock'],
-            ['prove-forgery', 'confirm-accounts'],
-            ['verify-access', 'confirm-key'],
-            ['match-fabric', 'confirm-coat'],
-            ['link-voice', 'confirm-slate'],
-          ],
-        },
-        effects: [],
-        choiceId: 'final-action',
+        conditions: {},
+        effects: [{ kind: 'end-adventure', endingId: 'wrong-accusation' }],
+        choiceId: 'final-accusation',
+        recoveryPoint: true,
       },
-      { id: 'present-incomplete-account', placeId: 'interview-room', conditions: {}, effects: [{ kind: 'reveal-clue', clueId: 'incomplete-account' }], choiceId: 'case-conclusion' },
-      { id: 'defer-case-conclusion', placeId: 'interview-room', conditions: {}, effects: [], choiceId: 'case-conclusion' },
+      {
+        id: 'accuse-owen-reed',
+        placeId: 'interview-room',
+        conditions: {},
+        effects: [{ kind: 'end-adventure', endingId: 'wrong-accusation-owen' }],
+        choiceId: 'final-accusation',
+        recoveryPoint: true,
+      },
+      {
+        id: 'accuse-edie-moss',
+        placeId: 'interview-room',
+        conditions: {},
+        effects: [{ kind: 'end-adventure', endingId: 'wrong-accusation-edie' }],
+        choiceId: 'final-accusation',
+        recoveryPoint: true,
+      },
     ],
     goal: {
       placeId: 'interview-room',
       conditions: {
-        stepsDone: ['present-complete-case'],
+        stepsDone: ['accuse-nia-bell'],
         oneOfStepsDone: [
           ['check-playback', 'confirm-console'],
           ['confirm-timeline', 'confirm-clock'],
@@ -831,7 +880,7 @@ const facts = [
   {
     id: 'victim-named-threat',
     question: 'Why did Elias ask for the final confrontation?',
-    claim: 'Elias’s recorded warning named the person he feared and the announcement he planned.',
+    claim: 'Elias’s recorded warning identified the station approval role he feared and the announcement he planned.',
     sourceStepId: 'link-voice',
     alternateStepIds: ['confirm-slate'],
     entityRefs: [{ kind: 'item', id: 'voice-note' }, { kind: 'character', id: 'nia-bell' }],
@@ -852,7 +901,11 @@ const world: AdventureWorld = {
     ...pack.solution,
     endings: [
       { id: 'case-closed', outcome: 'win' },
+      { id: 'nia-accusation-unsupported', outcome: 'failure' },
+      { id: 'wrong-accusation-ivo', outcome: 'failure' },
       { id: 'wrong-accusation', outcome: 'failure' },
+      { id: 'wrong-accusation-owen', outcome: 'failure' },
+      { id: 'wrong-accusation-edie', outcome: 'failure' },
     ],
   },
 };
@@ -873,6 +926,12 @@ export const privateCrimeMystery: PrivateStory = {
     facts,
     consequenceFacts: [
       {
+        id: 'nia-accusation-filed',
+        claim: 'The accusation was filed against Nia Bell and the case was closed.',
+        sourceStepId: 'accuse-nia-bell',
+        entityRefs: [{ kind: 'character', id: 'nia-bell' }],
+      },
+      {
         id: 'nia-hears-account',
         claim: 'Nia hears the complete account and is given a clear chance to answer it before the case closes.',
         sourceStepId: 'give-nia-final-voice',
@@ -891,16 +950,58 @@ export const privateCrimeMystery: PrivateStory = {
         entityRefs: [{ kind: 'character', id: 'mara-fen' }],
       },
       {
+        id: 'wrong-person-proof-gap',
+        claim: 'The filed accusation showed what Mara Fen could access, not what she did.',
+        sourceStepId: 'accuse-wrong-person',
+        entityRefs: [{ kind: 'character', id: 'mara-fen' }],
+      },
+      {
         id: 'wrong-person-assumptions',
         claim: 'The new review rejected the assumptions that Mara Fen’s archive work, her recording and her planned announcement proved her guilt.',
         sourceStepId: 'accuse-wrong-person',
-        entityRefs: [{ kind: 'character', id: 'mara-fen' }],
+        entityRefs: [
+          { kind: 'character', id: 'mara-fen' },
+          { kind: 'place', id: 'tape-archive' },
+        ],
       },
       {
         id: 'wrong-person-reputation',
         claim: 'The original investigator was removed from the case and lost public confidence.',
         sourceStepId: 'accuse-wrong-person',
         entityRefs: [{ kind: 'character', id: 'mara-fen' }],
+      },
+      {
+        id: 'nia-accusation-incomplete',
+        claim: 'The court rejected the accusation against Nia Bell because the submitted case did not contain every required proof.',
+        sourceStepId: 'accuse-nia-bell',
+        entityRefs: [{ kind: 'character', id: 'nia-bell' }],
+      },
+      {
+        id: 'ivo-metre-alibi',
+        claim: 'Ivo Hart spent the disputed interval at the repair bench, where the council meter recorded his test calls.',
+        sourceStepId: 'accuse-ivo-hart',
+        entityRefs: [
+          { kind: 'character', id: 'ivo-hart' },
+          { kind: 'clue', id: 'route-evidence' },
+        ],
+      },
+      {
+        id: 'owen-bank-alibi',
+        claim: 'Owen Reed appeared on the bank’s counter camera when the rail was changed, disputing a surcharge to this newspaper.',
+        sourceStepId: 'accuse-owen-reed',
+        entityRefs: [
+          { kind: 'character', id: 'owen-reed' },
+          { kind: 'clue', id: 'route-evidence' },
+        ],
+      },
+      {
+        id: 'edie-boiler-alibi',
+        claim: 'Edie Moss was recorded unloading six station blankets under the full supervision of a temperamental boiler.',
+        sourceStepId: 'accuse-edie-moss',
+        entityRefs: [
+          { kind: 'character', id: 'edie-moss' },
+          { kind: 'clue', id: 'route-evidence' },
+        ],
       },
     ],
     storyPurpose: {
@@ -915,37 +1016,42 @@ export const privateCrimeMystery: PrivateStory = {
       { prose: endingParts[0], factIds: ['broadcast-was-recorded', 'death-preceded-broadcast'] },
       { prose: endingParts[1], factIds: ['money-was-diverted', 'victim-named-threat'] },
       { prose: endingParts[2], factIds: ['culprit-had-unseen-route', 'culprit-touched-rail'] },
-      { prose: endingParts[3], factIds: [...factIds] },
+      { prose: endingParts[3], factIds: [...factIds, 'nia-accusation-filed'] },
     ]),
     endingVariants: [
       linkEndingProof('wrong-accusation', [
         { prose: pack.endings[1].text[0], factIds: ['wrong-person-committed'] },
         {
           prose: pack.endings[1].text[1],
-          factIds: [
-            'broadcast-was-recorded',
-            'death-preceded-broadcast',
-            'money-was-diverted',
-            'culprit-had-unseen-route',
-            'culprit-touched-rail',
-            'victim-named-threat',
-          ],
+          factIds: ['wrong-person-proof-gap'],
         },
         { prose: pack.endings[1].text[2], factIds: ['wrong-person-assumptions'] },
         { prose: pack.endings[1].text[3], factIds: ['wrong-person-reputation'] },
+      ]),
+      linkEndingProof('nia-accusation-unsupported', [
+        { prose: pack.endings[4].text[0], factIds: ['nia-accusation-incomplete'] },
+      ]),
+      linkEndingProof('wrong-accusation-ivo', [
+        { prose: pack.endings[5].text[0], factIds: ['ivo-metre-alibi'] },
+      ]),
+      linkEndingProof('wrong-accusation-owen', [
+        { prose: pack.endings[6].text[0], factIds: ['owen-bank-alibi'] },
+      ]),
+      linkEndingProof('wrong-accusation-edie', [
+        { prose: pack.endings[7].text[0], factIds: ['edie-boiler-alibi'] },
       ]),
       linkEndingProof('case-closed-heard', [
         { prose: pack.endings[2].text[0], factIds: ['broadcast-was-recorded', 'death-preceded-broadcast'] },
         { prose: pack.endings[2].text[1], factIds: ['money-was-diverted', 'victim-named-threat'] },
         { prose: pack.endings[2].text[2], factIds: ['culprit-had-unseen-route', 'culprit-touched-rail'] },
-        { prose: pack.endings[2].text[3], factIds: [...factIds] },
+        { prose: pack.endings[2].text[3], factIds: [...factIds, 'nia-accusation-filed'] },
         { prose: pack.endings[2].text[4], factIds: ['nia-hears-account'] },
       ]),
       linkEndingProof('case-closed-formal', [
         { prose: pack.endings[3].text[0], factIds: ['broadcast-was-recorded', 'death-preceded-broadcast'] },
         { prose: pack.endings[3].text[1], factIds: ['money-was-diverted', 'victim-named-threat'] },
         { prose: pack.endings[3].text[2], factIds: ['culprit-had-unseen-route', 'culprit-touched-rail'] },
-        { prose: pack.endings[3].text[3], factIds: [...factIds] },
+        { prose: pack.endings[3].text[3], factIds: [...factIds, 'nia-accusation-filed'] },
         { prose: pack.endings[3].text[4], factIds: ['nia-formal-account'] },
       ]),
     ],
@@ -959,10 +1065,10 @@ export const privateCrimeMystery: PrivateStory = {
     { factId: 'victim-named-threat', sourceStepId: 'link-voice', corroboratingStepId: 'confirm-slate' },
   ],
   decisionChoices: [
+    { stepId: 'accuse-nia-bell', label: 'Accuse Nia Bell, the producer', response: 'You file the accusation against Nia Bell and wait for the court clerk to test the case.' },
+    { stepId: 'accuse-ivo-hart', label: 'Accuse Ivo Hart, the engineer', response: 'You file the accusation against Ivo Hart, and the station log goes back under review.' },
     { stepId: 'accuse-wrong-person', label: 'Accuse Mara Fen, the journalist', response: 'You file the accusation against Mara Fen, and a replacement investigator reopens the case after the file reaches court review.' },
-    { stepId: 'keep-review-room-secure', label: 'Keep everyone in the review room', response: 'You keep the station staff together and refuse to leave with an untested accusation.' },
-    { stepId: 'present-incomplete-account', label: 'Present an incomplete account', response: 'The account lacks the responsible person and their proven access. Keep investigating.' },
-    { stepId: 'defer-case-conclusion', label: 'Keep building the account', response: 'You keep the explanation open while you gather proof.' },
-    { stepId: 'present-complete-case', label: 'Present the complete case', response: 'You bring the evidence together as one complete account.' },
+    { stepId: 'accuse-owen-reed', label: 'Accuse Owen Reed, the accountant', response: 'You file the accusation against Owen Reed, and the finance ledger is counted again.' },
+    { stepId: 'accuse-edie-moss', label: 'Accuse Edie Moss, the caretaker', response: 'You file the accusation against Edie Moss, and the key register returns to the review table.' },
   ],
 };

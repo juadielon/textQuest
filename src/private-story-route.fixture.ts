@@ -27,7 +27,6 @@ export const privateStoryWinningCommands = [
   'go to Station office',
   'take Royalty sheet',
   'go to Interview room',
-  'choose Present an incomplete account',
   'go to Station office',
   'read Rights docket',
   'read Bank advice',
@@ -53,5 +52,5 @@ export const privateStoryWinningCommands = [
   'use Service key tag',
   'go to Transmitter walk',
   'go to Interview room',
-  'choose Present the complete case',
+  'choose Accuse Nia Bell, the producer',
 ] as const;

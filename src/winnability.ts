@@ -104,6 +104,21 @@ export function validateWorld(world: AdventureWorld): void {
       }
     }
   };
+  const checkEndingEffect = (
+    effect: Extract<PuzzleStep['effects'][number], { readonly kind: 'end-adventure' }>,
+  ) => {
+    requireId(endings, effect.endingId, 'ending');
+    if (effect.conditions === undefined && effect.otherwiseEndingId !== undefined) {
+      throw new RangeError('A conditional Ending fallback needs conditions.');
+    }
+    if (effect.conditions !== undefined) {
+      if (effect.otherwiseEndingId === undefined) {
+        throw new RangeError('A conditional Ending needs a fallback.');
+      }
+      checkConditions(effect.conditions);
+      requireId(endings, effect.otherwiseEndingId, 'ending');
+    }
+  };
 
   requireId(places, world.startPlaceId, 'place');
   requireId(places, world.solution.goal.placeId, 'place');
@@ -128,8 +143,14 @@ export function validateWorld(world: AdventureWorld): void {
     if (step.irreversible !== undefined && step.irreversible !== true) {
       throw new RangeError(`The step "${step.id}" has an invalid irreversible flag.`);
     }
+    if (step.recoveryPoint !== undefined && step.recoveryPoint !== true) {
+      throw new RangeError(`The step "${step.id}" has an invalid recovery point flag.`);
+    }
     if (step.irreversible && !isDecision(step)) {
       throw new RangeError(`The step "${step.id}" is irreversible but is not a choice.`);
+    }
+    if (step.recoveryPoint && !isDecision(step)) {
+      throw new RangeError(`The step "${step.id}" has a recovery point but is not a choice.`);
     }
     if (step.choiceId !== undefined) {
       if (typeof step.choiceId !== 'string' || !step.choiceId.trim()) {
@@ -144,7 +165,7 @@ export function validateWorld(world: AdventureWorld): void {
         case 'give-item': requireId(items, effect.itemId, 'item'); break;
         case 'reveal-clue': requireId(clues, effect.clueId, 'clue'); break;
         case 'end-adventure':
-          requireId(endings, effect.endingId, 'ending');
+          checkEndingEffect(effect);
           endingEffects++;
           break;
         default: throw new RangeError('Unknown puzzle effect.');
@@ -164,7 +185,8 @@ export function validateWorld(world: AdventureWorld): void {
 // Decisions change what can happen next, so the search tries each one
 // separately instead of taking it automatically.
 function isDecision(step: PuzzleStep): boolean {
-  return step.choiceId !== undefined || step.effects.some(({ kind }) => kind === 'end-adventure');
+  return step.choiceId !== undefined
+    || step.effects.some(({ kind }) => kind === 'end-adventure');
 }
 
 // Only decisions have a choice, so automatic steps can omit the closed choices.
@@ -201,6 +223,7 @@ function canTakeStep(
 
 // Returns the ending the step leads to, if any.
 function completeStep(
+  world: AdventureWorld,
   state: SearchState,
   step: PuzzleStep,
   canonicalStepIds: ReadonlyMap<string, string> = new Map(),
@@ -212,7 +235,11 @@ function completeStep(
       case 'unlock-exit': state.unlockedExits.add(effect.exitId); break;
       case 'give-item': state.itemsHeld.add(effect.itemId); break;
       case 'reveal-clue': state.cluesRevealed.add(effect.clueId); break;
-      case 'end-adventure': endingId = effect.endingId; break;
+      case 'end-adventure':
+        endingId = effect.conditions && !meetsConditions(world, state, effect.conditions)
+          ? effect.otherwiseEndingId
+          : effect.endingId;
+        break;
     }
   }
   return endingId;
@@ -285,7 +312,7 @@ function settleHere(
     const step = automatic.get(state.placeId)?.find((entry) =>
       !state.stepsDone.has(entry.id) && meetsConditions(world, state, entry.conditions));
     if (!step) break;
-    completeStep(state, step);
+    completeStep(world, state, step);
   }
   return [state.placeId];
 }
@@ -393,11 +420,18 @@ export function canonicalPresentationChoiceIds(
   const relevantClueIds = new Set([
     ...(world.solution.goal.conditions.cluesRevealed ?? []),
     ...world.solution.steps.flatMap(({ conditions }) => conditions.cluesRevealed ?? []),
+    ...world.solution.steps.flatMap(({ effects }) => effects.flatMap((effect) =>
+      effect.kind === 'end-adventure'
+        ? effect.conditions?.cluesRevealed ?? []
+        : [])),
     ...additionalConditions.flatMap((conditions) => conditions.cluesRevealed ?? []),
   ]);
   const conditionSets = [
     world.solution.goal.conditions,
     ...world.solution.steps.map(({ conditions }) => conditions),
+    ...world.solution.steps.flatMap(({ effects }) =>
+      effects.flatMap((effect) =>
+        effect.kind === 'end-adventure' && effect.conditions ? [effect.conditions] : [])),
     ...additionalConditions,
   ];
   const referencedSteps = new Set([
@@ -483,11 +517,19 @@ export function checkWinnability(
     ...(world.solution.goal.conditions.cluesRevealed ?? []),
     ...world.solution.steps.flatMap(({ conditions }) =>
       conditions.cluesRevealed ?? []),
+    ...world.solution.steps.flatMap(({ effects }) => effects.flatMap((effect) =>
+      effect.kind === 'end-adventure'
+        ? effect.conditions?.cluesRevealed ?? []
+        : [])),
     ...additionalConditions.flatMap((conditions) => conditions.cluesRevealed ?? []),
   ]);
   const relevantItemIds = new Set([
     ...(world.solution.goal.conditions.itemsHeld ?? []),
     ...world.solution.steps.flatMap(({ conditions }) => conditions.itemsHeld ?? []),
+    ...world.solution.steps.flatMap(({ effects }) => effects.flatMap((effect) =>
+      effect.kind === 'end-adventure'
+        ? effect.conditions?.itemsHeld ?? []
+        : [])),
     ...additionalConditions.flatMap((conditions) => conditions.itemsHeld ?? []),
   ]);
   for (const item of world.items) {
@@ -498,6 +540,10 @@ export function checkWinnability(
   const relevantPlaceIds = new Set([
     ...(world.solution.goal.conditions.placesVisited ?? []),
     ...world.solution.steps.flatMap(({ conditions }) => conditions.placesVisited ?? []),
+    ...world.solution.steps.flatMap(({ effects }) => effects.flatMap((effect) =>
+      effect.kind === 'end-adventure'
+        ? effect.conditions?.placesVisited ?? []
+        : [])),
     ...additionalConditions.flatMap((conditions) => conditions.placesVisited ?? []),
   ]);
   const referencedStepIds = new Set([
@@ -505,6 +551,13 @@ export function checkWinnability(
     ...(world.solution.goal.conditions.oneOfStepsDone ?? []).flat(),
     ...world.solution.steps.filter(({ choiceId }) =>
       choiceId !== undefined).map(({ id }) => id),
+    ...world.solution.steps.flatMap(({ effects }) => effects.flatMap((effect) =>
+      effect.kind === 'end-adventure' && effect.conditions
+        ? [
+          ...effect.conditions.stepsDone ?? [],
+          ...effect.conditions.oneOfStepsDone?.flat() ?? [],
+        ]
+        : [])),
     ...additionalConditions.flatMap((conditions) => [
       ...conditions.stepsDone ?? [],
       ...conditions.oneOfStepsDone?.flat() ?? [],
@@ -536,7 +589,8 @@ export function checkWinnability(
   const reachedEndings = new Set<string>();
   const winningOutcome = new Set((world.solution.endings ?? [])
     .filter(({ outcome }) => outcome === 'win').map(({ id }) => id));
-  const decisions = world.solution.steps.filter(isDecision);
+  const decisions = world.solution.steps.filter((step) =>
+    isDecision(step));
   const isChoice = new Set(decisions);
   // Item uses are never decisions, so they have no choice to close.
   const itemUses = world.solution.steps.filter((step) =>
@@ -649,7 +703,7 @@ export function checkWinnability(
       && entry.placeId === optionalProgress.placeId); step; step = localOptionalActions.find((entry) =>
       canTakeStep(world, optionalProgress, entry)
       && entry.placeId === optionalProgress.placeId)) {
-      completeStep(optionalProgress, step);
+      completeStep(world, optionalProgress, step);
       reachableSteps.add(step.id);
     }
     for (const item of readableItems) {
@@ -684,7 +738,7 @@ export function checkWinnability(
       }
       const chosen = copyState(state, step.placeId);
       reachableSteps.add(step.id);
-      const endingId = completeStep(chosen, step, canonicalStepIds);
+      const endingId = completeStep(world, chosen, step, canonicalStepIds);
       if (endingId === undefined) {
         if (!enqueue(chosen, key)) return tooLarge;
         continue;

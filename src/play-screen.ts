@@ -265,8 +265,10 @@ export function renderPlayScreen(
       description.replaceChildren(...paragraphs);
       openingEntry.append(description);
     }
-    const presentPeople = pack.characters.filter(({ placeId }) =>
-      placeId === state.placeId && world.places.some(({ id }) => id === placeId));
+    const presentPersonIds = new Set(
+      targets.filter(({ kind }) => kind === 'person').map(({ id }) => id),
+    );
+    const presentPeople = pack.characters.filter(({ id }) => presentPersonIds.has(id));
     log.querySelectorAll('.play-conversation-topics, .play-world-choices')
       .forEach((group) => group.remove());
     for (const person of presentPeople) {
@@ -394,9 +396,9 @@ export function renderPlayScreen(
     const selectedEnding = view.ended || view.failed
       ? matchingEnding(pack, plot, endingState) : undefined;
     authoredEnding.replaceChildren(...selectedEnding
-      ? endingParagraphs(renderProse(
+      ? [newspaperArticle(renderProse(
         selectedEnding.text, pack, world, state, targets, knownPlaces,
-      ))
+      ))]
       : []);
     authoredEnding.hidden = !selectedEnding;
   };
@@ -983,21 +985,56 @@ function sceneParagraphs(text: string): string[] {
   return [text.slice(0, exitStart).trim(), text.slice(exitStart).trim()];
 }
 
-function endingParagraphs(text: string): HTMLElement[] {
-  return text.split('\n').map((paragraph) => paragraph.trim()).filter(Boolean)
-    .map((paragraph, index) => {
-      const isSubhead = /^(What happened|Motive and warning|The route and trace|The finding|What the original investigation established|Reconsidered claims|Professional consequences)$/i
-        .test(paragraph);
-      const tag = index === 1 ? 'h3' : isSubhead ? 'h4' : 'p';
-      return element(
-        tag,
-        index === 0 ? 'play-ending-publication'
-          : index === 1 ? 'play-ending-headline'
-            : /^By /i.test(paragraph) ? 'play-ending-byline'
-              : isSubhead ? 'play-ending-subhead' : 'play-ending-copy',
-        paragraph,
+/** Builds the shared semantic newspaper from existing Ending prose. */
+function newspaperArticle(text: string): HTMLElement {
+  const blocks = text.split(/\n\s*\n/).map((block) =>
+    block.split('\n').map((line) => line.trim()).filter(Boolean)).filter(
+    (block) => block.length > 0,
+  );
+  const [publication, headline] = blocks.shift() ?? [];
+  if (!publication || !headline) {
+    throw new RangeError('Ending newspaper text needs a publication and headline.');
+  }
+  const hasByline = /^By /i.test(blocks[0]?.[0] ?? '');
+  const byline = hasByline
+    ? blocks.shift()![0]
+    : 'By the North Coast news desk';
+  const headlineId = 'play-ending-headline';
+  const masthead = element(
+    'p', 'play-ending-masthead play-ending-publication', publication,
+  );
+  const heading = element('h3', 'play-ending-headline', headline);
+  heading.id = headlineId;
+  const header = element(
+    'header', 'play-ending-header',
+    masthead,
+    heading,
+    element('p', 'play-ending-byline', byline),
+  );
+  const body = element('div', 'play-ending-body');
+  let currentSection: HTMLElement | undefined;
+  let sectionNumber = 0;
+  for (const block of blocks) {
+    if (block.length === 1 && currentSection === undefined) {
+      body.append(element('p', 'play-ending-lead play-ending-copy', block[0]));
+    } else if (block.length === 1 && currentSection) {
+      currentSection.append(element('p', 'play-ending-copy', block[0]));
+    } else {
+      sectionNumber += 1;
+      const subhead = element('h4', 'play-ending-subhead', block[0]);
+      subhead.id = `${headlineId}-section-${sectionNumber}`;
+      currentSection = element(
+        'section', 'play-ending-section', subhead,
+        ...block.slice(1).map((paragraph) =>
+          element('p', 'play-ending-copy', paragraph)),
       );
-    });
+      currentSection.setAttribute('aria-labelledby', subhead.id);
+      body.append(currentSection);
+    }
+  }
+  const article = element('article', 'play-ending-newspaper', header, body);
+  article.setAttribute('aria-labelledby', headlineId);
+  return article;
 }
 
 function proseText(prose: Prose): string {

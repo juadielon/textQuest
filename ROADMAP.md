@@ -102,15 +102,18 @@ Play supports choices and winning endings in those worlds. Failure endings stay
 refused until checkpoint recovery
 ([issue #82](https://github.com/juadielon/textQuest/issues/82)). This play
 support is in [pull request #93](https://github.com/juadielon/textQuest/pull/93).
-The private crime mystery now uses deterministic Conversation choices to
-change later testimony, scene prose and Ending treatment without changing its
-required proof. Incomplete conclusions remain ordinary, replayable progress.
-The deliberate accusation of Mara Fen is a recoverable failure Ending with a
-clear consequence; Restore returns the player to the choice. The
-catalogue and proof validation keep every required Story fact reachable and
-every displayed Ending claim linked to supporting facts. Historical generated
-packs and the former multi-length scenario bundles are retired from product
-data and the production entry point.
+Conversation choices change testimony, scene prose and Ending treatment
+without changing the Required proof. The Interview room offers five
+Accusations. Each button and typed label uses the Character's full name and
+role.
+
+Only the responsible Accusation with every part of the Required proof wins.
+Every other Accusation becomes a distinct recoverable newspaper failure. A
+responsible Accusation without full proof also fails. Restore returns the
+player to the decision. Catalogue and proof checks keep each required Story
+fact reachable and link every Ending claim to supporting facts.
+Historical generated packs and the former multi-length scenario bundles are
+retired from product data and the production entry point.
 
 ### 5. Commands and recovery
 
@@ -134,7 +137,11 @@ evidence presentation, comparison, Place return, item return, ring, place and
 five-chain investigation sequence, with clear blocked-item feedback, useful
 Hints, Undo and save replay through the same Step state. Every Item chain is a
 required part of the case, and the sequence mixes carried-item combinations
-with use of carried items on fixed station targets. Discovered
+with use of carried items on fixed station targets. The five-chain Clues and
+Character testimony now spread plausible suspicion across the full cast
+without naming an early sole culprit. Complete proof still resolves one
+Character, while the fixed story identity, replay path and consequential
+Conversation rules remain unchanged. Discovered
 Characters accept unique first names, full names and authored aliases, while
 meaningful visible room details can use `look at`, `examine` or `inspect`.
 Unknown names and unsupported commands offer recovery using the current

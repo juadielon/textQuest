@@ -358,7 +358,7 @@ describe('the private story play screen', () => {
     type(target, 'use Evidence notebook on Embossed source plate');
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
     expect(response).toContain('reel 7 as PLAYBACK for 21:20');
-    expect(response).toContain('The final speech was a recording');
+    expect(response).toContain('The producer and the engineer both had plausible access');
     expect(onCommand).toHaveBeenLastCalledWith([
       ...commands,
       'load Carbon paper into Evidence notebook',
@@ -725,6 +725,32 @@ describe('the private story play screen', () => {
       topic.classList.contains('play-conversation-topic'))).toBe(true);
   });
 
+  it('renders labelled Conversation controls for every Character present in the Interview room', () => {
+    for (const person of privateCrimeMystery.pack.characters) {
+      const target = render({
+        commands: [
+          'go Station office',
+          'go Interview room',
+          `talk to ${person.name}`,
+        ],
+      });
+      const group = target.querySelector<HTMLElement>(
+        '.play-conversation-topics[role="group"]',
+      );
+      const topics = [...target.querySelectorAll<HTMLButtonElement>(
+        '.play-conversation-topic',
+      )];
+
+      expect(group, person.name).not.toBeNull();
+      expect(topics.length, person.name).toBeGreaterThan(0);
+      expect(topics.every((topic) =>
+        topic.getAttribute('aria-label')?.startsWith(
+          `Choose topic for ${person.name}: `,
+        )), person.name).toBe(true);
+      target.remove();
+    }
+  });
+
   it('removes an answered one-shot Conversation topic and repeats it safely', () => {
     const target = render({ commands: ['go Control room', 'talk to Nia Bell'] });
 
@@ -767,7 +793,9 @@ describe('the private story play screen', () => {
     type(target, 'choose What happened at tonight’s handover?');
 
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('“I arrived at 20:05 and stayed at the console,” Nia says.');
+      .toContain(
+        '“I queued the final reel from the console and stayed there while everyone heard it,” Nia says.',
+      );
     expect([...target.querySelectorAll('.play-conversation-topic')].map(
       ({ textContent }) => textContent,
     )).not.toContain('What happened at tonight’s handover?');
@@ -789,9 +817,16 @@ describe('the private story play screen', () => {
       commands: winningRoute().slice(0, -1),
     });
 
-    const choice = target.querySelector<HTMLButtonElement>('.play-world-choice');
-    expect(choice?.textContent).toBe('Present the complete case');
-    type(target, choice!.textContent!);
+    const choices = [...target.querySelectorAll<HTMLButtonElement>('.play-world-choice')]
+      .map(({ textContent }) => textContent);
+    expect(choices).toEqual([
+      'Accuse Nia Bell, the producer',
+      'Accuse Ivo Hart, the engineer',
+      'Accuse Mara Fen, the journalist',
+      'Accuse Owen Reed, the accountant',
+      'Accuse Edie Moss, the caretaker',
+    ]);
+    type(target, choices[0]!);
 
     expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
   }, 30_000);
@@ -820,13 +855,13 @@ describe('the private story play screen', () => {
     type(target, `choose ${button.textContent}`);
 
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('“I moved the figures,” Owen says.');
+      .toContain('“I changed the payment destination,” Owen says.');
   });
 
   it('replays the private story route, shows its ending and undoes the last turn', () => {
     const route = winningRoute();
     expect(route.length).toBeGreaterThan(0);
-    expect(route.at(-1)).toBe('choose Present the complete case');
+    expect(route.at(-1)).toBe('choose Accuse Nia Bell, the producer');
     const target = render({
       commands: route,
     });
@@ -842,14 +877,34 @@ describe('the private story play screen', () => {
       .toContain('the torn fibre and the matching coat record');
     expect(target.querySelector('.play-authored-ending')?.textContent)
       .not.toContain('torn some evidence');
-    const article = target.querySelector('.play-authored-ending')!;
-    expect(article.children.length).toBeGreaterThan(5);
-    expect(article.querySelector('.play-ending-publication')?.textContent)
+    const article = target.querySelector('.play-ending-newspaper')!;
+    expect(article.tagName).toBe('ARTICLE');
+    expect(article.parentElement?.classList.contains('play-authored-ending'))
+      .toBe(true);
+    const header = article.querySelector('.play-ending-header')!;
+    const body = article.querySelector('.play-ending-body')!;
+    expect(header.tagName).toBe('HEADER');
+    expect(header.querySelector('.play-ending-masthead')?.textContent)
       .toBe('THE NORTH COAST CHRONICLE');
-    expect(article.querySelector('.play-ending-headline')?.textContent)
+    expect(header.querySelector('.play-ending-publication')?.textContent)
+      .toBe('THE NORTH COAST CHRONICLE');
+    expect(header.querySelector('.play-ending-headline')?.textContent)
       .toBe('DETECTIVE BREAKS LAST BROADCAST CASE');
-    expect(article.querySelector('.play-ending-headline')?.tagName).toBe('H3');
-    expect([...article.querySelectorAll('.play-ending-subhead')].map(
+    expect(header.querySelector('.play-ending-headline')?.tagName).toBe('H3');
+    expect(header.querySelector('.play-ending-byline')?.textContent)
+      .toBe('By its crime correspondent');
+    expect([...body.querySelectorAll<HTMLElement>('.play-ending-section')].map(
+      (section) => section.querySelector('.play-ending-subhead')?.textContent,
+    )).toEqual([
+      'What happened',
+      'Motive and warning',
+      'The route and trace',
+      'The finding',
+    ]);
+    expect([...body.querySelectorAll('.play-ending-section')].every((section) =>
+      section.querySelector(':scope > h4')
+      && section.querySelector(':scope > p.play-ending-copy'))).toBe(true);
+    expect([...body.querySelectorAll('.play-ending-subhead')].map(
       (subhead) => subhead.textContent,
     )).toEqual([
       'What happened',
@@ -860,6 +915,16 @@ describe('the private story play screen', () => {
     expect([...article.querySelectorAll('.play-ending-subhead')].every(
       (subhead) => subhead.tagName === 'H4',
     )).toBe(true);
+    expect(article.querySelector('h5, h6, [aria-hidden="true"]')).toBeNull();
+    expect(style).toMatch(
+      /\.play-ending-body\s*\{[^}]*display:\s*grid;[^}]*gap:/s,
+    );
+    expect(style).toMatch(
+      /\.play-ending-copy\s*\{[^}]*font-size:\s*1rem;[^}]*line-height:\s*1\.7;[^}]*overflow-wrap:\s*anywhere;/s,
+    );
+    expect(style).toMatch(
+      /@media \(min-width: 48rem\)[\s\S]*?\.play-ending-body\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/s,
+    );
     expect(target.querySelector('.play-log')?.textContent)
       .toContain('Ending: THE NORTH COAST CHRONICLE');
 
@@ -914,8 +979,7 @@ describe('the private story play screen', () => {
       .toContain('STATION FILE REOPENED');
     expect(target.querySelector('.play-authored-ending')?.textContent)
       .not.toContain('Nia Bell');
-    const article = target.querySelector('.play-authored-ending')!;
-    expect(article.children.length).toBeGreaterThan(5);
+    const article = target.querySelector('.play-ending-newspaper')!;
     expect(article.querySelectorAll('.play-ending-subhead')).toHaveLength(3);
     expect([...article.querySelectorAll('.play-ending-subhead')].every(
       (subhead) => subhead.tagName === 'H4',
