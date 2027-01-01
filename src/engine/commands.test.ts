@@ -89,6 +89,27 @@ describe('parseCommand', () => {
   });
 
   it.each([
+    ['read the torn note.', {
+      kind: 'examine', targetId: 'note', targetKind: 'clue',
+    }],
+    ['listen to the oil lamp.', { kind: 'use', itemId: 'lamp' }],
+    ['look at the door lock.', {
+      kind: 'examine', targetId: 'lock', targetKind: 'object',
+    }],
+    ['put the oil lamp in the door lock.', {
+      kind: 'use', itemId: 'lamp', targetId: 'lock', targetKind: 'object',
+    }],
+    ['take the oil lamp.', {
+      kind: 'take', targetId: 'lamp', targetKind: 'item',
+    }],
+    ['ask the keeper about the locked door.', {
+      kind: 'talk', targetId: 'keeper', targetKind: 'person', topic: 'the locked door',
+    }],
+  ] satisfies [string, CommandAction][])('parses the ordinary form %j', (input, expected) => {
+    expect(parseCommand(input, targets)).toEqual({ ok: true, action: expected });
+  });
+
+  it.each([
     ['s', 'south'], ['e', 'east'], ['w', 'west'], ['ne', 'northeast'], ['nw', 'northwest'],
     ['se', 'southeast'], ['sw', 'southwest'], ['up', 'up'], ['d', 'down'], ['in', 'in'], ['out', 'out'],
   ])('parses direction %s and its full name', (short, full) => {

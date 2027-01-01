@@ -61,14 +61,21 @@ export function hideUndiscoveredNames(
     }
   }
   const entities = [
-    ...pack.places.map(({ id, name }) => ({ id: `place:${id}`, name, replacement: 'place' })),
-    ...pack.characters.map(({ id, name }) => ({ id: `person:${id}`, name, replacement: 'person' })),
-    ...pack.items.map(({ id, name }) => ({ id: `item:${id}`, name, replacement: 'item' })),
-    ...pack.clues.map(({ id, name }) => ({ id: `clue:${id}`, name, replacement: 'clue' })),
+    ...pack.places.map(({ id, name }) =>
+      ({ id: `place:${id}`, name, aliases: [], replacement: 'place' })),
+    ...pack.characters.map(({ id, name, aliases = [] }) =>
+      ({ id: `person:${id}`, name, aliases, replacement: 'person' })),
+    ...pack.items.map(({ id, name, aliases = [] }) =>
+      ({ id: `item:${id}`, name, aliases, replacement: 'item' })),
+    ...pack.clues.map(({ id, name, aliases = [] }) =>
+      ({ id: `clue:${id}`, name, aliases, replacement: 'clue' })),
   ];
   const aliasOwners = new Map<string, Set<string>>();
   for (const entity of entities) {
-    for (const name of [entity.name, ...aliasesFor(entity.name)]) {
+    for (const name of [
+      entity.name,
+      ...aliasesFor(entity.name),
+    ]) {
       const key = name.toLowerCase();
       const owners = aliasOwners.get(key) ?? new Set<string>();
       owners.add(entity.id);
@@ -80,7 +87,8 @@ export function hideUndiscoveredNames(
     discovered.has(id) || visibleNames.has(name.toLowerCase());
   const normaliseName = (name: string) =>
     ` ${name.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, ' ').trim()} `;
-  const visibleEntityNames = entities.filter(isVisible).map(({ name }) => normaliseName(name));
+  const visibleEntityNames = entities.filter(isVisible)
+    .flatMap(({ name, aliases }) => [name, ...aliases].map(normaliseName));
   const overlapsVisibleEntityName = (candidate: string): boolean =>
     visibleEntityNames.some((name) => name.includes(normaliseName(candidate)));
   const hidden = entities.filter((entity) => !isVisible(entity))

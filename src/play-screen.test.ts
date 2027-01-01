@@ -656,6 +656,113 @@ describe('the private story play screen', () => {
     expect(target.querySelector('.play-command-error')).toBeNull();
   });
 
+  it('keeps a refused read editable and out of accepted history', () => {
+    const onCommand = vi.fn();
+    const target = render({
+      commands: ['go Tape archive'],
+      onCommand,
+    });
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
+
+    type(target, 'read the recording');
+
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('Take the recorded voice note before reading it.');
+    expect(input.value).toBe('read the recording');
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'read X',
+      [],
+      'read the Duty log',
+      'Key 3 issued',
+    ],
+    [
+      'listen to X',
+      [
+        'take Evidence notebook',
+        'go Control room',
+        'go Staff room',
+        'take Carbon paper',
+        'go Control room',
+        'put Carbon paper in Evidence notebook',
+        'put Evidence notebook on Embossed source plate',
+        'go Receiving room',
+        'go Tape archive',
+        'take the tape',
+      ],
+      'listen to the voice note',
+      'I found the altered rights account',
+    ],
+    [
+      'look at X',
+      ['go Control room', 'go Staff room'],
+      'look at the locker photo',
+      'A shift photo',
+    ],
+    [
+      'put X in Y',
+      [
+        'take Evidence notebook',
+        'go Control room',
+        'go Staff room',
+        'take Carbon paper',
+        'go Control room',
+        'put Carbon paper in Evidence notebook',
+        'put Evidence notebook on Embossed source plate',
+        'go Receiving room',
+        'go Tape archive',
+        'take the tape',
+      ],
+      'put the recording in the listening machine',
+      'I found the altered rights account',
+    ],
+    [
+      'take X',
+      ['go Tape archive'],
+      'take the recording',
+      'You take the recorded voice note',
+    ],
+    [
+      'ask X about Y',
+      ['go Control room'],
+      "Ask Nia about tonight's handover?",
+      'I queued the final reel',
+    ],
+  ] as const)('accepts %s and preserves its exact typed history', (
+    _form, commands, command, response,
+  ) => {
+    const onCommand = vi.fn();
+    const target = render({ commands, onCommand });
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
+
+    type(target, command);
+
+    expect(target.querySelector('.play-entry:first-child .play-typed')?.textContent)
+      .toBe(`> ${command}`);
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain(response);
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .not.toMatch(/some evidence|item \d+|the the /i);
+    expect(input.value).toBe('');
+    expect(onCommand).toHaveBeenCalledWith([...commands, command]);
+  });
+
+  it.each(['photo', 'photograph'])('accepts the authored photograph alias %s', (alias) => {
+    const target = render({
+      commands: ['go Control room', 'go Staff room'],
+    });
+
+    type(target, `read the ${alias}`);
+
+    expect(target.querySelector('.play-entry:first-child .play-typed')?.textContent)
+      .toBe(`> read the ${alias}`);
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('A shift photo');
+  });
+
   it('keeps a movement response shorter than the current scene narration', () => {
     const target = render();
 

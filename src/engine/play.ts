@@ -174,6 +174,8 @@ export interface PlayTurn {
   readonly state: PlayState;
   /** A short Australian English response. */
   readonly message: string;
+  /** False when a parsed typed command was refused rather than accepted for history. */
+  readonly accepted?: boolean;
   /** The Character opening to show before a directly selected Conversation topic. */
   readonly conversationOpening?: string;
 }
@@ -2270,6 +2272,7 @@ export function playCommand(
         message: item
           ? `Take ${withThe(item.name, Boolean(responseWorld.names))} before reading it.`
           : 'Take that item before reading it.',
+        accepted: false,
       };
     }
   }
@@ -2291,7 +2294,9 @@ export function playCommand(
     return {
       state,
       message: target
-        ? `There is nothing unusual about the ${target}.`
+        ? `There is nothing unusual about the ${target.replace(
+          /^(?:a|an|the)\s+/i, '',
+        )}.`
         : 'Nothing unusual catches your eye.',
     };
   }
