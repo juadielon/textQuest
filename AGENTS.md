@@ -12,3 +12,9 @@ README.md is the project entry point. Use the single-context domain layout descr
 
 Use `docs/agents/pull-request-policy.md` to choose and review focused PR stacks
 and deliberately designed integration PRs.
+
+### Multi-session work
+
+For work that spans coordinated sessions or multiple worktrees, run the
+[worktree preflight](docs/agents/worktrees.md) before editing or changing
+ownership.
