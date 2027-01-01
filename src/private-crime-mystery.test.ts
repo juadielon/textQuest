@@ -83,6 +83,36 @@ const fiveChainCommands = [
   'read Original approval copy',
   'compare Royalty sheet with Original approval copy',
 ] as const;
+const corroboratingRouteCommands = [
+  ...fiveChainCommands,
+  'read Rights docket',
+  'read Bank advice',
+  'use Evidence notebook',
+  'go Receiving room',
+  'go Control room',
+  'read Console clock',
+  'compare Duty log with Console clock record',
+  'go Staff room',
+  'read Locker photograph',
+  'read Small laundry fibre envelope',
+  'go Transmitter walk',
+  'read Broken watch',
+  'read Mast clock photograph',
+  'read Door sensor card',
+  'go Staff room',
+  'use Evidence notebook',
+  'use Evidence notebook',
+  'go Control room',
+  'use Evidence notebook',
+  'go Receiving room',
+  'go Tape archive',
+  'read Solicitor’s letter',
+  'use Evidence notebook',
+  'go Receiving room',
+  'go Station office',
+  'go Interview room',
+  'choose Accuse Nia Bell, the producer',
+] as const;
 
 it('records every private Story route command as a state-changing action', () => {
   const world: PlayWorld = {
@@ -1990,36 +2020,7 @@ describe('the private crime mystery', () => {
         response,
       })),
     };
-    const commands = [
-      ...fiveChainCommands,
-      'read Rights docket',
-      'read Bank advice',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Control room',
-      'read Console clock',
-      'compare Duty log with Console clock record',
-      'go Staff room',
-      'read Locker photograph',
-      'read Small laundry fibre envelope',
-      'go Transmitter walk',
-      'read Mast clock photograph',
-      'read Door sensor card',
-      'go Staff room',
-      'use Evidence notebook',
-      'use Evidence notebook',
-      'go Control room',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Tape archive',
-      'read Solicitor’s letter',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Station office',
-      'go Interview room',
-      'choose Accuse Nia Bell, the producer',
-    ];
-    const final = commands.reduce(
+    const final = corroboratingRouteCommands.reduce(
       (state, command) => playCommand(world, state, command).state,
       startPlay(world),
     );
@@ -2044,6 +2045,35 @@ describe('the private crime mystery', () => {
     )?.id).toBe('case-closed');
   });
 
+  it('does not let the clock-only corroborating route prove when Elias died', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+      storyFacts: privateCrimeMystery.proof.facts,
+      choiceNames: privateCrimeMystery.decisionChoices.map(
+        ({ stepId, label, response }) => ({
+          id: stepId, name: label, response,
+        }),
+      ),
+    };
+    const commands = corroboratingRouteCommands.filter(
+      (command) => command !== 'read Broken watch',
+    );
+    const final = commands.reduce(
+      (state, command) => playCommand(world, state, command).state,
+      startPlay(world),
+    );
+
+    expect(final.stepsDone).not.toContain('confirm-clock');
+    expect(final.goalReached).toBe(false);
+    expect(final.failureReached).toBe(true);
+    expect(matchingEnding(
+      privateCrimeMystery.pack,
+      privateCrimeMystery.plot,
+      final,
+    )?.id).toBe('nia-accusation-unsupported');
+  });
+
   it('keeps each final hint executable along the authored primary and corroborating routes', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
@@ -2055,35 +2085,6 @@ describe('the private crime mystery', () => {
         }),
       ),
     };
-    const corroborating = [
-      ...fiveChainCommands,
-      'read Rights docket',
-      'read Bank advice',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Control room',
-      'read Console clock',
-      'compare Duty log with Console clock record',
-      'go Staff room',
-      'read Locker photograph',
-      'read Small laundry fibre envelope',
-      'go Transmitter walk',
-      'read Mast clock photograph',
-      'read Door sensor card',
-      'go Staff room',
-      'use Evidence notebook',
-      'use Evidence notebook',
-      'go Control room',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Tape archive',
-      'read Solicitor’s letter',
-      'use Evidence notebook',
-      'go Receiving room',
-      'go Station office',
-      'go Interview room',
-      'choose Accuse Nia Bell, the producer',
-    ];
     const checkRoute = (route: readonly string[]) => {
       let state = startPlay(world);
       for (const command of route) {
@@ -2117,7 +2118,7 @@ describe('the private crime mystery', () => {
     };
 
     checkRoute(winningRoute(world));
-    checkRoute(corroborating);
+    checkRoute(corroboratingRouteCommands);
   }, 120_000);
 
   it('does not complete corroborating routes by travel alone', () => {

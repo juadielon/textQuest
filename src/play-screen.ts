@@ -266,8 +266,10 @@ export function renderPlayScreen(
       description.replaceChildren(...paragraphs);
       openingEntry.append(description);
     }
-    const presentPeople = pack.characters.filter(({ placeId }) =>
-      placeId === state.placeId && world.places.some(({ id }) => id === placeId));
+    const presentPersonIds = new Set(
+      targets.filter(({ kind }) => kind === 'person').map(({ id }) => id),
+    );
+    const presentPeople = pack.characters.filter(({ id }) => presentPersonIds.has(id));
     log.querySelectorAll('.play-conversation-topics, .play-world-choices')
       .forEach((group) => group.remove());
     for (const person of presentPeople) {

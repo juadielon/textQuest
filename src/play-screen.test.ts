@@ -725,6 +725,32 @@ describe('the private story play screen', () => {
       topic.classList.contains('play-conversation-topic'))).toBe(true);
   });
 
+  it('renders labelled Conversation controls for every Character present in the Interview room', () => {
+    for (const person of privateCrimeMystery.pack.characters) {
+      const target = render({
+        commands: [
+          'go Station office',
+          'go Interview room',
+          `talk to ${person.name}`,
+        ],
+      });
+      const group = target.querySelector<HTMLElement>(
+        '.play-conversation-topics[role="group"]',
+      );
+      const topics = [...target.querySelectorAll<HTMLButtonElement>(
+        '.play-conversation-topic',
+      )];
+
+      expect(group, person.name).not.toBeNull();
+      expect(topics.length, person.name).toBeGreaterThan(0);
+      expect(topics.every((topic) =>
+        topic.getAttribute('aria-label')?.startsWith(
+          `Choose topic for ${person.name}: `,
+        )), person.name).toBe(true);
+      target.remove();
+    }
+  });
+
   it('removes an answered one-shot Conversation topic and repeats it safely', () => {
     const target = render({ commands: ['go Control room', 'talk to Nia Bell'] });
 
