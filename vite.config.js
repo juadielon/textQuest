@@ -14,12 +14,14 @@ function gitValue(format, cwd) {
   }
 }
 
-/** Creates Vite configuration with build-supplied or Git release metadata. */
+/** Creates Vite configuration for the selected mode and available release metadata. */
 export function createViteConfig(
   environment = process.env,
   cwd = process.cwd(),
+  mode = 'production',
 ) {
   return defineConfig({
+    base: './',
     define: {
       'import.meta.env.VITE_RELEASE_COMMIT': JSON.stringify(
         environment.VITE_RELEASE_COMMIT?.trim()
@@ -31,8 +33,15 @@ export function createViteConfig(
         || gitValue('%cI', cwd)
         || 'unknown',
       ),
+      'import.meta.env.VITE_SOLUTION_MODE': JSON.stringify(
+        mode === 'solution' ? '1' : environment.VITE_SOLUTION_MODE?.trim() || '',
+      ),
     },
   });
 }
 
-export default createViteConfig();
+export default defineConfig(({ mode }) => createViteConfig(
+  process.env,
+  process.cwd(),
+  mode,
+));
