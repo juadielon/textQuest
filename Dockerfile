@@ -9,7 +9,8 @@ RUN npm ci
 
 FROM development AS build
 
-COPY .git ./.git
+ARG VITE_RELEASE_COMMIT
+ARG VITE_RELEASE_DATE
 COPY index.html tsconfig.json vite.config.js ./
 COPY src ./src
 RUN npm run build

@@ -19,3 +19,16 @@ test('renders the release commit and date', () => {
     .toBe(commit);
   expect(root.lastElementChild).toBe(footer);
 });
+
+test('renders unavailable release metadata without an invalid date value', () => {
+  const footer = renderReleaseFooter(document.createElement('main'), {
+    commit: 'unknown',
+    date: 'unknown',
+  });
+  const date = footer.querySelector<HTMLTimeElement>('time');
+
+  expect(footer.querySelector('.release-commit')?.textContent).toBe('unknown');
+  expect(date?.textContent).toBe('unknown');
+  expect(date?.hasAttribute('datetime')).toBe(false);
+  expect(footer.getAttribute('aria-label')).toBe('Release unknown, unknown');
+});

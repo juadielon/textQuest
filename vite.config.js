@@ -1,25 +1,38 @@
 import { execFileSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 
-/** Reads the current commit field, or an empty value outside a Git checkout. */
-function gitValue(format) {
+/** Reads one Git commit field, or an empty value when metadata is unavailable. */
+function gitValue(format, cwd) {
   try {
     return execFileSync('git', ['log', '-1', `--format=${format}`], {
+      cwd,
       encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
   } catch {
     return '';
   }
 }
 
-/** Supplies release metadata from the commit that produced the build. */
-export default defineConfig({
-  define: {
-    'import.meta.env.VITE_RELEASE_COMMIT': JSON.stringify(
-      gitValue('%H'),
-    ),
-    'import.meta.env.VITE_RELEASE_DATE': JSON.stringify(
-      gitValue('%cI'),
-    ),
-  },
-});
+/** Creates Vite configuration with build-supplied or Git release metadata. */
+export function createViteConfig(
+  environment = process.env,
+  cwd = process.cwd(),
+) {
+  return defineConfig({
+    define: {
+      'import.meta.env.VITE_RELEASE_COMMIT': JSON.stringify(
+        environment.VITE_RELEASE_COMMIT?.trim()
+        || gitValue('%H', cwd)
+        || 'unknown',
+      ),
+      'import.meta.env.VITE_RELEASE_DATE': JSON.stringify(
+        environment.VITE_RELEASE_DATE?.trim()
+        || gitValue('%cI', cwd)
+        || 'unknown',
+      ),
+    },
+  });
+}
+
+export default createViteConfig();

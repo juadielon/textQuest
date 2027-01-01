@@ -360,11 +360,26 @@ docker compose run --rm app npm run build
 
 The build checks the code and writes the site to `dist/`, replacing that
 folder each time. A footer at the bottom of the page shows the build's Git
-commit and commit date. Vite reads the current `HEAD` and its date whenever the
-development server starts or a production build runs, so the footer updates
-with the release. The development and production containers include Git for
-this metadata. Restart the development server or rebuild after committing
-new work. A non-Docker build needs Git installed. Upload everything inside `dist/` to a static web host, keeping
+commit and commit date. Vite first uses `VITE_RELEASE_COMMIT` and
+`VITE_RELEASE_DATE` when they are provided. Otherwise it reads the current
+`HEAD` and its date from Git. If neither source is available, both values are
+deterministically recorded as `unknown`.
+
+Build the production image through the host wrapper:
+
+```sh
+./scripts/build-production.sh
+```
+
+The wrapper reads only the commit and commit date on the host, including from a
+linked worktree, and passes them into Docker. CI can provide the same two
+environment values directly. The production Docker context and build stages do
+not contain `.git`; Docker does not use Git to build the release assets. This
+command does not install dependencies. Run `npm ci` separately in Docker only
+when the dependency files change.
+
+Restart the development server or rebuild after committing new work. Upload
+everything inside `dist/` to a static web host, keeping
 `assets/` beside `index.html`. The game runs in the browser and
 needs no game server, database, account or API key. Use HTTPS for the full
 save experience when hosting it online.
@@ -386,10 +401,11 @@ Upload `dist/` to that folder on the host. This build loads its assets from
 
 ### Preview the build
 
-To build and serve a fresh production image, run:
+To build a fresh production image with release metadata and serve it, run:
 
 ```sh
-docker compose --profile production up --build production
+./scripts/build-production.sh
+docker compose --profile production up --no-build production
 ```
 
 Open <http://localhost:8080> and stop it with `Ctrl+C`. This builds a fresh

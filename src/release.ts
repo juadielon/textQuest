@@ -20,12 +20,12 @@ export function renderReleaseFooter(
   commit.textContent = metadata.commit?.slice(0, 7) || 'development';
   if (metadata.commit) commit.title = metadata.commit;
   const date = document.createElement('time');
-  const releaseDate = metadata.date?.slice(0, 10);
+  const releaseDate = /^\d{4}-\d{2}-\d{2}/.exec(metadata.date ?? '')?.[0];
+  date.textContent = metadata.date === 'unknown'
+    ? 'unknown'
+    : releaseDate || 'date not recorded';
   if (releaseDate) {
     date.dateTime = releaseDate;
-    date.textContent = releaseDate;
-  } else {
-    date.textContent = 'date not recorded';
   }
   footer.setAttribute(
     'aria-label',
