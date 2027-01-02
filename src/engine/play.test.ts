@@ -3,7 +3,7 @@ import type { AdventureWorld, PuzzleStep } from '../adventure-world';
 import { worldNamesFrom } from '../content/world-names';
 import { privateCrimeMystery } from '../private-crime-mystery';
 import { checkWinnability } from '../winnability';
-import { commandHelp } from './commands';
+import { commandHelp, parseCommand } from './commands';
 import {
   availableConversationTopics, discoveredTargets, playCommand, replayCommands, runAction, startPlay,
 } from './play';
@@ -48,6 +48,80 @@ function sampleWorld(): AdventureWorld {
 const winningCommands = [
   'go to study', 'take token', 'use token', 'go entry', 'use key on door', 'go finish',
 ];
+
+it('examines and compares a carried physical evidence source', () => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [{ id: 'broken-watch', placeId: 'room', revealClueIds: ['watch-record'] }],
+    clues: [{ id: 'watch-record' }, { id: 'clock-record' }],
+    solution: {
+      steps: [{
+        id: 'compare-clocks',
+        placeId: 'room',
+        conditions: { cluesRevealed: ['watch-record', 'clock-record'] },
+        effects: [],
+      }],
+      goal: { placeId: 'room', conditions: { stepsDone: ['compare-clocks'] } },
+    },
+    names: {
+      places: [{ id: 'room', name: 'Transmitter walk' }],
+      items: [{
+        id: 'broken-watch',
+        name: 'Broken watch',
+        description: ['A dry watch with a cracked crystal.'],
+      }],
+      clues: [
+        { id: 'watch-record', name: 'Broken watch', reading: ['Stopped at 21:11:36.'] },
+        { id: 'clock-record', name: 'Console clock record', reading: ['Stopped at 21:11:36.'] },
+      ],
+      people: [],
+    },
+  };
+  const start = {
+    ...startPlay(world),
+    cluesRevealed: ['clock-record'],
+  };
+  const taken = playCommand(world, start, 'take Broken watch').state;
+  const examined = playCommand(world, taken, 'examine Broken watch');
+  const read = playCommand(world, examined.state, 'read Broken watch');
+  const compared = playCommand(
+    world, examined.state, 'compare Broken watch with Console clock record',
+  );
+
+  expect(parseCommand(
+    'take Broken watch',
+    discoveredTargets(world, start),
+  )).toEqual({
+    ok: true,
+    action: {
+      kind: 'take',
+      targetId: 'broken-watch',
+      targetKind: 'item',
+    },
+  });
+  expect(parseCommand(
+    'compare Broken watch with Console clock record',
+    discoveredTargets(world, examined.state),
+  )).toMatchObject({
+    ok: true,
+    action: {
+      kind: 'compare',
+      firstId: 'broken-watch',
+      secondId: 'clock-record',
+    },
+  });
+  expect(taken.itemsHeld).toContain('broken-watch');
+  expect(examined.state.cluesRevealed).toContain('watch-record');
+  expect(examined.message).toContain('Stopped at 21:11:36.');
+  expect(read.state).toBe(examined.state);
+  expect(read.message).toBe(
+    'Examine the broken watch instead of reading it. Try: examine Broken watch.',
+  );
+  expect(compared.state.stepsDone).toContain('compare-clocks');
+  expect(compared.state.goalReached).toBe(true);
+});
 
 it('can reach a place when its grammar-safe fallback name is occupied', () => {
   const world: AdventureWorld = {
@@ -2264,9 +2338,9 @@ describe('play with content-pack names', () => {
       'go Control room', 'go Staff room', 'go Transmitter walk',
     ]);
 
-    expect(playCommand(world, atWalk, 'read the clock photo').accepted)
+    expect(playCommand(world, atWalk, 'examine the clock photo').accepted)
       .not.toBe(false);
-    const generatedPartial = playCommand(world, atWalk, 'read the clock photograph');
+    const generatedPartial = playCommand(world, atWalk, 'examine the clock photograph');
     expect(generatedPartial.state).toBe(atWalk);
     expect(generatedPartial.message).toContain('clock photograph');
   });

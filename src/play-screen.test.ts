@@ -336,6 +336,7 @@ describe('the private story play screen', () => {
       'compare Service key tag with Duty log',
       'go Station office',
       'take Royalty sheet',
+      'take Original approval copy',
       'read Original approval copy',
     ];
     const target = render({ commands, onCommand });
@@ -408,13 +409,13 @@ describe('the private story play screen', () => {
       .not.toContain('The open station staff schedule records the service key handover.');
   });
 
-  it('renders a newly read physical record only once', () => {
+  it('renders a newly examined physical record only once', () => {
     const target = render({
       commands: ['go Control room', 'go Staff room'],
     });
 
     type(target, 'take Small laundry fibre envelope');
-    type(target, 'read Small laundry fibre envelope');
+    type(target, 'examine Small laundry fibre envelope');
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
 
     expect(response).toContain('Laundry sack 3, coat B12');
@@ -781,13 +782,17 @@ describe('the private story play screen', () => {
 
   it.each(['photo', 'photograph'])('accepts the authored photograph alias %s', (alias) => {
     const target = render({
-      commands: ['go Control room', 'go Staff room'],
+      commands: [
+        'go Control room',
+        'go Staff room',
+        'take Locker photograph',
+      ],
     });
 
-    type(target, `read the ${alias}`);
+    type(target, `examine the ${alias}`);
 
     expect(target.querySelector('.play-entry:first-child .play-typed')?.textContent)
-      .toBe(`> read the ${alias}`);
+      .toBe(`> examine the ${alias}`);
     expect(target.querySelector('.play-entry:first-child')?.textContent)
       .toContain('A shift photo');
   });
@@ -819,6 +824,26 @@ describe('the private story play screen', () => {
     type(target, 'look');
     expect(target.querySelector('.play-entry:first-child')?.textContent)
       .not.toContain('the recorded voice note');
+  });
+
+  it('removes only the taken Broken watch from the live scene narration', () => {
+    const target = render({
+      commands: [
+        'go Control room',
+        'go Staff room',
+        'go Transmitter walk',
+      ],
+    });
+
+    type(target, 'take Broken watch');
+
+    const scene = target.querySelector('.play-description')?.textContent ?? '';
+    expect(scene).not.toContain('A Broken watch lies near the rail');
+    expect(scene).toContain('A Mast clock photograph rests beside it');
+    expect(scene).toContain('A Door sensor card is clipped to the gate post');
+    expect(target.querySelector('.play-carried-items')?.textContent).toContain(
+      'Broken watch',
+    );
   });
 
   it('exposes active Conversation choices as labelled keyboard controls', () => {

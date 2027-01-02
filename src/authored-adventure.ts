@@ -64,6 +64,11 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
   if ('tooLarge' in result || !result.winnable) {
     throw new RangeError('The fixed Adventure is not winnable.');
   }
+  if (result.canGetStuck) {
+    throw new RangeError(
+      'An ordinary action can leave the fixed Adventure in a Blocked state.',
+    );
+  }
 
   const stepsById = new Map(adventure.world.solution.steps.map((step) => [step.id, step]));
   const worldEvidenceIds = {
