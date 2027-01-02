@@ -211,7 +211,7 @@ describe('the private story play screen', () => {
 
     expect(thingsHere).toContain('Duty log');
     expect(thingsHere.toLowerCase()).toContain('evidence notebook');
-    expect(thingsHere).not.toContain('20:17 — Service key 3');
+    expect(thingsHere).not.toContain('8:17 pm — Service key 3');
     expect(target.querySelector('.play-items-here')).toBeNull();
     expect(target.querySelector('.play-people')).toBeNull();
     expect(target.querySelector('.play-evidence-records')).toBeNull();
@@ -225,7 +225,7 @@ describe('the private story play screen', () => {
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
       .toBe('You take the evidence notebook.');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
-      .not.toMatch(/21:23|Duty log|service key 3/i);
+      .not.toMatch(/9:23 pm|Duty log|service key 3/i);
 
     const dutyLog = target.querySelector<HTMLButtonElement>(
       'button[aria-label="Read record: Duty log"]',
@@ -244,15 +244,15 @@ describe('the private story play screen', () => {
     expect(evidence.textContent)
       .toContain('The signed station staff schedule records who carried the service kit.');
     expect(evidence.textContent)
-      .not.toContain('20:17 — Service key 3 issued to the station producer');
+      .not.toContain('8:17 pm — Service key 3 issued to the station producer');
 
     expect(evidence.textContent)
       .not.toContain('The open station staff schedule records the service key handover.');
     type(target, 'read Evidence notebook');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
-      .toContain('20:17 — Key 3 issued to the station producer');
+      .toContain('8:17 pm — Key 3 issued to the station producer');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
-      .not.toMatch(/21:23/);
+      .not.toMatch(/9:23 pm/);
   });
 
   it('lists other physical items without an evidence subsection', () => {
@@ -359,7 +359,7 @@ describe('the private story play screen', () => {
 
     type(target, 'use Evidence notebook on Embossed source plate');
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
-    expect(response).toContain('reel 7 as PLAYBACK for 21:20');
+    expect(response).toContain('reel 7 as PLAYBACK for 9:20 pm');
     expect(response).toContain('The producer and the engineer both had plausible access');
     expect(onCommand).toHaveBeenLastCalledWith([
       ...commands,
@@ -385,10 +385,10 @@ describe('the private story play screen', () => {
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
 
     expect(response)
-      .toContain('20:17 — Key 3 issued to the station producer for a mast check.');
+      .toContain('8:17 pm — Key 3 issued to the station producer for a mast check.');
     expect(response)
       .not.toContain('The open station staff schedule records the service key handover.');
-    expect(response.match(/20:17/g)).toHaveLength(1);
+    expect(response.match(/8:17 pm/g)).toHaveLength(1);
     expect(target.querySelector('.play-evidence-records')?.textContent ?? '')
       .not.toContain('The open station staff schedule records the service key handover.');
   });
@@ -413,7 +413,7 @@ describe('the private story play screen', () => {
     type(target, 'read Console clock');
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
 
-    expect(response).toContain('Stopped console clock: 21:11:36');
+    expect(response).toContain('Stopped console clock: 9:11:36 pm');
     expect(response).not.toContain('Console some evidence');
   });
 
@@ -454,7 +454,7 @@ describe('the private story play screen', () => {
     )].map(({ textContent }) => textContent ?? '');
     expect(paragraphs).toEqual(expect.arrayContaining([
       expect.stringMatching(/^Console printout\nMachine row 44/),
-      expect.stringMatching(/^Rebroadcast slip\nREBROADCAST 21:20:00/),
+      expect.stringMatching(/^Rebroadcast slip\nREBROADCAST 9:20:00 pm/),
     ]));
     const evidence = target.querySelector('.play-evidence-records')!;
     expect(evidence.textContent).toContain('Console printout');
@@ -476,7 +476,7 @@ describe('the private story play screen', () => {
 
     type(target, 'read Transmission log');
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('Machine row 44 / 21:20:00');
+      .toContain('Machine row 44 / 9:20:00 pm');
     expect(target.querySelector('.play-evidence-records')?.textContent)
       .toContain('Console printout');
     const readCarried = target.querySelector<HTMLButtonElement>(
@@ -500,9 +500,9 @@ describe('the private story play screen', () => {
       '.play-entry:first-child > p:not(.play-turn-marker):not(.play-typed)',
     )];
     expect(records.map(({ textContent }) => textContent)).toEqual(expect.arrayContaining([
-      expect.stringMatching(/^Transmission log\n21:20:00/),
+      expect.stringMatching(/^Transmission log\n9:20:00 pm/),
       expect.stringMatching(/^Console printout\nMachine row 44/),
-      expect.stringMatching(/^Rebroadcast slip\nREBROADCAST 21:20:00/),
+      expect.stringMatching(/^Rebroadcast slip\nREBROADCAST 9:20:00 pm/),
     ]));
     expect(target.textContent).not.toContain('Things carried');
   });
@@ -612,8 +612,8 @@ describe('the private story play screen', () => {
     type(target, 'compare Duty log with Console clock record');
 
     const result =
-      'The Duty log records key 3 issued to the producer at 20:17. '
-      + 'The console clock stopped at 21:11:36. '
+      'The Duty log records key 3 issued to the producer at 8:17 pm. '
+      + 'The console clock stopped at 9:11:36 pm. '
       + 'The clock time falls 54 minutes 36 seconds after the key issue '
       + 'and begins the missing interval.';
     const visible = target.querySelector('.play-entry:first-child')?.textContent ?? '';

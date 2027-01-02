@@ -162,6 +162,51 @@ function winningRoute(world: PlayWorld, from?: ReturnType<typeof startPlay>): re
 }
 
 describe('the private crime mystery', () => {
+  it('shows 12-hour times in scene, record and comparison displays', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const control = playCommand(world, startPlay(world), 'go Control room').state;
+    const clockDescription = privateCrimeMystery.pack.places
+      .find(({ id }) => id === 'control-room')!
+      .details!.find(({ id }) => id === 'console-clock')!.description;
+    const scene = playCommand(world, control, 'look Console clock');
+    const read = playCommand(world, scene.state, 'read Transmission log');
+    const comparisonState = {
+      ...startPlay(world),
+      placeId: 'control-room',
+      placesVisited: ['reception', 'control-room'],
+      itemsHeld: ['evidence-notebook'],
+      cluesRevealed: [
+        'duty-log-record',
+        'console-clock-record',
+        'maintenance-source-record',
+      ],
+      stepsDone: ['prepare-source-rubbing', 'trace-playback-source'],
+    };
+    const compared = playCommand(
+      world, comparisonState, 'compare Duty log with Console clock record',
+    );
+
+    expect(clockDescription).toContain('9:11 pm');
+    expect(scene.message).toContain('9:11:36 pm');
+    expect(read.message).toContain('9:20:00 pm — Final bulletin');
+    expect(compared.message).toContain('8:17 pm');
+    expect(compared.message).toContain('9:11:36 pm');
+  });
+
+  it('keeps every authored clock time explicit and 12-hour', () => {
+    const authored = JSON.stringify(privateCrimeMystery).replaceAll(
+      'Delay confirmed 00:08.',
+      'Delay confirmed [duration].',
+    );
+
+    expect(authored).not.toMatch(
+      /\b(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?\b(?!\s(?:am|pm)\b)/,
+    );
+  });
+
   it.each([
     ['Receiving room', [], ['Duty log', 'Evidence notebook', 'Control room']],
     ['Staff room', ['go Control room', 'go Staff room'], ['Service key tag', 'Green work coat', 'Edie Moss', 'Transmitter walk']],
@@ -188,7 +233,7 @@ describe('the private crime mystery', () => {
       expect(looked.message.toLowerCase()).toContain(text.toLowerCase());
     }
     expect(looked.state.cluesRevealed).toEqual(state.cluesRevealed);
-    expect(looked.message).not.toContain('20:17 — Service key 3');
+    expect(looked.message).not.toContain('8:17 pm — Service key 3');
     expect(looked.message).not.toMatch(/signed out|right cuff cut|Shift photograph/i);
   });
 
@@ -245,8 +290,10 @@ describe('the private crime mystery', () => {
     expect(read.message).toBe(
       'Examine the broken watch instead of reading it. Try: examine Broken watch.',
     );
-    expect(compared.message).toContain('Elias Rook’s watch: stopped 21:11:36.');
-    expect(compared.message).toContain('Machine row 44 / 21:20:00 / reel 7 / PLAYBACK');
+    expect(compared.message).toContain('Elias Rook’s watch: stopped 9:11:36 pm.');
+    expect(compared.message).toContain(
+      'Machine row 44 / 9:20:00 pm / reel 7 / PLAYBACK',
+    );
   });
 
   it.each([
@@ -406,7 +453,7 @@ describe('the private crime mystery', () => {
     );
     expect(examined.message).toMatch(/Service key/i);
     expect(examined.message).toContain(
-      'taken at 20:17 by the station producer for a mast check.',
+      'taken at 8:17 pm by the station producer for a mast check.',
     );
     expect(examined.message).toContain('No return time was entered before the incident.');
     expect(examined.message).not.toContain('Duty log');
@@ -425,8 +472,8 @@ describe('the private crime mystery', () => {
     };
     const readAway = playCommand(world, away, 'read Duty log');
 
-    expect(read.message).toMatch(/^Duty log\n20:17/);
-    expect(readAway.message).toMatch(/^20:17/);
+    expect(read.message).toMatch(/^Duty log\n8:17 pm/);
+    expect(readAway.message).toMatch(/^8:17 pm/);
     expect(read.message).not.toMatch(/\((?:clue|object|item) \d+\)/);
     expect(readAway.message).not.toMatch(/\((?:clue|object|item) \d+\)/);
   });
@@ -445,13 +492,13 @@ describe('the private crime mystery', () => {
         + 'Try: examine Transmission log.');
     expect(read.message).toBe([
       'Transmission log',
-      '21:20:00 — Final bulletin. Source: reel 7. Mode: playback. Operator: Nia Bell.',
+      '9:20:00 pm — Final bulletin. Source: reel 7. Mode: playback. Operator: Nia Bell.',
     ].join('\n') + '\n\n' + [
       'Console printout',
-      'Machine row 44 / 21:20:00 / reel 7 / PLAYBACK / operator N. Bell.',
+      'Machine row 44 / 9:20:00 pm / reel 7 / PLAYBACK / operator N. Bell.',
     ].join('\n') + '\n\n' + [
       'Rebroadcast slip',
-      'REBROADCAST 21:20:00 from reel 7. Scheduled 21:19:52. Delay confirmed 00:08. Initials: NB.',
+      'REBROADCAST 9:20:00 pm from reel 7. Scheduled 9:19:52 pm. Delay confirmed 00:08. Initials: NB.',
     ].join('\n'));
     expect(read.state.itemsHeld).toEqual([]);
     expect(read.state.cluesRevealed).toEqual(expect.arrayContaining([
@@ -869,7 +916,7 @@ describe('the private crime mystery', () => {
     const inspected = playCommand(world, premature.state, 'inspect Console clock');
     expect(inspected.state.cluesRevealed).toContain('console-clock-record');
     expect(playCommand(world, inspected.state, 'read Console clock record').message)
-      .toContain('21:11:36');
+      .toContain('9:11:36 pm');
   });
 
   it('returns concrete proof when two records are compared', () => {
@@ -893,8 +940,8 @@ describe('the private crime mystery', () => {
       world, state, 'compare Duty log with Console clock record',
     );
 
-    expect(compared.message).toContain('20:17');
-    expect(compared.message).toContain('21:11:36');
+    expect(compared.message).toContain('8:17 pm');
+    expect(compared.message).toContain('9:11:36 pm');
     expect(compared.state.stepsDone).toContain('confirm-console');
     const wrongItemComparison = playCommand(
       world, state, 'compare Evidence notebook with Console clock record',
@@ -909,10 +956,10 @@ describe('the private crime mystery', () => {
     );
     expect(unsupported.state).toBe(compared.state);
     expect(unsupported.message).toBe(
-      '20:17 — Key 3 issued to the station producer for a mast check. '
+      '8:17 pm — Key 3 issued to the station producer for a mast check. '
       + 'Night-desk counter-sign: E. Moss. Return time: blank. '
-      + 'Stopped console clock: 21:11:36. The display stopped while the '
-      + 'transmission log shows playback at 21:20:00.',
+      + 'Stopped console clock: 9:11:36 pm. The display stopped while the '
+      + 'transmission log shows playback at 9:20:00 pm.',
     );
   });
 
@@ -1191,10 +1238,10 @@ describe('the private crime mystery', () => {
     expect(playCommand(world, holdingDiscovered, 'read Duty log').message)
       .toBe(dutyLogText);
     expect(dutyLogText)
-      .toContain('20:17 — Key 3 issued to the station producer for a mast check.');
+      .toContain('8:17 pm — Key 3 issued to the station producer for a mast check.');
     expect(dutyLogText)
       .toContain('Night-desk counter-sign: E. Moss. Return time: blank.');
-    expect(dutyLogText.match(/20:17/g)).toHaveLength(1);
+    expect(dutyLogText.match(/8:17 pm/g)).toHaveLength(1);
     expect(dutyLogText).not.toBe(
       'The signed station staff schedule records who carried the service kit.',
     );
@@ -1215,12 +1262,12 @@ describe('the private crime mystery', () => {
     expect(read.state.cluesRevealed).toContain('duty-log-record');
     expect(read.message).toBe(`Duty log\n${dutyLogText}`);
     expect(read.message)
-      .toContain('20:17 — Key 3 issued to the station producer for a mast check.');
+      .toContain('8:17 pm — Key 3 issued to the station producer for a mast check.');
     expect(read.message)
       .toContain('Night-desk counter-sign: E. Moss. Return time: blank.');
     expect(read.message)
       .not.toContain('The open station staff schedule records the service key handover.');
-    expect(read.message.match(/20:17/g)).toHaveLength(1);
+    expect(read.message.match(/8:17 pm/g)).toHaveLength(1);
   });
 
   it('keeps the night desk separate from direct Duty log inspection and reading', () => {
@@ -1245,9 +1292,9 @@ describe('the private crime mystery', () => {
       message: 'The night desk is a surface, not a document. '
         + 'The open item to read is the Duty log.',
     });
-    expect(lookedAtLog.message).toContain('20:17 — Key 3');
-    expect(readLog.message).toContain('20:17 — Key 3');
-    expect(readAlias.message).toContain('20:17 — Key 3');
+    expect(lookedAtLog.message).toContain('8:17 pm — Key 3');
+    expect(readLog.message).toContain('8:17 pm — Key 3');
+    expect(readAlias.message).toContain('8:17 pm — Key 3');
     expect(lookedAtLog.state.cluesRevealed).toContain('duty-log-record');
     expect(readLog.state.cluesRevealed).toContain('duty-log-record');
     expect(readAlias.state.cluesRevealed).toContain('duty-log-record');
@@ -1302,11 +1349,11 @@ describe('the private crime mystery', () => {
     }, 'take Green work coat').state, 'examine Green work coat');
 
     expect(hidden.message).toContain(
-      'Coat B12 issue label: issued to someone at 18:30; role: producer.',
+      'Coat B12 issue label: issued to someone at 6:30 pm; role: producer.',
     );
     expect(hidden.message).not.toContain('Nia Bell');
     expect(discovered.message).toContain(
-      'Coat B12 issue label: issued to Nia Bell at 18:30; role: producer.',
+      'Coat B12 issue label: issued to Nia Bell at 6:30 pm; role: producer.',
     );
   });
 

@@ -93,8 +93,8 @@ describe('checkWinnability', () => {
           description: ['A watch with a cracked crystal.'],
         }],
         clues: [
-          { id: 'watch-record', name: 'Broken watch', reading: ['Stopped at 21:11.'] },
-          { id: 'clock-record', name: 'Clock record', reading: ['Stopped at 21:11.'] },
+          { id: 'watch-record', name: 'Broken watch', reading: ['Stopped at 9:11 pm.'] },
+          { id: 'clock-record', name: 'Clock record', reading: ['Stopped at 9:11 pm.'] },
         ],
         people: [],
       },
