@@ -1,5 +1,5 @@
 import {
-  availableConversationTopics, discoveredTargets, playCommand, startPlay,
+  availableConversationTopics, discoveredTargets, simulateCommand, startPlay,
   type PlayState, type PlayWorld,
 } from './engine/play';
 import { itemsForUse } from './use-rules';
@@ -64,7 +64,7 @@ function deriveCommands(
       return commands.reverse();
     }
     for (const command of candidateCommands(world, current.state)) {
-      const turn = playCommand(world, current.state, command);
+      const turn = simulateCommand(world, current.state, command);
       if (turn.state === current.state || turn.state.failureReached) continue;
       const key = stateKey(turn.state, canonicalStepIds);
       if (seen.has(key)) continue;

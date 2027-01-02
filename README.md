@@ -165,6 +165,12 @@ undone. A failure waits for the player to choose **Restore**. Every Ending
 uses the same proven facts and the same replayable command history. There is
 no turn-based combat.
 
+Parser suggestions preserve the attempted action and target kind. Each one is a
+complete command built from discovered targets and verified against the current
+play state before it is shown. A suggestion never requires a missing
+prerequisite or an Item the player does not hold. Failed input stays editable
+and is not saved.
+
 The play screen's heading is a readable story title, based on the selected
 plot's authored name ([issue #81](https://github.com/juadielon/textQuest/issues/81)).
 If the name contains a hidden name or alias, it uses a generic genre title instead.
