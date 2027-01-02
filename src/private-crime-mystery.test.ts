@@ -1379,12 +1379,39 @@ describe('the private crime mystery', () => {
     expect(() => validateAuthoredAdventure(privateCrimeMystery)).not.toThrow();
     const result = checkWinnability(privateCrimeMystery.world);
     expect(result).toMatchObject({ winnable: true });
+    expect(result).toMatchObject({ canGetStuck: false });
     expect(result).not.toHaveProperty('tooLarge');
     if (!('tooLarge' in result)) {
       expect(result.unreachableStepIds).not.toContain('prepare-source-rubbing');
       expect(result.unreachableStepIds).not.toContain('trace-playback-source');
     }
   }, 20_000);
+
+  it('rejects an ordinary choice that can block the Objective', () => {
+    const invalid = {
+      ...privateCrimeMystery,
+      world: {
+        ...privateCrimeMystery.world,
+        solution: {
+          ...privateCrimeMystery.world.solution,
+          steps: privateCrimeMystery.world.solution.steps.map((step) =>
+            step.id === 'accuse-nia-bell'
+              ? {
+                ...step,
+                conditions: { ...step.conditions, stepsDone: ['hear-nia-first'] },
+              }
+              : step),
+        },
+      },
+    };
+
+    expect(checkWinnability(invalid.world)).toMatchObject({
+      winnable: true,
+      canGetStuck: true,
+    });
+    expect(() => validateAuthoredAdventure(invalid))
+      .toThrow(/ordinary action.*Blocked state/i);
+  }, 30_000);
 
   it('requires exactly five Item chains in one dependency sequence', () => {
     const chainStepIds = [

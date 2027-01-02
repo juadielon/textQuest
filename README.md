@@ -257,8 +257,10 @@ A save retains the private story ID and command history. Old development
 words and saves have no compatibility path. The current story is collected in
 `src/story-catalogue.ts`. Proof
 validation rejects a winning route that does not establish its Objective and
-Ending claims. It also rejects Ending prose that differs from the proof-linked
-parts and Ending names that are not reachable and backed by a Story fact.
+Ending claims, or an ordinary action that leaves a Blocked state with no
+winning continuation. It also rejects Ending prose that differs from the
+proof-linked parts and Ending names that are not reachable and backed by a
+Story fact.
 
 The project is written in TypeScript. Vite turns it into the HTML, CSS and
 JavaScript files used by the browser. Authored content is collected through
