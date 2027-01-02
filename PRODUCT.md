@@ -60,7 +60,7 @@ for the player.
   their physical source before the record itself becomes a read target. A
   failed take gets an in-world reason.
 - A recorded voice note is a physical cassette. The player carries it and uses
-  it with the visible listening machine before its warning becomes evidence.
+  it with the visible Tape recorder before its warning becomes evidence.
 - Readable items contain concrete authored facts. Each document part gets its
   own paragraph, with attached records named and attributed to their source.
   Taking an item does not read it automatically.

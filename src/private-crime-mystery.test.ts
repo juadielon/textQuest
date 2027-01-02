@@ -528,7 +528,7 @@ describe('the private crime mystery', () => {
 
     expect(look.message).not.toContain('Recorded voice note');
     expect(machine.message).toContain(
-      'Use the carried Recorded voice note on the Listening machine',
+      'Use the carried Recorded voice note on the Tape recorder',
     );
     expect(takeAgain.state).toBe(taken);
     expect(takeAgain.message).toBe(
@@ -536,11 +536,11 @@ describe('the private crime mystery', () => {
     );
     expect(read.state.cluesRevealed).not.toContain('voice-print');
     expect(read.message).toContain(
-      'Use the Recorded voice note on the Listening machine',
+      'Use the Recorded voice note on the Tape recorder',
     );
   });
 
-  it('requires the recorded voice note to be played on the listening machine', () => {
+  it('requires the recorded voice note to be played on the Tape recorder', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
       names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
@@ -564,11 +564,12 @@ describe('the private crime mystery', () => {
     expect(playCommand(
       world, read.state, 'use Listening machine',
     ).message).toBe(
-      'Use the recorded voice note on the listening machine.',
+      'You can inspect Tape recorder, but it is not something you can carry. '
+      + 'Try: use Recorded voice note on Tape recorder.',
     );
     expect(wrongTarget.state).toBe(read.state);
     expect(wrongTarget.message).toBe(
-      'Use the recorded voice note on the listening machine.',
+      'Use the recorded voice note on the tape recorder.',
     );
     expect(played.state.stepsDone).toContain('play-voice-note');
   });
@@ -603,6 +604,7 @@ describe('the private crime mystery', () => {
     };
     for (const command of [
       'use note on machine',
+      'use cassette on voice recorder',
       'use cassette on Listening machine',
       'place note on listening machine',
       'place cassette into listening machine',

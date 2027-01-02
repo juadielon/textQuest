@@ -381,7 +381,7 @@ describe('the private story play screen', () => {
       .toContain('You are carrying the recorded voice note.');
   });
 
-  it('plays the recorded voice note on the listening machine', () => {
+  it('plays the recorded voice note on the Tape recorder', () => {
     const target = render({
       commands: [
         'take Evidence notebook',
@@ -397,7 +397,7 @@ describe('the private story play screen', () => {
       ],
     });
 
-    type(target, 'use Recorded voice note on Listening machine');
+    type(target, 'use Recorded voice note on Tape recorder');
 
     expect(target.querySelector('.play-entry:first-child')?.textContent)
       .toContain('I found the altered rights account');
@@ -416,7 +416,7 @@ describe('the private story play screen', () => {
       'go Receiving room',
       'go Tape archive',
       'take Recorded voice note',
-      'use Recorded voice note on Listening machine',
+      'use Recorded voice note on Tape recorder',
       'go Receiving room',
       'go Control room',
       'go Staff room',
@@ -915,7 +915,7 @@ describe('the private story play screen', () => {
     const scene = target.querySelector('.play-description')?.textContent ?? '';
     expect(target.querySelector('.play-scene-entry .play-turn-marker')?.textContent)
       .toBe('Tape archive');
-    expect(scene).toContain('A listening machine sits beside a gap');
+    expect(scene).toContain('A Tape recorder sits beside a gap');
     expect(scene).not.toContain('A Recorded voice note sits beside it');
     type(target, 'look');
     expect(target.querySelector('.play-entry:first-child')?.textContent)
