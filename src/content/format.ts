@@ -69,6 +69,8 @@ export interface ContentCharacter {
   readonly description: Prose;
   readonly motive: Prose;
   readonly conversations?: readonly ConversationTopic[];
+  /** In-world reply when shown evidence has no specific authored response. */
+  readonly evidenceFallback: string;
   /** Character replies to relevant evidence shown through the typed command. */
   readonly evidenceResponses?: readonly {
     readonly evidenceKind: 'item' | 'clue';

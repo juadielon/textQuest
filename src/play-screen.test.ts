@@ -183,7 +183,7 @@ describe('the private story play screen', () => {
     expect(entries[1].querySelector('.play-typed')?.textContent).toBe('> take Evidence notebook');
     expect(entries.at(-1)?.classList.contains('play-scene-entry')).toBe(true);
     expect([...target.querySelectorAll('.play-turn-marker')].map(({ textContent }) =>
-      textContent)).toEqual(['Control room', 'Receiving room', 'Receiving room']);
+      textContent)).toEqual(['Control room', 'Receiving room', 'Control room']);
     expect(target.querySelectorAll('.play-scene-entry')).toHaveLength(1);
     expect(target.querySelector('#play-command')?.closest('.play-history')).not.toBeNull();
   });
@@ -326,7 +326,7 @@ describe('the private story play screen', () => {
     type(target, 'compare Royalty sheet with Original approval copy');
 
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
-    expect(response).toContain('Approval overlay');
+    expect(response).toContain('the approval overlay as evidence');
     expect(onCommand).toHaveBeenLastCalledWith([
       ...commands,
       'compare Royalty sheet with Original approval copy',
@@ -373,7 +373,7 @@ describe('the private story play screen', () => {
       ],
     });
     expect(replayed.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('Maintenance source tag');
+      .toContain('the maintenance source tag as evidence');
   });
 
   it('reads the Duty log directly without repeating its discovery summary', () => {
@@ -777,6 +777,21 @@ describe('the private story play screen', () => {
     expect(scene).toContain('The silent console');
   });
 
+  it('removes taken evidence from the live scene narration', () => {
+    const target = render({ commands: ['go Tape archive'] });
+
+    type(target, 'take Recorded voice note');
+
+    const scene = target.querySelector('.play-description')?.textContent ?? '';
+    expect(target.querySelector('.play-scene-entry .play-turn-marker')?.textContent)
+      .toBe('Tape archive');
+    expect(scene).toContain('A listening machine sits beside a gap');
+    expect(scene).not.toContain('A Recorded voice note sits beside it');
+    type(target, 'look');
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .not.toContain('the recorded voice note');
+  });
+
   it('exposes active Conversation choices as labelled keyboard controls', () => {
     const route = winningRoute();
     const firstTopic = route.findIndex((command) => command.includes(' about '));
@@ -812,7 +827,9 @@ describe('the private story play screen', () => {
     )];
 
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('Nia Bell greets you.');
+      .toContain('“Elias trusted me with the station,” Nia says.');
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .not.toContain('greets you');
     expect(description.textContent).not.toMatch(/mug|notebook/i);
     expect(heading.textContent).toBe('Choose a topic');
     expect(group.getAttribute('aria-labelledby')).toBe(heading.id);
@@ -824,8 +841,7 @@ describe('the private story play screen', () => {
     const dialogue = conversation.querySelectorAll(
       'p:not(.play-typed):not(.play-turn-marker)',
     );
-    expect(dialogue).toHaveLength(2);
-    expect(dialogue[0].textContent).not.toBe(dialogue[1].textContent);
+    expect(dialogue).toHaveLength(1);
     expect(description.textContent).not.toContain(topics[0].textContent);
     expect(group.classList.contains('play-conversation-topics')).toBe(true);
     expect(topics.every((topic) =>
@@ -889,6 +905,8 @@ describe('the private story play screen', () => {
     expect(response).toContain(
       '“Then start with the handover log,” Nia says. “I do not want my version standing where the station’s records should be.”',
     );
+    expect(response).toContain('“Elias trusted me with the station,” Nia says.');
+    expect(response).not.toContain('Nia Bell greets you.');
     expect(response).not.toContain('discusses that topic');
   });
 
