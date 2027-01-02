@@ -56,16 +56,16 @@ const pack = {
     {
       id: 'tape-archive',
       name: 'Tape archive',
-      description: ['Metal shelves fill the soundproof room. A listening machine sits beside a gap in the numbered master tapes. ', 'A Recorded voice note sits beside it. ', 'Mara Fen watches from the aisle. The open door leads to the Receiving room.'],
+      description: ['Metal shelves fill the soundproof room. A Tape recorder sits beside a gap in the numbered master tapes. ', 'A Recorded voice note sits beside it. ', 'Mara Fen watches from the aisle. The open door leads to the Receiving room.'],
       descriptionVariants: [{
         conditions: { cluesRevealed: ['voice-print'] },
-        text: ['The listening machine’s cassette slot is empty again. The warning and the station’s final broadcast were separate recordings.'],
+        text: ['The Tape recorder’s cassette slot is empty again. The warning and the station’s final broadcast were separate recordings.'],
       }],
       details: [{
         id: 'listening-machine',
-        name: 'Listening machine',
-        aliases: ['machine', 'listening device', 'device', 'player', 'cassette player'],
-        description: 'The listening machine has an empty cassette slot. Use the carried Recorded voice note on the Listening machine to hear it.',
+        name: 'Tape recorder',
+        aliases: ['voice recorder', 'listening machine', 'machine', 'listening device', 'device', 'player', 'cassette player'],
+        description: 'The Tape recorder has an empty cassette slot. Use the carried Recorded voice note on the Tape recorder to hear it.',
       }],
     },
     {
@@ -367,7 +367,7 @@ const pack = {
       id: 'voice-note', placeId: 'tape-archive', name: 'Recorded voice note',
       aliases: ['cassette', 'tape', 'recording', 'voice note', 'Elias cassette', 'note'],
       description: ['A small cassette labelled “Elias — solicitor copy”.'],
-      reading: ['The cassette label says “Elias — solicitor copy”. Use the Recorded voice note on the Listening machine to hear the recording.'],
+      reading: ['The cassette label says “Elias — solicitor copy”. Use the Recorded voice note on the Tape recorder to hear the recording.'],
     },
     {
       id: 'royalty-sheet', placeId: 'station-office', name: 'Royalty sheet',
@@ -515,7 +515,7 @@ const pack = {
     { id: 'prove-forgery', placeId: 'station-office', family: 'compare-clues', prompt: ['Compare the amended accounts with the original.'], completion: ['The copied approval does not match the payment that changed.'], comparison: ['The original approval names Station Broadcast Trust and account TBT-8841, while the amended sheet replaces the payee with account 4B-17. Both records refer to $4,200. The pasted approval hides a changed destination.'] },
     { id: 'verify-access', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the service issue tag with the Duty log.'], completion: ['The signed tag links the unobserved route to a named member of staff.'] },
     { id: 'match-fabric', placeId: 'staff-room', family: 'compare-clues', prompt: ['Compare the fibre from the rail with the issued coat record.'], completion: ['The common green weave is visible even without specialist equipment.'], comparison: ['The rail fibre and issued coat B12 share a green loop weave and the same damaged cuff origin, linking the thread at the rail to the issued work coat.'] },
-    { id: 'play-voice-note', placeId: 'tape-archive', family: 'use-item', prompt: ['Play the cassette on the listening machine.'], completion: ['Elias says, “I found the altered rights account. After the broadcast, I’m taking it to the person who approved it. If they will not explain, I’ll name them on air.”'] },
+    { id: 'play-voice-note', placeId: 'tape-archive', family: 'use-item', prompt: ['Play the cassette on the Tape recorder.'], completion: ['Elias says, “I found the altered rights account. After the broadcast, I’m taking it to the person who approved it. If they will not explain, I’ll name them on air.”'] },
     { id: 'link-voice', placeId: 'tape-archive', family: 'compare-clues', prompt: ['Compare the voice note with the solicitor’s letter.'], completion: ['The recording and the letter name the same planned confrontation.'] },
     { id: 'confirm-console', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the duty log with the console clock record.'], completion: ['The station key time and stopped clock establish the start of the missing interval.'], comparison: ['The Duty log records key 3 issued to the producer at 8:17 pm. The console clock stopped at 9:11:36 pm. The clock time falls 54 minutes 36 seconds after the key issue and begins the missing interval.'] },
     { id: 'confirm-clock', placeId: 'control-room', family: 'compare-clues', prompt: ['Compare the stopped watch with the station clock records.'], completion: ['Elias’s stopped watch places his death before the prepared broadcast.'], comparison: ['Elias’s watch and the console clock stopped at 9:11:36 pm. The mast photograph fixes 9:18:06 pm at the rail, before the console log records playback at 9:20:00 pm. The death-time trail ends before the broadcast began.'] },
@@ -702,7 +702,7 @@ const pack = {
         effects: [{ kind: 'reveal-clue', clueId: 'voice-print' }],
         useTarget: { kind: 'object', id: 'listening-machine' },
         itemChain: true,
-        blockedUseMessage: 'The listening machine is ready, but the unexplained source mark needs checking at the console first.',
+        blockedUseMessage: 'The Tape recorder is ready, but the unexplained source mark needs checking at the console first.',
       },
       {
         id: 'link-voice',

@@ -68,7 +68,7 @@ announced in the response with its source when one was inspected. Repeated
 visits and finding it again after undo do not announce it as new. Taking a
 readable item keeps its contents closed. Type `read` or `look at` to read a
 carried item, a present fixed document or a discovered record. A Recorded voice
-note is a cassette: carry it, place or use it on the listening machine, then
+note is a cassette: carry it, place or use it on the Tape recorder, then
 listen to the authored warning. The notebook
 has no per-record read buttons. Use `use` to apply an item, not to read it.
 Successful comparisons show their concrete authored result in the response
