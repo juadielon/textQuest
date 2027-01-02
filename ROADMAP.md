@@ -88,7 +88,9 @@ The first step provides plain data and a pure route search, checked
 against hand-built worlds. Puzzle solutions are separate from discoverable
 data. The winnability search models actual read, use and compare actions.
 Carrying evidence alone cannot complete a corroborating comparison, while
-real action routes remain reachable. Earlier generated packs and placement work remain part of project history, but
+real action routes remain reachable. Portable physical evidence is taken and
+examined to reveal records. Player-facing times use `am` and `pm`. Earlier
+generated packs and placement work remain part of project history, but
 they are not a live product path. The current release pool is fixed authored
 content: every selected world is complete before play starts, and item and Clue
 placement cannot vary at runtime. The browser resolves names and story text
@@ -154,6 +156,8 @@ replay their accepted commands through the current private-story parser.
 Parser suggestions keep the attempted action and target kind, use only
 discovered targets, and are verified as executable from the unchanged
 PlayState before display.
+The visible cassette target is Tape recorder, while `voice recorder`,
+`listening machine` and `listening device` remain accepted aliases.
 Retired save schemas and old catalogue saves are
 rejected rather than supported through a compatibility mode. A pure play
 module runs those actions against a world with turn counting, hints and undo,
@@ -171,6 +175,8 @@ and offers an explicit restore control; command replay, undo and local saves
 retain the history. Restoring uses the existing checked-save path, so another
 tab's changed run is not overwritten. This work is tracked in
 [issue #82](https://github.com/juadielon/textQuest/issues/82).
+The #212 acceptance seam excludes autosave ownership changes and the mismatch
+between a deployed build and later live releases.
 
 ### 6. Saves
 

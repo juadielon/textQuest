@@ -1868,6 +1868,20 @@ function nextHintStep(
       .find((entry) => entry && !progress.stepsDone.has(entry.id));
     return dependency ?? step;
   };
+  const chainStep = world.solution.steps.find((step) =>
+    step.itemChain
+    && !progress.stepsDone.has(step.id)
+    && (step.conditions.stepsDone ?? []).every((id) => progress.stepsDone.has(id)));
+  if (chainStep) return chainStep;
+  const engagedItemStep = world.solution.steps.find((step) =>
+    step.useItemId !== undefined
+    && !progress.stepsDone.has(step.id)
+    && progress.itemsHeld.has(step.useItemId)
+    && (
+      !step.conditions.stepsDone?.length
+      || (step.conditions.itemsHeld ?? []).every((id) => progress.itemsHeld.has(id))
+    ));
+  if (engagedItemStep) return missingDependency(engagedItemStep);
   const fact = world.storyFacts?.find((entry) =>
     !storyFactProved(entry, progress.stepsDone));
   if (fact) {
@@ -1892,20 +1906,6 @@ function nextHintStep(
         : primary;
     }
   }
-  const chainStep = world.solution.steps.find((step) =>
-    step.itemChain
-    && !progress.stepsDone.has(step.id)
-    && (step.conditions.stepsDone ?? []).every((id) => progress.stepsDone.has(id)));
-  if (chainStep) return chainStep;
-  const engagedItemStep = world.solution.steps.find((step) =>
-    step.useItemId !== undefined
-    && !progress.stepsDone.has(step.id)
-    && progress.itemsHeld.has(step.useItemId)
-    && (
-      !step.conditions.stepsDone?.length
-      || (step.conditions.itemsHeld ?? []).every((id) => progress.itemsHeld.has(id))
-    ));
-  if (engagedItemStep) return missingDependency(engagedItemStep);
   const remaining = world.solution.steps.filter(({ id }) => !progress.stepsDone.has(id));
   return remaining.find(({ conditions }) =>
     (conditions.stepsDone ?? []).every((id) => progress.stepsDone.has(id))
@@ -1990,7 +1990,26 @@ function hintSubject(world: PlayWorld, progress: Progress): string {
 function hintState(world: PlayWorld, progress: Progress): string {
   const step = nextHintStep(world, progress);
   if (!step) return 'The case is stuck, and no useful next step is available.';
-  const nextFact = world.storyFacts?.find((fact) =>
+  const supportsStep = (
+    proofStep: PuzzleStep,
+    stepId: string,
+    seen: ReadonlySet<string> = new Set(),
+  ): boolean => {
+    if (proofStep.id === stepId) return true;
+    if (seen.has(proofStep.id)) return false;
+    const nextSeen = new Set([...seen, proofStep.id]);
+    return (proofStep.conditions.stepsDone ?? []).some((dependencyId) => {
+      const dependency = world.solution.steps.find(({ id }) => id === dependencyId);
+      return dependency ? supportsStep(dependency, stepId, nextSeen) : false;
+    });
+  };
+  const relatedFact = world.storyFacts?.find((fact) =>
+    [fact.sourceStepId, ...fact.alternateStepIds ?? []].some((proofStepId) => {
+      const proofStep = world.solution.steps.find(({ id }) => id === proofStepId);
+      return proofStep && supportsStep(proofStep, step.id);
+    })
+    && !storyFactProved(fact, progress.stepsDone));
+  const nextFact = relatedFact ?? world.storyFacts?.find((fact) =>
     !storyFactProved(fact, progress.stepsDone));
   if (nextFact?.question) {
     return `the next case fact needs an answer: ${nextFact.question}`;
@@ -2641,65 +2660,6 @@ export function playCommand(
   return playCommandWithOptions(world, state, input, responseWorld, true);
 }
 
-/**
- * Replays one saved command, including accepted commands from the previous
- * player-facing physical-evidence wording.
- *
- * @param world - The world used to replay the save.
- * @param state - The player's state before the saved command.
- * @param input - The command stored in the save.
- * @param responseWorld - An optional world with the same IDs for authored replies.
- * @param legacyPhysicalEvidence - Whether the save used the previous physical-evidence wording.
- */
-export function playSavedCommand(
-  world: PlayWorld,
-  state: PlayState,
-  input: string,
-  responseWorld: PlayWorld = world,
-  legacyPhysicalEvidence = false,
-): PlayTurn {
-  if (!legacyPhysicalEvidence) {
-    return playCommandWithOptions(world, state, input, responseWorld, false);
-  }
-  const withoutDevelopmentLabel = input.replace(
-    /\s+\(item\s+\d+\)(?=\s*$)/i,
-    '',
-  );
-  const legacy = /^\s*read\s+(.+?)\s*[.!?]?\s*$/i.exec(withoutDevelopmentLabel);
-  const compatible = legacy
-    ? `examine ${legacy[1]}`
-    : withoutDevelopmentLabel;
-  const parsed = parseCommand(
-    compatible, discoveredTargets(world, state), true, false,
-  );
-  if (parsed.ok && parsed.action.kind === 'examine'
-  && parsed.action.targetKind === 'item') {
-    const itemId = parsed.action.targetId;
-    const item = responseWorld.items.find(({ id }) => id === itemId);
-    if (item?.carryable !== false && !state.itemsHeld.includes(itemId)) {
-      const name = discoveredTargets(responseWorld, state).find((target) =>
-        target.kind === 'item' && target.id === itemId)?.name;
-      if (name) {
-        const taken = playCommandWithOptions(
-          world, state, `take ${name}`, responseWorld, false,
-        );
-        if (taken.state !== state) {
-          const examined = playCommandWithOptions(
-            world, taken.state, compatible, responseWorld, false,
-          );
-          return {
-            ...examined,
-            message: [taken.message, examined.message].filter(Boolean).join(' '),
-          };
-        }
-      }
-    }
-  }
-  return playCommandWithOptions(
-    world, state, compatible, responseWorld, false,
-  );
-}
-
 /** Simulates one command for route search without rendering Parser recovery. */
 export function simulateCommand(
   world: PlayWorld,
@@ -2717,12 +2677,8 @@ export function replayCommands(
   world: PlayWorld,
   inputs: readonly string[],
 ): PlayState {
-  const legacyPhysicalEvidence = inputs.some((input) =>
-    /\s+\(item\s+\d+\)\s*$/i.test(input));
   return inputs.reduce(
-    (state, input) => playSavedCommand(
-      world, state, input, world, legacyPhysicalEvidence,
-    ).state,
+    (state, input) => simulateCommand(world, state, input).state,
     startPlay(world),
   );
 }

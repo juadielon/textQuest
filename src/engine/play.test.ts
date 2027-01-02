@@ -2071,7 +2071,7 @@ describe('hints', () => {
     const second = playCommand(world, first.state, 'hint');
     const third = playCommand(world, second.state, 'hint');
 
-    expect(first.message).toContain('What happened in the study?');
+    expect(first.message).toContain('Where does the key lead?');
     expect(second.message).toContain('study');
     expect(third.message).toBe('Try going to the study.');
   });

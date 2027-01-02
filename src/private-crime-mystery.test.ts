@@ -1299,7 +1299,8 @@ describe('the private crime mystery', () => {
     expect(readDesk).toEqual({
       state: start,
       message: 'The night desk is a surface, not a document. '
-        + 'The open item to read is the Duty log.',
+        + 'The open item to read is the Duty log. Try: examine Night desk.',
+      accepted: false,
     });
     expect(lookedAtLog.message).toContain('8:17 pm — Key 3');
     expect(readLog.message).toContain('8:17 pm — Key 3');

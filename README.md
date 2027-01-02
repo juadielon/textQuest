@@ -69,7 +69,10 @@ visits and finding it again after undo do not announce it as new. Taking a
 readable item keeps its contents closed. Type `read` or `look at` to read a
 carried item, a present fixed document or a discovered record. A Recorded voice
 note is a cassette: carry it, place or use it on the Tape recorder, then
-listen to the authored warning. The notebook
+listen to the authored warning. The older `voice recorder`, `listening machine`
+and `listening device` names remain aliases. Portable physical evidence is
+taken and examined to reveal records; carrying it is not a read. Player-facing
+clock evidence uses `am` and `pm`, preserving authored seconds. The notebook
 has no per-record read buttons. Use `use` to apply an item, not to read it.
 Successful comparisons show their concrete authored result in the response
 before it is announced. The winnability checker models real `read`, `use` and
@@ -167,6 +170,10 @@ Every Accusation creates a recovery point. A successful Accusation can be
 undone. A failure waits for the player to choose **Restore**. Every Ending
 uses the same proven facts and the same replayable command history. There is
 no turn-based combat.
+
+This fair-play integration does not change autosave ownership rules or solve
+the live-deployment mismatch between an already running build and later
+releases.
 
 Parser suggestions preserve the attempted action and target kind. Each one is a
 complete command built from discovered targets and verified against the current
@@ -266,7 +273,8 @@ continuation; it does not predict the outcome or reveal a hidden branch.
 Restoring only changes the current run and uses the normal save-conflict checks,
 so a run changed in another tab is never silently overwritten.
 A save retains the private story ID and command history. Old development
-words and saves have no compatibility path. The current story is collected in
+words, old catalogue saves and commands outside the first release's strict
+current parser have no compatibility path. The current story is collected in
 `src/story-catalogue.ts`. Proof
 validation rejects a winning route that does not establish its Objective and
 Ending claims, or an ordinary action that leaves a Blocked state with no
