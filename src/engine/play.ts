@@ -173,6 +173,8 @@ export interface PlayWorld extends AdventureWorld {
 /** One safe, player-facing Story fact established by a completed step. */
 export interface PlayStoryFact {
   readonly id: string;
+  /** Spoiler-safe question that names the unresolved player-facing requirement. */
+  readonly question?: string;
   readonly claim: string;
   readonly sourceStepId: string;
   /** Other completed steps that establish the same fact. */
@@ -1600,7 +1602,7 @@ function choiceHasWinningContinuation(
   return false;
 }
 
-function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): string {
+function hintFinal(world: PlayWorld, progress: Progress): string {
   const nextItemStep = nextHintStep(world, progress);
   const readyItemStep = nextItemStep
     ? actionsReadyHere(world, progress).find(({ id }) => id === nextItemStep.id)
@@ -1630,7 +1632,9 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
   const choices = choicesHere(world, progress);
   if (choices.length) {
     const winningChoice = choices.find((choice) =>
-      choiceHasWinningContinuation(world, progress, choice));
+      (!world.storyFacts?.length
+        || !choice.step.effects.some(({ kind }) => kind === 'end-adventure'))
+      && choiceHasWinningContinuation(world, progress, choice));
     if (winningChoice) {
       const conversationChoice = world.names?.people.flatMap((person) =>
         (person.conversations ?? []).flatMap((topic) =>
@@ -1643,14 +1647,14 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
       const name = stateNameOf(world, progress, 'choice', winningChoice.id);
       return `Try choosing ${name}.`;
     }
-    return 'Look for a choice that could help you reach the goal.';
+    return 'Try looking around.';
   }
   if (!world.solution.steps.some(({ itemChain }) => itemChain)
     && world.solution.steps.some(isDecision)) {
     const changedLogicalRoute = [...progress.stepsDone].some((id) =>
       choiceChangesLogicalRoute(world, id));
     if (changedLogicalRoute) {
-      return `Look around and think about what you could do next.${canUndo ? ' You can also try undo.' : ''}`;
+      return 'Try looking around.';
     }
   }
   const nextStep = nextItemStep;
@@ -1668,7 +1672,7 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
       || world.items.find(({ id }) => id === readableItem)?.carryable === false;
     return canRead
       ? `Try reading ${stateThe(world, progress, 'item', readableItem)}.`
-      : `Try taking ${stateThe(world, progress, 'item', readableItem)} before reading it.`;
+      : `Try taking ${stateThe(world, progress, 'item', readableItem)}.`;
   }
   const roomRecord = world.clues.find(({ id, placeId, requiresExamination }) =>
     placeId === progress.placeId && requiresExamination
@@ -1717,8 +1721,7 @@ function hintFinal(world: PlayWorld, progress: Progress, canUndo: boolean): stri
     }
   }
   const next = nextPlaceToGoal(world, progress);
-  if (next === searchLimitReached) return 'Try exploring somewhere you have not been yet.';
-  if (next === null) return `There seems to be no way forward from here.${canUndo ? ' Try undo.' : ''}`;
+  if (next === searchLimitReached || next === null) return 'Try looking around.';
   return `Try going to ${stateThe(world, progress, 'place', next)}.`;
 }
 
@@ -1822,27 +1825,67 @@ function nextHintStep(
 }
 
 function hintRequirements(
-  progress: Progress, step: Pick<PuzzleStep, 'conditions' | 'placeId'>, isCaseHint: boolean,
+  world: PlayWorld,
+  progress: Progress,
+  step: Pick<PuzzleStep, 'conditions' | 'placeId'>,
 ): string[] {
-  const requirements: string[] = [];
-  if ((step.conditions.itemsHeld ?? []).some((id) => !progress.itemsHeld.has(id))) {
-    requirements.push('a useful item to carry');
+  const targets = stateTargets(world, progress);
+  const visitTo = (id: string): string | undefined => {
+    const next = id === progress.placeId ? id : nextPlaceTowards(world, progress, id);
+    const place = next && targets.find((target) =>
+      target.kind === 'place' && target.id === next);
+    return place
+      ? `a visit to ${stateThe(world, progress, 'place', next!, targets)}`
+      : undefined;
+  };
+  if (step.placeId !== progress.placeId) {
+    return [visitTo(step.placeId) ?? 'a reachable route to the next destination'];
   }
-  if ((step.conditions.cluesRevealed ?? []).some((id) => !progress.cluesRevealed.has(id))) {
-    requirements.push('more recorded evidence');
+
+  const missingItem = (step.conditions.itemsHeld ?? []).find((id) =>
+    !progress.itemsHeld.has(id));
+  if (missingItem) {
+    const visible = targets.find(({ kind, id }) =>
+      kind === 'item' && id === missingItem);
+    if (visible) {
+      return [`${stateThe(world, progress, 'item', missingItem, targets)} to carry`];
+    }
+    const placeId = world.items.find(({ id }) => id === missingItem)?.placeId;
+    const visit = placeId ? visitTo(placeId) : undefined;
+    if (visit) return [visit];
   }
-  if ((step.conditions.placesVisited ?? []).some((id) => !progress.placesVisited.has(id))) {
-    requirements.push('a Place to visit');
+
+  const missingClue = (step.conditions.cluesRevealed ?? []).find((id) =>
+    !progress.cluesRevealed.has(id));
+  if (missingClue) {
+    const visible = targets.find(({ kind, id }) =>
+      kind === 'clue' && id === missingClue);
+    if (visible) {
+      return [`${stateThe(world, progress, 'clue', missingClue, targets)} to examine`];
+    }
+    const placeId = world.clues.find(({ id }) => id === missingClue)?.placeId;
+    const visit = placeId ? visitTo(placeId) : undefined;
+    if (visit) return [visit];
   }
-  if ((step.conditions.stepsDone ?? []).some((id) => !progress.stepsDone.has(id))) {
-    requirements.push(isCaseHint ? 'an earlier case fact' : 'an earlier step');
+
+  const missingPlace = (step.conditions.placesVisited ?? []).find((id) =>
+    !progress.placesVisited.has(id));
+  if (missingPlace) {
+    return [visitTo(missingPlace) ?? 'the missing route to be found'];
   }
-  if ((step.conditions.oneOfStepsDone ?? []).some((group) =>
-    group.every((id) => !progress.stepsDone.has(id)))) {
-    requirements.push(isCaseHint ? 'one route to an earlier case fact' : 'one earlier step');
+
+  const missingStep = (step.conditions.stepsDone ?? []).find((id) =>
+    !progress.stepsDone.has(id));
+  const missingRoute = (step.conditions.oneOfStepsDone ?? []).find((group) =>
+    group.every((id) => !progress.stepsDone.has(id)));
+  const dependency = world.solution.steps.find(({ id }) =>
+    id === missingStep || missingRoute?.includes(id));
+  if (dependency) {
+    const visit = visitTo(dependency.placeId);
+    return [visit ? `earlier work at ${visit.slice('a visit to '.length)}` : 'earlier work here'];
   }
-  if (step.placeId !== progress.placeId) requirements.push('a different Place');
-  return requirements;
+
+  return ['a closer investigation here'];
 }
 
 function hintSubject(world: PlayWorld, progress: Progress): string {
@@ -1856,8 +1899,15 @@ function hintSubject(world: PlayWorld, progress: Progress): string {
 function hintState(world: PlayWorld, progress: Progress): string {
   const step = nextHintStep(world, progress);
   if (!step) return 'The case is stuck, and no useful next step is available.';
-  const isCaseHint = Boolean(world.storyFacts?.length);
-  const requirements = hintRequirements(progress, step, isCaseHint);
+  const nextFact = world.storyFacts?.find((fact) =>
+    !storyFactProved(fact, progress.stepsDone));
+  if (nextFact?.question) {
+    return `the next case fact needs an answer: ${nextFact.question}`;
+  }
+  if (world.storyFacts?.length && !nextFact) {
+    return 'the final Objective needs the completed case to be presented.';
+  }
+  const requirements = hintRequirements(world, progress, step);
   const subject = hintSubject(world, progress);
   return requirements.length
     ? `${subject} still needs ${listOf(requirements)}.`
@@ -1940,7 +1990,8 @@ function hintTarget(world: PlayWorld, progress: Progress): string {
   if (person) {
     return `${stateNameOf(world, progress, 'person', person)} is here and may help narrow ${subject}.`;
   }
-  return `${capitalise(stateThe(world, progress, 'place', progress.placeId))} has no useful evidence ready. Check a discovered way out or a carried item.`;
+  return `${capitalise(stateThe(world, progress, 'place', progress.placeId))} `
+    + 'is the discovered Place to review for the next step.';
 }
 
 function hintStageMessage(world: PlayWorld, progress: Progress, state: PlayState, stage: number): string {
@@ -1963,7 +2014,7 @@ function hintStageMessage(world: PlayWorld, progress: Progress, state: PlayState
   }
   if (stage === 1) return capitalise(hintState(world, progress));
   if (stage === 2) return hintTarget(world, progress);
-  return hintFinal(world, progress, state.previous !== null);
+  return hintFinal(world, progress);
 }
 
 function recoveryPointsAfter(

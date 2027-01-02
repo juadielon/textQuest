@@ -452,7 +452,7 @@ it('requires taking a readable item before reading it while fixed documents rema
   hinted = playCommand(world, hinted, 'hint').state;
   hinted = playCommand(world, hinted, 'hint').state;
   expect(playCommand(world, hinted, 'hint').message)
-    .toContain('Try taking the recorded voice note before reading it.');
+    .toBe('Try taking the recorded voice note.');
 
   const carried = playCommand(world, start, 'take Recorded voice note').state;
   const carriedRead = playCommand(world, carried, 'read Recorded voice note');
@@ -1512,7 +1512,7 @@ describe('playing choices', () => {
     const chosenFirst = playCommand(world, chosen, 'hint').state;
     const chosenSecond = playCommand(world, chosenFirst, 'hint').state;
     expect(playCommand(world, chosenSecond, 'hint').message)
-      .toBe('Look around and think about what you could do next. You can also try undo.');
+      .toBe('Try looking around.');
     const room: AdventureWorld = {
        startPlaceId: 'room', places: [{ id: 'room' }], exits: [],
       items: [{ id: 'lamp', placeId: 'room' }], clues: [],
@@ -1528,12 +1528,12 @@ describe('playing choices', () => {
     let stage = playCommand(room, roomStart, 'hint').state;
     stage = playCommand(room, stage, 'hint').state;
     expect(playCommand(room, stage, 'hint').message)
-      .toBe('Look for a choice that could help you reach the goal.');
+      .toBe('Try looking around.');
     const dark = playCommand(room, roomStart, 'choose choice 2').state;
     stage = playCommand(room, dark, 'hint').state;
     stage = playCommand(room, stage, 'hint').state;
     expect(playCommand(room, stage, 'hint').message)
-      .toBe('Look around and think about what you could do next. You can also try undo.');
+      .toBe('Try looking around.');
 
     const indirect: AdventureWorld = {
        startPlaceId: 'room', places: [{ id: 'room' }, { id: 'goal' }],
@@ -1555,7 +1555,7 @@ describe('playing choices', () => {
     let indirectStage = playCommand(indirect, left, 'hint').state;
     indirectStage = playCommand(indirect, indirectStage, 'hint').state;
     expect(playCommand(indirect, indirectStage, 'hint').message)
-      .toBe('Look around and think about what you could do next. You can also try undo.');
+      .toBe('Try looking around.');
   });
 
   it('only names a choice with a verified winning continuation', () => {
@@ -1962,12 +1962,13 @@ describe('hints', () => {
     const action = playCommand(world, direction.state, 'hint');
 
     expect(gentle.message)
-      .toBe('The next useful step still needs a useful item to carry, more recorded evidence and a different Place.');
+      .toBe('The next useful step still needs a visit to the study.');
     expect(direction.message)
       .toBe('The study is a useful Place to check for the next useful step.');
     expect(action.message).toBe('Try going to the study.');
     expect(action.state.turns).toBe(start.turns);
     expect(action.state.goalReached).toBe(false);
+    expect({ ...action.state, hintStage: start.hintStage }).toEqual(start);
   });
 
   it('does not recommend undo in an unwinnable initial state', () => {
@@ -1978,13 +1979,13 @@ describe('hints', () => {
     const start = startPlay(world);
     expect(checkWinnability(world).winnable).toBe(false);
     expect(playCommand(world, start, 'hint').message)
-      .toBe('The next useful step still needs a different Place.');
+      .toBe('The next useful step still needs a reachable route to the next destination.');
     const twice = playCommand(world, replayCommands(world, ['hint']), 'hint');
     expect(twice.message).toBe(
-      'The entry has no useful evidence ready. Check a discovered way out or a carried item.',
+      'The entry is the discovered Place to review for the next step.',
     );
     const final = playCommand(world, replayCommands(world, ['hint', 'hint']), 'hint');
-    expect(final.message).toBe('There seems to be no way forward from here.');
+    expect(final.message).toBe('Try looking around.');
   });
 
   it('keeps hint stages coherent through undo and replay', () => {
@@ -2032,7 +2033,7 @@ describe('hints', () => {
     const first = playCommand(world, state, 'hint');
     const second = playCommand(world, first.state, 'hint');
 
-    expect(first.message).toBe('The next useful step still needs a Place to visit.');
+    expect(first.message).toBe('The next useful step still needs a visit to the archive.');
     expect(second.message)
       .toBe('The archive is a useful Place to check for the next useful step.');
   });
@@ -2082,12 +2083,12 @@ describe('hints', () => {
     };
     const atStart = startPlay(world);
     expect(playCommand(world, atStart, 'hint').message)
-      .toBe('The next useful step still needs a different Place.');
+      .toBe('The next useful step still needs a visit to the home.');
     const gentleState = playCommand(world, atStart, 'hint').state;
     const directionState = playCommand(world, gentleState, 'hint').state;
     expect(playCommand(world, directionState, 'hint').message).toBe('Try going to the home.');
     expect(playCommand(world, replayCommands(world, ['go pit', 'hint', 'hint']), 'hint').message)
-      .toBe('There seems to be no way forward from here. Try undo.');
+      .toBe('Try looking around.');
   });
 });
 
@@ -2604,7 +2605,7 @@ describe('play with content-pack names', () => {
     const final = playCommand(world, second.state, 'hint');
 
     expect(first.message).toBe(
-      'Case progress: 0 of 2 facts proved. The next case fact still needs more recorded evidence and a different Place.',
+      'Case progress: 0 of 2 facts proved. The next case fact still needs a visit to the study.',
     );
     expect(second.message).toBe(
       'Case progress: 0 of 2 facts proved. The study is a useful Place to check for the next case fact.',
@@ -2655,7 +2656,7 @@ describe('play with content-pack names', () => {
     const final = playCommand(world, second.state, 'hint');
 
     expect(first.message).toBe(
-      'Case progress: 2 of 2 facts proved. The final goal still needs a different Place.',
+      'Case progress: 2 of 2 facts proved. The final Objective needs the completed case to be presented.',
     );
     expect(second.message).toBe(
       'Case progress: 2 of 2 facts proved. The finish is a useful Place to check for the final goal.',

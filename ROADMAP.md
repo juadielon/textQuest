@@ -159,8 +159,9 @@ rejected rather than supported through a compatibility mode. A pure play
 module runs those actions against a world with turn counting, hints and undo,
 following the winnability checker's rules. It can show and accept content-pack
 names and aliases, and lets the player talk to people at their place. Hint
-stages now state what the next case fact still needs, point to useful
-discovered evidence or a Place, then name one valid action. Asking again cycles
+stages now state the next unanswered case question, point to a useful
+discovered Item, Clue, Character or Place, then give one exact command that
+works from the current state without choosing an Ending. Asking again cycles
 those useful stages. Hints stay optional, free, undo-safe and spoiler-free. The
 play screen keeps Story progress in authored narration rather than presenting
 open questions or established-fact checklists. Authored irreversible choices and failure

@@ -42,6 +42,22 @@ afterEach(() => {
 });
 
 describe('the private story play screen', () => {
+  it('keeps the final Hint concrete without naming the accusation answer', () => {
+    const target = render({
+      commands: privateStoryWinningCommands.slice(0, -1),
+    });
+
+    type(target, 'hint');
+    type(target, 'hint');
+    type(target, 'hint');
+
+    expect(target.querySelector('#play-response')?.textContent)
+      .toBe('Try looking around.');
+    type(target, 'look');
+    expect(target.querySelector('#play-response')?.textContent)
+      .not.toMatch(/not one you have discovered|Nothing happens/i);
+  }, 15_000);
+
   it('runs a typed command and records the rendered state', () => {
     const onCommand = vi.fn();
     const target = render({ onCommand });

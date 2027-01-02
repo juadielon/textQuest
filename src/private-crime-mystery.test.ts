@@ -37,6 +37,7 @@ function commandForHint(message: string): string | undefined {
     [/^Try comparing the (.+) with the (.+)\.$/, 'compare $1 with $2'],
     [/^Try using the (.+) on the (.+)\.$/, 'use $1 on $2'],
     [/^Try using the (.+) here\.$/, 'use $1'],
+    [/^Try looking around\.$/, 'look'],
     [/^Try choosing (.+)\.$/, 'choose $1'],
     [/^Try talking to (.+) about (.+)\.$/, 'talk to $1 about $2'],
   ];
@@ -662,7 +663,10 @@ describe('the private crime mystery', () => {
     const missingFirst = playCommand(world, missingNotebook, 'hint');
     const missingSecond = playCommand(world, missingFirst.state, 'hint');
     const missingFinal = playCommand(world, missingSecond.state, 'hint');
-    expect(missingFirst.message).toContain('a useful item to carry');
+    expect(missingFirst.message).toContain('Was the final broadcast really live?');
+    expect(missingFirst.message).not.toMatch(
+      /a useful item|more recorded evidence|a different Place/i,
+    );
     expect(missingSecond.message).toMatch(/receiving room/i);
     expect(missingFinal.message).toBe('Try going to the receiving room.');
   });
@@ -678,7 +682,10 @@ describe('the private crime mystery', () => {
     const second = playCommand(world, first.state, 'hint');
     const final = playCommand(world, second.state, 'hint');
 
-    expect(first.message).toContain('a useful item to carry');
+    expect(first.message).toContain('Was the final broadcast really live?');
+    expect(first.message).not.toMatch(
+      /a useful item|more recorded evidence|a different Place/i,
+    );
     expect(second.message).toMatch(/evidence notebook is nearby/i);
     expect(final.message).toBe('Try taking the evidence notebook.');
     expect(playCommand(world, final.state, 'take Evidence notebook').state.itemsHeld)
@@ -2140,8 +2147,11 @@ describe('the private crime mystery', () => {
           finalHint = turn.message;
         }
         const suggestion = commandForHint(finalHint);
+        expect(suggestion, finalHint).toBeDefined();
+        if (suggestion === 'look') continue;
         if (suggestion) {
           const turn = playCommand(world, hinted, suggestion);
+          expect(turn.accepted, `${finalHint} -> ${suggestion}`).not.toBe(false);
           expect(turn.message).not.toContain('not one you have discovered');
           expect(turn.message).not.toContain('Nothing happens');
           expect([
