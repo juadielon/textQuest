@@ -235,6 +235,16 @@ export function commandSuggestions(
   const allTargets = ofKind(
     'place', 'exit', 'item', 'person', 'clue', 'object', 'choice',
   );
+  const targetText = normaliseName(text.split(' ').slice(1).join(' ')
+    .replace(/^up\b/, ''));
+  const attemptedTargets = [
+    ...allTargets.filter((target) =>
+      [target.name, ...target.aliases ?? []]
+        .some((label) => normaliseName(text).includes(normaliseName(label)))),
+    ...nearbyTargets(targetText, allTargets),
+  ].filter((target, index, entries) =>
+    entries.findIndex((entry) =>
+      entry.kind === target.kind && entry.id === target.id) === index);
   const matchedTarget = (command: string) => targets.some((target) =>
     normaliseName(command).includes(normaliseName(target.name))
     && [target.name, ...target.aliases ?? []].some((label) =>
@@ -261,18 +271,27 @@ export function commandSuggestions(
         ]);
     case 'look': case 'l': case 'examine': case 'inspect': case 'check': case 'read': case 'x':
       return unique([
-        ...allTargets.map(({ name }) =>
+        ...(verb === 'read' ? evidence : allTargets).map(({ name }) =>
           `${verb === 'look' ? 'look at'
             : verb === 'l' || verb === 'x' || verb === 'read' ? 'examine' : verb} ${name}`),
         ...(verb === 'read'
-          ? items.filter(({ local }) => local).map(({ name }) => `take ${name}`)
+          ? [
+            ...items.filter(({ local }) => local).map(({ name }) => `take ${name}`),
+            ...ofKind('object').map(({ name }) => `examine ${name}`),
+            ...attemptedTargets
+              .filter(({ kind }) => kind !== 'item' && kind !== 'clue' && kind !== 'object')
+              .map(({ name }) => `examine ${name}`),
+          ]
           : []),
       ]);
     case 'take': case 'get': case 'grab': case 'pick':
       return unique([
         ...items.filter(({ local }) => local).map(({ name }) => `take ${name}`),
         ...items.map(({ name }) => `take ${name}`),
-        ...allTargets.map(({ name }) => `examine ${name}`),
+        ...items.map(({ name }) => `examine ${name}`),
+        ...attemptedTargets
+          .filter(({ kind }) => kind !== 'item')
+          .map(({ name }) => `examine ${name}`),
       ]);
     case 'talk': case 'speak': case 't': case 'ask':
       return unique(people.map(({ name }) => `talk to ${name}`));

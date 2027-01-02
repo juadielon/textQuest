@@ -509,6 +509,14 @@ describe('parseCommand', () => {
     expect(parseCommand(suggestion!, targets).ok).toBe(true);
   });
 
+  it('does not replace a take failure with a Person or Place action', () => {
+    const withoutItems = targets.filter(({ kind }) => kind !== 'item');
+    const result = parseCommand('take wholly unknown', withoutItems);
+
+    expect(result).toMatchObject({ ok: false });
+    if (!result.ok) expect(result.message).not.toContain('Try:');
+  });
+
   it('suggests a Character full name for a mistyped first name', () => {
     const people: readonly CommandTarget[] = [
       { id: 'etta', name: 'Etta Mallow', kind: 'person' },
