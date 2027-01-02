@@ -286,3 +286,44 @@ test('rejects a PR body without the expected issue relationship', () => {
     /pull request body does not reference issue #215/i,
   );
 });
+
+test('rejects an embedded PR relationship label', () => {
+  const fixture = createFixture();
+  runGit(fixture, 'branch', 'base');
+  addCommit(
+    fixture,
+    'feat: add validation',
+    'Explain the change.\n\nRefs: #215',
+  );
+  const prBody = join(fixture, 'pull-request.md');
+  const evidence = join(fixture, 'metadata-checks.txt');
+  writeFileSync(prBody, [
+    '## Related issues',
+    '',
+    'NotRefs: #215',
+    'oldCloses: #215',
+    '',
+    '## Checks',
+    '',
+    '- [x] Tests pass (`docker compose run --rm app npm test`)',
+  ].join('\n'));
+  writeFileSync(evidence, 'PASS docker compose run --rm app npm test\n');
+
+  const result = validate(
+    fixture,
+    '--base',
+    'base',
+    '--issue',
+    '215',
+    '--pr-body',
+    prBody,
+    '--command-evidence',
+    evidence,
+  );
+
+  assert.notEqual(result.status, 0);
+  assert.match(
+    `${result.stdout}${result.stderr}`,
+    /pull request body does not reference issue #215/i,
+  );
+});

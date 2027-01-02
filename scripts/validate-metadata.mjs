@@ -118,7 +118,7 @@ function validateCommit(rawCommit, issue, revision) {
 // Pull request checks are only proven when the body names an exact recorded command.
 function validatePullRequest(body, evidenceText) {
   const errors = [];
-  if (!new RegExp(`(?:Refs:\\s+|Closes\\s+)#${body.issue}(?:$|[\\s,])`, 'm')
+  if (!new RegExp(`^(?:Refs:\\s+|Closes\\s+)#${body.issue}(?:$|[\\s,])`, 'm')
     .test(body.text)) {
     errors.push(`The pull request body does not reference issue #${body.issue}.`);
   }
