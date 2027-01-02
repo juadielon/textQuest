@@ -1010,6 +1010,12 @@ export const privateCrimeMystery: PrivateStory = {
         sourceStepId: 'accuse-wrong-person',
       },
       {
+        id: 'wrong-person-headline',
+        claim: 'MARA FEN CLEARED; STATION FILE REOPENED',
+        sourceStepId: 'accuse-wrong-person',
+        entityRefs: [{ kind: 'character', id: 'mara-fen' }],
+      },
+      {
         id: 'nia-accusation-incomplete',
         claim: 'The court rejected the accusation against Nia Bell because the submitted case did not contain every required proof.',
         sourceStepId: 'accuse-nia-bell',
@@ -1029,6 +1035,12 @@ export const privateCrimeMystery: PrivateStory = {
         id: 'nia-confidence-warning',
         claim: 'The public notice reminds all investigators that confidence is not a stationery item.',
         sourceStepId: 'accuse-nia-bell',
+      },
+      {
+        id: 'nia-incomplete-headline',
+        claim: 'PRODUCER’S CASE RETURNED FOR PROOF',
+        sourceStepId: 'accuse-nia-bell',
+        entityRefs: [{ kind: 'character', id: 'nia-bell' }],
       },
       {
         id: 'ivo-metre-alibi',
@@ -1062,6 +1074,12 @@ export const privateCrimeMystery: PrivateStory = {
         entityRefs: [{ kind: 'character', id: 'ivo-hart' }],
       },
       {
+        id: 'ivo-cleared-headline',
+        claim: 'ENGINEER CLEARED BY STUBBORN MACHINE',
+        sourceStepId: 'accuse-ivo-hart',
+        entityRefs: [{ kind: 'character', id: 'ivo-hart' }],
+      },
+      {
         id: 'owen-bank-alibi',
         claim: 'Owen Reed appeared on the bank’s counter camera when the rail was changed, disputing a surcharge to this newspaper.',
         sourceStepId: 'accuse-owen-reed',
@@ -1089,6 +1107,12 @@ export const privateCrimeMystery: PrivateStory = {
       {
         id: 'owen-underlining-demand',
         claim: 'Owen demanded the words “at no point” be underlined twice.',
+        sourceStepId: 'accuse-owen-reed',
+        entityRefs: [{ kind: 'character', id: 'owen-reed' }],
+      },
+      {
+        id: 'owen-cleared-headline',
+        claim: 'ACCOUNTANT CLEARED; NUMBERS DETAINED',
         sourceStepId: 'accuse-owen-reed',
         entityRefs: [{ kind: 'character', id: 'owen-reed' }],
       },
@@ -1126,6 +1150,12 @@ export const privateCrimeMystery: PrivateStory = {
         sourceStepId: 'accuse-edie-moss',
         entityRefs: [{ kind: 'character', id: 'edie-moss' }],
       },
+      {
+        id: 'edie-cleared-headline',
+        claim: 'CARETAKER CLEARED BY LAUNDRY DUTY',
+        sourceStepId: 'accuse-edie-moss',
+        entityRefs: [{ kind: 'character', id: 'edie-moss' }],
+      },
     ],
     storyPurpose: {
       text: 'Find out how Elias died, who caused it and why the final broadcast was false.',
@@ -1145,7 +1175,11 @@ export const privateCrimeMystery: PrivateStory = {
       linkEndingProof('wrong-accusation', [
         {
           prose: pack.endings[1].text[0],
-          factIds: ['wrong-person-committed', 'wrong-person-file-withdrawn'],
+          factIds: [
+            'wrong-person-headline',
+            'wrong-person-committed',
+            'wrong-person-file-withdrawn',
+          ],
         },
         {
           prose: pack.endings[1].text[1],
@@ -1166,7 +1200,10 @@ export const privateCrimeMystery: PrivateStory = {
         },
       ]),
       linkEndingProof('nia-accusation-unsupported', [
-        { prose: pack.endings[4].text[0], factIds: ['nia-accusation-incomplete'] },
+        {
+          prose: pack.endings[4].text[0],
+          factIds: ['nia-incomplete-headline', 'nia-accusation-incomplete'],
+        },
         { prose: pack.endings[4].text[1], factIds: ['nia-station-return-request'] },
         {
           prose: pack.endings[4].text[2],
@@ -1174,7 +1211,10 @@ export const privateCrimeMystery: PrivateStory = {
         },
       ]),
       linkEndingProof('wrong-accusation-ivo', [
-        { prose: pack.endings[5].text[0], factIds: ['ivo-metre-alibi'] },
+        {
+          prose: pack.endings[5].text[0],
+          factIds: ['ivo-cleared-headline', 'ivo-metre-alibi'],
+        },
         {
           prose: pack.endings[5].text[1],
           factIds: ['ivo-knowledge-not-route', 'ivo-maintenance-report-gap'],
@@ -1185,7 +1225,10 @@ export const privateCrimeMystery: PrivateStory = {
         },
       ]),
       linkEndingProof('wrong-accusation-owen', [
-        { prose: pack.endings[6].text[0], factIds: ['owen-bank-alibi'] },
+        {
+          prose: pack.endings[6].text[0],
+          factIds: ['owen-cleared-headline', 'owen-bank-alibi'],
+        },
         {
           prose: pack.endings[6].text[1],
           factIds: ['owen-payment-not-route', 'owen-numbers-stayed-at-desk'],
@@ -1196,7 +1239,10 @@ export const privateCrimeMystery: PrivateStory = {
         },
       ]),
       linkEndingProof('wrong-accusation-edie', [
-        { prose: pack.endings[7].text[0], factIds: ['edie-boiler-alibi'] },
+        {
+          prose: pack.endings[7].text[0],
+          factIds: ['edie-cleared-headline', 'edie-boiler-alibi'],
+        },
         {
           prose: pack.endings[7].text[1],
           factIds: ['edie-records-not-route', 'edie-records-not-presence'],

@@ -135,7 +135,7 @@ describe('the final Accusation gathering', () => {
     expect(article).not.toContain('The station payment trail had been altered');
   });
 
-  it('keeps every failure article limited to its linked Story facts', () => {
+  it('covers every claim-bearing line in each failure article', () => {
     const endings = privateCrimeMystery.world.solution.endings ?? [];
     const failureIds = endings
       .filter(({ outcome }) => outcome === 'failure')
@@ -148,6 +148,21 @@ describe('the final Accusation gathering', () => {
       ...privateCrimeMystery.proof.facts,
       ...(privateCrimeMystery.proof.consequenceFacts ?? []),
     ].map((fact) => [fact.id, fact]));
+    const metadataLines = new Set([
+      'THE NORTH COAST CHRONICLE',
+      'By its court stenographer',
+      'By its maintenance correspondent',
+      'By its finance correspondent',
+      'By its domestic-affairs correspondent',
+      'The missing pages',
+      'The station’s position',
+      'What was missing',
+      'Reconsidered claims',
+      'Professional consequences',
+      'The alibi',
+      'The review',
+      'The correction',
+    ]);
 
     expect(failureIds).toEqual([
       'nia-accusation-unsupported',
@@ -166,24 +181,19 @@ describe('the final Accusation gathering', () => {
         expect(part.prose).toEqual(ending.text[index]);
         expect(part.factIds.length).toBeGreaterThan(0);
         expect(typeof part.prose).toBe('string');
-        const linkedProse = part.prose as string;
+        let uncoveredProse = part.prose as string;
         const linkedClaims = part.factIds.map((factId) => {
           const fact = facts.get(factId);
           expect(fact).toBeDefined();
-          return fact!.claim.toLocaleLowerCase().replace(/\s+/g, ' ').trim();
+          expect(uncoveredProse).toContain(fact!.claim);
+          uncoveredProse = uncoveredProse.replace(fact!.claim, '');
+          return fact!.claim;
         });
-        for (const factId of part.factIds) {
-          const fact = facts.get(factId);
-          expect(fact).toBeDefined();
-          expect(linkedProse.toLocaleLowerCase())
-            .toContain(fact!.claim.toLocaleLowerCase());
-        }
-        const sentences = (linkedProse.match(/[^.!?\n]+[.!?]/g) ?? [])
-          .map((sentence) => sentence.toLocaleLowerCase().replace(/\s+/g, ' ').trim());
-        expect(sentences.length).toBeGreaterThan(0);
-        for (const sentence of sentences) {
-          expect(linkedClaims, sentence).toContain(sentence);
-        }
+        expect(new Set(linkedClaims).size).toBe(linkedClaims.length);
+        const uncoveredLines = uncoveredProse.split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0 && !metadataLines.has(line));
+        expect(uncoveredLines).toEqual([]);
       }
       expect(article).not.toContain('A frozen archive reel');
       expect(article).not.toContain('The final speech was prerecorded');
