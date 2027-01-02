@@ -9,7 +9,8 @@
     "build": "node node_modules/typescript-native/bin/tsc --noEmit && vite build",
     "build:solution": "npm run build -- --mode solution",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "vitest run",
+    "validate:metadata": "node scripts/validate-metadata.mjs"
   },
   "devDependencies": {
     "eslint": "10.12.0",

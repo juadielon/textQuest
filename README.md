@@ -345,6 +345,39 @@ The linter checks all TypeScript in `src/`, including tests. It uses
 TypeScript 6 because its rules do not yet support TypeScript 7; the build
 uses TypeScript 7.
 
+### Validate commit and pull request metadata
+
+Run the metadata validator with the base revision and the issue for the
+current change:
+
+```sh
+docker compose run --rm app npm run validate:metadata -- \
+  --base origin/main --issue 215
+```
+
+The command reads local Git data only. It checks every non-merge commit in
+`<base>..HEAD`. Each commit must have a Conventional Commit title, a readable
+explanatory body, a `Refs: #<issue>` or `Closes #<issue>` line for the supplied
+issue, valid UTF-8 text and no literal `\n` or `\r\n` line-separator markers.
+It fails without changing the repository when a commit cannot be read.
+
+Pull request validation is optional. Add `--pr-body <path>` and
+`--command-evidence <path>` together to check it. The body must reference the
+supplied issue with `Refs: #<issue>` or `Closes #<issue>`. Inside `## Checks`,
+every checked item must name an exact Docker `npm` command in backticks. The
+evidence file must contain an exact `PASS <command>` line for every checked
+claim. For example:
+
+```text
+PASS docker compose run --rm app npm run lint
+PASS docker compose run --rm app npm test
+PASS docker compose run --rm app npm run build
+```
+
+Unchecked items are not claims, and the validator never fetches a pull
+request or guesses which remote checks ran. `npm test` runs the public command
+against temporary local Git fixtures.
+
 For [issue #72](https://github.com/juadielon/textQuest/issues/72) and
 [issue #202](https://github.com/juadielon/textQuest/issues/202), minimatch
 11.0.25 is pinned through overrides scoped to the checked versions of ESLint,
