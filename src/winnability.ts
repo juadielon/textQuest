@@ -293,9 +293,9 @@ function automaticStepsByPlace(world: AdventureWorld): Map<string, PuzzleStep[]>
   return byPlace;
 }
 
-// Carryable useful items can be taken and inspected without harming any route,
-// so their order does not need a separate state. Fixed-source reading stays
-// explicit because it can settle one of several alternate evidence routes.
+// Carryable useful items can be taken without harming any route, so taking does
+// not need a separate state. Revealing their records stays explicit because it
+// can settle one of several alternate evidence routes.
 function settleHere(
   world: AdventureWorld,
   state: SearchState,
@@ -309,7 +309,6 @@ function settleHere(
   state.placesVisited.add(state.placeId);
   for (const item of usefulItems.get(state.placeId) ?? []) {
     state.itemsHeld.add(item.id);
-    for (const id of item.revealClueIds ?? []) state.cluesRevealed.add(id);
   }
   for (const id of arrivalClues.get(state.placeId) ?? []) {
     state.cluesRevealed.add(id);
@@ -714,8 +713,8 @@ export function checkWinnability(
     }
     const read = copyState(state, state.placeId);
     for (const item of readableItems) {
-      if (item.carryable !== false) continue;
-      if (item.placeId !== state.placeId) continue;
+      const fixedHere = item.carryable === false && item.placeId === state.placeId;
+      if (!fixedHere && !state.itemsHeld.has(item.id)) continue;
       const revealed = item.revealClueIds?.filter((id) =>
         relevantClueIds.has(id) && !read.cluesRevealed.has(id)) ?? [];
       for (const id of revealed) read.cluesRevealed.add(id);

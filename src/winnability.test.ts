@@ -141,6 +141,41 @@ describe('checkWinnability', () => {
     expect(checkWinnability(checked, [], 3)).toMatchObject({ winnable: true });
   });
 
+  it('examines a puzzle-awarded physical item without a place ID', () => {
+    const checked = world({
+      startPlaceId: 'gate',
+      places: [{ id: 'gate' }],
+      exits: [],
+      items: [{
+        id: 'awarded-watch',
+        revealClueIds: ['watch-record'],
+      }],
+      clues: [{ id: 'watch-record', requiresExamination: true }],
+      solution: {
+        steps: [{
+          id: 'receive-watch',
+          placeId: 'gate',
+          conditions: {},
+          effects: [{ kind: 'give-item', itemId: 'awarded-watch' }],
+        }, {
+          id: 'confirm-watch',
+          placeId: 'gate',
+          conditions: {
+            itemsHeld: ['awarded-watch'],
+            cluesRevealed: ['watch-record'],
+          },
+          effects: [],
+        }],
+        goal: { placeId: 'gate', conditions: { stepsDone: ['confirm-watch'] } },
+      },
+    });
+
+    expect(checkWinnability(checked)).toMatchObject({
+      winnable: true,
+      unreachableStepIds: [],
+    });
+  });
+
   it('does not treat an unavailable no-effect item preparation as reachable', () => {
     const checked = world({
       places: [{ id: 'gate' }, { id: 'goal' }, { id: 'sealed' }],
