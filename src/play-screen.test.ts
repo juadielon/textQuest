@@ -74,6 +74,10 @@ describe('the private story play screen', () => {
         `Hint stage ${stage}`).toBeUndefined();
     }
     expect(hintMessages[0]).toContain('Case progress: 0 of');
+    expect(hintMessages[0]).toContain('Was the final broadcast really live?');
+    expect(hintMessages[0]).not.toMatch(
+      /a useful item|more recorded evidence|a different Place/i,
+    );
     expect(hintMessages[1]).toContain('evidence notebook is nearby');
     expect(hintMessages[2]).toBe('Try taking the evidence notebook.');
     const hintTarget = /^Try taking the (.+)\.$/.exec(hintMessages[2])?.[1];
@@ -109,6 +113,13 @@ describe('the private story play screen', () => {
       expect(response, command).not.toMatch(
         /some evidence|Something changes|item \d+|the the /i,
       );
+      expect(response, command).not.toMatch(
+        /(?<![:\d])\b(?:1[3-9]|2[0-3]):[0-5]\d(?::[0-5]\d)?\b/,
+      );
+      if (command === 'take the recording' || command === 'listen to the voice note') {
+        expect(target.querySelector('.play-typed')?.textContent)
+          .toBe(`> ${command}`);
+      }
       if (command === 'take the broken watch') {
         expect(target.querySelector('.play-carried-drawer')?.textContent)
           .toContain('Broken watch');
