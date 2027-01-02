@@ -17,16 +17,18 @@ authored and deterministic.
    shows its title, spoiler-free description, genre and qualitative length.
 2. Type a command in **What do you do?** and press Enter. Try `look` for a
    concise recap of visible targets, Characters and exits, `go` followed by a
-   place's name to move, or `pick up` (or
-   `take`) followed by an item's name. Natural forms such as `look at`,
-   `ask Mabel about the teapot`, `compare X with Y`, `return X to a stand`,
-   `ring X`, `show or present X to a Character`, and `use X with Y` use the same
-   deterministic game rules. Use `return to X` or `go back to X` to revisit a
-   discovered Place. Carried equipment can be prepared by naming the two
-   discovered items in a natural command such as `load X into Y`. The prepared
-   item can then be used on its intended target. Discovered Characters accept
-   a unique first name, their full name or an authored alias. `check`, `grab`,
-   `speak` and `travel` are also accepted. A single-character
+   place's name to move, or `take the recording`. Curated forms such as
+   `read the Duty log`, `listen to the voice note`, `look at the locker photo`,
+   `compare the service key tag with the Duty log`,
+   `ask Nia about tonight's handover`, `return X to a stand`, `ring X`,
+   `show or present X to a Character`, and `use X with Y` use the same
+   deterministic game rules. These examples are authored grammar, not
+   open-ended language understanding. Use `return to X` or `go back to X` to
+   revisit a discovered Place. Carried equipment can be prepared by naming
+   the two discovered items in a natural command such as `load X into Y`. The
+   prepared item can then be used on its intended target. Discovered
+   Characters accept a unique first name, their full name or an authored
+   alias. `check`, `grab`, `speak` and `travel` are also accepted. A single-character
    typo in a name of at least four letters, digits or spaces can match one
    discovered target; if several match, the game asks which one you mean.
    Type `talk` to speak to the only Character present, or `talk to` followed by
@@ -81,7 +83,7 @@ Explore here for a frontier Place. Locked routes and hidden or unreachable
 Places stay off the map.
 Each Hint stage adds detail: first the next unanswered case question and the
 facts already confirmed, then a useful discovered Item, Clue, Character or
-Place, and finally one exact command that works in the current state. Hints
+Place, and finally one exact action that works in the current state. Hints
 never choose an Ending or a responsible Character for the player.
 Repeated Hints cycle through those stages without changing progress. Clues are
 recorded evidence, not takeable room objects.
@@ -170,7 +172,10 @@ Parser suggestions preserve the attempted action and target kind. Each one is a
 complete command built from discovered targets and verified against the current
 play state before it is shown. A suggestion never requires a missing
 prerequisite or an Item the player does not hold. Failed input stays editable
-and is not saved.
+and is not saved. For example, after `take Duty log` is refused, the fixed
+response can offer `Try: examine Duty log.` because that command works here at
+once. The suggestion repairs that refused command; type `hint` instead when you
+want optional help choosing the next case action.
 
 The play screen's heading is a readable story title, based on the selected
 plot's authored name ([issue #81](https://github.com/juadielon/textQuest/issues/81)).
