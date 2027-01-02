@@ -319,6 +319,26 @@ describe('the private crime mystery', () => {
     expect(turn.message).toContain(response);
   });
 
+  it('gives an authored reply when shown evidence has no puzzle effect', () => {
+    const world: PlayWorld = {
+      ...privateCrimeMystery.world,
+      names: worldNamesFrom(privateCrimeMystery.pack, privateCrimeMystery.world),
+    };
+    const state = replayCommands(world, [
+      'take Evidence notebook',
+      'go Control room',
+    ]);
+
+    const turn = playCommand(world, state, 'show Evidence notebook to Nia Bell');
+
+    expect(turn.state).toBe(state);
+    expect(turn.message).toContain(
+      '“Tell me where you found it,” Nia says. '
+      + '“I can speak to what I touched at the console, but I will not guess at the rest.”',
+    );
+    expect(turn.message).not.toMatch(/some evidence|item \d|Something changes here/i);
+  });
+
   it('gives the Service key tag a distinct physical source and concrete fields', () => {
     const world: PlayWorld = {
       ...privateCrimeMystery.world,
@@ -593,7 +613,7 @@ describe('the private crime mystery', () => {
     );
     expect(revealed.state.stepsDone).toContain('trace-playback-source');
     expect(revealed.state.cluesRevealed).toContain('maintenance-source-record');
-    expect(revealed.message).toContain('Maintenance source tag');
+    expect(revealed.message).toContain('the maintenance source tag as evidence');
 
     const replayed = replayCommands(world, [
       ...commands,
@@ -830,7 +850,7 @@ describe('the private crime mystery', () => {
     );
     expect(wrongItemComparison.state).toBe(state);
     expect(wrongItemComparison.message).toBe(
-      'These records do not offer a clear comparison. '
+      'This physical evidence does not offer a clear comparison. '
       + 'Try: compare Maintenance source tag with Console clock record.',
     );
     const unsupported = playCommand(
@@ -1348,6 +1368,20 @@ describe('the private crime mystery', () => {
       .toThrow(/needs known evidence and player-facing text/);
   }, 30_000);
 
+  it('requires an authored fallback for evidence shown to a Character', () => {
+    const [character, ...rest] = privateCrimeMystery.pack.characters;
+    const invalid = {
+      ...privateCrimeMystery,
+      pack: {
+        ...privateCrimeMystery.pack,
+        characters: [{ ...character, evidenceFallback: '' }, ...rest],
+      },
+    };
+
+    expect(() => validateAuthoredAdventure(invalid))
+      .toThrow(/needs an authored reply for other evidence/);
+  }, 30_000);
+
   it('has a complete, reachable and causally proved Adventure', () => {
     expect(() => validateAuthoredAdventure(privateCrimeMystery)).not.toThrow();
     const result = checkWinnability(privateCrimeMystery.world);
@@ -1447,7 +1481,7 @@ describe('the private crime mystery', () => {
     const indexed = playCommand(
       world, beforeIndex, 'compare Service key tag with Duty log',
     );
-    expect(indexed.message).toContain('Indexed service key');
+    expect(indexed.message).toContain('the indexed service key as evidence');
     const beforeOverlay = replayCommands(world, [
       ...beforeIndexCommands,
       'compare Service key tag with Duty log',
@@ -1458,7 +1492,7 @@ describe('the private crime mystery', () => {
     const overlaid = playCommand(
       world, beforeOverlay, 'compare Royalty sheet with Original approval copy',
     );
-    expect(overlaid.message).toContain('Approval overlay');
+    expect(overlaid.message).toContain('the approval overlay as evidence');
     const state = overlaid.state;
 
     expect(state.stepsDone).toEqual(expect.arrayContaining([
@@ -1627,8 +1661,8 @@ describe('the private crime mystery', () => {
     ]).toEqual([
       expect.stringContaining('I queued the final reel from the console'),
       expect.stringContaining('I kept the only warning copy'),
-      expect.stringContaining('I knew how the rail bolts could be weakened'),
-      expect.stringContaining('I controlled both the key register and the laundry labels'),
+      expect.stringContaining('I knew the bolts were loose because I reported them'),
+      expect.stringContaining('I countersigned key 3 for Nia'),
       expect.stringContaining('I changed the payment destination'),
     ]);
 
@@ -1814,7 +1848,7 @@ describe('the private crime mystery', () => {
       'keep-nia-records-first',
       'nia-heard-first',
       '“Then start with the handover log,” Nia says. “I do not want my version standing where the station’s records should be.”',
-      'The station records have been placed beside the Character accounts so every account can be tested.',
+      'The station records lie beside the five written statements, ready to check each account against the paper trail.',
       '“Keep the order intact,” Mara says. “Elias’s recording and the station records should be tested together before anyone’s account sets the conclusion.”',
     ],
   ])('keeps the %s choice deterministic and changes later story prose', (

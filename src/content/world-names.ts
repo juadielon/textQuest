@@ -87,18 +87,29 @@ export function worldNamesFrom(
     clues: named('clue', pack.clues),
     people: pack.characters.filter(({ placeId, additionalPlaceIds = [] }) =>
       placeIds.has(placeId) || additionalPlaceIds.some((id) => placeIds.has(id)))
-      .map(({ id, name, aliases = [], placeId, additionalPlaceIds, conversations, evidenceResponses }) => ({
+      .map(({ id, name, aliases = [], placeId, additionalPlaceIds, motive,
+        evidenceFallback, conversations, evidenceResponses }) => ({
         id,
         name,
         placeId,
+        opening: motive,
+        evidenceFallback,
         ...(additionalPlaceIds?.length ? { additionalPlaceIds } : {}),
         aliases: [...aliases],
         ...evidenceResponses?.length ? {
           evidenceResponses,
         } : {},
         ...conversations?.length ? {
-          conversations: conversations.map(({ id: topicId, label, aliases, choiceStepId }) =>
-            ({ id: topicId, label, aliases, ...(choiceStepId ? { choiceStepId } : {}) })),
+          conversations: conversations.map(({
+            id: topicId, label, aliases, response, responseVariants, choiceStepId,
+          }) => ({
+            id: topicId,
+            label,
+            aliases,
+            response,
+            ...(responseVariants?.length ? { responseVariants } : {}),
+            ...(choiceStepId ? { choiceStepId } : {}),
+          })),
         } : {},
       })),
     ...(details.length ? { details } : {}),

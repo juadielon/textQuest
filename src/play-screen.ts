@@ -254,18 +254,17 @@ export function renderPlayScreen(
         authoredPlace.description, authoredPlace.descriptionVariants, pack, state,
       ), pack, state), pack, world, state, targets, knownPlaces) : '';
     const sceneText = [opening, placeNarration].filter(Boolean).join(' ');
-    if (!openingEntry.querySelector('.play-description')) {
-      const description = element('div', 'play-description');
-      const paragraphs = sceneParagraphs(sceneText).map((text, index, all) => {
-        const paragraph = element('p', [
-          'play-narration',
-          index === all.length - 1 && all.length > 1 ? 'play-exit-summary' : '',
-        ].filter(Boolean).join(' '), text);
-        return paragraph;
-      });
-      description.replaceChildren(...paragraphs);
-      openingEntry.append(description);
-    }
+    openingEntry.querySelector('.play-turn-marker')!.textContent =
+      authoredPlace?.name ?? view.placeName;
+    openingEntry.querySelector('.play-description')?.remove();
+    const description = element('div', 'play-description');
+    const paragraphs = sceneParagraphs(sceneText).map((text, index, all) =>
+      element('p', [
+        'play-narration',
+        index === all.length - 1 && all.length > 1 ? 'play-exit-summary' : '',
+      ].filter(Boolean).join(' '), text));
+    description.replaceChildren(...paragraphs);
+    openingEntry.append(description);
     const presentPersonIds = new Set(
       targets.filter(({ kind }) => kind === 'person').map(({ id }) => id),
     );
@@ -484,24 +483,7 @@ export function renderPlayScreen(
       ), pack, state), pack, world, state, discoveredTargets(world, state), knownPlaces)
       : '';
     let response = moved
-      ? `You arrive at the ${arrivalLabel}.${newClues.length
-        ? ' New evidence was recorded.' : ''} ${arrivalNarration}`
-      : person
-      ? conversation
-        ? `${turn.conversationOpening
-          ? `${turn.conversationOpening} ${renderProse(
-            person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
-          )} `
-          : ''}${turn.message} ${renderProse(
-            proseForState(
-              conversation.response, conversation.responseVariants, pack, state,
-            ), pack, world, state, discoveredTargets(world, state), knownPlaces,
-          )}`
-        : topic
-          ? turn.message
-          : `${turn.message} ${renderProse(
-            person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
-          )}`
+      ? `You arrive at the ${arrivalLabel}. ${arrivalNarration}`
       : turn.message;
     const examinedObjectId = parsed.ok && parsed.action.kind === 'examine'
       && parsed.action.targetKind === 'object' && 'targetId' in parsed.action
@@ -569,21 +551,7 @@ export function renderPlayScreen(
       playerLanguage(response),
       pack, world, state, discoveredTargets(world, state), knownPlaces, true,
     );
-    const responseParagraphs = person && !topic
-      ? [
-        hideUndiscoveredNames(
-          playerLanguage(turn.message),
-          pack, world, state, discoveredTargets(world, state), knownPlaces, true,
-        ),
-        hideUndiscoveredNames(
-          playerLanguage(renderProse(
-            person.motive, pack, world, state,
-            discoveredTargets(world, state), knownPlaces,
-          )),
-          pack, world, state, discoveredTargets(world, state), knownPlaces, true,
-        ),
-      ]
-      : sceneParagraphs(safeResponse);
+    const responseParagraphs = sceneParagraphs(safeResponse);
     const paragraphs = responseParagraphs.flatMap((text) =>
       text.split(/(?=You also find )/).filter(Boolean).map((part) => part.trim()));
     const responsePlace = pack.places.find(({ id }) => id === state.placeId)?.name
