@@ -119,6 +119,11 @@ changed part so you can judge whether the change actually works.
 - Autocomplete and hints must not reveal unseen places, items or puzzle
   answers.
 - Every fixed Adventure must stay winnable and prove its Story claims.
+- Trace every displayed Ending claim, including every failure article, to an
+  exact Story fact and the authored evidence or completed step that proves it.
+  Treat unsupported sentences as a blocking content defect even when the
+  route is winnable and the proof IDs are present. Check the linked prose
+  itself, not just the fact list or Entity references.
 
 **Interface and accessibility**
 

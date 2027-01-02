@@ -135,6 +135,73 @@ describe('the final Accusation gathering', () => {
     expect(article).not.toContain('The station payment trail had been altered');
   });
 
+  it('covers every claim-bearing line in each failure article', () => {
+    const endings = privateCrimeMystery.world.solution.endings ?? [];
+    const failureIds = endings
+      .filter(({ outcome }) => outcome === 'failure')
+      .map(({ id }) => id);
+    const endingProofs = [
+      privateCrimeMystery.proof.ending,
+      ...(privateCrimeMystery.proof.endingVariants ?? []),
+    ];
+    const facts = new Map([
+      ...privateCrimeMystery.proof.facts,
+      ...(privateCrimeMystery.proof.consequenceFacts ?? []),
+    ].map((fact) => [fact.id, fact]));
+    const metadataLines = new Set([
+      'THE NORTH COAST CHRONICLE',
+      'By its court stenographer',
+      'By its maintenance correspondent',
+      'By its finance correspondent',
+      'By its domestic-affairs correspondent',
+      'The missing pages',
+      'The station’s position',
+      'What was missing',
+      'Reconsidered claims',
+      'Professional consequences',
+      'The alibi',
+      'The review',
+      'The correction',
+    ]);
+
+    expect(failureIds).toEqual([
+      'nia-accusation-unsupported',
+      'wrong-accusation-ivo',
+      'wrong-accusation',
+      'wrong-accusation-owen',
+      'wrong-accusation-edie',
+    ]);
+    for (const endingId of failureIds) {
+      const ending = privateCrimeMystery.pack.endings.find(({ id }) => id === endingId)!;
+      const proof = endingProofs.find((candidate) => candidate.endingId === endingId)!;
+      const article = ending.text.join('');
+
+      expect(proof.parts).toHaveLength(ending.text.length);
+      for (const [index, part] of proof.parts.entries()) {
+        expect(part.prose).toEqual(ending.text[index]);
+        expect(part.factIds.length).toBeGreaterThan(0);
+        expect(typeof part.prose).toBe('string');
+        let uncoveredProse = part.prose as string;
+        const linkedClaims = part.factIds.map((factId) => {
+          const fact = facts.get(factId);
+          expect(fact).toBeDefined();
+          expect(uncoveredProse).toContain(fact!.claim);
+          uncoveredProse = uncoveredProse.replace(fact!.claim, '');
+          return fact!.claim;
+        });
+        expect(new Set(linkedClaims).size).toBe(linkedClaims.length);
+        const uncoveredLines = uncoveredProse.split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0 && !metadataLines.has(line));
+        expect(uncoveredLines).toEqual([]);
+      }
+      expect(article).not.toContain('A frozen archive reel');
+      expect(article).not.toContain('The final speech was prerecorded');
+      expect(article).not.toContain('The victim died before it went to air');
+      expect(article).not.toContain('The station payment trail had been altered');
+    }
+  });
+
   it.each([
     [
       'Nia Bell, the producer',
