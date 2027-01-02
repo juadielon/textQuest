@@ -42,6 +42,91 @@ afterEach(() => {
 });
 
 describe('the private story play screen', () => {
+  it('plays one fair route through recovery, all Hints, proof and the Ending', () => {
+    const target = render();
+    const openingNames = new Set([
+      'receiving room',
+      'control room',
+      'tape archive',
+      'station office',
+      'duty log',
+      'evidence notebook',
+    ]);
+    const hiddenNames = [
+      ...privateCrimeMystery.pack.items,
+      ...privateCrimeMystery.pack.places,
+      ...privateCrimeMystery.pack.characters,
+      ...privateCrimeMystery.pack.clues,
+    ].map(({ name }) => name.toLowerCase())
+      .filter((name) => !openingNames.has(name));
+    const endingNames = new RegExp(
+      'THE NORTH COAST CHRONICLE|DETECTIVE BREAKS',
+      'i',
+    );
+    const hintMessages: string[] = [];
+
+    for (let stage = 1; stage <= 3; stage += 1) {
+      type(target, 'hint');
+      const message = target.querySelector('#play-response')?.textContent ?? '';
+      hintMessages.push(message);
+      expect(message, `Hint stage ${stage}`).not.toMatch(endingNames);
+      expect(hiddenNames.find((name) => message.toLowerCase().includes(name)),
+        `Hint stage ${stage}`).toBeUndefined();
+    }
+    expect(hintMessages[0]).toContain('Case progress: 0 of');
+    expect(hintMessages[1]).toContain('evidence notebook is nearby');
+    expect(hintMessages[2]).toBe('Try taking the evidence notebook.');
+    const hintTarget = /^Try taking the (.+)\.$/.exec(hintMessages[2])?.[1];
+    expect(hintTarget).toBeDefined();
+
+    type(target, `take ${hintTarget}`);
+    expect(target.querySelector('.play-carried-drawer')?.textContent)
+      .toContain('Evidence notebook');
+
+    type(target, 'take Duty log');
+    const recovery = target.querySelector('#play-response')?.textContent ?? '';
+    const suggestion = /Try: ([^.]+)\./.exec(recovery)?.[1];
+    expect(recovery).toContain('The Duty log stays at the night desk');
+    expect(suggestion).toBe('examine Duty log');
+    expect(suggestion).not.toMatch(endingNames);
+    expect(hiddenNames.find((name) => recovery.toLowerCase().includes(name)))
+      .toBeUndefined();
+
+    type(target, suggestion!);
+    expect(target.querySelector('#play-response')?.textContent)
+      .toContain('8:17 pm');
+
+    const route = privateStoryWinningCommands.slice(2, -1).map((command) => {
+      if (command === 'use Recorded voice note') return 'listen to the voice note';
+      if (command === 'take Recorded voice note') return 'take the recording';
+      if (command === 'take Broken watch') return 'take the broken watch';
+      if (command === 'examine Broken watch') return 'examine the broken watch';
+      return command;
+    });
+    for (const command of route) {
+      type(target, command);
+      const response = target.querySelector('#play-response')?.textContent ?? '';
+      expect(response, command).not.toMatch(
+        /some evidence|Something changes|item \d+|the the /i,
+      );
+      if (command === 'take the broken watch') {
+        expect(target.querySelector('.play-carried-drawer')?.textContent)
+          .toContain('Broken watch');
+      }
+      if (command === 'examine the broken watch') {
+        expect(response).toContain('Elias Rook’s watch: stopped 9:11:36 pm.');
+      }
+    }
+
+    expect(target.querySelectorAll('.play-confirmed-facts li'))
+      .toHaveLength(privateCrimeMystery.proof.facts.length);
+
+    type(target, privateStoryWinningCommands.at(-1)!);
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+    expect(target.querySelector('.play-authored-ending')?.textContent)
+      .toContain('Nia Bell killed Elias');
+  }, 60_000);
+
   it('keeps the final Hint concrete without naming the accusation answer', () => {
     const target = render({
       commands: privateStoryWinningCommands.slice(0, -1),
