@@ -242,7 +242,9 @@ describe('the private crime mystery', () => {
     expect(state.itemsHeld).toContain('broken-watch');
     expect(state.cluesRevealed).toContain('broken-watch-record');
     expect(inventory.message).toContain('the broken watch');
-    expect(read.message).toBe('Examine the broken watch instead of reading it.');
+    expect(read.message).toBe(
+      'Examine the broken watch instead of reading it. Try: examine Broken watch.',
+    );
     expect(compared.message).toContain('Elias Rook’s watch: stopped 21:11:36.');
     expect(compared.message).toContain('Machine row 44 / 21:20:00 / reel 7 / PLAYBACK');
   });
@@ -400,7 +402,7 @@ describe('the private crime mystery', () => {
     expect(arrival).toContain('Service key tag remains clipped near an empty hook');
     expect(presentRead.state).toBe(state);
     expect(presentRead.message).toBe(
-      'Examine the service key tag instead of reading it.',
+      'Examine the service key tag instead of reading it. Try: take Service key tag.',
     );
     expect(examined.message).toMatch(/Service key/i);
     expect(examined.message).toContain(
@@ -782,7 +784,7 @@ describe('the private crime mystery', () => {
     expect(repeated.state).toBe(state);
     expect(repeated.state.stepsDone).not.toContain('match-fabric');
     expect(repeated.message).toBe(
-      'Use the green thread on the green work coat.',
+      'Use the green thread on the green work coat. Try: examine Laundry fibre envelope.',
     );
   });
 

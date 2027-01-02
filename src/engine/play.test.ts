@@ -116,7 +116,9 @@ it('examines and compares a carried physical evidence source', () => {
   expect(examined.state.cluesRevealed).toContain('watch-record');
   expect(examined.message).toContain('Stopped at 21:11:36.');
   expect(read.state).toBe(examined.state);
-  expect(read.message).toBe('Examine the broken watch instead of reading it.');
+  expect(read.message).toBe(
+    'Examine the broken watch instead of reading it. Try: examine Broken watch.',
+  );
   expect(compared.state.stepsDone).toContain('compare-clocks');
   expect(compared.state.goalReached).toBe(true);
 });
