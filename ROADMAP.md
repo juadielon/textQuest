@@ -151,6 +151,9 @@ choose. Failed input stays in the command field and out of new saved histories.
 Successful commands retain the player's exact typed wording in rendered and
 accepted save history, subject to spoiler-safe rendering. Current-schema saves
 replay their accepted commands through the current private-story parser.
+Parser suggestions keep the attempted action and target kind, use only
+discovered targets, and are verified as executable from the unchanged
+PlayState before display.
 Retired save schemas and old catalogue saves are
 rejected rather than supported through a compatibility mode. A pure play
 module runs those actions against a world with turn counting, hints and undo,

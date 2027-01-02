@@ -467,7 +467,7 @@ export function renderPlayScreen(
     const unknownTopic = parsed.ok && parsed.action.kind === 'talk'
       && 'topic' in parsed.action && !conversation;
     const accepted = turn.accepted !== false && parsed.ok && !unknownTopic
-      && (!['move', 'take', 'use', 'choose', 'undo', 'restore', 'hint']
+      && (!['move', 'take', 'use', 'compare', 'choose', 'undo', 'restore', 'hint']
         .includes(parsed.action.kind) || state !== previousState);
     const moved = parsed.ok && parsed.action.kind === 'move'
       && state.placeId !== previousState.placeId;
@@ -531,14 +531,6 @@ export function renderPlayScreen(
           ? ` You also find ${clue.name} with the ${clue.sourceName.toLowerCase()}. ${clueText}`
           : ` ${clueText}`;
       }
-    }
-    if (!parsed.ok && ['unknown-command', 'unknown-target'].includes(parsed.problem)
-      && !/^Nothing unusual catches your eye\.|^There is nothing unusual about /.test(
-        response,
-      )) {
-      response += ` ${actionRecovery(
-        pack, world, state, knownPlaces,
-      )}`;
     }
     const completedSteps = [...pack.puzzles, ...pack.optionalDiscoveries]
       .filter(({ id }) => state.stepsDone.includes(id) && !previousState.stepsDone.includes(id));
@@ -1053,63 +1045,6 @@ function publicEntityIds(pack: ContentPack, text: string): string[] {
       'iu',
     ).test(normalised),
   )).map(({ id }) => id);
-}
-
-function actionRecovery(
-  pack: ContentPack, world: PlayWorld, state: PlayState, knownPlaces: ReadonlySet<string>,
-): string {
-  const current = [...pack.puzzles, ...pack.optionalDiscoveries].find(({ id }) => {
-    const step = world.solution.steps.find((candidate) => candidate.id === id);
-    return step && step.placeId === state.placeId && !state.stepsDone.includes(id)
-      && matchesStoryConditions(pack, step.conditions, state);
-  });
-  const targets = discoveredTargets(world, state);
-  if (current) {
-    const prompt = renderProse(current.prompt, pack, world, state, targets, knownPlaces);
-    const explicit = /To do that,\s*type:\s*([^.!?]+)/i.exec(prompt)?.[1]?.trim();
-    if (explicit) {
-      const goal = prompt.replace(/\s+To do that,\s*type:\s*[^.!?]+[.!?]?$/i, '');
-      return naturalRecovery(goal, explicit, targets);
-    }
-    const actionNames = targets.flatMap((target) => {
-      if (target.kind === 'item' && state.itemsHeld.includes(target.id)) {
-        return [`use ${target.name}`];
-      }
-      if (target.kind === 'item') return [`take ${target.name}`];
-      if (target.kind === 'object') return [`examine ${target.name}`];
-      if (target.kind === 'choice') return [`choose ${target.name}`];
-      return [];
-    });
-    const evidence = targets.filter(({ kind }) => kind === 'item' || kind === 'clue');
-    const comparisons = evidence.flatMap((first, index) =>
-      evidence.slice(index + 1).flatMap((second) =>
-        state.itemsHeld.includes(first.id) || state.cluesRevealed.includes(first.id)
-          ? [`compare ${first.name} with ${second.name}`]
-          : []));
-    const suggestion = [prompt, ...actionNames, ...comparisons].find((candidate) =>
-      playCommand(world, state, candidate).state !== state);
-    if (suggestion) return `Try now: ${suggestion}`;
-  }
-  const person = targets.find(({ kind }) => kind === 'person');
-  if (person) return `Try: talk to ${person.name}.`;
-  const item = targets.find(({ kind, id }) => kind === 'item' && !state.itemsHeld.includes(id));
-  if (item) return `Try: take ${item.name}.`;
-  const place = discoveredTargets(world, state)
-    .find(({ kind, id }) => kind === 'place' && id !== state.placeId);
-  return place ? `Try: go ${place.name}.` : 'Try: look around or type help.';
-}
-
-function naturalRecovery(goal: string, explicit: string, targets: readonly CommandTarget[]): string {
-  const returned = /^Return (.+?) to (its|the) (.+)[.!?]?$/i.exec(goal);
-  if (returned) {
-    const itemName = returned[1].replace(/^the\s+/i, '').toLowerCase();
-    const heldItem = targets.find(({ kind, name }) =>
-      kind === 'item' && name.toLowerCase().replace(/^the\s+/i, '') === itemName);
-    if (heldItem) {
-      return `Try: use ${heldItem.name} to return it to ${returned[2].toLowerCase()} ${returned[3]}.`;
-    }
-  }
-  return `Try: ${explicit}.`;
 }
 
 // One place to build elements, so text always goes in through textContent.

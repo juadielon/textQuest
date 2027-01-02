@@ -377,7 +377,8 @@ describe('the private crime mystery', () => {
     const read = playCommand(world, control, 'read Transmission log');
 
     expect(refused.message)
-      .toBe('The Transmission log is fixed to the console, so you read and inspect it here.');
+      .toBe('The Transmission log is fixed to the console, so you read and inspect it here. '
+        + 'Try: examine Transmission log.');
     expect(read.message).toBe([
       'Transmission log',
       '21:20:00 — Final bulletin. Source: reel 7. Mode: playback. Operator: Nia Bell.',
@@ -418,7 +419,9 @@ describe('the private crime mystery', () => {
       'Use the carried Recorded voice note on the Listening machine',
     );
     expect(takeAgain.state).toBe(taken);
-    expect(takeAgain.message).toBe('You already have the recorded voice note.');
+    expect(takeAgain.message).toBe(
+      'You already have the recorded voice note. Try: examine Recorded voice note.',
+    );
     expect(read.state.cluesRevealed).not.toContain('voice-print');
     expect(read.message).toContain(
       'Use the Recorded voice note on the Listening machine',
@@ -554,7 +557,8 @@ describe('the private crime mystery', () => {
     expect(missingPreparationItem.state).toBe(onlyNotebook);
     expect(missingPreparationItem.message).not.toContain('Carbon paper');
     expect(missingPreparationItem.message).toBe(
-      'That is not ready to use yet. Look for what it needs first.',
+      'That is not ready to use yet. Look for what it needs first. '
+      + 'Try: examine Evidence notebook.',
     );
 
     const unprepared = playCommand(
@@ -826,7 +830,8 @@ describe('the private crime mystery', () => {
     );
     expect(wrongItemComparison.state).toBe(state);
     expect(wrongItemComparison.message).toBe(
-      'These records do not offer a clear comparison.',
+      'These records do not offer a clear comparison. '
+      + 'Try: compare Maintenance source tag with Console clock record.',
     );
     const unsupported = playCommand(
       world, compared.state, 'compare Duty log with Console clock record',
@@ -1175,12 +1180,14 @@ describe('the private crime mystery', () => {
 
     expect(refused).toEqual({
       state: start,
-      message: 'The Duty log stays at the night desk, so you read it here instead of carrying it away.',
+      message: 'The Duty log stays at the night desk, so you read it here instead of carrying it away. '
+        + 'Try: examine Duty log.',
     });
     const discovered = playCommand(world, start, 'read Duty log').state;
     expect(playCommand(world, discovered, 'take Duty log')).toEqual({
       state: discovered,
-      message: 'The Duty log stays at the night desk, so you read it here instead of carrying it away.',
+      message: 'The Duty log stays at the night desk, so you read it here instead of carrying it away. '
+        + 'Try: examine Duty log.',
     });
     expect(taken.state.itemsHeld).toEqual(['evidence-notebook']);
     expect(taken.message).toBe('You take the evidence notebook.');

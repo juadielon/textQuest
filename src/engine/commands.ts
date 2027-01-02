@@ -217,6 +217,102 @@ function unknownTargetMessage(input: string, targets: readonly CommandTarget[]):
   return `That name is not one you have discovered. Try: ${command}.`;
 }
 
+/** Gives complete deterministic recovery commands for the attempted verb and targets. */
+export function commandSuggestions(
+  input: string,
+  targets: readonly CommandTarget[],
+): readonly string[] {
+  const text = normalise(input).replace(/[.!?,;:]+$/, '');
+  const [verb = ''] = text.split(' ');
+  const ofKind = (...kinds: readonly CommandTarget['kind'][]) =>
+    targets.filter(({ kind }) => kinds.includes(kind));
+  const evidence = ofKind('item', 'clue');
+  const items = ofKind('item');
+  const people = ofKind('person');
+  const places = ofKind('place');
+  const exits = ofKind('exit');
+  const choices = ofKind('choice');
+  const allTargets = ofKind(
+    'place', 'exit', 'item', 'person', 'clue', 'object', 'choice',
+  );
+  const matchedTarget = (command: string) => targets.some((target) =>
+    normaliseName(command).includes(normaliseName(target.name))
+    && [target.name, ...target.aliases ?? []].some((label) =>
+      normaliseName(text).includes(normaliseName(label))));
+  const unique = (commands: readonly string[]) =>
+    [...new Set(commands)].sort((left, right) =>
+      Number(matchedTarget(right)) - Number(matchedTarget(left))
+      || editDistance(normaliseName(text), normaliseName(left))
+        - editDistance(normaliseName(text), normaliseName(right))).slice(0, 32);
+
+  if (directions.has(normaliseName(verb))) return unique([verb]);
+  if (simpleCommands.has(verb)) return unique([simpleCommands.get(verb)!]);
+  switch (verb) {
+    case 'go': case 'move': case 'walk': case 'travel':
+      return unique((places.length ? places : exits).map(({ name }) => `go ${name}`));
+    case 'return':
+      return unique(/^return\s+to\b/i.test(text)
+        ? (places.length ? places : exits).map(({ name }) => `go ${name}`)
+        : [
+          ...items.flatMap((item) => allTargets
+            .filter((target) => target.kind !== 'item' || target.id !== item.id)
+            .map((target) => `use ${item.name} on ${target.name}`)),
+          ...items.map(({ name }) => `take ${name}`),
+        ]);
+    case 'look': case 'l': case 'examine': case 'inspect': case 'check': case 'read': case 'x':
+      return unique([
+        ...allTargets.map(({ name }) =>
+          `${verb === 'look' ? 'look at'
+            : verb === 'l' || verb === 'x' || verb === 'read' ? 'examine' : verb} ${name}`),
+        ...(verb === 'read'
+          ? items.filter(({ local }) => local).map(({ name }) => `take ${name}`)
+          : []),
+      ]);
+    case 'take': case 'get': case 'grab': case 'pick':
+      return unique([
+        ...items.filter(({ local }) => local).map(({ name }) => `take ${name}`),
+        ...items.map(({ name }) => `take ${name}`),
+        ...allTargets.map(({ name }) => `examine ${name}`),
+      ]);
+    case 'talk': case 'speak': case 't': case 'ask':
+      return unique(people.map(({ name }) => `talk to ${name}`));
+    case 'choose': case 'c':
+      return unique(choices.map(({ name }) => `choose ${name}`));
+    case 'show': case 'present':
+      return unique(evidence.flatMap((entry) =>
+        people.map((person) => `show ${entry.name} to ${person.name}`)));
+    case 'compare':
+      return unique(evidence.flatMap((first, firstIndex) =>
+        evidence.slice(firstIndex + 1).flatMap((second) => [
+          `compare ${first.name} with ${second.name}`,
+          `compare ${second.name} with ${first.name}`,
+        ]))
+        .concat(items.flatMap((item) =>
+          allTargets
+            .filter((target) =>
+              evidence.includes(target)
+              && (target.kind !== 'item' || target.id !== item.id)
+              || (target.kind !== 'item' && target.kind !== 'clue'
+                && [target.name, ...target.aliases ?? []]
+                  .some((label) => normaliseName(text).includes(normaliseName(label)))))
+            .map((target) => `compare ${item.name} with ${target.name}`))));
+    case 'use': case 'ring': case 'place': case 'put': case 'insert': case 'play':
+    case 'load': case 'listen':
+      return unique([
+        ...items.flatMap((item) => [
+          `use ${item.name}`,
+          ...allTargets
+            .filter((target) => target.kind !== 'item' || target.id !== item.id)
+            .map((target) => `use ${item.name} on ${target.name}`),
+        ]),
+        ...items.map(({ name }) => `take ${name}`),
+        ...items.map(({ name }) => `examine ${name}`),
+      ]);
+    default:
+      return ['look'];
+  }
+}
+
 function targetLabels(targets: readonly CommandTarget[]): string[] {
   const uniqueTargets = [...new Map(targets.map((target) => [
     JSON.stringify([target.kind, target.id]),
@@ -324,7 +420,7 @@ function findTarget(
  * Distinct complete use actions are ambiguous; repeated aliases for one action are not.
  * The caller must exclude hidden names, hidden aliases and unavailable story options.
  */
-export function parseCommand(
+function parseCommandWithoutSuggestion(
   input: string, targets: readonly CommandTarget[], forgiving = true,
 ): CommandResult {
   const text = normalise(input).replace(
@@ -662,4 +758,27 @@ export function parseCommand(
   return !target.found ? target.error : action({
     kind, targetId: target.target.id, targetKind: target.target.kind,
   });
+}
+
+/**
+ * Parse typed input and add one complete deterministic recovery command to failures.
+ *
+ * @param suggestRecovery - False for internal state simulation that does not render a reply.
+ */
+export function parseCommand(
+  input: string,
+  targets: readonly CommandTarget[],
+  forgiving = true,
+  suggestRecovery = true,
+): CommandResult {
+  const result = parseCommandWithoutSuggestion(input, targets, forgiving);
+  if (!suggestRecovery) return result;
+  if (result.ok || result.problem === 'ambiguous') return result;
+  if (result.problem === 'unknown-target' && !result.message.includes('Try:')) return result;
+  const suggestion = commandSuggestions(input, targets)[0];
+  const message = result.message.replace(/\s+Try:[\s\S]*$/, '');
+  return {
+    ...result,
+    message: suggestion ? `${message} Try: ${suggestion}.` : message,
+  };
 }
