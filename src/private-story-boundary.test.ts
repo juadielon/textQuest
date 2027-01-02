@@ -85,7 +85,7 @@ describe('the private story boundary', () => {
       'go Receiving room',
       'go Tape archive',
       'take Recorded voice note',
-      'use Recorded voice note on Listening machine',
+      'use Recorded voice note on Tape recorder',
       'go Receiving room',
       'go Control room',
       'go Staff room',
