@@ -228,6 +228,15 @@ function itemRecordIds(world: PlayWorld, itemId: string): readonly string[] {
   ].filter((id, index, ids) => ids.indexOf(id) === index);
 }
 
+// Chooses the command already supported by this Item's authored interaction.
+function itemEvidenceVerb(world: PlayWorld, itemId: string): 'read' | 'examine' {
+  const item = world.items.find(({ id }) => id === itemId);
+  const namedItem = world.names?.items.find(({ id }) => id === itemId);
+  return namedItem?.reading || namedItem?.recordsClues || item?.recordsClues
+    ? 'read'
+    : 'examine';
+}
+
 function conversationChoiceStepIds(world: PlayWorld): ReadonlySet<string> {
   return new Set(world.names?.people.flatMap(({ conversations = [] }) =>
     conversations.flatMap(({ choiceStepId }) => choiceStepId ? [choiceStepId] : [])) ?? []);
@@ -1755,15 +1764,18 @@ function hintFinal(world: PlayWorld, progress: Progress): string {
     ...progress.itemsHeld,
     ...itemsHere(world, progress),
   ])).find((id) => {
-    const item = world.items.find((entry) => entry.id === id);
-    return item?.revealClueIds?.some((clueId) => neededClues.has(clueId));
+    return itemRecordIds(world, id).some((clueId) => neededClues.has(clueId));
   });
   if (readableItem) {
     const canRead = progress.itemsHeld.has(readableItem)
       || world.items.find(({ id }) => id === readableItem)?.carryable === false;
-    return canRead
-      ? `Try reading ${stateThe(world, progress, 'item', readableItem)}.`
-      : `Try taking ${stateThe(world, progress, 'item', readableItem)}.`;
+    if (!canRead) {
+      return `Try taking ${stateThe(world, progress, 'item', readableItem)}.`;
+    }
+    const verb = itemEvidenceVerb(world, readableItem);
+    return `Try ${verb === 'read' ? 'reading' : 'examining'} ${
+      stateThe(world, progress, 'item', readableItem)
+    }.`;
   }
   const roomRecord = world.clues.find(({ id, placeId, requiresExamination }) =>
     placeId === progress.placeId && requiresExamination
@@ -2036,15 +2048,15 @@ function hintEvidencePlace(
     .filter((id) => !progress.cluesRevealed.has(id)));
   const missingItems = new Set((step?.conditions.itemsHeld ?? [])
     .filter((id) => !progress.itemsHeld.has(id)));
+  const item = world.items.find(({ id, placeId }) =>
+    placeId !== undefined && progress.placesVisited.has(placeId)
+      && (missingItems.has(id)
+        || itemRecordIds(world, id).some((clueId) => missingClues.has(clueId))));
+  if (item?.placeId) return item.placeId;
   const clue = world.clues.find(({ id, placeId }) =>
     missingClues.has(id) && placeId !== undefined
       && progress.placesVisited.has(placeId));
-  if (clue?.placeId) return clue.placeId;
-  const item = world.items.find(({ id, placeId, revealClueIds }) =>
-    placeId !== undefined && progress.placesVisited.has(placeId)
-      && (missingItems.has(id)
-        || revealClueIds?.some((clueId) => missingClues.has(clueId))));
-  return item?.placeId;
+  return clue?.placeId;
 }
 
 // Stage 2 names only targets that the player's current state has already discovered.
@@ -2063,7 +2075,10 @@ function hintTarget(world: PlayWorld, progress: Progress): string {
       && itemRecordIds(world, id).some((clueId) => missingClues.has(clueId));
   });
   if (readableHere) {
-    return `${capitalise(stateThe(world, progress, 'item', readableHere))} can be read here; it may help establish ${subject}.`;
+    const verb = itemEvidenceVerb(world, readableHere);
+    return `${capitalise(stateThe(world, progress, 'item', readableHere))} can be ${
+      verb === 'read' ? 'read' : 'examined'
+    } here; it may help establish ${subject}.`;
   }
   const missingItems = new Set((step?.conditions.itemsHeld ?? [])
     .filter((id) => !progress.itemsHeld.has(id)));

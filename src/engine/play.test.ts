@@ -126,6 +126,49 @@ it('examines and compares a carried physical evidence source', () => {
   expect(compared.state.goalReached).toBe(true);
 });
 
+it('uses an inferred physical record for executable final hints', () => {
+  const world: PlayWorld = {
+    startPlaceId: 'room',
+    places: [{ id: 'room' }],
+    exits: [],
+    items: [{ id: 'broken-watch', placeId: 'room' }],
+    clues: [{ id: 'watch-record', requiresExamination: true }],
+    solution: {
+      steps: [{
+        id: 'read-watch',
+        placeId: 'room',
+        conditions: { cluesRevealed: ['watch-record'] },
+        effects: [],
+      }],
+      goal: { placeId: 'room', conditions: { stepsDone: ['read-watch'] } },
+    },
+    names: {
+      places: [{ id: 'room', name: 'Transmitter walk' }],
+      items: [{
+        id: 'broken-watch',
+        name: 'Broken watch',
+        description: ['A watch with a cracked crystal.'],
+      }],
+      clues: [{ id: 'watch-record', name: 'Broken watch' }],
+      people: [],
+    },
+  };
+  const hintThreeTimes = (state: ReturnType<typeof startPlay>) => {
+    const first = playCommand(world, state, 'hint').state;
+    const second = playCommand(world, first, 'hint').state;
+    return playCommand(world, second, 'hint');
+  };
+
+  const takeHint = hintThreeTimes(startPlay(world));
+  expect(takeHint.message).toBe('Try taking the broken watch.');
+  const carried = playCommand(world, takeHint.state, 'take Broken watch').state;
+  const examineHint = hintThreeTimes(carried);
+
+  expect(examineHint.message).toBe('Try examining the broken watch.');
+  expect(playCommand(world, examineHint.state, 'examine Broken watch').state.stepsDone)
+    .toContain('read-watch');
+});
+
 it('can reach a place when its grammar-safe fallback name is occupied', () => {
   const world: AdventureWorld = {
      startPlaceId: 'entry',

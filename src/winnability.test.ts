@@ -106,6 +106,41 @@ describe('checkWinnability', () => {
     expect(replayCommands(checked, route).goalReached).toBe(true);
   });
 
+  it('searches all available physical records as one monotonic action', () => {
+    const checked = world({
+      startPlaceId: 'gate',
+      places: [{ id: 'gate' }],
+      exits: [],
+      items: [
+        {
+          id: 'broken-watch',
+          placeId: 'gate',
+          revealClueIds: ['watch-record'],
+        },
+        {
+          id: 'clock-photo',
+          placeId: 'gate',
+          revealClueIds: ['clock-record'],
+        },
+      ],
+      clues: [
+        { id: 'watch-record', requiresExamination: true },
+        { id: 'clock-record', requiresExamination: true },
+      ],
+      solution: {
+        steps: [{
+          id: 'confirm-time',
+          placeId: 'gate',
+          conditions: { cluesRevealed: ['watch-record', 'clock-record'] },
+          effects: [],
+        }],
+        goal: { placeId: 'gate', conditions: { stepsDone: ['confirm-time'] } },
+      },
+    });
+
+    expect(checkWinnability(checked, [], 3)).toMatchObject({ winnable: true });
+  });
+
   it('does not treat an unavailable no-effect item preparation as reachable', () => {
     const checked = world({
       places: [{ id: 'gate' }, { id: 'goal' }, { id: 'sealed' }],

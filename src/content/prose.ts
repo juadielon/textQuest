@@ -62,20 +62,40 @@ export function hideUndiscoveredNames(
   }
   const entities = [
     ...pack.places.map(({ id, name }) =>
-      ({ id: `place:${id}`, name, aliases: [], replacement: 'place' })),
+      ({ id: `place:${id}`, name, aliases: [], replacement: 'place', hideAliases: 'none' as const })),
     ...pack.characters.map(({ id, name, aliases = [] }) =>
-      ({ id: `person:${id}`, name, aliases, replacement: 'person' })),
+      ({ id: `person:${id}`, name, aliases, replacement: 'person', hideAliases: 'specific' as const })),
     ...pack.items.map(({ id, name, aliases = [] }) =>
-      ({ id: `item:${id}`, name, aliases, replacement: 'item' })),
+      ({ id: `item:${id}`, name, aliases, replacement: 'item', hideAliases: 'all' as const })),
     ...pack.clues.map(({ id, name, aliases = [] }) =>
-      ({ id: `clue:${id}`, name, aliases, replacement: 'clue' })),
+      ({ id: `clue:${id}`, name, aliases, replacement: 'clue', hideAliases: 'all' as const })),
   ];
+  const entityNames = (entity: (typeof entities)[number]): readonly string[] => [
+    ...new Set([
+      entity.name,
+      ...entity.aliases.filter((alias) =>
+        entity.hideAliases === 'all'
+        || entity.hideAliases === 'specific'
+        && entity.name.toLowerCase().split(/\s+/).includes(alias.toLowerCase())),
+      ...aliasesFor(entity.name),
+    ]),
+  ];
+  const entityAliases = (entity: (typeof entities)[number]) => {
+    const candidates = [
+      ...entity.aliases.filter((alias) =>
+        entity.hideAliases === 'all'
+        || entity.hideAliases === 'specific'
+        && entity.name.toLowerCase().split(/\s+/).includes(alias.toLowerCase()))
+        .map((name) => ({ name, authored: true })),
+      ...aliasesFor(entity.name).map((name) => ({ name, authored: false })),
+    ];
+    return candidates.filter(({ name }, index) =>
+      name !== entity.name
+      && candidates.findIndex((candidate) => candidate.name === name) === index);
+  };
   const aliasOwners = new Map<string, Set<string>>();
   for (const entity of entities) {
-    for (const name of [
-      entity.name,
-      ...aliasesFor(entity.name),
-    ]) {
+    for (const name of entityNames(entity)) {
       const key = name.toLowerCase();
       const owners = aliasOwners.get(key) ?? new Set<string>();
       owners.add(entity.id);
@@ -92,14 +112,14 @@ export function hideUndiscoveredNames(
   const overlapsVisibleEntityName = (candidate: string): boolean =>
     visibleEntityNames.some((name) => name.includes(normaliseName(candidate)));
   const hidden = entities.filter((entity) => !isVisible(entity))
-    .flatMap(({ name, replacement }) => [
-      { name, replacement },
-      ...aliasesFor(name).filter((alias) =>
-        aliasOwners.get(alias.toLowerCase())?.size === 1
-        && (!authoredProse || /\s/.test(alias))
-        && !commandWords.has(alias.toLowerCase())
-        && !overlapsVisibleEntityName(alias))
-        .map((alias) => ({ name: alias, replacement })),
+    .flatMap((entity) => [
+      { name: entity.name, replacement: entity.replacement },
+      ...entityAliases(entity).filter(({ name, authored }) =>
+        aliasOwners.get(name.toLowerCase())?.size === 1
+        && (authored || !authoredProse || /\s/.test(name))
+        && !commandWords.has(name.toLowerCase())
+        && !overlapsVisibleEntityName(name))
+        .map(({ name }) => ({ name, replacement: entity.replacement })),
     ])
     .sort((left, right) => right.name.length - left.name.length);
   if (!hidden.length) return text;

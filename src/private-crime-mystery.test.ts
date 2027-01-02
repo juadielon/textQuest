@@ -122,6 +122,21 @@ const corroboratingRouteCommands = [
   'choose Accuse Nia Bell, the producer',
 ] as const;
 
+it('links every portable physical evidence source to its records', () => {
+  const recordsByItem = Object.fromEntries(privateCrimeMystery.world.items.map(
+    (item) => [item.id, item.revealClueIds],
+  ));
+
+  expect(recordsByItem).toMatchObject({
+    'broken-watch': ['broken-watch-record'],
+    'mast-clock-photograph': ['clock-photo-record'],
+    'door-sensor-card': ['door-sensor-record'],
+    'locker-photograph': ['locker-photo-record'],
+    'green-work-coat': ['issued-coat-record', 'coat-label-record'],
+    'original-approval-copy': ['original-approval-record'],
+  });
+});
+
 it('records every private Story route command as a state-changing action', () => {
   const world: PlayWorld = {
     ...privateCrimeMystery.world,

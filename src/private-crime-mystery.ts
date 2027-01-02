@@ -394,6 +394,7 @@ const pack = {
       name: 'Broken watch',
       aliases: ['watch'],
       description: ['A dry wristwatch with a cracked crystal and initials ER engraved on the case.'],
+      revealClueIds: ['broken-watch-record'],
     },
     {
       id: 'mast-clock-photograph',
@@ -401,6 +402,7 @@ const pack = {
       name: 'Mast clock photograph',
       aliases: ['clock photo', 'mast photo', 'photo', 'photograph'],
       description: ['A glossy station security print showing the mast clock and service gate.'],
+      revealClueIds: ['clock-photo-record'],
     },
     {
       id: 'door-sensor-card',
@@ -408,6 +410,7 @@ const pack = {
       name: 'Door sensor card',
       aliases: ['sensor card', 'card'],
       description: ['A stiff reader card showing the service gate’s electronic sensor log.'],
+      revealClueIds: ['door-sensor-record'],
     },
     {
       id: 'locker-photograph',
@@ -415,6 +418,7 @@ const pack = {
       name: 'Locker photograph',
       aliases: ['locker photo', 'photo', 'photograph'],
       description: ['A shift photograph with locker 7 and a green work coat in frame.'],
+      revealClueIds: ['locker-photo-record'],
     },
     {
       id: 'green-work-coat',
@@ -422,6 +426,7 @@ const pack = {
       name: 'Green work coat',
       aliases: ['coat', 'work coat', 'issued work coat'],
       description: ['Station issue B12: a green work coat with a 6 mm cut along the outer right cuff seam. Its issue label and wet stone dust remain inside the cuff.'],
+      revealClueIds: ['issued-coat-record', 'coat-label-record'],
     },
     {
       id: 'original-approval-copy',
@@ -430,6 +435,7 @@ const pack = {
       aliases: ['original approval', 'approval copy'],
       description: ['A clean carbon copy with an uncut approval line.'],
       reading: ['Form RP-18 / 14 November. Pay $4,200 to Station Broadcast Trust, account TBT-8841. Approved 2:06 pm by Owen Reed. Carbon copy; no pasted amendment.'],
+      revealClueIds: ['original-approval-record'],
     },
     { id: 'green-thread', placeId: 'transmitter-walk', name: 'Green thread', aliases: ['thread', 'fibre'], description: ['A short green fibre caught in the fresh tool mark.'] },
     {
