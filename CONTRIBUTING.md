@@ -16,9 +16,11 @@ facts. Ask for them when they affect the work.
 
 ## Keep changes focused
 
+- Follow the
+  [pull request policy](docs/agents/pull-request-policy.md) when choosing
+  focused dependent pull requests or an intentionally designed integration
+  pull request.
 - Make one clear change at a time. Include its related tests and documentation.
-- Use a separate pull request for each logical change. Do not put the whole
-  game into one pull request.
 - Around 200–400 changed lines of hand-written code is a prompt to consider
   splitting a pull request. It is guidance, not a hard limit. Do not remove
   needed tests or make a broken change just to stay under it.
@@ -192,9 +194,10 @@ or explain what it finds. It checks the change against these rules and reports
 problems without editing anything. Its report helps the reviewer but does not
 replace human approval.
 
-If a step depends on an unmerged pull request, base it on that branch and
-target that branch so reviewers see only the new step. State the dependency
-clearly. Do not merge pull requests automatically; leave them for approval.
+For dependency bases, links, retargeting and intentional integration pull
+requests, follow the
+[pull request policy](docs/agents/pull-request-policy.md). Do not merge pull
+requests automatically; leave them for approval.
 
 ## Writing
 
