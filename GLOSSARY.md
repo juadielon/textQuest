@@ -104,3 +104,12 @@ _Avoid_: Conclusion, blame
 **Hint**:
 Optional player-requested help based on the player's discovered state. It must
 not reveal hidden solutions.
+
+**Parser suggestion**:
+A complete deterministic command offered after a refused typed command. It
+uses discovered names, fits the attempted action and current state, and works
+when entered unchanged without adding a prerequisite, Button or new action.
+
+**Blocked state**:
+An accidental non-Ending state from which no valid command sequence can
+complete the **Objective**.

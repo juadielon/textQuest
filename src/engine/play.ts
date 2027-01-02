@@ -2,7 +2,7 @@ import type { AdventureWorld, Conditions, Effect, Exit, PuzzleStep } from '../ad
 import type { ConditionalProse, Prose } from '../content/format';
 import { itemsForUse, useStepOptions } from '../use-rules';
 import { validateWorld } from '../winnability';
-import { commandHelp, normaliseName, parseCommand } from './commands';
+import { commandHelp, commandSuggestions, normaliseName, parseCommand } from './commands';
 import type { CommandAction, CommandTarget, Direction } from './commands';
 
 /**
@@ -2382,14 +2382,14 @@ export function runAction(world: PlayWorld, state: PlayState, action: CommandAct
  * @param responseWorld - An optional world whose authored names format a successful response.
  * It must contain the same world IDs as `world`.
  */
-export function playCommand(
+function executeCommand(
   world: PlayWorld,
   state: PlayState,
   input: string,
   responseWorld: PlayWorld = world,
 ): PlayTurn {
   const progress = progressFrom(state);
-  let result = parseCommand(input, discoveredTargets(world, state));
+  let result = parseCommand(input, discoveredTargets(world, state), true, false);
   if (result.ok && result.action.kind === 'use' && !('targetId' in result.action)) {
     const action = result.action;
     const requiredTargets = actionsReadyHere(world, progress)
@@ -2512,6 +2512,86 @@ export function playCommand(
   return turn;
 }
 
+function suggestionNeedsStateChange(action: CommandAction): boolean {
+  return ['move', 'take', 'use', 'compare', 'choose', 'undo', 'restore', 'hint']
+    .includes(action.kind);
+}
+
+function executableSuggestion(
+  action: CommandAction,
+  turn: PlayTurn,
+  state: PlayState,
+): boolean {
+  return turn.accepted !== false
+    && (!suggestionNeedsStateChange(action) || turn.state !== state);
+}
+
+/**
+ * Parses and runs one command, adding a complete recovery that succeeds from
+ * the same state when the attempted command is refused.
+ *
+ * @param world - The world whose discovered names parse the command.
+ * @param state - The player's state before the command.
+ * @param input - The typed command to parse.
+ * @param responseWorld - An optional world with the same IDs for authored replies.
+ */
+function playCommandWithOptions(
+  world: PlayWorld,
+  state: PlayState,
+  input: string,
+  responseWorld: PlayWorld = world,
+  suggestRecovery = true,
+): PlayTurn {
+  const targets = discoveredTargets(world, state);
+  const parsed = parseCommand(input, targets, true, false);
+  const turn = executeCommand(world, state, input, responseWorld);
+  if (!suggestRecovery) return turn;
+  const refused = !parsed.ok
+    ? parsed.problem !== 'ambiguous'
+      && !/^Nothing unusual catches your eye\.|^There is nothing unusual about /.test(
+        turn.message,
+      )
+    : turn.accepted === false
+      || suggestionNeedsStateChange(parsed.action) && turn.state === state;
+  if (!refused) return turn;
+  const message = turn.message.replace(/\s+Try:[\s\S]*$/, '');
+  const directRecovery = message.trim().replace(/[.!?]+$/, '');
+  const suggestion = [directRecovery, ...commandSuggestions(input, targets)].find((candidate) => {
+    const candidateResult = parseCommand(candidate, targets, true, false);
+    return candidateResult.ok
+      && executableSuggestion(candidateResult.action,
+        executeCommand(world, state, candidate, responseWorld), state);
+  });
+  if (!suggestion) return turn;
+  if (normaliseName(message.replace(/[.!?]+$/, '')) === normaliseName(suggestion)) {
+    return { ...turn, message };
+  }
+  return {
+    ...turn,
+    message: `${message} Try: ${suggestion}.`,
+  };
+}
+
+/** Parses and runs one player command with state-validated recovery suggestions. */
+export function playCommand(
+  world: PlayWorld,
+  state: PlayState,
+  input: string,
+  responseWorld: PlayWorld = world,
+): PlayTurn {
+  return playCommandWithOptions(world, state, input, responseWorld, true);
+}
+
+/** Simulates one command for route search without rendering Parser recovery. */
+export function simulateCommand(
+  world: PlayWorld,
+  state: PlayState,
+  input: string,
+  responseWorld: PlayWorld = world,
+): PlayTurn {
+  return playCommandWithOptions(world, state, input, responseWorld, false);
+}
+
 /**
  * Starts a world and plays typed commands in order with the current grammar.
  */
@@ -2520,7 +2600,7 @@ export function replayCommands(
   inputs: readonly string[],
 ): PlayState {
   return inputs.reduce(
-    (state, input) => playCommand(world, state, input).state,
+    (state, input) => simulateCommand(world, state, input).state,
     startPlay(world),
   );
 }

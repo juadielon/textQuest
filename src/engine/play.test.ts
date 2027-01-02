@@ -153,6 +153,21 @@ it('keeps item use unambiguous after a visible place is renamed', () => {
   expect(playCommand(world, taken, `use ${target.name}`).state.goalReached).toBe(true);
 });
 
+it.each([
+  ['take peblez', 'take pebble'],
+  ['use peble on door', 'take pebble'],
+  ['go finish', 'go study'],
+])('replays the executable recovery for %j from the same state', (input, expected) => {
+  const world = sampleWorld();
+  const state = startPlay(world);
+  const failure = playCommand(world, state, input);
+  const suggestion = /Try: ([^.]+)\./.exec(failure.message)?.[1];
+
+  expect(failure.state).toBe(state);
+  expect(suggestion).toBe(expected);
+  expect(playCommand(world, state, suggestion!).state).not.toBe(state);
+});
+
 it('shows discovered evidence to a present Character without changing progress', () => {
   const world: PlayWorld = {
     startPlaceId: 'room', places: [{ id: 'room' }, { id: 'finish' }],
@@ -371,7 +386,9 @@ it('does not compare a required record with itself', () => {
 
   expect(turn.state).toBe(state);
   expect(turn.state.stepsDone).toEqual([]);
-  expect(turn.message).toBe('These records do not offer a clear comparison.');
+  expect(turn.message).toBe(
+    'These records do not offer a clear comparison. Try: compare first with second.',
+  );
 });
 
 it('does not auto-discover examination records while finding a hint route', () => {
@@ -1055,7 +1072,8 @@ describe('playing choices', () => {
     expect(playCommand(world, turn.state, 'choose head right').state).toBe(turn.state);
     expect(runAction(world, turn.state, { kind: 'choose', targetId: 'choice-2', targetKind: 'choice' }))
       .toEqual({ state: turn.state, message: 'There is no choice to make here.' });
-    expect(playCommand(world, turn.state, 'go right way').message).toBe('The right way is locked.');
+    expect(playCommand(world, turn.state, 'go right way').message)
+      .toBe('The right way is locked. Try: go left path.');
     const undone = playCommand(world, turn.state, 'undo').state;
     expect(undone).toBe(start);
     expect(choiceIds(world, undone)).toEqual(['choice-1', 'choice-2']);
@@ -1154,7 +1172,10 @@ describe('playing choices', () => {
     expect(JSON.stringify(discoveredTargets(world, there))).not.toContain('coronation');
     expect(playCommand(world, there, 'choose wear crown').state).toBe(there);
     const holding = playCommand(world, there, 'take crown').state;
-    expect(playCommand(world, holding, 'use crown')).toEqual({ state: holding, message: 'Nothing happens.' });
+    expect(playCommand(world, holding, 'use crown')).toEqual({
+      state: holding,
+      message: 'Nothing happens. Try: examine crown.',
+    });
     expect(choiceIds(world, holding)).toEqual(['choice-3']);
     const won = playCommand(world, holding, 'choose wear crown');
     expect(won.message).toBe('You choose wear crown. Your adventure ends here, and you have won. Well done!');
@@ -1717,7 +1738,9 @@ describe('playing with typed commands', () => {
     const state = startPlay(world);
     const turn = playCommand(world, state, 'take token');
     expect(turn.state).toBe(state);
-    expect(turn.message).toBe('That name is not one you have discovered.');
+    expect(turn.message).toBe(
+      'That name is not one you have discovered. Try: take pebble.',
+    );
   });
 });
 
@@ -2722,7 +2745,7 @@ describe('play with content-pack names', () => {
     expect(atStudy.message).not.toContain('Clues here:');
     expect(playCommand(world, atStudy.state, 'take note')).toMatchObject({
       state: atStudy.state,
-      message: 'You can read note, but it is not something you can carry.',
+      message: 'You can read note, but it is not something you can carry. Try: examine note.',
     });
     expect(playCommand(world, atStudy.state, 'examine note').message)
       .toBe('Your notes already include the note.');

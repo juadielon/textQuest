@@ -219,7 +219,8 @@ describe('the private story play screen', () => {
     type(target, 'read Duty log');
     type(target, 'take Duty log');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
-      .toBe('The Duty log stays at the night desk, so you read it here instead of carrying it away.');
+      .toBe('The Duty log stays at the night desk, so you read it here instead of carrying it away. '
+        + 'Try: examine Duty log.');
     type(target, 'take Evidence notebook');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
       .toBe('You take the evidence notebook.');
@@ -671,6 +672,18 @@ describe('the private story play screen', () => {
       .toContain('Take the recorded voice note before reading it.');
     expect(input.value).toBe('read the recording');
     expect(onCommand).not.toHaveBeenCalled();
+
+    const failure = target.querySelector('.play-entry:first-child')?.textContent ?? '';
+    const suggestion = /Try: ([^.]+)\./.exec(failure)?.[1];
+    expect(suggestion).toBe('take Recorded voice note');
+
+    type(target, suggestion!);
+
+    expect(input.value).toBe('');
+    expect(onCommand).toHaveBeenCalledWith([
+      'go Tape archive',
+      'take Recorded voice note',
+    ]);
   });
 
   it.each([
