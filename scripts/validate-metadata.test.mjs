@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, test } from 'vitest';
 
@@ -15,7 +14,7 @@ afterEach(() => {
 });
 
 function createFixture() {
-  const fixture = mkdtempSync(join(tmpdir(), 'metadata-validator-'));
+  const fixture = mkdtempSync(resolve('node_modules', '.metadata-validator-'));
   fixtures.push(fixture);
   runGit(fixture, 'init', '--quiet');
   runGit(fixture, 'config', 'user.name', 'Metadata Test');
