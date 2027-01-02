@@ -102,5 +102,18 @@ the **Required proof**.
 _Avoid_: Conclusion, blame
 
 **Hint**:
-Optional player-requested help based on the player's discovered state. It must
-not reveal hidden solutions.
+Optional player-requested progress help based on the player's discovered state.
+Its three stages name the next requirement, point to a useful discovered
+target, then give one action that works in that state. It must not reveal a
+hidden target, the responsible Character or the Ending.
+
+**Parser suggestion**:
+A complete deterministic command offered to recover from one refused typed
+command. It keeps the attempted action and target kind where possible, uses
+only names available in the current state and succeeds when entered unchanged.
+It is not general progress help and is not a request to find another action.
+
+**Blocked state**:
+An accidental non-Ending state from which no valid sequence can complete the
+**Objective**. An authored failure Ending with a recovery point is deliberate
+and recoverable, so it is not a **Blocked state**.

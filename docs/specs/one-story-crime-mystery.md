@@ -129,8 +129,10 @@ The parser must accept a small, intelligible set of core intentions:
 - return to a previously visited Place by an available route;
 - request help, a Hint, inventory, discovered Clues and undo.
 
-Equivalent natural forms and sensible synonyms must resolve to the same
-action. A typed command is rejected only when the world does not support the
+Curated ordinary forms and authored aliases must resolve to the same action.
+Discovered Characters accept a unique first name, full name or authored alias.
+Successful typed wording remains in accepted history. This is deterministic
+grammar, not open-ended language understanding. A typed command is rejected only when the world does not support the
 intended action or the named target is not yet discoverable. The parser must
 not require an unannounced exact phrase.
 
@@ -150,8 +152,9 @@ When a command cannot run, the game must:
 - leave play state unchanged;
 - keep the input available for correction;
 - explain the failure in plain language;
-- suggest only targets and actions currently supported by the visible or
-  discovered state;
+- give one complete Parser suggestion when a verified recovery exists, keeping
+  the attempted action and target kind where practical and using only the
+  current discovered state;
 - avoid revealing hidden names, Places, Clues or solution steps;
 - avoid adding the failed input to successful progress history.
 
@@ -196,6 +199,11 @@ complete a puzzle step.
 After a takeable item is carried, it is absent from current-room scene copy and
 target lists as a physical item there. It remains available to inspect, read or
 use only through held inventory.
+Portable physical evidence follows take-then-examine terminology; carrying the
+object does not reveal its record. The visible cassette target is **Tape
+recorder**, with `voice recorder`, `listening machine` and `listening device`
+as aliases. Player-facing clocks use explicit `am` and `pm`, preserving
+authored seconds.
 
 The Places view must fit its narrow supporting area, preserve complete Place
 labels and connectors, and distinguish Travel here and Explore here actions
@@ -242,13 +250,15 @@ Hints are optional and use the player's current discovered state.
 Hint stages must:
 
 1. name the unresolved question or contradiction;
-2. point to a discovered relationship, Place, Character, item or Clue worth
-   revisiting;
-3. suggest one currently valid action that may advance the investigation.
+2. point to a useful discovered relationship, Place, Character, Item or Clue;
+3. give one exact action that is executable from that unchanged state.
 
 A Hint must never name an unproved culprit, motive, method or correct final
 accusation. Repeated Hints cycle or remain safe and must not change play
 state.
+The proof validator must reject ordinary non-Ending Blocked states. A
+deliberate failure Ending with a recovery point is recoverable and is not a
+Blocked state.
 
 ### Accusations and conclusions
 

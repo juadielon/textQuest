@@ -64,6 +64,11 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
   if ('tooLarge' in result || !result.winnable) {
     throw new RangeError('The fixed Adventure is not winnable.');
   }
+  if (result.canGetStuck) {
+    throw new RangeError(
+      'An ordinary action can leave the fixed Adventure in a Blocked state.',
+    );
+  }
 
   const stepsById = new Map(adventure.world.solution.steps.map((step) => [step.id, step]));
   const worldEvidenceIds = {
@@ -97,6 +102,11 @@ export function validateAuthoredAdventure(adventure: AuthoredAdventure): void {
   }
   const conversationChoiceSteps = new Set<string>();
   for (const character of adventure.pack.characters) {
+    if (character.evidenceFallback.trim() === '') {
+      throw new RangeError(
+        `The Character "${character.id}" needs an authored reply for other evidence.`,
+      );
+    }
     for (const response of character.evidenceResponses ?? []) {
       if (!evidenceIds[response.evidenceKind].has(response.evidenceId)
         || response.response.trim() === '') {

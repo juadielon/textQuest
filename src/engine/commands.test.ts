@@ -8,6 +8,7 @@ const targets: readonly CommandTarget[] = [
   { id: 'silver-key', name: 'Silver Key', aliases: ['key'], kind: 'item' },
   { id: 'lamp', name: 'Oil Lamp', aliases: ['lamp'], kind: 'item' },
   { id: 'handbell', name: 'Repaired handbell', aliases: ['handbell'], kind: 'item' },
+  { id: 'broken-watch', name: 'Broken watch', aliases: ['watch'], kind: 'item' },
   { id: 'keeper', name: 'Gate Keeper', aliases: ['keeper'], kind: 'person' },
   { id: 'note', name: 'Torn Note', kind: 'clue' },
   { id: 'lock', name: 'Door Lock', aliases: ['lock'], kind: 'object' },
@@ -33,6 +34,17 @@ describe('parseCommand', () => {
     ['inv', { kind: 'inventory' }],
     ['i', { kind: 'inventory' }],
     ['take the brass key', { kind: 'take', targetId: 'brass-key', targetKind: 'item' }],
+    ['take the broken watch', { kind: 'take', targetId: 'broken-watch', targetKind: 'item' }],
+    ['look at the broken watch', {
+      kind: 'examine', targetId: 'broken-watch', targetKind: 'item',
+    }],
+    ['compare broken watch with torn note', {
+      kind: 'compare',
+      firstId: 'broken-watch',
+      firstKind: 'item',
+      secondId: 'note',
+      secondKind: 'clue',
+    }],
     ['get an oil lamp', { kind: 'take', targetId: 'lamp', targetKind: 'item' }],
     ['use lamp', { kind: 'use', itemId: 'lamp' }],
     ['use brass key on the lock', { kind: 'use', itemId: 'brass-key', targetId: 'lock', targetKind: 'object' }],
@@ -86,6 +98,27 @@ describe('parseCommand', () => {
 
   it.each(examples)('parses %j', (input, action) => {
     expect(parseCommand(input, targets)).toEqual({ ok: true, action });
+  });
+
+  it.each([
+    ['read the torn note.', {
+      kind: 'examine', targetId: 'note', targetKind: 'clue',
+    }],
+    ['listen to the oil lamp.', { kind: 'use', itemId: 'lamp' }],
+    ['look at the door lock.', {
+      kind: 'examine', targetId: 'lock', targetKind: 'object',
+    }],
+    ['put the oil lamp in the door lock.', {
+      kind: 'use', itemId: 'lamp', targetId: 'lock', targetKind: 'object',
+    }],
+    ['take the oil lamp.', {
+      kind: 'take', targetId: 'lamp', targetKind: 'item',
+    }],
+    ['ask the keeper about the locked door.', {
+      kind: 'talk', targetId: 'keeper', targetKind: 'person', topic: 'the locked door',
+    }],
+  ] satisfies [string, CommandAction][])('parses the ordinary form %j', (input, expected) => {
+    expect(parseCommand(input, targets)).toEqual({ ok: true, action: expected });
   });
 
   it.each([
@@ -469,7 +502,31 @@ describe('parseCommand', () => {
   it('offers nearby discovered names after an unknown target', () => {
     const result = parseCommand('take oil l', targets);
     expect(result).toMatchObject({ ok: false, problem: 'unknown-target' });
-    if (!result.ok) expect(result.message).toContain('Try: look at Oil Lamp.');
+    if (!result.ok) expect(result.message).toContain('Try: take Oil Lamp.');
+  });
+
+  it.each([
+    ['take oil l', 'take Oil Lamp'],
+    ['go to great hxx', 'go The Great Hall'],
+    ['talk to gate keep', 'talk to Gate Keeper'],
+    ['compare brass key wit door lock', 'compare Brass Key with Door Lock'],
+    ['use brass key on door lxx', 'use Brass Key on Door Lock'],
+    ['return oil lxx to gate keeper', 'use Oil Lamp on Gate Keeper'],
+  ])('gives a complete, relevant and parseable suggestion for %j', (input, expected) => {
+    const result = parseCommand(input, targets);
+    expect(result).toMatchObject({ ok: false });
+    if (result.ok) return;
+    const suggestion = /Try: ([^.]+)\./.exec(result.message)?.[1];
+    expect(suggestion).toBe(expected);
+    expect(parseCommand(suggestion!, targets).ok).toBe(true);
+  });
+
+  it('does not replace a take failure with a Person or Place action', () => {
+    const withoutItems = targets.filter(({ kind }) => kind !== 'item');
+    const result = parseCommand('take wholly unknown', withoutItems);
+
+    expect(result).toMatchObject({ ok: false });
+    if (!result.ok) expect(result.message).not.toContain('Try:');
   });
 
   it('suggests a Character full name for a mistyped first name', () => {
@@ -518,12 +575,12 @@ describe('parseCommand', () => {
     expect(parseCommand('take keeper', targets)).toEqual({
       ok: false,
       problem: 'invalid',
-      message: 'You can inspect Gate Keeper, but it is not something you can carry.',
+      message: 'You can inspect Gate Keeper, but it is not something you can carry. Try: examine Gate Keeper.',
     });
     expect(parseCommand('take torn note', targets)).toEqual({
       ok: false,
       problem: 'invalid',
-      message: 'You can read Torn Note, but it is not something you can carry.',
+      message: 'You can read Torn Note, but it is not something you can carry. Try: examine Torn Note.',
     });
   });
 

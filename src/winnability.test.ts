@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AdventureWorld } from './adventure-world';
-import { replayCommands } from './engine/play';
+import { replayCommands, type PlayWorld } from './engine/play';
 import { findWinningCommands } from './solution';
 import {
   canonicalPresentationChoiceIds,
@@ -58,6 +58,156 @@ describe('checkWinnability', () => {
     const route = findWinningCommands(checked);
     expect(route).not.toEqual([]);
     expect(replayCommands(checked, route).goalReached).toBe(true);
+  });
+
+  it('examines carried physical evidence to expose its record', () => {
+    const checked: PlayWorld = {
+      ...world({
+        startPlaceId: 'gate',
+        items: [{
+          id: 'broken-watch',
+          placeId: 'gate',
+          revealClueIds: ['watch-record'],
+        }],
+        clues: [
+          { id: 'watch-record', placeId: 'gate', requiresExamination: true },
+          { id: 'clock-record', placeId: 'gate', requiresExamination: true },
+        ],
+        solution: {
+          steps: [{
+            id: 'compare-clocks',
+            placeId: 'gate',
+            conditions: {
+              cluesRevealed: ['watch-record', 'clock-record'],
+            },
+            effects: [],
+          }],
+          goal: { placeId: 'gate', conditions: { stepsDone: ['compare-clocks'] } },
+        },
+      }),
+      names: {
+        places: [{ id: 'gate', name: 'Gate' }, { id: 'goal', name: 'Goal' }],
+        items: [{
+          id: 'broken-watch',
+          name: 'Broken watch',
+          description: ['A watch with a cracked crystal.'],
+        }],
+        clues: [
+          { id: 'watch-record', name: 'Broken watch', reading: ['Stopped at 9:11 pm.'] },
+          { id: 'clock-record', name: 'Clock record', reading: ['Stopped at 9:11 pm.'] },
+        ],
+        people: [],
+      },
+    };
+
+    const route = findWinningCommands(checked);
+
+    expect(route).toContain('examine Broken watch');
+    expect(replayCommands(checked, route).goalReached).toBe(true);
+  });
+
+  it('routes through a same-named physical source without an explicit record link', () => {
+    const checked: PlayWorld = {
+      ...world({
+        startPlaceId: 'gate',
+        items: [{
+          id: 'broken-watch',
+          placeId: 'gate',
+        }],
+        clues: [{ id: 'watch-record', placeId: 'gate', requiresExamination: true }],
+        solution: {
+          steps: [{
+            id: 'confirm-watch',
+            placeId: 'gate',
+            conditions: { cluesRevealed: ['watch-record'] },
+            effects: [],
+          }],
+          goal: { placeId: 'gate', conditions: { stepsDone: ['confirm-watch'] } },
+        },
+      }),
+      names: {
+        places: [{ id: 'gate', name: 'Gate' }, { id: 'goal', name: 'Goal' }],
+        items: [{ id: 'broken-watch', name: 'Broken watch', description: [] }],
+        clues: [{ id: 'watch-record', name: 'Broken watch', reading: ['Stopped.'] }],
+        people: [],
+      },
+    };
+
+    const route = findWinningCommands(checked);
+
+    expect(route).toContain('take Broken watch');
+    expect(route).toContain('examine Broken watch');
+    expect(replayCommands(checked, route).goalReached).toBe(true);
+  });
+
+  it('searches all available physical records as one monotonic action', () => {
+    const checked = world({
+      startPlaceId: 'gate',
+      places: [{ id: 'gate' }],
+      exits: [],
+      items: [
+        {
+          id: 'broken-watch',
+          placeId: 'gate',
+          revealClueIds: ['watch-record'],
+        },
+        {
+          id: 'clock-photo',
+          placeId: 'gate',
+          revealClueIds: ['clock-record'],
+        },
+      ],
+      clues: [
+        { id: 'watch-record', requiresExamination: true },
+        { id: 'clock-record', requiresExamination: true },
+      ],
+      solution: {
+        steps: [{
+          id: 'confirm-time',
+          placeId: 'gate',
+          conditions: { cluesRevealed: ['watch-record', 'clock-record'] },
+          effects: [],
+        }],
+        goal: { placeId: 'gate', conditions: { stepsDone: ['confirm-time'] } },
+      },
+    });
+
+    expect(checkWinnability(checked, [], 3)).toMatchObject({ winnable: true });
+  });
+
+  it('examines a puzzle-awarded physical item without a place ID', () => {
+    const checked = world({
+      startPlaceId: 'gate',
+      places: [{ id: 'gate' }],
+      exits: [],
+      items: [{
+        id: 'awarded-watch',
+        revealClueIds: ['watch-record'],
+      }],
+      clues: [{ id: 'watch-record', requiresExamination: true }],
+      solution: {
+        steps: [{
+          id: 'receive-watch',
+          placeId: 'gate',
+          conditions: {},
+          effects: [{ kind: 'give-item', itemId: 'awarded-watch' }],
+        }, {
+          id: 'confirm-watch',
+          placeId: 'gate',
+          conditions: {
+            itemsHeld: ['awarded-watch'],
+            cluesRevealed: ['watch-record'],
+          },
+          effects: [],
+        }],
+        goal: { placeId: 'gate', conditions: { stepsDone: ['confirm-watch'] } },
+      },
+    });
+
+    expect(checkWinnability(checked)).toMatchObject({
+      winnable: true,
+      unreachableStepIds: [],
+    });
   });
 
   it('does not treat an unavailable no-effect item preparation as reachable', () => {

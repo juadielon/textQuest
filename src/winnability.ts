@@ -293,18 +293,23 @@ function automaticStepsByPlace(world: AdventureWorld): Map<string, PuzzleStep[]>
   return byPlace;
 }
 
-// Useful items can be taken without harming any route, so their order does not
-// need a separate state. Reading stays explicit because it can settle one of
-// several alternate evidence routes.
+// Carryable useful items can be taken without harming any route, so taking does
+// not need a separate state. Revealing their records stays explicit because it
+// can settle one of several alternate evidence routes.
 function settleHere(
   world: AdventureWorld,
   state: SearchState,
   automatic: ReadonlyMap<string, readonly PuzzleStep[]>,
   arrivalClues: ReadonlyMap<string, readonly string[]>,
-  usefulItems: ReadonlyMap<string, readonly { readonly id: string }[]>,
+  usefulItems: ReadonlyMap<string, readonly {
+    readonly id: string;
+    readonly revealClueIds?: readonly string[];
+  }[]>,
 ): string[] {
   state.placesVisited.add(state.placeId);
-  for (const item of usefulItems.get(state.placeId) ?? []) state.itemsHeld.add(item.id);
+  for (const item of usefulItems.get(state.placeId) ?? []) {
+    state.itemsHeld.add(item.id);
+  }
   for (const id of arrivalClues.get(state.placeId) ?? []) {
     state.cluesRevealed.add(id);
   }
@@ -619,13 +624,22 @@ export function checkWinnability(
     if (arrival) arrival.push(clue.id);
     else arrivalClues.set(clue.placeId, [clue.id]);
   }
-  const takeableItemsByPlace = new Map<string, (typeof world.items)[number][]>();
+  const usefulItemsByPlace = new Map<string, {
+    readonly id: string;
+    readonly revealClueIds?: readonly string[];
+  }[]>();
   for (const item of world.items) {
     if (!relevantItemIds.has(item.id) || item.placeId === undefined
       || item.carryable === false) continue;
-    const items = takeableItemsByPlace.get(item.placeId);
-    if (items) items.push(item);
-    else takeableItemsByPlace.set(item.placeId, [item]);
+    const items = usefulItemsByPlace.get(item.placeId);
+    const usefulItem = {
+      id: item.id,
+      ...(item.revealClueIds?.length ? {
+        revealClueIds: item.revealClueIds.filter((id) => relevantClueIds.has(id)),
+      } : {}),
+    };
+    if (items) items.push(usefulItem);
+    else usefulItemsByPlace.set(item.placeId, [usefulItem]);
   }
   const readableItems = world.items.filter((item) => item.revealClueIds?.length);
   const choiceOfStep = new Map(world.solution.steps.flatMap(({ id, choiceId }) =>
@@ -635,7 +649,7 @@ export function checkWinnability(
   const winningKeys: string[] = [];
   let winnable = false;
   const enqueue = (next: SearchState, parentKey: string): boolean => {
-    const nextArea = settleHere(world, next, automatic, arrivalClues, takeableItemsByPlace);
+    const nextArea = settleHere(world, next, automatic, arrivalClues, usefulItemsByPlace);
     const nextKey = stateKey(
       nextArea[0],
       next,
@@ -668,7 +682,7 @@ export function checkWinnability(
     const state = popSearchState(queue, world);
     const area = state.settled
       ? [state.placeId]
-      : settleHere(world, state, automatic, arrivalClues, takeableItemsByPlace);
+      : settleHere(world, state, automatic, arrivalClues, usefulItemsByPlace);
     const key = state.searchKey ?? stateKey(
         area[0],
         state,
@@ -697,6 +711,16 @@ export function checkWinnability(
       for (const id of directRecords) read.cluesRevealed.add(id);
       if (!enqueue(read, key)) return tooLarge;
     }
+    const read = copyState(state, state.placeId);
+    for (const item of readableItems) {
+      const fixedHere = item.carryable === false && item.placeId === state.placeId;
+      if (!fixedHere && !state.itemsHeld.has(item.id)) continue;
+      const revealed = item.revealClueIds?.filter((id) =>
+        relevantClueIds.has(id) && !read.cluesRevealed.has(id)) ?? [];
+      for (const id of revealed) read.cluesRevealed.add(id);
+    }
+    if (read.cluesRevealed.size > state.cluesRevealed.size
+      && !enqueue(read, key)) return tooLarge;
     const optionalProgress = copyState(state, state.placeId);
     for (let step = localOptionalActions.find((entry) =>
       canTakeStep(world, optionalProgress, entry)
@@ -705,16 +729,6 @@ export function checkWinnability(
       && entry.placeId === optionalProgress.placeId)) {
       completeStep(world, optionalProgress, step);
       reachableSteps.add(step.id);
-    }
-    for (const item of readableItems) {
-      if (item.carryable !== false && !state.itemsHeld.has(item.id)) continue;
-      if (item.carryable === false && item.placeId !== state.placeId) continue;
-      const revealed = item.revealClueIds?.filter((id) =>
-        relevantClueIds.has(id) && !state.cluesRevealed.has(id)) ?? [];
-      if (!revealed.length) continue;
-      const read = copyState(state, state.placeId);
-      for (const id of revealed) read.cluesRevealed.add(id);
-      if (!enqueue(read, key)) return tooLarge;
     }
     // Built once per state, so each option is checked without rescanning every step.
     const closedChoices = new Set<string>();

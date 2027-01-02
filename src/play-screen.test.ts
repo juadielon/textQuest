@@ -42,6 +42,118 @@ afterEach(() => {
 });
 
 describe('the private story play screen', () => {
+  it('plays one fair route through recovery, all Hints, proof and the Ending', () => {
+    const target = render();
+    const openingNames = new Set([
+      'receiving room',
+      'control room',
+      'tape archive',
+      'station office',
+      'duty log',
+      'evidence notebook',
+    ]);
+    const hiddenNames = [
+      ...privateCrimeMystery.pack.items,
+      ...privateCrimeMystery.pack.places,
+      ...privateCrimeMystery.pack.characters,
+      ...privateCrimeMystery.pack.clues,
+    ].map(({ name }) => name.toLowerCase())
+      .filter((name) => !openingNames.has(name));
+    const endingNames = new RegExp(
+      'THE NORTH COAST CHRONICLE|DETECTIVE BREAKS',
+      'i',
+    );
+    const hintMessages: string[] = [];
+
+    for (let stage = 1; stage <= 3; stage += 1) {
+      type(target, 'hint');
+      const message = target.querySelector('#play-response')?.textContent ?? '';
+      hintMessages.push(message);
+      expect(message, `Hint stage ${stage}`).not.toMatch(endingNames);
+      expect(hiddenNames.find((name) => message.toLowerCase().includes(name)),
+        `Hint stage ${stage}`).toBeUndefined();
+    }
+    expect(hintMessages[0]).toContain('Case progress: 0 of');
+    expect(hintMessages[0]).toContain('Was the final broadcast really live?');
+    expect(hintMessages[0]).not.toMatch(
+      /a useful item|more recorded evidence|a different Place/i,
+    );
+    expect(hintMessages[1]).toContain('evidence notebook is nearby');
+    expect(hintMessages[2]).toBe('Try taking the evidence notebook.');
+    const hintTarget = /^Try taking the (.+)\.$/.exec(hintMessages[2])?.[1];
+    expect(hintTarget).toBeDefined();
+
+    type(target, `take ${hintTarget}`);
+    expect(target.querySelector('.play-carried-drawer')?.textContent)
+      .toContain('Evidence notebook');
+
+    type(target, 'take Duty log');
+    const recovery = target.querySelector('#play-response')?.textContent ?? '';
+    const suggestion = /Try: ([^.]+)\./.exec(recovery)?.[1];
+    expect(recovery).toContain('The Duty log stays at the night desk');
+    expect(suggestion).toBe('examine Duty log');
+    expect(suggestion).not.toMatch(endingNames);
+    expect(hiddenNames.find((name) => recovery.toLowerCase().includes(name)))
+      .toBeUndefined();
+
+    type(target, suggestion!);
+    expect(target.querySelector('#play-response')?.textContent)
+      .toContain('8:17 pm');
+
+    const route = privateStoryWinningCommands.slice(2, -1).map((command) => {
+      if (command === 'use Recorded voice note') return 'listen to the voice note';
+      if (command === 'take Recorded voice note') return 'take the recording';
+      if (command === 'take Broken watch') return 'take the broken watch';
+      if (command === 'examine Broken watch') return 'examine the broken watch';
+      return command;
+    });
+    for (const command of route) {
+      type(target, command);
+      const response = target.querySelector('#play-response')?.textContent ?? '';
+      expect(response, command).not.toMatch(
+        /some evidence|Something changes|item \d+|the the /i,
+      );
+      expect(response, command).not.toMatch(
+        /(?<![:\d])\b(?:1[3-9]|2[0-3]):[0-5]\d(?::[0-5]\d)?\b/,
+      );
+      if (command === 'take the recording' || command === 'listen to the voice note') {
+        expect(target.querySelector('.play-typed')?.textContent)
+          .toBe(`> ${command}`);
+      }
+      if (command === 'take the broken watch') {
+        expect(target.querySelector('.play-carried-drawer')?.textContent)
+          .toContain('Broken watch');
+      }
+      if (command === 'examine the broken watch') {
+        expect(response).toContain('Elias Rook’s watch: stopped 9:11:36 pm.');
+      }
+    }
+
+    expect(target.querySelectorAll('.play-confirmed-facts li'))
+      .toHaveLength(privateCrimeMystery.proof.facts.length);
+
+    type(target, privateStoryWinningCommands.at(-1)!);
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden).toBe(false);
+    expect(target.querySelector('.play-authored-ending')?.textContent)
+      .toContain('Nia Bell killed Elias');
+  }, 60_000);
+
+  it('keeps the final Hint concrete without naming the accusation answer', () => {
+    const target = render({
+      commands: privateStoryWinningCommands.slice(0, -1),
+    });
+
+    type(target, 'hint');
+    type(target, 'hint');
+    type(target, 'hint');
+
+    expect(target.querySelector('#play-response')?.textContent)
+      .toBe('Try looking around.');
+    type(target, 'look');
+    expect(target.querySelector('#play-response')?.textContent)
+      .not.toMatch(/not one you have discovered|Nothing happens/i);
+  }, 15_000);
+
   it('runs a typed command and records the rendered state', () => {
     const onCommand = vi.fn();
     const target = render({ onCommand });
@@ -183,7 +295,7 @@ describe('the private story play screen', () => {
     expect(entries[1].querySelector('.play-typed')?.textContent).toBe('> take Evidence notebook');
     expect(entries.at(-1)?.classList.contains('play-scene-entry')).toBe(true);
     expect([...target.querySelectorAll('.play-turn-marker')].map(({ textContent }) =>
-      textContent)).toEqual(['Control room', 'Receiving room', 'Receiving room']);
+      textContent)).toEqual(['Control room', 'Receiving room', 'Control room']);
     expect(target.querySelectorAll('.play-scene-entry')).toHaveLength(1);
     expect(target.querySelector('#play-command')?.closest('.play-history')).not.toBeNull();
   });
@@ -211,7 +323,7 @@ describe('the private story play screen', () => {
 
     expect(thingsHere).toContain('Duty log');
     expect(thingsHere.toLowerCase()).toContain('evidence notebook');
-    expect(thingsHere).not.toContain('20:17 — Service key 3');
+    expect(thingsHere).not.toContain('8:17 pm — Service key 3');
     expect(target.querySelector('.play-items-here')).toBeNull();
     expect(target.querySelector('.play-people')).toBeNull();
     expect(target.querySelector('.play-evidence-records')).toBeNull();
@@ -219,12 +331,13 @@ describe('the private story play screen', () => {
     type(target, 'read Duty log');
     type(target, 'take Duty log');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
-      .toBe('The Duty log stays at the night desk, so you read it here instead of carrying it away.');
+      .toBe('The Duty log stays at the night desk, so you read it here instead of carrying it away. '
+        + 'Try: examine Duty log.');
     type(target, 'take Evidence notebook');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
       .toBe('You take the evidence notebook.');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
-      .not.toMatch(/21:23|Duty log|service key 3/i);
+      .not.toMatch(/9:23 pm|Duty log|service key 3/i);
 
     const dutyLog = target.querySelector<HTMLButtonElement>(
       'button[aria-label="Read record: Duty log"]',
@@ -243,15 +356,15 @@ describe('the private story play screen', () => {
     expect(evidence.textContent)
       .toContain('The signed station staff schedule records who carried the service kit.');
     expect(evidence.textContent)
-      .not.toContain('20:17 — Service key 3 issued to the station producer');
+      .not.toContain('8:17 pm — Service key 3 issued to the station producer');
 
     expect(evidence.textContent)
       .not.toContain('The open station staff schedule records the service key handover.');
     type(target, 'read Evidence notebook');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
-      .toContain('20:17 — Key 3 issued to the station producer');
+      .toContain('8:17 pm — Key 3 issued to the station producer');
     expect(target.querySelector('.play-entry:first-child p:last-child')?.textContent)
-      .not.toMatch(/21:23/);
+      .not.toMatch(/9:23 pm/);
   });
 
   it('lists other physical items without an evidence subsection', () => {
@@ -268,7 +381,7 @@ describe('the private story play screen', () => {
       .toContain('You are carrying the recorded voice note.');
   });
 
-  it('plays the recorded voice note on the listening machine', () => {
+  it('plays the recorded voice note on the Tape recorder', () => {
     const target = render({
       commands: [
         'take Evidence notebook',
@@ -284,7 +397,7 @@ describe('the private story play screen', () => {
       ],
     });
 
-    type(target, 'use Recorded voice note on Listening machine');
+    type(target, 'use Recorded voice note on Tape recorder');
 
     expect(target.querySelector('.play-entry:first-child')?.textContent)
       .toContain('I found the altered rights account');
@@ -303,7 +416,7 @@ describe('the private story play screen', () => {
       'go Receiving room',
       'go Tape archive',
       'take Recorded voice note',
-      'use Recorded voice note on Listening machine',
+      'use Recorded voice note on Tape recorder',
       'go Receiving room',
       'go Control room',
       'go Staff room',
@@ -319,6 +432,7 @@ describe('the private story play screen', () => {
       'compare Service key tag with Duty log',
       'go Station office',
       'take Royalty sheet',
+      'take Original approval copy',
       'read Original approval copy',
     ];
     const target = render({ commands, onCommand });
@@ -326,7 +440,7 @@ describe('the private story play screen', () => {
     type(target, 'compare Royalty sheet with Original approval copy');
 
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
-    expect(response).toContain('Approval overlay');
+    expect(response).toContain('the approval overlay as evidence');
     expect(onCommand).toHaveBeenLastCalledWith([
       ...commands,
       'compare Royalty sheet with Original approval copy',
@@ -357,7 +471,7 @@ describe('the private story play screen', () => {
 
     type(target, 'use Evidence notebook on Embossed source plate');
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
-    expect(response).toContain('reel 7 as PLAYBACK for 21:20');
+    expect(response).toContain('reel 7 as PLAYBACK for 9:20 pm');
     expect(response).toContain('The producer and the engineer both had plausible access');
     expect(onCommand).toHaveBeenLastCalledWith([
       ...commands,
@@ -373,7 +487,7 @@ describe('the private story play screen', () => {
       ],
     });
     expect(replayed.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('Maintenance source tag');
+      .toContain('the maintenance source tag as evidence');
   });
 
   it('reads the Duty log directly without repeating its discovery summary', () => {
@@ -383,21 +497,36 @@ describe('the private story play screen', () => {
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
 
     expect(response)
-      .toContain('20:17 — Key 3 issued to the station producer for a mast check.');
+      .toContain('8:17 pm — Key 3 issued to the station producer for a mast check.');
     expect(response)
       .not.toContain('The open station staff schedule records the service key handover.');
-    expect(response.match(/20:17/g)).toHaveLength(1);
+    expect(response.match(/8:17 pm/g)).toHaveLength(1);
     expect(target.querySelector('.play-evidence-records')?.textContent ?? '')
       .not.toContain('The open station staff schedule records the service key handover.');
   });
 
-  it('renders a newly read physical record only once', () => {
+  it('keeps an unreadable room command editable and out of history', () => {
+    const onCommand = vi.fn();
+    const target = render({ onCommand });
+
+    type(target, 'read Night desk');
+
+    expect(target.querySelector('#play-response')?.textContent)
+      .toContain('The night desk is a surface, not a document');
+    expect(target.querySelector<HTMLInputElement>('#play-command')?.value)
+      .toBe('read Night desk');
+    expect(target.querySelector<HTMLInputElement>('#play-command')
+      ?.getAttribute('aria-invalid')).toBe('true');
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  it('renders a newly examined physical record only once', () => {
     const target = render({
       commands: ['go Control room', 'go Staff room'],
     });
 
     type(target, 'take Small laundry fibre envelope');
-    type(target, 'read Small laundry fibre envelope');
+    type(target, 'examine Small laundry fibre envelope');
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
 
     expect(response).toContain('Laundry sack 3, coat B12');
@@ -411,7 +540,7 @@ describe('the private story play screen', () => {
     type(target, 'read Console clock');
     const response = target.querySelector('.play-entry:first-child')?.textContent ?? '';
 
-    expect(response).toContain('Stopped console clock: 21:11:36');
+    expect(response).toContain('Stopped console clock: 9:11:36 pm');
     expect(response).not.toContain('Console some evidence');
   });
 
@@ -452,7 +581,7 @@ describe('the private story play screen', () => {
     )].map(({ textContent }) => textContent ?? '');
     expect(paragraphs).toEqual(expect.arrayContaining([
       expect.stringMatching(/^Console printout\nMachine row 44/),
-      expect.stringMatching(/^Rebroadcast slip\nREBROADCAST 21:20:00/),
+      expect.stringMatching(/^Rebroadcast slip\nREBROADCAST 9:20:00 pm/),
     ]));
     const evidence = target.querySelector('.play-evidence-records')!;
     expect(evidence.textContent).toContain('Console printout');
@@ -474,7 +603,7 @@ describe('the private story play screen', () => {
 
     type(target, 'read Transmission log');
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('Machine row 44 / 21:20:00');
+      .toContain('Machine row 44 / 9:20:00 pm');
     expect(target.querySelector('.play-evidence-records')?.textContent)
       .toContain('Console printout');
     const readCarried = target.querySelector<HTMLButtonElement>(
@@ -498,9 +627,9 @@ describe('the private story play screen', () => {
       '.play-entry:first-child > p:not(.play-turn-marker):not(.play-typed)',
     )];
     expect(records.map(({ textContent }) => textContent)).toEqual(expect.arrayContaining([
-      expect.stringMatching(/^Transmission log\n21:20:00/),
+      expect.stringMatching(/^Transmission log\n9:20:00 pm/),
       expect.stringMatching(/^Console printout\nMachine row 44/),
-      expect.stringMatching(/^Rebroadcast slip\nREBROADCAST 21:20:00/),
+      expect.stringMatching(/^Rebroadcast slip\nREBROADCAST 9:20:00 pm/),
     ]));
     expect(target.textContent).not.toContain('Things carried');
   });
@@ -610,8 +739,8 @@ describe('the private story play screen', () => {
     type(target, 'compare Duty log with Console clock record');
 
     const result =
-      'The Duty log records key 3 issued to the producer at 20:17. '
-      + 'The console clock stopped at 21:11:36. '
+      'The Duty log records key 3 issued to the producer at 8:17 pm. '
+      + 'The console clock stopped at 9:11:36 pm. '
       + 'The clock time falls 54 minutes 36 seconds after the key issue '
       + 'and begins the missing interval.';
     const visible = target.querySelector('.play-entry:first-child')?.textContent ?? '';
@@ -656,6 +785,129 @@ describe('the private story play screen', () => {
     expect(target.querySelector('.play-command-error')).toBeNull();
   });
 
+  it('keeps a refused read editable and out of accepted history', () => {
+    const onCommand = vi.fn();
+    const target = render({
+      commands: ['go Tape archive'],
+      onCommand,
+    });
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
+
+    type(target, 'read the recording');
+
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('Take the recorded voice note before reading it.');
+    expect(input.value).toBe('read the recording');
+    expect(onCommand).not.toHaveBeenCalled();
+
+    const failure = target.querySelector('.play-entry:first-child')?.textContent ?? '';
+    const suggestion = /Try: ([^.]+)\./.exec(failure)?.[1];
+    expect(suggestion).toBe('take Recorded voice note');
+
+    type(target, suggestion!);
+
+    expect(input.value).toBe('');
+    expect(onCommand).toHaveBeenCalledWith([
+      'go Tape archive',
+      'take Recorded voice note',
+    ]);
+  });
+
+  it.each([
+    [
+      'read X',
+      [],
+      'read the Duty log',
+      'Key 3 issued',
+    ],
+    [
+      'listen to X',
+      [
+        'take Evidence notebook',
+        'go Control room',
+        'go Staff room',
+        'take Carbon paper',
+        'go Control room',
+        'put Carbon paper in Evidence notebook',
+        'put Evidence notebook on Embossed source plate',
+        'go Receiving room',
+        'go Tape archive',
+        'take the tape',
+      ],
+      'listen to the voice note',
+      'I found the altered rights account',
+    ],
+    [
+      'look at X',
+      ['go Control room', 'go Staff room'],
+      'look at the locker photo',
+      'A shift photo',
+    ],
+    [
+      'put X in Y',
+      [
+        'take Evidence notebook',
+        'go Control room',
+        'go Staff room',
+        'take Carbon paper',
+        'go Control room',
+        'put Carbon paper in Evidence notebook',
+        'put Evidence notebook on Embossed source plate',
+        'go Receiving room',
+        'go Tape archive',
+        'take the tape',
+      ],
+      'put the recording in the listening machine',
+      'I found the altered rights account',
+    ],
+    [
+      'take X',
+      ['go Tape archive'],
+      'take the recording',
+      'You take the recorded voice note',
+    ],
+    [
+      'ask X about Y',
+      ['go Control room'],
+      "Ask Nia about tonight's handover?",
+      'I queued the final reel',
+    ],
+  ] as const)('accepts %s and preserves its exact typed history', (
+    _form, commands, command, response,
+  ) => {
+    const onCommand = vi.fn();
+    const target = render({ commands, onCommand });
+    const input = target.querySelector<HTMLInputElement>('#play-command')!;
+
+    type(target, command);
+
+    expect(target.querySelector('.play-entry:first-child .play-typed')?.textContent)
+      .toBe(`> ${command}`);
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain(response);
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .not.toMatch(/some evidence|item \d+|the the /i);
+    expect(input.value).toBe('');
+    expect(onCommand).toHaveBeenCalledWith([...commands, command]);
+  });
+
+  it.each(['photo', 'photograph'])('accepts the authored photograph alias %s', (alias) => {
+    const target = render({
+      commands: [
+        'go Control room',
+        'go Staff room',
+        'take Locker photograph',
+      ],
+    });
+
+    type(target, `examine the ${alias}`);
+
+    expect(target.querySelector('.play-entry:first-child .play-typed')?.textContent)
+      .toBe(`> examine the ${alias}`);
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .toContain('A shift photo');
+  });
+
   it('keeps a movement response shorter than the current scene narration', () => {
     const target = render();
 
@@ -668,6 +920,41 @@ describe('the private story play screen', () => {
     expect(response).not.toContain('objective');
     expect(scene).not.toContain('Elias Rook is dead by the radio mast');
     expect(scene).toContain('The silent console');
+  });
+
+  it('removes taken evidence from the live scene narration', () => {
+    const target = render({ commands: ['go Tape archive'] });
+
+    type(target, 'take Recorded voice note');
+
+    const scene = target.querySelector('.play-description')?.textContent ?? '';
+    expect(target.querySelector('.play-scene-entry .play-turn-marker')?.textContent)
+      .toBe('Tape archive');
+    expect(scene).toContain('A Tape recorder sits beside a gap');
+    expect(scene).not.toContain('A Recorded voice note sits beside it');
+    type(target, 'look');
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .not.toContain('the recorded voice note');
+  });
+
+  it('removes only the taken Broken watch from the live scene narration', () => {
+    const target = render({
+      commands: [
+        'go Control room',
+        'go Staff room',
+        'go Transmitter walk',
+      ],
+    });
+
+    type(target, 'take Broken watch');
+
+    const scene = target.querySelector('.play-description')?.textContent ?? '';
+    expect(scene).not.toContain('A Broken watch lies near the rail');
+    expect(scene).toContain('A Mast clock photograph rests beside it');
+    expect(scene).toContain('A Door sensor card is clipped to the gate post');
+    expect(target.querySelector('.play-carried-items')?.textContent).toContain(
+      'Broken watch',
+    );
   });
 
   it('exposes active Conversation choices as labelled keyboard controls', () => {
@@ -705,7 +992,9 @@ describe('the private story play screen', () => {
     )];
 
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('Nia Bell greets you.');
+      .toContain('“Elias trusted me with the station,” Nia says.');
+    expect(target.querySelector('.play-entry:first-child')?.textContent)
+      .not.toContain('greets you');
     expect(description.textContent).not.toMatch(/mug|notebook/i);
     expect(heading.textContent).toBe('Choose a topic');
     expect(group.getAttribute('aria-labelledby')).toBe(heading.id);
@@ -717,8 +1006,7 @@ describe('the private story play screen', () => {
     const dialogue = conversation.querySelectorAll(
       'p:not(.play-typed):not(.play-turn-marker)',
     );
-    expect(dialogue).toHaveLength(2);
-    expect(dialogue[0].textContent).not.toBe(dialogue[1].textContent);
+    expect(dialogue).toHaveLength(1);
     expect(description.textContent).not.toContain(topics[0].textContent);
     expect(group.classList.contains('play-conversation-topics')).toBe(true);
     expect(topics.every((topic) =>
@@ -782,6 +1070,8 @@ describe('the private story play screen', () => {
     expect(response).toContain(
       '“Then start with the handover log,” Nia says. “I do not want my version standing where the station’s records should be.”',
     );
+    expect(response).toContain('“Elias trusted me with the station,” Nia says.');
+    expect(response).not.toContain('Nia Bell greets you.');
     expect(response).not.toContain('discusses that topic');
   });
 
@@ -801,15 +1091,24 @@ describe('the private story play screen', () => {
     )).not.toContain('What happened at tonight’s handover?');
   });
 
-  it('logs a clicked Conversation topic as a grammatical choose command', () => {
+  it('saves a clicked Conversation topic as a replayable talk command', () => {
+    const onCommand = vi.fn();
     const target = render({
       commands: ['go Control room', 'talk to Nia Bell'],
+      onCommand,
     });
 
     target.querySelector<HTMLButtonElement>('.play-conversation-topic')!.click();
 
     expect(target.querySelector('.play-entry:first-child .play-typed')?.textContent)
       .toMatch(/^> choose /);
+    const saved = onCommand.mock.lastCall?.[0];
+    expect(saved?.at(-1)).toMatch(/^talk to Nia Bell about /);
+
+    const restored = render({ commands: saved });
+    expect([...restored.querySelectorAll('.play-conversation-topic')].map(
+      ({ textContent }) => textContent,
+    )).not.toContain('What happened at tonight’s handover?');
   });
 
   it('offers Interview-room choices as buttons and accepts their bare labels', () => {

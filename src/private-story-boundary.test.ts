@@ -85,7 +85,7 @@ describe('the private story boundary', () => {
       'go Receiving room',
       'go Tape archive',
       'take Recorded voice note',
-      'use Recorded voice note on Listening machine',
+      'use Recorded voice note on Tape recorder',
       'go Receiving room',
       'go Control room',
       'go Staff room',
@@ -101,6 +101,7 @@ describe('the private story boundary', () => {
       'compare Service key tag with Duty log',
       'go Station office',
       'take Royalty sheet',
+      'take Original approval copy',
       'read Original approval copy',
       'compare Royalty sheet with Original approval copy',
     ];
@@ -118,6 +119,6 @@ describe('the private story boundary', () => {
       commands: restored.commands,
     })).toBe(true);
     expect(target.querySelector('.play-entry:first-child')?.textContent)
-      .toContain('Approval overlay');
+      .toContain('the approval overlay as evidence');
   });
 });

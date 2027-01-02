@@ -99,7 +99,8 @@ export function describePlay(world: AdventureWorld, state: PlayState): PlayView 
  * Rejected input remains in the field and shows a visible, live-announced response.
  * Topic controls appear only for an active Conversation and use the same
  * command path as typed aliases. New commands, including undo, cannot exceed
- * save count or file-size limits.
+ * save count or file-size limits. Successful typed wording stays exact in the
+ * rendered and saved history after the existing spoiler-safe hiding check.
  * File-size checks reserve room for any allowed save name.
  *
  * @param options - Saved commands and modes to replay, plus a hook for new commands.
@@ -253,18 +254,17 @@ export function renderPlayScreen(
         authoredPlace.description, authoredPlace.descriptionVariants, pack, state,
       ), pack, state), pack, world, state, targets, knownPlaces) : '';
     const sceneText = [opening, placeNarration].filter(Boolean).join(' ');
-    if (!openingEntry.querySelector('.play-description')) {
-      const description = element('div', 'play-description');
-      const paragraphs = sceneParagraphs(sceneText).map((text, index, all) => {
-        const paragraph = element('p', [
-          'play-narration',
-          index === all.length - 1 && all.length > 1 ? 'play-exit-summary' : '',
-        ].filter(Boolean).join(' '), text);
-        return paragraph;
-      });
-      description.replaceChildren(...paragraphs);
-      openingEntry.append(description);
-    }
+    openingEntry.querySelector('.play-turn-marker')!.textContent =
+      authoredPlace?.name ?? view.placeName;
+    openingEntry.querySelector('.play-description')?.remove();
+    const description = element('div', 'play-description');
+    const paragraphs = sceneParagraphs(sceneText).map((text, index, all) =>
+      element('p', [
+        'play-narration',
+        index === all.length - 1 && all.length > 1 ? 'play-exit-summary' : '',
+      ].filter(Boolean).join(' '), text));
+    description.replaceChildren(...paragraphs);
+    openingEntry.append(description);
     const presentPersonIds = new Set(
       targets.filter(({ kind }) => kind === 'person').map(({ id }) => id),
     );
@@ -405,7 +405,9 @@ export function renderPlayScreen(
 
   const commands = [...options.commands ?? []];
   const seenClues = new Set(state.cluesRevealed);
-  const run = (command: string): { message: string; accepted: boolean } => {
+  const run = (
+    command: string,
+  ): { message: string; accepted: boolean; savedCommand: string } => {
     const directChoice = discoveredTargets(world, state).find((target) =>
       target.kind === 'choice'
         && normaliseName(target.name) === normaliseName(command));
@@ -465,8 +467,8 @@ export function renderPlayScreen(
       : undefined;
     const unknownTopic = parsed.ok && parsed.action.kind === 'talk'
       && 'topic' in parsed.action && !conversation;
-    const accepted = parsed.ok && !unknownTopic
-      && (!['move', 'take', 'use', 'choose', 'undo', 'restore', 'hint']
+    const accepted = turn.accepted !== false && parsed.ok && !unknownTopic
+      && (!['move', 'take', 'use', 'compare', 'choose', 'undo', 'restore', 'hint']
         .includes(parsed.action.kind) || state !== previousState);
     const moved = parsed.ok && parsed.action.kind === 'move'
       && state.placeId !== previousState.placeId;
@@ -483,24 +485,7 @@ export function renderPlayScreen(
       ), pack, state), pack, world, state, discoveredTargets(world, state), knownPlaces)
       : '';
     let response = moved
-      ? `You arrive at the ${arrivalLabel}.${newClues.length
-        ? ' New evidence was recorded.' : ''} ${arrivalNarration}`
-      : person
-      ? conversation
-        ? `${turn.conversationOpening
-          ? `${turn.conversationOpening} ${renderProse(
-            person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
-          )} `
-          : ''}${turn.message} ${renderProse(
-            proseForState(
-              conversation.response, conversation.responseVariants, pack, state,
-            ), pack, world, state, discoveredTargets(world, state), knownPlaces,
-          )}`
-        : topic
-          ? turn.message
-          : `${turn.message} ${renderProse(
-            person.motive, pack, world, state, discoveredTargets(world, state), knownPlaces,
-          )}`
+      ? `You arrive at the ${arrivalLabel}. ${arrivalNarration}`
       : turn.message;
     const examinedObjectId = parsed.ok && parsed.action.kind === 'examine'
       && parsed.action.targetKind === 'object' && 'targetId' in parsed.action
@@ -530,14 +515,6 @@ export function renderPlayScreen(
           ? ` You also find ${clue.name} with the ${clue.sourceName.toLowerCase()}. ${clueText}`
           : ` ${clueText}`;
       }
-    }
-    if (!parsed.ok && ['unknown-command', 'unknown-target'].includes(parsed.problem)
-      && !/^Nothing unusual catches your eye\.|^There is nothing unusual about /.test(
-        response,
-      )) {
-      response += ` ${actionRecovery(
-        pack, world, state, knownPlaces,
-      )}`;
     }
     const completedSteps = [...pack.puzzles, ...pack.optionalDiscoveries]
       .filter(({ id }) => state.stepsDone.includes(id) && !previousState.stepsDone.includes(id));
@@ -576,24 +553,7 @@ export function renderPlayScreen(
       playerLanguage(response),
       pack, world, state, discoveredTargets(world, state), knownPlaces, true,
     );
-    const responseParagraphs = person && !topic
-      ? [
-        hideUndiscoveredNames(
-          playerLanguage(turn.message),
-          pack, world, state, discoveredTargets(world, state), knownPlaces, true,
-        ),
-        hideUndiscoveredNames(
-          playerLanguage(renderProse(
-            person.motive, pack, world, state,
-            discoveredTargets(world, state), knownPlaces,
-          )),
-          pack, world, state, discoveredTargets(world, state), knownPlaces, true,
-        ),
-      ]
-      : sceneParagraphs(safeResponse);
-    const loggedCommand = person && conversation && !/^choose\s+/i.test(command)
-      ? `talk to ${person.name} about ${conversation.label}`
-      : command;
+    const responseParagraphs = sceneParagraphs(safeResponse);
     const paragraphs = responseParagraphs.flatMap((text) =>
       text.split(/(?=You also find )/).filter(Boolean).map((part) => part.trim()));
     const responsePlace = pack.places.find(({ id }) => id === state.placeId)?.name
@@ -601,9 +561,9 @@ export function renderPlayScreen(
     log.prepend(element('li', 'play-entry',
       element('p', 'play-turn-marker', responsePlace),
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
-        loggedCommand, pack, world, state, discoveredTargets(world, state), knownPlaces,
+        command, pack, world, state, discoveredTargets(world, state), knownPlaces,
       )}`), ...paragraphs.map((text) => element('p', 'play-narration', text))));
-    return { message: safeResponse, accepted };
+    return { message: safeResponse, accepted, savedCommand: playerCommand };
   };
   commands.forEach(run);
 
@@ -649,7 +609,7 @@ export function renderPlayScreen(
       input.focus();
       return;
     }
-    const { message, accepted } = run(command);
+    const { message, accepted, savedCommand } = run(command);
     announcer.className = 'visually-hidden';
     log.scrollTop = 0;
     historyEmpty.hidden = true;
@@ -672,7 +632,7 @@ export function renderPlayScreen(
       update();
       return;
     }
-    commands.push(command);
+    commands.push(savedCommand);
     input.value = '';
     input.focus();
     update();
@@ -1055,63 +1015,6 @@ function publicEntityIds(pack: ContentPack, text: string): string[] {
       'iu',
     ).test(normalised),
   )).map(({ id }) => id);
-}
-
-function actionRecovery(
-  pack: ContentPack, world: PlayWorld, state: PlayState, knownPlaces: ReadonlySet<string>,
-): string {
-  const current = [...pack.puzzles, ...pack.optionalDiscoveries].find(({ id }) => {
-    const step = world.solution.steps.find((candidate) => candidate.id === id);
-    return step && step.placeId === state.placeId && !state.stepsDone.includes(id)
-      && matchesStoryConditions(pack, step.conditions, state);
-  });
-  const targets = discoveredTargets(world, state);
-  if (current) {
-    const prompt = renderProse(current.prompt, pack, world, state, targets, knownPlaces);
-    const explicit = /To do that,\s*type:\s*([^.!?]+)/i.exec(prompt)?.[1]?.trim();
-    if (explicit) {
-      const goal = prompt.replace(/\s+To do that,\s*type:\s*[^.!?]+[.!?]?$/i, '');
-      return naturalRecovery(goal, explicit, targets);
-    }
-    const actionNames = targets.flatMap((target) => {
-      if (target.kind === 'item' && state.itemsHeld.includes(target.id)) {
-        return [`use ${target.name}`];
-      }
-      if (target.kind === 'item') return [`take ${target.name}`];
-      if (target.kind === 'object') return [`examine ${target.name}`];
-      if (target.kind === 'choice') return [`choose ${target.name}`];
-      return [];
-    });
-    const evidence = targets.filter(({ kind }) => kind === 'item' || kind === 'clue');
-    const comparisons = evidence.flatMap((first, index) =>
-      evidence.slice(index + 1).flatMap((second) =>
-        state.itemsHeld.includes(first.id) || state.cluesRevealed.includes(first.id)
-          ? [`compare ${first.name} with ${second.name}`]
-          : []));
-    const suggestion = [prompt, ...actionNames, ...comparisons].find((candidate) =>
-      playCommand(world, state, candidate).state !== state);
-    if (suggestion) return `Try now: ${suggestion}`;
-  }
-  const person = targets.find(({ kind }) => kind === 'person');
-  if (person) return `Try: talk to ${person.name}.`;
-  const item = targets.find(({ kind, id }) => kind === 'item' && !state.itemsHeld.includes(id));
-  if (item) return `Try: take ${item.name}.`;
-  const place = discoveredTargets(world, state)
-    .find(({ kind, id }) => kind === 'place' && id !== state.placeId);
-  return place ? `Try: go ${place.name}.` : 'Try: look around or type help.';
-}
-
-function naturalRecovery(goal: string, explicit: string, targets: readonly CommandTarget[]): string {
-  const returned = /^Return (.+?) to (its|the) (.+)[.!?]?$/i.exec(goal);
-  if (returned) {
-    const itemName = returned[1].replace(/^the\s+/i, '').toLowerCase();
-    const heldItem = targets.find(({ kind, name }) =>
-      kind === 'item' && name.toLowerCase().replace(/^the\s+/i, '') === itemName);
-    if (heldItem) {
-      return `Try: use ${heldItem.name} to return it to ${returned[2].toLowerCase()} ${returned[3]}.`;
-    }
-  }
-  return `Try: ${explicit}.`;
 }
 
 // One place to build elements, so text always goes in through textContent.

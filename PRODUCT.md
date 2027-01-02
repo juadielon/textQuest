@@ -37,8 +37,13 @@ for the player.
 - One selectable story is always presented before play.
 - Story metadata is spoiler-safe: title, description, Crime mystery and
   qualitative Standard length.
-- Commands, evidence, Conversations, Hints, undo, recovery, saves and Endings
-  share one state model.
+- Curated ordinary commands, evidence, Conversations, Hints, undo, recovery,
+  saves and Endings share one deterministic state model. Authored aliases and
+  discovered Characters' unique first names, full names and authored aliases
+  resolve through the same grammar; it is not open-ended language
+  understanding.
+- Successful command history keeps the accepted typed wording, with
+  spoiler-safe rendering. Refused commands remain editable and out of history.
 - Genre, duration, random-start, public share-word and shared-link controls are
   not part of the product.
 - Public screenshots, fixtures and copy must not expose hidden story data.
@@ -60,7 +65,9 @@ for the player.
   their physical source before the record itself becomes a read target. A
   failed take gets an in-world reason.
 - A recorded voice note is a physical cassette. The player carries it and uses
-  it with the visible listening machine before its warning becomes evidence.
+  it with the visible Tape recorder before its warning becomes evidence. The
+  `voice recorder`, `listening machine` and `listening device` names remain
+  authored aliases.
 - Readable items contain concrete authored facts. Each document part gets its
   own paragraph, with attached records named and attributed to their source.
   Taking an item does not read it automatically.
@@ -71,9 +78,14 @@ for the player.
   Once carried, a takeable physical item leaves the Place's visible scene copy
   and remains available only through held inventory.
   Typed `inventory` remains available and reports the same physical items.
+- Portable physical evidence is taken, then examined to reveal attached
+  records. Carrying an object is not a read. Player-facing clock text uses
+  `am` and `pm`, retaining authored seconds.
 - Incidental or unknown visible nouns receive a safe generic observation.
   Errors never expose hidden names, internal IDs or progression advice.
-  Recovery suggestions name only current, public targets and are executable.
+  Parser suggestions are complete commands, preserve the attempted action and
+  target kind where practical, use only current public targets and are verified
+  executable from the unchanged state.
 - Conversation separates its opening prose from a labelled topic group and
   avoids a redundant generic lead-in. An ordinary topic disappears after a
   successful answer; asking it again gives an already-discussed response
@@ -93,6 +105,10 @@ for the player.
   step. The winnability checker models actual read, use and compare actions,
   never treats carrying a records item as proof and keeps genuine routes
   reachable.
+- Three concrete Hint stages move from the next unanswered case question, to
+  useful discovered state, to one exact executable action. All ordinary
+  non-Ending states keep a winning continuation; deliberate recoverable
+  failure Endings are not accidental Blocked states.
 - Save forms, plain recoverable errors, safe Hints and direct travel actions
   keep high-contrast focus, hover and active states.
 - Successful commands autosave by default. Play shows only an Autosave on/off
@@ -113,6 +129,8 @@ for the player.
   starts or is built.
 - Old catalogue and development saves need no compatibility or versioning
   path.
+- Autosave ownership and a live build's version mismatch with later releases
+  remain outside the fair-play integration boundary.
 
 ## Brand Commitments
 

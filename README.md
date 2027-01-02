@@ -17,16 +17,18 @@ authored and deterministic.
    shows its title, spoiler-free description, genre and qualitative length.
 2. Type a command in **What do you do?** and press Enter. Try `look` for a
    concise recap of visible targets, Characters and exits, `go` followed by a
-   place's name to move, or `pick up` (or
-   `take`) followed by an item's name. Natural forms such as `look at`,
-   `ask Mabel about the teapot`, `compare X with Y`, `return X to a stand`,
-   `ring X`, `show or present X to a Character`, and `use X with Y` use the same
-   deterministic game rules. Use `return to X` or `go back to X` to revisit a
-   discovered Place. Carried equipment can be prepared by naming the two
-   discovered items in a natural command such as `load X into Y`. The prepared
-   item can then be used on its intended target. Discovered Characters accept
-   a unique first name, their full name or an authored alias. `check`, `grab`,
-   `speak` and `travel` are also accepted. A single-character
+   place's name to move, or `take the recording`. Curated forms such as
+   `read the Duty log`, `listen to the voice note`, `look at the locker photo`,
+   `compare the service key tag with the Duty log`,
+   `ask Nia about tonight's handover`, `return X to a stand`, `ring X`,
+   `show or present X to a Character`, and `use X with Y` use the same
+   deterministic game rules. These examples are authored grammar, not
+   open-ended language understanding. Use `return to X` or `go back to X` to
+   revisit a discovered Place. Carried equipment can be prepared by naming
+   the two discovered items in a natural command such as `load X into Y`. The
+   prepared item can then be used on its intended target. Discovered
+   Characters accept a unique first name, their full name or an authored
+   alias. `check`, `grab`, `speak` and `travel` are also accepted. A single-character
    typo in a name of at least four letters, digits or spaces can match one
    discovered target; if several match, the game asks which one you mean.
    Type `talk` to speak to the only Character present, or `talk to` followed by
@@ -66,8 +68,11 @@ announced in the response with its source when one was inspected. Repeated
 visits and finding it again after undo do not announce it as new. Taking a
 readable item keeps its contents closed. Type `read` or `look at` to read a
 carried item, a present fixed document or a discovered record. A Recorded voice
-note is a cassette: carry it, place or use it on the listening machine, then
-listen to the authored warning. The notebook
+note is a cassette: carry it, place or use it on the Tape recorder, then
+listen to the authored warning. The older `voice recorder`, `listening machine`
+and `listening device` names remain aliases. Portable physical evidence is
+taken and examined to reveal records; carrying it is not a read. Player-facing
+clock evidence uses `am` and `pm`, preserving authored seconds. The notebook
 has no per-record read buttons. Use `use` to apply an item, not to read it.
 Successful comparisons show their concrete authored result in the response
 before it is announced. The winnability checker models real `read`, `use` and
@@ -79,9 +84,10 @@ reachable open frontier. Arrows show the direction of travel; the layout is
 schematic, not a compass. Select Travel here for a visited destination or
 Explore here for a frontier Place. Locked routes and hidden or unreachable
 Places stay off the map.
-Each Hint stage adds detail: first the missing case requirements and the facts
-already confirmed, then a useful discovered item, Clue, Character or Place, and
-finally one valid action.
+Each Hint stage adds detail: first the next unanswered case question and the
+facts already confirmed, then a useful discovered Item, Clue, Character or
+Place, and finally one exact action that works in the current state. Hints
+never choose an Ending or a responsible Character for the player.
 Repeated Hints cycle through those stages without changing progress. Clues are
 recorded evidence, not takeable room objects.
 
@@ -128,10 +134,14 @@ Hand-built worlds support mutually exclusive choices and recoverable endings.
 The private story uses connected, consequential Character Conversation
 choices. They change disclosed testimony, later prose and Ending tone while
 keeping the same responsible Character, proof and Objective. Conversation
-testimony appears only in the narration log. Older typed topic aliases still
-work, but
-the play log uses the authored spoiler-safe label while a hidden name is
-undiscovered. An automated first-player command-loop playtest completed the
+testimony appears only in the narration log. Showing available evidence gets
+an authored Character account even when it does not advance the case.
+Comparisons describe physical evidence as physical evidence, and the live
+scene stops describing carried objects as though they remain in place. Older
+typed topic aliases still work. Successful typed wording stays exact in the
+visible log and accepted save history, with the existing spoiler-safe hiding
+applied before it is rendered. An automated first-player command-loop playtest
+completed the
 case from rendered, player-visible evidence and recorded a Revise result for
 visible topic selection and ending-prose friction. Its
 [spoiler-free record](docs/playtests/independent-first-player-2026-12-28.md)
@@ -160,6 +170,19 @@ Every Accusation creates a recovery point. A successful Accusation can be
 undone. A failure waits for the player to choose **Restore**. Every Ending
 uses the same proven facts and the same replayable command history. There is
 no turn-based combat.
+
+This fair-play integration does not change autosave ownership rules or solve
+the live-deployment mismatch between an already running build and later
+releases.
+
+Parser suggestions preserve the attempted action and target kind. Each one is a
+complete command built from discovered targets and verified against the current
+play state before it is shown. A suggestion never requires a missing
+prerequisite or an Item the player does not hold. Failed input stays editable
+and is not saved. For example, after `take Duty log` is refused, the fixed
+response can offer `Try: examine Duty log.` because that command works here at
+once. The suggestion repairs that refused command; type `hint` instead when you
+want optional help choosing the next case action.
 
 The play screen's heading is a readable story title, based on the selected
 plot's authored name ([issue #81](https://github.com/juadielon/textQuest/issues/81)).
@@ -240,8 +263,9 @@ Consequential Conversation topics use the same deterministic choice steps as
 other choices. Ordinary choices still use undo. Irreversible choices keep a
 recovery history through later undo, save and replay. The private story's
 connected investigation choices can change testimony, later prose and treatment
-without changing its proof. Successful topic aliases are logged with the
-canonical label, so replay cannot expose an undiscovered Character.
+without changing its proof. Successful commands retain the player's typed
+words in the accepted history, so replay follows the same deterministic
+grammar without exposing an undiscovered Character.
 Choices appear only when they are available and do not reveal
 hidden outcomes or puzzle answers. The final Hint can name a currently
 available Conversation choice only after the checker finds a winning
@@ -249,11 +273,14 @@ continuation; it does not predict the outcome or reveal a hidden branch.
 Restoring only changes the current run and uses the normal save-conflict checks,
 so a run changed in another tab is never silently overwritten.
 A save retains the private story ID and command history. Old development
-words and saves have no compatibility path. The current story is collected in
+words, old catalogue saves and commands outside the first release's strict
+current parser have no compatibility path. The current story is collected in
 `src/story-catalogue.ts`. Proof
 validation rejects a winning route that does not establish its Objective and
-Ending claims. It also rejects Ending prose that differs from the proof-linked
-parts and Ending names that are not reachable and backed by a Story fact.
+Ending claims, or an ordinary action that leaves a Blocked state with no
+winning continuation. It also rejects Ending prose that differs from the
+proof-linked parts and Ending names that are not reachable and backed by a
+Story fact.
 
 The project is written in TypeScript. Vite turns it into the HTML, CSS and
 JavaScript files used by the browser. Authored content is collected through

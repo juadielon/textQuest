@@ -1,5 +1,5 @@
 import {
-  availableConversationTopics, discoveredTargets, playCommand, startPlay,
+  availableConversationTopics, discoveredTargets, itemRecordIds, simulateCommand, startPlay,
   type PlayState, type PlayWorld,
 } from './engine/play';
 import { itemsForUse } from './use-rules';
@@ -64,7 +64,7 @@ function deriveCommands(
       return commands.reverse();
     }
     for (const command of candidateCommands(world, current.state)) {
-      const turn = playCommand(world, current.state, command);
+      const turn = simulateCommand(world, current.state, command);
       if (turn.state === current.state || turn.state.failureReached) continue;
       const key = stateKey(turn.state, canonicalStepIds);
       if (seen.has(key)) continue;
@@ -170,7 +170,13 @@ function candidateCommands(world: PlayWorld, state: PlayState): readonly string[
   const items: string[] = [];
   const choices: string[] = [];
   const conversations: string[] = [];
-  for (const target of discoveredTargets(world, state)) {
+  const targets = discoveredTargets(world, state);
+  const recordIds = (target: (typeof targets)[number]): readonly string[] => {
+    if (target.kind === 'clue') return [target.id];
+    if (target.kind !== 'item') return [];
+    return itemRecordIds(world, target.id);
+  };
+  for (const target of targets) {
     if (target.kind === 'object') {
       items.push(`examine ${target.name}`);
     }
@@ -179,7 +185,11 @@ function candidateCommands(world: PlayWorld, state: PlayState): readonly string[
     }
     if (target.kind === 'place' && target.id !== state.placeId) moves.push(`go to ${target.name}`);
     if (target.kind === 'item') {
-      if (target.revealClueIds?.length) items.push(`read ${target.name}`);
+      const revealedRecords = recordIds(target);
+      if (revealedRecords.some((id) => !state.cluesRevealed.includes(id))
+        && (state.itemsHeld.includes(target.id) || target.carryable === false)) {
+        items.push(`${target.reading || target.recordsClues ? 'read' : 'examine'} ${target.name}`);
+      }
       if (!state.itemsHeld.includes(target.id) && target.carryable !== false) {
         items.push(`take ${target.name}`);
       }
