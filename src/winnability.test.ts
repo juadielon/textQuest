@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AdventureWorld } from './adventure-world';
-import { replayCommands } from './engine/play';
+import { replayCommands, type PlayWorld } from './engine/play';
 import { findWinningCommands } from './solution';
 import {
   canonicalPresentationChoiceIds,
@@ -57,6 +57,52 @@ describe('checkWinnability', () => {
 
     const route = findWinningCommands(checked);
     expect(route).not.toEqual([]);
+    expect(replayCommands(checked, route).goalReached).toBe(true);
+  });
+
+  it('examines carried physical evidence to expose its record', () => {
+    const checked: PlayWorld = {
+      ...world({
+        startPlaceId: 'gate',
+        items: [{
+          id: 'broken-watch',
+          placeId: 'gate',
+          revealClueIds: ['watch-record'],
+        }],
+        clues: [
+          { id: 'watch-record', placeId: 'gate', requiresExamination: true },
+          { id: 'clock-record', placeId: 'gate', requiresExamination: true },
+        ],
+        solution: {
+          steps: [{
+            id: 'compare-clocks',
+            placeId: 'gate',
+            conditions: {
+              cluesRevealed: ['watch-record', 'clock-record'],
+            },
+            effects: [],
+          }],
+          goal: { placeId: 'gate', conditions: { stepsDone: ['compare-clocks'] } },
+        },
+      }),
+      names: {
+        places: [{ id: 'gate', name: 'Gate' }, { id: 'goal', name: 'Goal' }],
+        items: [{
+          id: 'broken-watch',
+          name: 'Broken watch',
+          description: ['A watch with a cracked crystal.'],
+        }],
+        clues: [
+          { id: 'watch-record', name: 'Broken watch', reading: ['Stopped at 21:11.'] },
+          { id: 'clock-record', name: 'Clock record', reading: ['Stopped at 21:11.'] },
+        ],
+        people: [],
+      },
+    };
+
+    const route = findWinningCommands(checked);
+
+    expect(route).toContain('examine Broken watch');
     expect(replayCommands(checked, route).goalReached).toBe(true);
   });
 

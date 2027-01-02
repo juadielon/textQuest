@@ -101,6 +101,7 @@ describe('the private story boundary', () => {
       'compare Service key tag with Duty log',
       'go Station office',
       'take Royalty sheet',
+      'take Original approval copy',
       'read Original approval copy',
       'compare Royalty sheet with Original approval copy',
     ];
