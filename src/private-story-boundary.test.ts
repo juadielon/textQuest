@@ -11,6 +11,81 @@ afterEach(() => {
 });
 
 describe('the private story boundary', () => {
+  it('replays the previous accepted fixed-story route without migrating its save', () => {
+    const previousCommands = [
+      'take Evidence notebook',
+      'examine Duty log',
+      'go to Control room',
+      'talk to Nia Bell about Hear my account first',
+      'read Transmission log',
+      'examine Console clock',
+      'go to Staff room',
+      'take Carbon paper',
+      'take Service key tag',
+      'take Laundry fibre envelope (item 13)',
+      'read Laundry fibre envelope (item 13)',
+      'read Coat label',
+      'read Locker photograph',
+      'examine Green work coat',
+      'go to Control room',
+      'use Carbon paper',
+      'use Evidence notebook',
+      'go to Receiving room',
+      'go to Tape archive',
+      'take Recorded voice note',
+      'use Recorded voice note',
+      'read Solicitor’s letter',
+      'use Evidence notebook',
+      'go to Receiving room',
+      'go to Station office',
+      'take Royalty sheet',
+      'go to Interview room',
+      'go to Station office',
+      'read Rights docket',
+      'read Bank advice',
+      'examine Original approval copy',
+      'go to Interview room',
+      'go to Transmitter walk',
+      'take Green thread',
+      'read Broken watch',
+      'read Mast clock photograph',
+      'read Door sensor card',
+      'go to Staff room',
+      'use Green thread',
+      'use Green thread',
+      'go to Control room',
+      'go to Receiving room',
+      'use Service key tag',
+      'go to Station office',
+      'use Royalty sheet',
+      'use Royalty sheet',
+      'go to Interview room',
+      'go to Transmitter walk',
+      'go to Staff room',
+      'use Service key tag',
+      'go to Transmitter walk',
+      'go to Interview room',
+      'choose Accuse Nia Bell, the producer',
+    ];
+    const save = createSave(
+      'Previous broadcast route',
+      privateCrimeMystery.id,
+      previousCommands,
+      new Date('2026-12-31T00:00:00.000Z'),
+    );
+    const restored = importSaveFile(exportSaveFile(save));
+    const target = document.createElement('main');
+    document.body.append(target);
+
+    expect(renderPlayScreen(target, privateCrimeMystery, {
+      commands: restored.commands,
+    })).toBe(true);
+    expect(target.querySelector<HTMLElement>('.play-ending')?.hidden)
+      .toBe(false);
+    expect(target.querySelector('.play-authored-ending')?.textContent)
+      .toContain('Nia Bell killed Elias');
+  }, 15_000);
+
   it('selects the exact story by its private ID for deterministic replay', () => {
     expect(storyCatalogue.selectById(privateCrimeMystery.id))
       .toEqual(privateCrimeMystery);

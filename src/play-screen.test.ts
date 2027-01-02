@@ -505,6 +505,21 @@ describe('the private story play screen', () => {
       .not.toContain('The open station staff schedule records the service key handover.');
   });
 
+  it('keeps an unreadable room command editable and out of history', () => {
+    const onCommand = vi.fn();
+    const target = render({ onCommand });
+
+    type(target, 'read Night desk');
+
+    expect(target.querySelector('#play-response')?.textContent)
+      .toContain('The night desk is a surface, not a document');
+    expect(target.querySelector<HTMLInputElement>('#play-command')?.value)
+      .toBe('read Night desk');
+    expect(target.querySelector<HTMLInputElement>('#play-command')
+      ?.getAttribute('aria-invalid')).toBe('true');
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
   it('renders a newly examined physical record only once', () => {
     const target = render({
       commands: ['go Control room', 'go Staff room'],

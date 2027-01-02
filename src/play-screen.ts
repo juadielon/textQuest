@@ -2,7 +2,7 @@ import type { AdventureWorld } from './adventure-world';
 import type { CommandTarget } from './engine/commands';
 import { normaliseName, parseCommand } from './engine/commands';
 import {
-  availableConversationTopics, discoveredTargets, playCommand, startPlay,
+  availableConversationTopics, discoveredTargets, playCommand, playSavedCommand, startPlay,
   type PlayState, type PlayWorld,
 } from './engine/play';
 import type {
@@ -404,8 +404,13 @@ export function renderPlayScreen(
   };
 
   const commands = [...options.commands ?? []];
+  const legacyPhysicalEvidence = commands.some((command) =>
+    /\s+\(item\s+\d+\)\s*$/i.test(command));
   const seenClues = new Set(state.cluesRevealed);
-  const run = (command: string): { message: string; accepted: boolean } => {
+  const run = (
+    command: string,
+    replayingSavedCommand = false,
+  ): { message: string; accepted: boolean } => {
     const directChoice = discoveredTargets(world, state).find((target) =>
       target.kind === 'choice'
         && normaliseName(target.name) === normaliseName(command));
@@ -436,9 +441,14 @@ export function renderPlayScreen(
       : effectiveCommand;
     const parsed = parseCommand(playerCommand, discoveredTargets(world, state));
     const previousState = state;
-    const turn = playCommand(world, state, playerCommand, {
+    const responseWorld = {
       ...world, previouslySeenClues: seenClues,
-    });
+    };
+    const turn = replayingSavedCommand
+      ? playSavedCommand(
+        world, state, playerCommand, responseWorld, legacyPhysicalEvidence,
+      )
+      : playCommand(world, state, playerCommand, responseWorld);
     state = turn.state;
     const newClues = state.cluesRevealed.filter((id) => !seenClues.has(id));
     for (const id of state.cluesRevealed) seenClues.add(id);
@@ -563,7 +573,7 @@ export function renderPlayScreen(
       )}`), ...paragraphs.map((text) => element('p', 'play-narration', text))));
     return { message: safeResponse, accepted };
   };
-  commands.forEach(run);
+  commands.forEach((command) => run(command, true));
 
   restore.addEventListener('click', () => {
     input.value = 'restore';

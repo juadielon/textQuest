@@ -89,6 +89,7 @@ it('examines and compares a carried physical evidence source', () => {
   const compared = playCommand(
     world, examined.state, 'compare Broken watch with Console clock record',
   );
+  const replayedInspection = replayCommands(world, ['examine Broken watch']);
 
   expect(parseCommand(
     'take Broken watch',
@@ -119,6 +120,8 @@ it('examines and compares a carried physical evidence source', () => {
   expect(read.message).toBe(
     'Examine the broken watch instead of reading it. Try: examine Broken watch.',
   );
+  expect(replayedInspection.itemsHeld).toEqual([]);
+  expect(replayedInspection.cluesRevealed).toContain('watch-record');
   expect(compared.state.stepsDone).toContain('compare-clocks');
   expect(compared.state.goalReached).toBe(true);
 });
@@ -581,7 +584,8 @@ it('uses authored detail prose and clues for a different night desk', () => {
   expect(looked).toEqual(inspected);
   expect(read).toEqual({
     state: start,
-    message: 'The night desk is a surface. The open item to read is the Guest list.',
+    message: 'The night desk is a surface. The open item to read is the Guest list. Try: examine Night desk.',
+    accepted: false,
   });
 });
 
@@ -610,7 +614,9 @@ it.each(['desk', 'table', 'rack'])('does not treat a %s as a readable document',
 
   expect(playCommand(world, start, `read ${name}`)).toEqual({
     state: start,
-    message: `${name[0].toUpperCase() + name.slice(1)} is not something you can read.`,
+    message: `${name[0].toUpperCase() + name.slice(1)} is not something you can read.`
+      + ` Try: examine ${name[0].toUpperCase() + name.slice(1)}.`,
+    accepted: false,
   });
 });
 
@@ -2028,6 +2034,48 @@ describe('replaying a long save', () => {
 });
 
 describe('hints', () => {
+  it('keeps every Hint stage on the next unproved Story fact', () => {
+    const world: PlayWorld = {
+      ...sampleWorld(),
+      storyFacts: [
+        {
+          id: 'what-happened',
+          claim: 'The first case fact is proved.',
+          question: 'What happened in the study?',
+          sourceStepId: 'read-note',
+        },
+        {
+          id: 'where-next',
+          claim: 'The second case fact is proved.',
+          question: 'Where does the key lead?',
+          sourceStepId: 'find-key',
+        },
+      ],
+      solution: {
+        ...sampleWorld().solution,
+        steps: [
+          {
+            ...sampleWorld().solution.steps[0],
+          },
+          {
+            ...sampleWorld().solution.steps[1],
+            itemChain: true,
+          },
+          {
+            ...sampleWorld().solution.steps[2],
+          },
+        ],
+      },
+    };
+    const first = playCommand(world, startPlay(world), 'hint');
+    const second = playCommand(world, first.state, 'hint');
+    const third = playCommand(world, second.state, 'hint');
+
+    expect(first.message).toContain('What happened in the study?');
+    expect(second.message).toContain('study');
+    expect(third.message).toBe('Try going to the study.');
+  });
+
   it('progresses through three spoiler-free hint stages without changing turns', () => {
     const world = sampleWorld();
     const start = startPlay(world);
@@ -2164,6 +2212,42 @@ describe('hints', () => {
     expect(playCommand(world, replayCommands(world, ['go pit', 'hint', 'hint']), 'hint').message)
       .toBe('Try looking around.');
   });
+});
+
+it('marks showing unavailable evidence as a refused action', () => {
+  const world: PlayWorld = {
+    ...sampleWorld(),
+    names: {
+      places: [
+        { id: 'entry', name: 'Entry' },
+        { id: 'study', name: 'Study' },
+        { id: 'finish', name: 'Interview room' },
+      ],
+      items: [],
+      clues: [],
+      people: [{
+        id: 'mara',
+        name: 'Mara Fen',
+        placeId: 'finish',
+        evidenceResponses: [],
+      }],
+    },
+  };
+  const state = {
+    ...startPlay(world),
+    itemsHeld: ['token'],
+  };
+
+  const turn = runAction(world, state, {
+    kind: 'show',
+    evidenceKind: 'item',
+    evidenceId: 'token',
+    personId: 'mara',
+  });
+
+  expect(turn.state).toBe(state);
+  expect(turn.accepted).toBe(false);
+  expect(turn.message).toBe('That Character is not here.');
 });
 
 // A simple player that only types what the hints suggest. If the checker calls
