@@ -8,7 +8,10 @@ branch, issue and commit rules remain in `CONTRIBUTING.md`.
    Confirm the remote repository, current branch and base that the pull request
    will target. For dependent work, read the
    [pull request policy](pull-request-policy.md) rather than guessing from the
-   branch name.
+   branch name. Use a descriptive branch name that identifies the tracking
+   issue or intended outcome, such as `fix/issue-220-parser-suggestions` or
+   `integration/issues-214-215-216`. Rename an auto-generated name before
+   implementation starts.
 
    **Complete when:** the repository, current branch and intended base are
    recorded in the owner session and all three match the tracking issue and PR
