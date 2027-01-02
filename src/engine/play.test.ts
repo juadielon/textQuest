@@ -73,8 +73,8 @@ it('examines and compares a carried physical evidence source', () => {
         description: ['A dry watch with a cracked crystal.'],
       }],
       clues: [
-        { id: 'watch-record', name: 'Broken watch', reading: ['Stopped at 21:11:36.'] },
-        { id: 'clock-record', name: 'Console clock record', reading: ['Stopped at 21:11:36.'] },
+        { id: 'watch-record', name: 'Broken watch', reading: ['Stopped at 9:11:36 pm.'] },
+        { id: 'clock-record', name: 'Console clock record', reading: ['Stopped at 9:11:36 pm.'] },
       ],
       people: [],
     },
@@ -114,7 +114,7 @@ it('examines and compares a carried physical evidence source', () => {
   });
   expect(taken.itemsHeld).toContain('broken-watch');
   expect(examined.state.cluesRevealed).toContain('watch-record');
-  expect(examined.message).toContain('Stopped at 21:11:36.');
+  expect(examined.message).toContain('Stopped at 9:11:36 pm.');
   expect(read.state).toBe(examined.state);
   expect(read.message).toBe(
     'Examine the broken watch instead of reading it. Try: examine Broken watch.',
