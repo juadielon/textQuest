@@ -210,8 +210,8 @@ interface Target {
 
 const idName = (id: string) => id.replace(/[-_]+/g, ' ').trim() || id;
 
-// A physical Item exposes Clues whose authored source name or alias matches it.
-function itemRecordIds(world: PlayWorld, itemId: string): readonly string[] {
+/** Finds the authored Clues exposed by a physical Item or its readable media. */
+export function itemRecordIds(world: PlayWorld, itemId: string): readonly string[] {
   const item = world.items.find(({ id }) => id === itemId);
   if (!item) return [];
   const namedItem = world.names?.items.find(({ id }) => id === itemId);

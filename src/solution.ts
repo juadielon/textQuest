@@ -1,5 +1,5 @@
 import {
-  availableConversationTopics, discoveredTargets, simulateCommand, startPlay,
+  availableConversationTopics, discoveredTargets, itemRecordIds, simulateCommand, startPlay,
   type PlayState, type PlayWorld,
 } from './engine/play';
 import { itemsForUse } from './use-rules';
@@ -171,13 +171,10 @@ function candidateCommands(world: PlayWorld, state: PlayState): readonly string[
   const choices: string[] = [];
   const conversations: string[] = [];
   const targets = discoveredTargets(world, state);
-  // Physical Items can expose one or more record Clues with a different ID.
   const recordIds = (target: (typeof targets)[number]): readonly string[] => {
     if (target.kind === 'clue') return [target.id];
     if (target.kind !== 'item') return [];
-    return target.revealClueIds
-      ?? world.items.find(({ id }) => id === target.id)?.revealClueIds
-      ?? [];
+    return itemRecordIds(world, target.id);
   };
   for (const target of targets) {
     if (target.kind === 'object') {

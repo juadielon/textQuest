@@ -106,6 +106,40 @@ describe('checkWinnability', () => {
     expect(replayCommands(checked, route).goalReached).toBe(true);
   });
 
+  it('routes through a same-named physical source without an explicit record link', () => {
+    const checked: PlayWorld = {
+      ...world({
+        startPlaceId: 'gate',
+        items: [{
+          id: 'broken-watch',
+          placeId: 'gate',
+        }],
+        clues: [{ id: 'watch-record', placeId: 'gate', requiresExamination: true }],
+        solution: {
+          steps: [{
+            id: 'confirm-watch',
+            placeId: 'gate',
+            conditions: { cluesRevealed: ['watch-record'] },
+            effects: [],
+          }],
+          goal: { placeId: 'gate', conditions: { stepsDone: ['confirm-watch'] } },
+        },
+      }),
+      names: {
+        places: [{ id: 'gate', name: 'Gate' }, { id: 'goal', name: 'Goal' }],
+        items: [{ id: 'broken-watch', name: 'Broken watch', description: [] }],
+        clues: [{ id: 'watch-record', name: 'Broken watch', reading: ['Stopped.'] }],
+        people: [],
+      },
+    };
+
+    const route = findWinningCommands(checked);
+
+    expect(route).toContain('take Broken watch');
+    expect(route).toContain('examine Broken watch');
+    expect(replayCommands(checked, route).goalReached).toBe(true);
+  });
+
   it('searches all available physical records as one monotonic action', () => {
     const checked = world({
       startPlaceId: 'gate',

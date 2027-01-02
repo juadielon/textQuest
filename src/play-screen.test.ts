@@ -1091,15 +1091,24 @@ describe('the private story play screen', () => {
     )).not.toContain('What happened at tonight’s handover?');
   });
 
-  it('logs a clicked Conversation topic as a grammatical choose command', () => {
+  it('saves a clicked Conversation topic as a replayable talk command', () => {
+    const onCommand = vi.fn();
     const target = render({
       commands: ['go Control room', 'talk to Nia Bell'],
+      onCommand,
     });
 
     target.querySelector<HTMLButtonElement>('.play-conversation-topic')!.click();
 
     expect(target.querySelector('.play-entry:first-child .play-typed')?.textContent)
       .toMatch(/^> choose /);
+    const saved = onCommand.mock.lastCall?.[0];
+    expect(saved?.at(-1)).toMatch(/^talk to Nia Bell about /);
+
+    const restored = render({ commands: saved });
+    expect([...restored.querySelectorAll('.play-conversation-topic')].map(
+      ({ textContent }) => textContent,
+    )).not.toContain('What happened at tonight’s handover?');
   });
 
   it('offers Interview-room choices as buttons and accepts their bare labels', () => {

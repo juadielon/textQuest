@@ -405,7 +405,9 @@ export function renderPlayScreen(
 
   const commands = [...options.commands ?? []];
   const seenClues = new Set(state.cluesRevealed);
-  const run = (command: string): { message: string; accepted: boolean } => {
+  const run = (
+    command: string,
+  ): { message: string; accepted: boolean; savedCommand: string } => {
     const directChoice = discoveredTargets(world, state).find((target) =>
       target.kind === 'choice'
         && normaliseName(target.name) === normaliseName(command));
@@ -561,7 +563,7 @@ export function renderPlayScreen(
       element('p', 'play-typed', `> ${hideUndiscoveredNames(
         command, pack, world, state, discoveredTargets(world, state), knownPlaces,
       )}`), ...paragraphs.map((text) => element('p', 'play-narration', text))));
-    return { message: safeResponse, accepted };
+    return { message: safeResponse, accepted, savedCommand: playerCommand };
   };
   commands.forEach(run);
 
@@ -607,7 +609,7 @@ export function renderPlayScreen(
       input.focus();
       return;
     }
-    const { message, accepted } = run(command);
+    const { message, accepted, savedCommand } = run(command);
     announcer.className = 'visually-hidden';
     log.scrollTop = 0;
     historyEmpty.hidden = true;
@@ -630,7 +632,7 @@ export function renderPlayScreen(
       update();
       return;
     }
-    commands.push(command);
+    commands.push(savedCommand);
     input.value = '';
     input.focus();
     update();
